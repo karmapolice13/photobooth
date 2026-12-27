@@ -1,0 +1,68 @@
+/* Runs every page in this folder in headless Chromium and checks its #result text. */
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '../..');
+const types = {
+    '.css': 'text/css',
+    '.html': 'text/html',
+    '.jpg': 'image/jpeg',
+    '.js': 'text/javascript',
+    '.json': 'application/json',
+    '.mjs': 'text/javascript',
+    '.png': 'image/png',
+    '.svg': 'image/svg+xml'
+};
+
+const server = http.createServer((request, response) => {
+    const file = path.join(root, decodeURIComponent(new URL(request.url, 'http://localhost').pathname));
+    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+        response.writeHead(404).end();
+        return;
+    }
+    response.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(response);
+});
+
+async function main() {
+    const pages = fs.readdirSync(__dirname).filter((name) => name.endsWith('.html'));
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined });
+    let failed = 0;
+
+    for (const name of pages) {
+        const page = await browser.newPage();
+        const errors = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        let text = '';
+        try {
+            await page.goto(`http://127.0.0.1:${server.address().port}/tests/browser/${name}`);
+            await page.waitForFunction(
+                () => /^(PASS|FAIL)/.test(document.getElementById('result')?.textContent.trim() ?? ''),
+                null,
+                { timeout: 20000 }
+            );
+            text = (await page.textContent('#result')).trim();
+        } catch (error) {
+            text = `FAIL: no result (${error.message.split('\n')[0]})`;
+        }
+        if (!text.startsWith('PASS')) {
+            failed++;
+            text += errors.length ? `\n    ${errors.join('\n    ')}` : '';
+        }
+        console.log(`${name}: ${text}`);
+        await page.close();
+    }
+
+    await browser.close();
+    server.close();
+    console.log(`${pages.length - failed} of ${pages.length} passed`);
+    process.exitCode = failed || pages.length === 0 ? 1 : 0;
+}
+
+main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+});

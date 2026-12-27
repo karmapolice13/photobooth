@@ -761,7 +761,7 @@
   "manual:magic_greenscreen:rembg_post_processing": "Enable post-processing to improve the result.",
   "manual:mail:mail_alt_text": "If the HTML e-mail option is enabled, the content of this field will become the mail text if the email client of the receiver cannot display HTML emails.",
   "manual:mail:mail_enabled": "If enabled, an e-mail button is visible on each picture inside the gallery. Depending on your setup you can send pictures via e-mail directly or collect entered e-mail addresses inside a database.",
-  "manual:mail:mail_file": "File name for the e-mail addresses database.",
+  "manual:mail:mail_file": "File name for the e-mail addresses database, without extension. The list is stored in the data folder as a .php file, so it cannot be opened in a browser.",
   "manual:mail:mail_fromAddress": "Enter your return address which is used while sending pictures via email.",
   "manual:mail:mail_fromName": "Enter your sender name which is used while sending pictures via email.",
   "manual:mail:mail_host": "Enter your e-mail host address.",

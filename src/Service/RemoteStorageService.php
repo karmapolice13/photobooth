@@ -105,6 +105,30 @@ class RemoteStorageService
         $this->filesystem->write($location, $contents);
     }
 
+    /**
+     * Upload a finished photo. A failure is logged and never thrown, because
+     * the photo is already saved locally.
+     */
+    public function uploadPhoto(string $name, string $imageFile, string $thumbFile): bool
+    {
+        try {
+            $this->write($this->getStorageFolder() . '/images/' . $name, (string) file_get_contents($imageFile));
+            $this->write($this->getStorageFolder() . '/thumbs/' . $name, (string) file_get_contents($thumbFile));
+            if ($this->config['create_webpage']) {
+                $this->createWebpage();
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            $this->logger->error('Upload failed, the photo is only stored locally.', [
+                'file' => $name,
+                'error' => $e->getMessage(),
+            ]);
+
+            return false;
+        }
+    }
+
     public function delete(string $location): void
     {
         $this->logger->debug('Deleting...', [$location]);

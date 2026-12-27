@@ -72,11 +72,11 @@ class PhotoboothCapture
     {
         $this->logger->debug('Capture Canvas');
         try {
-            list($type, $data) = explode(';', $data);
-            list(, $data) = explode(',', $data);
-            $data = base64_decode($data);
+            $data = ImageUtility::decodeDataUrl($data);
 
-            file_put_contents($this->tmpFile, $data);
+            if (file_put_contents($this->tmpFile, $data) !== strlen($data)) {
+                throw new \Exception('Failed to save the photo.');
+            }
 
             if ($this->flipImage != 'off') {
                 $imageHandler = new Image();

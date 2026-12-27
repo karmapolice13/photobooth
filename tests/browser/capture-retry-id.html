@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Capture retry ID regression check</title>
+    <div class="stage" data-stage="start"></div>
+    <div class="stage" data-stage="loader">
+        <div class="stage-message"></div>
+        <div class="buttonbar"></div>
+    </div>
+    <div class="stage" data-stage="result"></div>
+    <div id="filternav" class="sidenav"></div>
+    <canvas id="video--sensor"></canvas>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script>
+        const config = {
+            preview: { mode: 'none' },
+            commands: {},
+            picture: { time_to_live: 0, retry_on_error: 1, retry_timeout: 0, cntdwn_time: 0 },
+            collage: {},
+            video: {},
+            ui: {},
+            screensaver: {},
+            filters: { defaults: 'plain' },
+            get_request: {},
+            icons: {},
+            print: {},
+            qr: {},
+            gallery: {},
+            sound: {},
+            dev: {}
+        };
+        const environment = { publicFolders: { api: 'api' } };
+        const captures = [];
+        const photoboothTools = {
+            console: { log() {}, logDev() {} },
+            getTranslation: (key) => key,
+            isCsrfErrorResponse: () => false,
+            ajaxWithCsrf: ({ data }) => {
+                captures.push(data.captureId);
+                // The server took the photo, but its response never arrives.
+                return $.Deferred().reject({}, 'timeout', 'timeout').promise();
+            }
+        };
+        const photoboothPreview = { startVideo() {}, stopVideo() {}, stopPreview() {} };
+        const rotaryController = { focusSet() {} };
+        const remoteBuzzerClient = { inProgress() {} };
+        function initRemoteBuzzerFromDOM() {}
+        function initPhotoSwipeFromDOM() {}
+    </script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const waitFor = async (count) => {
+                for (let i = 0; i < 100 && captures.length < count; i++) {
+                    await new Promise((resolve) => setTimeout(resolve, 50));
+                }
+            };
+            try {
+                // Only the capture request matters here, not the countdown.
+                photoBooth.thrill = async (style, retry = 0) => {
+                    photoBooth.photoStyle = style;
+                    photoBooth.takePic(retry);
+                };
+                photoBooth.stopPreviewAndCaptureFromVideo = () => {};
+                photoBooth.cheese.destroy = () => {};
+
+                photoBooth.thrill('photo');
+                await waitFor(2);
+                photoBooth.thrill('photo');
+                await waitFor(4);
+
+                if (captures.length !== 4 || !/^[0-9a-f]{32}$/.test(captures[0])) {
+                    throw new Error('Expected two shots with one retry each, got ' + JSON.stringify(captures));
+                }
+                if (captures[0] !== captures[1] || captures[2] !== captures[3]) {
+                    throw new Error('A retry should reuse the capture ID of its shot');
+                }
+                if (captures[0] === captures[2]) {
+                    throw new Error('A new shot needs a new capture ID');
+                }
+                result.textContent = 'PASS: Retries reuse the capture ID and new shots get their own';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

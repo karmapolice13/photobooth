@@ -67,7 +67,8 @@ if (!empty($invalidEmails)) {
         'success' => false,
         'error' => 'Invalid email addresses: ' . implode(', ', $invalidEmails),
     ];
-    $logger->info('message', $data);
+    // Keep guest addresses out of the log
+    $logger->info('Invalid email addresses entered.', ['count' => count($invalidEmails)]);
     echo json_encode($data);
     exit();
 }

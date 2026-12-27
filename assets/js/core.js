@@ -82,6 +82,7 @@ const photoBooth = (function () {
         urlSafe = (src) => (src ? encodeURI(src) : '');
 
     let timeOut,
+        captureId = '',
         chromaFile = '',
         currentCollageFile = '',
         imgFilter = config.filters.defaults,
@@ -688,7 +689,15 @@ const photoBooth = (function () {
 
             api.stopPreviewAndCaptureFromVideo();
 
+            // Retries reuse the ID, so the server returns the first photo if only its response got lost.
+            if (retry === 0 || !captureId) {
+                captureId = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+                    byte.toString(16).padStart(2, '0')
+                ).join('');
+            }
+
             const data = {
+                captureId: captureId,
                 filter: imgFilter,
                 style: api.photoStyle,
                 canvasimg: videoSensor.get(0).toDataURL('image/jpeg')

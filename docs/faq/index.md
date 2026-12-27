@@ -217,6 +217,8 @@ If connection fails some help can be found inside the official [PHPMailer Wiki](
 
     Otherwise, tell them to check the box to send them the photo later and it will add everyone's email to a list for you.
 
+    The list is stored in `data/mail-adresses.php` (the name can be changed in the admin panel). Open it with a text editor on the Photobooth server. It cannot be opened in a browser, so guests cannot read it.
+
 -   For gmail you need to generate an app password if you have 2-factor authentication on.
 
 Tested working setup:

@@ -8,6 +8,7 @@ use Photobooth\Enum\TimezoneEnum;
 use Photobooth\Service\ApplicationService;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\LanguageService;
+use Photobooth\Service\MailService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\StartpageTextPosition;
@@ -92,17 +93,7 @@ $mediaCounts = [
     'printed' => PathUtility::countFilesInDirectory(PathUtility::getAbsolutePath('data/print')),
     'videos' => PathUtility::countFilesInDirectory(PathUtility::getAbsolutePath('private/videos')),
 ];
-$mailAddressesCount = 0;
-$mailDb = PathUtility::getAbsolutePath('data/mail_addresses.json');
-if (is_file($mailDb)) {
-    $mailRaw = file_get_contents($mailDb);
-    if ($mailRaw !== false) {
-        $mailDecoded = json_decode($mailRaw, true);
-        if (is_array($mailDecoded)) {
-            $mailAddressesCount = count($mailDecoded);
-        }
-    }
-}
+$mailAddressesCount = MailService::getInstance()->countRecipients();
 $printManager = PrintManagerService::getInstance();
 $printDbCount = $printManager->getPrintCountFromDB() ?? 0;
 $aiUsage = \Photobooth\Ai\AiRuntime::usage();

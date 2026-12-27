@@ -25,6 +25,7 @@ $logger->debug(basename($_SERVER['PHP_SELF']));
 
 $database = DatabaseManagerService::getInstance();
 $remoteStorage = RemoteStorageService::getInstance();
+$remoteStorageAvailable = true;
 
 $processor = null;
 
@@ -294,12 +295,9 @@ try {
         }
 
         // Store images on remote storage
-        if ($config['ftp']['enabled']) {
-            $remoteStorage->write($remoteStorage->getStorageFolder() . '/images/' . $vars['singleImageFile'], (string) file_get_contents($vars['resultFile']));
-            $remoteStorage->write($remoteStorage->getStorageFolder() . '/thumbs/' . $vars['singleImageFile'], (string) file_get_contents($vars['thumbFile']));
-            if ($config['ftp']['create_webpage']) {
-                $remoteStorage->createWebpage();
-            }
+        if ($config['ftp']['enabled'] && $remoteStorageAvailable) {
+            // Skip the remaining uploads after a failure, so guests do not wait for every timeout.
+            $remoteStorageAvailable = $remoteStorage->uploadPhoto($vars['singleImageFile'], $vars['resultFile'], $vars['thumbFile']);
         }
 
         // Change permissions

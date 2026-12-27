@@ -45,6 +45,11 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 **Bug fixes**
 
+- Stored e-mail addresses can no longer be opened in a browser. The list moved from `data/mail-adresses.txt` to `data/mail-adresses.php`, and existing lists are moved automatically. The admin panel now shows the correct number of stored addresses.
+- Retrying a capture after a lost response returns the first photo instead of taking a second one.
+- Photos taken by several devices in the same second no longer overwrite each other. Date-based names get a counter (for example `20260101_120000_2.jpg`) when needed.
+- Reject empty or damaged photos from the device camera instead of saving them.
+- A failed FTP or SFTP upload no longer shows an error for a photo that was saved. The failure is logged in the remote storage log.
 - Windows: normalize path separators and use case-insensitive root matching in `PathUtility`, and resolve symlinked `private/collage/layouts` directories with `realpath()` (@reloxx13).
 - Validate each file separately when an admin upload batch contains duplicate filenames.
 - Collage shot previews now follow the live preview rotation.
