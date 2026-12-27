@@ -2,7 +2,7 @@
 
 What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and what to build next. Updated 2026-12-27 against `70743a6`.
 
-**Status: "Now" list approved by the owner on 2026-12-27.** The ranking is for a shop that sells photo strips only. "Next" and "Later" are not approved yet.
+**Status: "Now" list approved by the owner on 2026-12-27.** The ranking is for a shop that sells photo strips only. "Next" and "Later" are not approved yet. The owner has since added guest flow and print features. The [roadmap](roadmap-phases.md) lists them and wins where the two differ.
 
 ## Summary
 
