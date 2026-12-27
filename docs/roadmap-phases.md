@@ -58,7 +58,9 @@ Rules for the limits:
 
 - The server counts and decides. Reloading the page must not give more prints.
 - Automatic prints count like any other.
+- Canceling and every other normal way back to the start page also end a session, so the next guest never inherits a used limit.
 - Reprints by staff count for the event, but not for the guest's session.
+- An automatic print has no filter, because guests choose it afterwards. They can print the filtered strip themselves.
 - A print that fails before it reaches the printer does not count. The browser cannot tell whether paper came out.
 
 ### Operator lock (`ui-theme-screens`)

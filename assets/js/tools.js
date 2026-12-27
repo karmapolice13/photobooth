@@ -8,6 +8,9 @@ const photoboothTools = (function () {
     api.translations = null;
     api.sounds = null;
     api.isPrinting = false;
+    // Ends once the running print has reached the printer or failed.
+    api.printJob = null;
+    api.isChoosingCopies = false;
     api.csrfRefreshPromise = null;
     api.csrfReloadScheduled = false;
     api.isNavigating = false;
@@ -256,13 +259,14 @@ const photoboothTools = (function () {
 
     /*
      * Leave the page only while the server answers. A kiosk would otherwise be stuck on
-     * the error page of the browser.
+     * the error page of the browser. Leaving would also stop a print that was just started.
      */
-    api.navigate = async function (url) {
+    api.navigate = async function (url, { endPrintSession = false } = {}) {
         if (api.isNavigating) {
             return;
         }
         api.isNavigating = true;
+        await Promise.race([api.printJob, new Promise((resolve) => setTimeout(resolve, 15000))]);
 
         const slowTimer = setTimeout(showReconnecting, 1000);
         while (!(await isServerReachable())) {
@@ -270,6 +274,9 @@ const photoboothTools = (function () {
             await new Promise((resolve) => setTimeout(resolve, 3000));
         }
         clearTimeout(slowTimer);
+        if (endPrintSession) {
+            await api.endPrintSession();
+        }
         window.location.href = url;
     };
 
@@ -560,7 +567,66 @@ const photoboothTools = (function () {
         });
     };
 
-    api.askCopies = async () => {
+    // Tells the server that this guest is done, so the next one starts with a new print limit.
+    api.endPrintSession = async function () {
+        if (!(config.print?.session_limit > 0)) {
+            return;
+        }
+        for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+                await api.ajaxWithCsrf({
+                    method: 'POST',
+                    url: environment.publicFolders.api + '/printDB.php',
+                    timeout: 10000,
+                    data: { action: 'endSession' }
+                });
+
+                return;
+            } catch {
+                api.console.log('ERROR: The print session could not be ended.');
+            }
+        }
+    };
+
+    // What the print limits still allow, or null when that is unknown or nothing is limited.
+    api.getPrintUsage = async function (staff = false) {
+        if (!(config.print.limit > 0) && !(config.print.session_limit > 0)) {
+            return null;
+        }
+        try {
+            return await $.ajax({
+                method: 'GET',
+                url: environment.publicFolders.api + '/printDB.php',
+                cache: false,
+                timeout: 5000,
+                data: api.addCsrfToPayload({ action: 'getPrintCount', ...(staff && { staff: 1 }) })
+            });
+        } catch {
+            return null;
+        }
+    };
+
+    // Asks only while there is a choice. The server explains a limit that is already reached.
+    api.chooseCopies = async function ({ staff = false } = {}) {
+        // A second tap must not open a second question.
+        if (api.isChoosingCopies) {
+            return 0;
+        }
+        api.isChoosingCopies = true;
+        try {
+            const usage = config.print.max_multi > 1 ? await api.getPrintUsage(staff) : null;
+            const max = Math.min(config.print.max_multi, usage?.remaining ?? Infinity);
+            if (max > 1) {
+                return await api.askCopies(max);
+            }
+
+            return staff ? Number(await api.confirm(api.getTranslation('staff_print_confirm'))) : 1;
+        } finally {
+            api.isChoosingCopies = false;
+        }
+    };
+
+    api.askCopies = async (max = config.print.max_multi) => {
         return new Promise((resolve) => {
             const element = document.createElement('dialog');
             element.classList.add('dialog');
@@ -584,7 +650,7 @@ const photoboothTools = (function () {
             });
             plusButton.addEventListener('click', () => {
                 const oldValue = parseInt(inputText.value, 10);
-                inputText.value = String(Math.min(config.print.max_multi, oldValue + 1));
+                inputText.value = String(Math.min(max, oldValue + 1));
             });
             inputSection.append(minusButton);
             inputSection.append(inputText);
@@ -600,7 +666,7 @@ const photoboothTools = (function () {
             confirmButton.addEventListener('click', () => {
                 element.close(true);
                 element.remove();
-                resolve(inputText.value);
+                resolve(Math.min(max, Math.max(1, parseInt(inputText.value, 10) || 1)));
             });
             buttonbar.appendChild(confirmButton);
 
@@ -731,14 +797,14 @@ const photoboothTools = (function () {
     };
 
     // Asset addresses change with their content, so only a manual reload has to download everything again.
-    api.reloadPage = function (refreshAssets = false) {
+    api.reloadPage = function (refreshAssets = false, options = {}) {
         const url = new URL(window.location.href);
         // With a hash the browser would only scroll instead of loading the page.
         url.hash = '';
         if (refreshAssets) {
             url.searchParams.set('refresh', '1');
         }
-        api.navigate(url.toString());
+        api.navigate(url.toString(), options);
     };
 
     api.getRequest = function (url) {
@@ -783,14 +849,6 @@ const photoboothTools = (function () {
         const parts = filename.split('.');
 
         return parts[parts.length - 1];
-    };
-
-    api.resetPrintErrorMessage = function (cb, to) {
-        setTimeout(() => {
-            api.overlay.close();
-            cb();
-            api.isPrinting = false;
-        }, to);
     };
 
     let galleryPrintCountRevision = 0;
@@ -894,82 +952,142 @@ const photoboothTools = (function () {
         window.focus();
     };
 
-    api.printImage = function (imageSrc, copies, cb) {
+    // The browser could not hand the sheet to the printer, so it must not count.
+    const undoPrint = async function (id) {
+        try {
+            await api.ajaxWithCsrf({
+                method: 'POST',
+                url: environment.publicFolders.api + '/printDB.php',
+                timeout: 5000,
+                data: { action: 'printFailed', id }
+            });
+        } catch {
+            api.console.log('ERROR: The failed print could not be taken back.');
+        }
+    };
+
+    const getPrintError = function (data) {
+        if (data.locked) {
+            return data.error;
+        }
+        if (['session_limit', 'event_limit'].includes(data.reason)) {
+            return data.remaining > 0
+                ? api.getTranslation('print_copies_left') + ' ' + data.remaining
+                : api.getTranslation('print_session_limit');
+        }
+
+        return api.getTranslation('print_failed');
+    };
+
+    /*
+     * Prints once and never tries again. "staff" does not count for the guest. "quiet" only
+     * shows errors. The promise ends once the page was handed to the printer or the print failed.
+     */
+    api.printImage = function (imageSrc, copies, cb, { staff = false, quiet = false } = {}) {
         if (api.isVideoFile(imageSrc)) {
             api.console.log('ERROR: An error occurred: attempt to print non printable file.');
             api.overlay.showError(api.getTranslation('no_printing'));
             setTimeout(() => api.overlay.close(), notificationTimeout);
-        } else if (api.isPrinting) {
-            api.console.log('Printing in progress: ' + api.isPrinting);
-        } else {
-            api.overlay.show(api.getTranslation('printing'));
-            api.isPrinting = true;
-            if (typeof remoteBuzzerClient !== 'undefined') {
-                remoteBuzzerClient.inProgress('print');
-            }
-            $.ajax({
-                method: 'GET',
-                url: environment.publicFolders.api + '/print.php',
-                data: {
-                    filename: imageSrc,
-                    copies: copies,
-                    [csrf.key]: csrf.token
-                },
-                success: async (data) => {
-                    api.console.log('Picture processed: ', data);
 
-                    if (data.sheet) {
-                        try {
-                            await api.printSheet(data.sheet);
-                        } catch (error) {
-                            api.console.log('ERROR: Could not print in the browser: ', String(error));
-                            api.overlay.showError(api.getTranslation('error'));
-                            api.resetPrintErrorMessage(cb, config.print.time);
-
-                            return;
-                        }
-                    }
-
-                    const counter = $('#gallery-print-count');
-                    const locked = data.status === 'locking' || data.locked === true;
-                    if (counter.length && (data.status === 'ok' || locked)) {
-                        galleryPrintCountRevision++;
-                        renderGalleryPrintCount(counter, data.count, locked);
-                    }
-
-                    if (data.status == 'locking') {
-                        api.overlay.showWarning(
-                            config.print.locking_msg + ' (' + api.getTranslation('printed') + ' ' + data.count + ')'
-                        );
-                        api.resetPrintErrorMessage(cb, config.print.time);
-                        $('.print-unlock-button').removeClass('hidden');
-                    } else if (data.status == 'queued') {
-                        api.overlay.showWarning(api.getTranslation('print_queued'));
-                        api.resetPrintErrorMessage(cb, 2000);
-                    } else if (data.status == 'error') {
-                        if (data.error) {
-                            api.console.log('ERROR: An error occurred: ', data.error);
-                            api.overlay.showError(data.error);
-                        } else {
-                            api.console.log('ERROR: An error occurred on print.');
-                            api.overlay.showError(api.getTranslation('error'));
-                        }
-                        api.resetPrintErrorMessage(cb, config.print.time);
-                    } else {
-                        setTimeout(function () {
-                            api.overlay.close();
-                            cb();
-                            api.isPrinting = false;
-                        }, config.print.time);
-                    }
-                },
-                error: (jqXHR, textStatus) => {
-                    api.console.log('ERROR: Print failed: ', textStatus);
-                    api.overlay.showError(api.getTranslation('error'));
-                    api.resetPrintErrorMessage(cb, notificationTimeout);
-                }
-            });
+            return Promise.resolve();
         }
+        if (api.isPrinting) {
+            api.console.log('Printing in progress: ' + api.isPrinting);
+
+            return Promise.resolve();
+        }
+
+        api.isPrinting = true;
+        if (!quiet) {
+            api.overlay.show(api.getTranslation('printing'));
+        }
+        if (typeof remoteBuzzerClient !== 'undefined') {
+            remoteBuzzerClient.inProgress('print');
+        }
+        let isShown = !quiet;
+        const showMessage = (type, message) => {
+            isShown = true;
+            api.overlay[type](message);
+        };
+        const finish = (ms) =>
+            setTimeout(() => {
+                if (isShown) {
+                    api.overlay.close();
+                }
+                cb();
+                api.isPrinting = false;
+            }, ms);
+
+        const print = async () => {
+            let data;
+            try {
+                data = await $.ajax({
+                    method: 'GET',
+                    url: environment.publicFolders.api + '/print.php',
+                    data: {
+                        filename: imageSrc,
+                        copies: copies,
+                        ...(staff && { staff: 1 }),
+                        [csrf.key]: csrf.token
+                    }
+                });
+            } catch (jqXHR) {
+                api.console.log('ERROR: Print failed: ', jqXHR.statusText);
+                showMessage('showError', api.getTranslation('print_failed'));
+                finish(config.print.time);
+
+                return;
+            }
+            api.console.log('Picture processed: ', data);
+
+            if (data.sheet) {
+                try {
+                    await api.printSheet(data.sheet);
+                } catch (error) {
+                    api.console.log('ERROR: Could not print in the browser: ', String(error));
+                    showMessage('showError', api.getTranslation('print_failed'));
+                    finish(config.print.time);
+                    await undoPrint(data.sheet.id);
+
+                    return;
+                }
+            }
+
+            const counter = $('#gallery-print-count');
+            const locked = data.status === 'locking' || data.locked === true;
+            if (counter.length && (data.status === 'ok' || locked)) {
+                galleryPrintCountRevision++;
+                renderGalleryPrintCount(counter, data.count, locked);
+            }
+            if (!staff) {
+                document.dispatchEvent(new CustomEvent('photobooth:print', { detail: data }));
+            }
+
+            if (data.status === 'locking') {
+                $('.print-unlock-button').removeClass('hidden');
+                if (!quiet) {
+                    showMessage(
+                        'showWarning',
+                        config.print.locking_msg + ' (' + api.getTranslation('printed') + ' ' + data.count + ')'
+                    );
+                }
+                finish(config.print.time);
+            } else if (data.status === 'queued') {
+                if (!quiet) {
+                    showMessage('showWarning', api.getTranslation('print_queued'));
+                }
+                finish(2000);
+            } else if (data.status === 'ok') {
+                finish(config.print.time);
+            } else {
+                api.console.log('ERROR: An error occurred: ', data.error);
+                showMessage('showError', getPrintError(data));
+                finish(config.print.time);
+            }
+        };
+        api.printJob = print();
+
+        return api.printJob;
     };
 
     // Enter and Escape can close a dialog before their keyup reaches the page shortcuts.

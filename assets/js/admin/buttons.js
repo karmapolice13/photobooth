@@ -791,6 +791,36 @@ $(function () {
         });
     });
 
+    $('#reset-print-count-btn').on('click', async function (e) {
+        e.preventDefault();
+        if (!confirm(photoboothTools.getTranslation('print:reset_count_confirm'))) {
+            return;
+        }
+        const elem = $(this);
+        $('.pageLoader').addClass('isActive').find('label').html(photoboothTools.getTranslation('busy'));
+        let success = false;
+        try {
+            const data = await $.ajax({
+                method: 'POST',
+                url: '../api/admin.php',
+                dataType: 'json',
+                data: { type: 'resetPrintCount', [csrf.key]: csrf.token }
+            });
+            success = data.success === true;
+        } catch {
+            // Shown below
+        }
+        $('.pageLoader').removeClass('isActive');
+        const toast = $('.adminToast').addClass('isActive ' + (success ? 'isSuccess' : 'isError'));
+        if (success) {
+            $(document.getElementById('print:print_count')).find('.adminInfoValue').text('0');
+            toast.find('.headline').html(elem.find('.success span').html());
+        } else {
+            toast.find('.headline').text(photoboothTools.getTranslation('print:reset_count_failed'));
+        }
+        setTimeout(() => toast.removeClass('isActive'), success ? 2000 : 6000);
+    });
+
     $('#soundtest-btn').on('click', function (ev) {
         ev.preventDefault();
 

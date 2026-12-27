@@ -95,6 +95,8 @@ const photoBooth = (function () {
         currentCollageFile = '',
         imgFilter = config.filters.defaults,
         isProcessingEffects = false,
+        // The finished picture is printed by itself only once, also after a filter, an AI style, or a deletion.
+        autoPrint = { done: false, deleted: null },
         command,
         startTime,
         endTime,
@@ -121,6 +123,11 @@ const photoBooth = (function () {
         return typeof timeOut !== 'undefined';
     };
 
+    // Back to the start page for the next guest, whose prints are counted from 0.
+    api.leave = function () {
+        photoboothTools.navigate('./', { endPrintSession: true });
+    };
+
     api.resetTimeOut = function () {
         if (timeToLive === 0) {
             return;
@@ -132,7 +139,7 @@ const photoBooth = (function () {
         if (!api.takingPic) {
             photoboothTools.console.logDev('Timeout for auto reload set to ' + timeToLive + ' milliseconds.');
             timeOut = setTimeout(function () {
-                photoboothTools.reloadPage();
+                photoboothTools.reloadPage(false, { endPrintSession: true });
             }, timeToLive);
         }
     };
@@ -157,7 +164,7 @@ const photoBooth = (function () {
                 if (remaining <= 0) {
                     photoboothTools.console.log('Collage abandoned, restarting.');
                     this.stop();
-                    photoboothTools.reloadPage();
+                    photoboothTools.reloadPage(false, { endPrintSession: true });
                 } else if (remaining <= warningSeconds) {
                     this.message = this.message ?? $('<p class="collageIdleWarning">').appendTo(loaderMessage);
                     this.message.text(photoboothTools.getTranslation('collage_idle_warning') + ' ' + remaining);
@@ -244,7 +251,7 @@ const photoBooth = (function () {
                 )
                 .on('click', () => {
                     this.stop();
-                    photoboothTools.navigate('./');
+                    api.leave();
                 })
                 .appendTo(loaderButtonBar);
 
@@ -415,7 +422,7 @@ const photoBooth = (function () {
             loaderButtonBar.empty();
             photoboothPreview.pausePreview();
             remoteBuzzerClient.inProgress(false);
-            photoboothTools.navigate('./');
+            api.leave();
         },
         // Resolves with true if guests left while the photo was saved.
         finishUpload: async function () {
@@ -968,6 +975,7 @@ const photoBooth = (function () {
         api.collageIdle.stop();
         api.shot.number += 1;
         const shotNumber = api.shot.number;
+        autoPrint = { done: false, deleted: null };
         const isCancelled = () => shotNumber !== api.shot.number;
 
         try {
@@ -1007,7 +1015,9 @@ const photoBooth = (function () {
             let countdownTime;
             switch (api.photoStyle) {
                 case PhotoStyle.COLLAGE:
-                    countdownTime = config.collage.cntdwn_time;
+                    // Guests need more time before the first photo, but not when they take it again.
+                    countdownTime =
+                        (!currentCollageFile && config.collage.first_cntdwn_time) || config.collage.cntdwn_time;
                     break;
                 case PhotoStyle.VIDEO:
                     countdownTime = config.video.cntdwn_time;
@@ -1164,7 +1174,7 @@ const photoBooth = (function () {
                     if ((performance.now() - startedAt) / 1000 > patience) {
                         // Nobody may be in front of the booth anymore.
                         finish(false);
-                        photoboothTools.reloadPage();
+                        photoboothTools.reloadPage(false, { endPrintSession: true });
                     } else {
                         finish(true);
                     }
@@ -1177,7 +1187,7 @@ const photoBooth = (function () {
                 const homeButton = photoboothTools.button.create('home', config.icons.home);
                 homeButton.addEventListener('click', () => {
                     finish(false);
-                    photoboothTools.navigate('./');
+                    api.leave();
                 });
                 loaderButtonBar.append(retryButton, homeButton);
                 rotaryController.focusSet(loader);
@@ -1431,7 +1441,7 @@ const photoBooth = (function () {
                             );
                             abortButton.appendTo(loaderButtonBar).on('click', () => {
                                 api.collageIdle.stop();
-                                photoboothTools.navigate('./');
+                                api.leave();
                             });
 
                             rotaryController.focusSet(loader);
@@ -1983,6 +1993,25 @@ const photoBooth = (function () {
         addWarning();
     };
 
+    // Turns the print button off and says why once the guest has made all prints.
+    api.printLimit = {
+        show: ({ remaining, reason }) => {
+            const isReached = reason === 'session_limit' && remaining === 0;
+            buttonPrint.prop('disabled', isReached);
+            resultPage.find('.print-limit').prop('hidden', !isReached);
+        },
+        update: async function () {
+            if (config.print.session_limit > 0) {
+                const usage = await photoboothTools.getPrintUsage();
+                if (usage) {
+                    this.show(usage);
+                }
+            }
+        }
+    };
+
+    document.addEventListener('photobooth:print', ({ detail }) => api.printLimit.show(detail));
+
     api.renderPic = function (filename, files, options = {}) {
         api.filename = filename;
 
@@ -1995,13 +2024,30 @@ const photoBooth = (function () {
                     aiBar.getAttribute('data-enable-picture') !== '0'));
         const deferAutoPrintForAi = !options.fromAi && aiAutoForStyle && !photoboothTools.isVideoFile(filename);
 
-        const shouldAutoPrint = config.print.auto && config.filters.enabled === false && !options.skipAutoPrint;
+        const shouldAutoPrint = config.print.auto && !options.skipAutoPrint && !photoboothTools.isVideoFile(filename);
+        const currentAutoPrint = autoPrint;
         const printResult = (printFile = filename) => {
-            setTimeout(function () {
-                photoboothTools.printImage(printFile, 1, () => {
-                    remoteBuzzerClient.inProgress(false);
-                });
-            }, config.print.auto_delay);
+            if (currentAutoPrint.done) {
+                return;
+            }
+            currentAutoPrint.done = true;
+            // Leaving the page waits for this job.
+            photoboothTools.printJob = new Promise((resolve) => {
+                setTimeout(() => {
+                    if (currentAutoPrint.deleted === printFile) {
+                        resolve();
+
+                        return;
+                    }
+                    const isLeft = api.filename !== filename && api.filename !== printFile;
+                    resolve(
+                        photoboothTools.printImage(printFile, 1, () => remoteBuzzerClient.inProgress(false), {
+                            // Guests may already be posing for the next strip.
+                            quiet: api.takingPic || isLeft
+                        })
+                    );
+                }, config.print.auto_delay);
+            });
         };
         if (shouldAutoPrint && !deferAutoPrintForAi) {
             printResult();
@@ -2011,7 +2057,10 @@ const photoBooth = (function () {
             event.preventDefault();
             event.stopPropagation();
 
-            const copies = config.print.max_multi === 1 ? 1 : await photoboothTools.askCopies();
+            if (buttonPrint.prop('disabled') || photoboothTools.isPrinting) {
+                return;
+            }
+            const copies = await photoboothTools.chooseCopies();
 
             if (copies && !isNaN(copies)) {
                 photoboothTools.printImage(filename, copies, () => {
@@ -2050,6 +2099,7 @@ const photoBooth = (function () {
                     buttonDelete.trigger('blur');
                     return;
                 }
+                autoPrint.deleted = filename;
                 if (options.onDeleted) {
                     api.resultDeletePending = true;
                     api.resetTimeOut();
@@ -2081,7 +2131,7 @@ const photoBooth = (function () {
                         });
                     });
                     setTimeout(function () {
-                        photoboothTools.reloadPage();
+                        photoboothTools.reloadPage(false, { endPrintSession: true });
                     }, notificationTimeout);
                 }
             });
@@ -2107,6 +2157,7 @@ const photoBooth = (function () {
             resultPage.attr('data-img', filename);
             resultPage.attr('data-style', api.photoStyle || '');
             resultPage.addClass('stage--active');
+            api.printLimit.update();
 
             loader.removeClass('stage--active showBackgroundImage');
             loader.css('background-image', '');
@@ -2316,6 +2367,10 @@ const photoBooth = (function () {
 
         gallery.find('.gallery__inner').hide();
         gallery.removeClass('gallery--open');
+        // Guests who only printed from the gallery have no "Done" button.
+        if (wasOpen && config.print.from_gallery && startPage.hasClass('stage--active')) {
+            photoboothTools.endPrintSession();
+        }
 
         if (resultPage.is(':visible')) {
             rotaryController.focusSet(resultPage);
@@ -2455,7 +2510,7 @@ const photoBooth = (function () {
         e.preventDefault();
         e.stopPropagation();
 
-        photoboothTools.reloadPage();
+        photoboothTools.reloadPage(false, { endPrintSession: true });
         rotaryController.focusSet(startPage);
     });
 

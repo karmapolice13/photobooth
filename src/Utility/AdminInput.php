@@ -77,7 +77,7 @@ class AdminInput
         $value = htmlspecialchars((string) ($setting['value'] ?? ''), ENT_QUOTES);
 
         return self::renderHeadline($label) . '
-            <div class="mt-auto text-sm text-brand-1 break-words">' . $value . '</div>
+            <div class="adminInfoValue mt-auto text-sm text-brand-1 break-words">' . $value . '</div>
         ';
     }
 

@@ -47,6 +47,13 @@ if ($action === 'unlockPrint') {
     exit();
 }
 
+if ($action === 'resetPrintCount') {
+    $success = PrintManagerService::getInstance()->resetCounter();
+    $logger->info($success ? 'Print counter reset.' : 'Print counter could not be reset.');
+    echo json_encode(['success' => $success]);
+    exit();
+}
+
 // Reset
 if ($action === 'reset') {
     // First step in resetting the photobooth is always resetting the logs
@@ -118,16 +125,7 @@ if ($action === 'reset') {
     // Remove print database
     if ($resetOptions['remove_print_db']) {
         $logger->info('Remove print database.');
-        $printManager = PrintManagerService::getInstance();
-        if ($printManager->removePrintDb()) {
-            $logger->info('printed.csv deleted.');
-        }
-        if ($printManager->unlockPrint()) {
-            $logger->info('print.lock deleted.');
-        }
-        if ($printManager->removePrintCounter()) {
-            $logger->info('print.count deleted.');
-        }
+        PrintManagerService::getInstance()->resetPrint();
     }
 
     // Reset AI usage counters (preserves per-theme sort statistics)

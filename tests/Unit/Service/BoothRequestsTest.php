@@ -105,7 +105,7 @@ final class BoothRequestsTest extends TestCase
      * @param array<int, array{string, array<string, mixed>}> $requests
      * @return array<int, array{status: int, time: float, data: array<string, mixed>}>
      */
-    private function send(array $requests): array
+    private function send(array $requests, int $pause = 200000): array
     {
         $multi = curl_multi_init();
         $handles = [];
@@ -122,7 +122,7 @@ final class BoothRequestsTest extends TestCase
             curl_multi_add_handle($multi, $handles[$key]);
             curl_multi_exec($multi, $running);
             // Keep the order in which the requests arrive.
-            usleep(200000);
+            usleep($pause);
         }
         do {
             curl_multi_exec($multi, $running);
@@ -325,5 +325,198 @@ final class BoothRequestsTest extends TestCase
         $this->csrf = 'wrong';
         self::assertSame(403, $this->send($request)[0]['status']);
         self::assertSame([], glob($this->root . '/data/images/*.jpg'));
+    }
+
+    /**
+     * @param array<string, mixed> $query
+     * @return array{string, array<string, mixed>}
+     */
+    private function print(array $query = []): array
+    {
+        return ['print.php?' . http_build_query($query + ['filename' => 'strip.jpg', 'copies' => 1, 'csrf' => $this->csrf]), []];
+    }
+
+    /**
+     * @param array<string, mixed> $query
+     * @return array<string, mixed>
+     */
+    private function printOnce(array $query = []): array
+    {
+        return $this->send([$this->print($query)], 0)[0]['data'];
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function configurePrint(array $config): void
+    {
+        $this->configure([
+            'print' => $config + ['method' => 'browser', 'max_multi' => 2],
+            'login' => ['staff_panel' => true, 'staff_pin' => password_hash('2468', PASSWORD_DEFAULT)],
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function usage(): array
+    {
+        return $this->send([['printDB.php', ['action' => 'getPrintCount']]], 0)[0]['data'];
+    }
+
+    private function saveStrip(): void
+    {
+        $image = imagecreatetruecolor(600, 1800);
+        imagefill($image, 0, 0, 0x884422);
+        imagefilledrectangle($image, 0, 0, 200, 300, 0x2244CC);
+        imagejpeg($image, $this->root . '/data/images/strip.jpg', 95);
+    }
+
+    public function testSessionLimitCountsCopiesUntilTheSessionEnds(): void
+    {
+        $this->saveStrip();
+        $this->configurePrint(['session_limit' => 3]);
+
+        $first = $this->printOnce(['copies' => 2]);
+        self::assertSame(['ok', 2, 1, 'session_limit'], [$first['status'], $first['count'], $first['remaining'], $first['reason']]);
+        $sheet = $this->root . '/data/print/' . basename($first['sheet']['url']);
+        self::assertSame([1200, 1800], array_slice((array) getimagesize($sheet), 0, 2));
+
+        $refused = $this->printOnce(['copies' => 2]);
+        self::assertSame(['error', 1, 'session_limit'], [$refused['status'], $refused['remaining'], $refused['reason']]);
+        self::assertArrayNotHasKey('sheet', $refused);
+        self::assertSame('ok', $this->printOnce()['status']);
+        self::assertSame('error', $this->printOnce()['status']);
+
+        // Loading the page again changes nothing.
+        $this->send([['csrf.php', []]]);
+        self::assertSame(0, $this->usage()['remaining']);
+
+        $token = $this->csrf;
+        $this->csrf = 'wrong';
+        self::assertSame(403, $this->send([['printDB.php', ['action' => 'endSession']]])[0]['status']);
+        $this->csrf = $token;
+        self::assertSame(405, $this->sendGet('printDB.php?action=endSession&csrf=' . $token));
+        self::assertSame(0, $this->usage()['remaining']);
+
+        self::assertTrue($this->send([['printDB.php', ['action' => 'endSession']]])[0]['data']['success']);
+        self::assertSame(3, $this->usage()['remaining']);
+        $next = $this->printOnce();
+        self::assertSame(['ok', 4, 2], [$next['status'], $next['count'], $next['remaining']]);
+    }
+
+    private function sendGet(string $url): int
+    {
+        $handle = curl_init($this->baseUrl . $url);
+        curl_setopt_array($handle, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => ['Cookie: ' . $this->cookie]]);
+        curl_exec($handle);
+
+        return (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
+    }
+
+    public function testParallelPrintsNeverPassALimit(): void
+    {
+        $this->saveStrip();
+        $this->configurePrint(['session_limit' => 3]);
+        $results = $this->send(array_fill(0, 6, $this->print()), 0);
+        $statuses = array_count_values(array_map(static fn (array $result): string => $result['data']['status'], $results));
+        self::assertSame(3, $statuses['ok']);
+        self::assertSame(3, $statuses['error']);
+        self::assertSame(3, $this->usage()['count']);
+
+        $this->configurePrint(['limit' => 5]);
+        $results = $this->send(array_fill(0, 4, $this->print()), 0);
+        $statuses = array_count_values(array_map(static fn (array $result): string => $result['data']['status'], $results));
+        self::assertSame(1, $statuses['ok']);
+        self::assertSame(1, $statuses['locking']);
+        self::assertSame(2, $statuses['error']);
+        self::assertSame(['count' => 5, 'locked' => true, 'remaining' => 0, 'reason' => 'locked', 'action' => 'getPrintCount'], $this->usage());
+        self::assertSame(5, count(file($this->root . '/data/printed.csv') ?: []));
+    }
+
+    public function testStaffReprintsCountOnlyForTheEvent(): void
+    {
+        $this->saveStrip();
+        $this->configurePrint(['session_limit' => 1, 'limit' => 10]);
+        self::assertSame('ok', $this->printOnce()['status']);
+
+        // A guest who only claims to be staff
+        self::assertSame('session_limit', $this->printOnce(['staff' => 1])['reason']);
+
+        self::assertSame(200, $this->send([['staff.php', ['action' => 'unlock', 'pin' => '2468']]])[0]['status']);
+        $staff = $this->printOnce(['staff' => 1, 'copies' => 2]);
+        self::assertSame(['ok', 3, 7, 'event_limit'], [$staff['status'], $staff['count'], $staff['remaining'], $staff['reason']]);
+        // The open staff panel does not help guests.
+        self::assertSame('session_limit', $this->printOnce()['reason']);
+
+        $this->send([['printDB.php', ['action' => 'endSession']]]);
+        $this->printOnce(['staff' => 1]);
+        self::assertSame(1, $this->usage()['remaining']);
+    }
+
+    public function testServerRefusesTooManyCopies(): void
+    {
+        $this->saveStrip();
+        $this->configurePrint([]);
+
+        $refused = $this->printOnce(['copies' => 3]);
+        self::assertSame(['error', 'copies'], [$refused['status'], $refused['reason']]);
+        $allowed = $this->printOnce(['copies' => 2]);
+        self::assertSame(['ok', 2, null], [$allowed['status'], $allowed['count'], $allowed['remaining']]);
+    }
+
+    public function testFailedPrintsDoNotCount(): void
+    {
+        $this->saveStrip();
+        // The sheet cannot be made.
+        file_put_contents($this->root . '/data/images/broken.jpg', 'broken');
+        $this->configurePrint(['session_limit' => 2, 'limit' => 2]);
+        self::assertSame('error', $this->printOnce(['filename' => 'broken.jpg'])['status']);
+        self::assertSame(['error'], array_values(array_intersect_key($this->printOnce(['filename' => 'missing.jpg']), ['status' => 1])));
+        self::assertSame([0, 2], array_values(array_intersect_key($this->usage(), ['count' => 1, 'remaining' => 1])));
+
+        // The print command fails.
+        $this->configurePrint(['session_limit' => 2, 'limit' => 2, 'method' => 'command', 'max_multi' => 1]);
+        $config = (string) file_get_contents($this->root . '/config/my.config.inc.php');
+        file_put_contents($this->root . '/config/my.config.inc.php', $config . "\n\$config['commands'] = ['print' => 'false %s'];");
+        self::assertSame('error', $this->printOnce()['status']);
+        self::assertSame(0, $this->usage()['count']);
+
+        // The browser could not load the sheet.
+        $this->configurePrint(['session_limit' => 2, 'limit' => 2]);
+        $locking = $this->printOnce(['copies' => 2]);
+        self::assertSame('locking', $locking['status']);
+        $undo = ['printDB.php', ['action' => 'printFailed', 'id' => $locking['sheet']['id']]];
+        self::assertFalse($this->send([['printDB.php', ['action' => 'printFailed', 'id' => 'strip']]])[0]['data']['success']);
+        self::assertTrue($this->send([$undo])[0]['data']['success']);
+        self::assertFalse($this->send([$undo])[0]['data']['success'], 'Only once');
+        self::assertSame(['count' => 0, 'locked' => false, 'remaining' => 2, 'reason' => 'event_limit', 'action' => 'getPrintCount'], $this->usage());
+    }
+
+    public function testOnlyTheAdminCanResetTheCounter(): void
+    {
+        $this->saveStrip();
+        $this->configurePrint(['limit' => 2]);
+        self::assertSame('locking', $this->printOnce(['copies' => 2])['status']);
+        self::assertSame(['locked', true], array_values(array_intersect_key($this->printOnce(), ['reason' => 1, 'locked' => 1])));
+        $reset = ['admin.php', ['type' => 'resetPrintCount']];
+
+        $print = ['method' => 'browser', 'max_multi' => 2, 'limit' => 2];
+        $this->configure(['login' => ['enabled' => true], 'print' => $print]);
+        self::assertSame(302, $this->send([$reset])[0]['status']);
+        $this->configure(['login' => ['enabled' => false], 'print' => $print]);
+        $token = $this->csrf;
+        $this->csrf = 'wrong';
+        self::assertSame(403, $this->send([$reset])[0]['status']);
+        $this->csrf = $token;
+        self::assertSame(2, $this->usage()['count']);
+        self::assertTrue($this->usage()['locked']);
+
+        self::assertTrue($this->send([$reset])[0]['data']['success']);
+        self::assertSame(['count' => 0, 'locked' => false, 'remaining' => 2, 'reason' => 'event_limit', 'action' => 'getPrintCount'], $this->usage());
+        $lists = glob($this->root . '/data/printed-*.csv') ?: [];
+        self::assertCount(1, $lists);
+        self::assertCount(2, file($lists[0]) ?: []);
+        self::assertSame('ok', $this->printOnce()['status']);
     }
 }

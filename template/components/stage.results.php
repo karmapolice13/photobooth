@@ -72,6 +72,9 @@ $printButton = $config['print']['from_result']
 $printHelp = $config['print']['from_result'] || $config['print']['auto']
     ? '<p class="print-help">' . $esc($languageService->translate($isStrip && $hasOneMode ? 'print_help_strip' : 'print_help')) . '</p>'
     : '';
+if ($config['print']['session_limit'] > 0) {
+    $printHelp .= '<p class="print-limit" role="status" hidden>' . $esc($languageService->translate('print_session_limit')) . '</p>';
+}
 
 $more = '';
 if ($config['ui']['result_buttons']) {

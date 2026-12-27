@@ -19,6 +19,14 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 - Calmer guest screens in one booth font: a large **Tap to start** button under the logo, messages on a dark label at the edge of the live picture, **Looks good** and **Start over** on the photo review, and a result page with a large **Print** button. The result page has a plain background instead of the blurred photo, and buttons that are turned off leave no gap. Other languages show the new labels in English until they are translated.
 - Show the countdown as a ring in the corner, and the photos of a collage as a filmstrip along the lower edge.
+- Set a longer countdown before the first photo of a collage. Until it is set, all photos use the same countdown.
+- **Print automatically** now also works with filters. Each finished picture is printed once, without the filter that guests may choose afterwards.
+- Limit the prints of each guest. A session ends with **Done**, after canceling, or when the booth goes back to the start by itself, but not with a reload or **Retake**. Reprints from the staff panel do not count.
+- The print settings show how many prints were made. A reset sets the counter to 0, unlocks printing, and keeps the print list as `data/printed-<date>.csv`.
+- The server refuses more copies than allowed, and guests are only offered copies that the limits still allow. Parallel prints are counted correctly.
+- A print that fails before it reaches the printer no longer counts, and guests are asked to call the staff.
+- Fixed the print limit on Windows, which locked printing after the first print.
+- `api/print.php` closes the PHP session before it prints, so other requests do not wait. A custom `private/api/print.php` can no longer change `$_SESSION`.
 - Guests can leave the capture screen with the **X** or the Escape key. They are asked first if photos were already taken. In a retake, the old photo is kept.
 - **Done** on the result page goes back to the start. **Retake** starts a new strip and keeps the finished one.
 - Open the staff panel with a small lock on the start page, and end the staff session with **Lock**. The hidden corner still works.

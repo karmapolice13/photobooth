@@ -176,23 +176,21 @@ const staffPanel = (function () {
     };
 
     const print = async (name) => {
-        const copies =
-            config.print.max_multi === 1
-                ? Number(await photoboothTools.confirm(translate('staff_print_confirm')))
-                : Number(await photoboothTools.askCopies());
+        const copies = Number(await photoboothTools.chooseCopies({ staff: true }));
         if (!panel || !(copies > 0) || photoboothTools.isPrinting) {
             return;
         }
         clearTimeout(idleTimer);
         hide();
-        photoboothTools.printImage(name, copies, () => {
+        const finish = () => {
             if (typeof remoteBuzzerClient !== 'undefined') {
                 remoteBuzzerClient.inProgress(false);
             }
             if (active) {
                 show();
             }
-        });
+        };
+        photoboothTools.printImage(name, copies, finish, { staff: true });
     };
 
     const sendOutbox = async () => {
@@ -220,7 +218,8 @@ const staffPanel = (function () {
 
     const reload = async () => {
         await lock();
-        photoboothTools.reloadPage(true);
+        // Staff can free a booth whose last guest left without "Done".
+        photoboothTools.reloadPage(true, { endPrintSession: true });
     };
 
     const build = () => {

@@ -75,6 +75,11 @@
 
       width: 100%;
       min-height: clamp(5rem, 17vmin, 8rem);
+
+      &:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
     }
   }
 
@@ -98,7 +103,8 @@
     }
   }
 
-  .print-help {
+  .print-help,
+  .print-limit {
     margin: 0;
     font-size: 1.25rem;
     line-height: 1.3;

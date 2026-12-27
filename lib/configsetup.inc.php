@@ -97,7 +97,8 @@ $mediaCounts = [
 ];
 $mailAddressesCount = MailService::getInstance()->countRecipients();
 $printManager = PrintManagerService::getInstance();
-$printDbCount = $printManager->getPrintCountFromDB() ?? 0;
+$printUsage = $printManager->getUsage($config['print'], null);
+$printDbCount = $printUsage['count'];
 $aiUsage = \Photobooth\Ai\AiRuntime::usage();
 $aiThemeUsage = \Photobooth\Ai\AiRuntime::themeUsage();
 $aiThemeUsageTotal = 0;
@@ -1055,6 +1056,29 @@ return [
             'name' => 'collage[enabled]',
             'value' => $config['collage']['enabled'],
         ],
+        'collage_continuous' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'collage[continuous]',
+            'value' => $config['collage']['continuous'],
+        ],
+        'collage_review' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'collage[review]',
+            'value' => $config['collage']['review'],
+        ],
+        'collage_first_cntdwn_time' => [
+            'view' => 'basic',
+            'type' => 'range',
+            'name' => 'collage[first_cntdwn_time]',
+            'placeholder' => $defaultConfig['collage']['first_cntdwn_time'],
+            'value' => $config['collage']['first_cntdwn_time'],
+            'range_min' => 0,
+            'range_max' => 10,
+            'range_step' => 1,
+            'unit' => 'seconds',
+        ],
         'collage_cntdwn_time' => [
             'view' => 'basic',
             'type' => 'range',
@@ -1066,12 +1090,6 @@ return [
             'range_step' => 1,
             'unit' => 'seconds',
         ],
-        'collage_continuous' => [
-            'view' => 'basic',
-            'type' => 'checkbox',
-            'name' => 'collage[continuous]',
-            'value' => $config['collage']['continuous'],
-        ],
         'collage_continuous_time' => [
             'view' => 'basic',
             'type' => 'range',
@@ -1082,12 +1100,6 @@ return [
             'range_max' => 20,
             'range_step' => 1,
             'unit' => 'seconds',
-        ],
-        'collage_review' => [
-            'view' => 'basic',
-            'type' => 'checkbox',
-            'name' => 'collage[review]',
-            'value' => $config['collage']['review'],
         ],
         'collage_review_time' => [
             'view' => 'basic',
@@ -2245,7 +2257,7 @@ return [
             'value' => $config['print']['from_chromakeying'],
         ],
         'print_auto' => [
-            'view' => 'advanced',
+            'view' => 'basic',
             'type' => 'checkbox',
             'name' => 'print[auto]',
             'value' => $config['print']['auto'],
@@ -2273,7 +2285,7 @@ return [
             'unit' => 'milliseconds',
         ],
         'max_multiple_prints' => [
-            'view' => 'advanced',
+            'view' => 'basic',
             'type' => 'range',
             'placeholder' => $defaultConfig['print']['max_multi'],
             'name' => 'print[max_multi]',
@@ -2283,12 +2295,41 @@ return [
             'range_step' => 1,
             'unit' => 'empty',
         ],
+        'print_session_limit' => [
+            'view' => 'basic',
+            'type' => 'number',
+            'placeholder' => $defaultConfig['print']['session_limit'],
+            'name' => 'print[session_limit]',
+            'value' => $config['print']['session_limit'],
+        ],
         'print_limit' => [
-            'view' => 'expert',
+            'view' => 'basic',
             'type' => 'number',
             'placeholder' => $defaultConfig['print']['limit'],
             'name' => 'print[limit]',
             'value' => $config['print']['limit'],
+        ],
+        'print_count' => [
+            'view' => 'basic',
+            'type' => 'info',
+            'name' => 'PRINTCOUNT',
+            'value' => $printUsage['count'] . ($printUsage['locked']
+                ? ' (' . $languageService->translate('print:locked') . ')'
+                : ($printUsage['remaining'] === null ? '' : ' (' . sprintf($languageService->translate('print:left_until_lock'), $printUsage['remaining']) . ')')),
+        ],
+        'print_reset_count' => [
+            'view' => 'basic',
+            'type' => 'button',
+            'placeholder' => 'reset',
+            'name' => 'RESETPRINTCOUNT',
+            'value' => 'reset-print-count-btn',
+        ],
+        'print_reset_lock' => [
+            'view' => 'basic',
+            'type' => 'button',
+            'placeholder' => 'reset_lock',
+            'name' => 'RESETPRINTLOCK',
+            'value' => 'reset-print-lock-btn',
         ],
         'button_show_printUnlock' => [
             'view' => 'expert',
@@ -2316,13 +2357,6 @@ return [
             'name' => 'print[limit_msg]',
             'placeholder' => $defaultConfig['print']['limit_msg'],
             'value' => $config['print']['limit_msg'],
-        ],
-        'print_reset_lock' => [
-            'view' => 'expert',
-            'type' => 'button',
-            'placeholder' => 'reset_lock',
-            'name' => 'RESETPRINTLOCK',
-            'value' => 'reset-print-lock-btn',
         ],
         'print_no_rotate' => [
             'view' => 'expert',

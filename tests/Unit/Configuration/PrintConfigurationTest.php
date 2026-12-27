@@ -23,4 +23,21 @@ final class PrintConfigurationTest extends TestCase
         $configured = $processor->processConfiguration($definition, [['print' => ['unlock_notice' => $notice]]]);
         self::assertSame(rtrim($notice), $configured['print']['unlock_notice']);
     }
+
+    public function testNewLimitAndCountdownKeepExistingBoothsUnchanged(): void
+    {
+        $processor = new Processor();
+        $definition = new PhotoboothConfiguration();
+
+        $existing = $processor->processConfiguration($definition, [['print' => ['limit' => 10], 'collage' => ['cntdwn_time' => 7]]]);
+        self::assertSame(0, $existing['print']['session_limit']);
+        self::assertSame(10, $existing['print']['limit']);
+        // 0 stands for the countdown of the other photos.
+        self::assertSame(0, $existing['collage']['first_cntdwn_time']);
+        self::assertSame(7, $existing['collage']['cntdwn_time']);
+
+        $saved = $processor->processConfiguration($definition, [['print' => ['session_limit' => '3'], 'collage' => ['first_cntdwn_time' => '8']]]);
+        self::assertSame(3, $saved['print']['session_limit']);
+        self::assertSame(8, $saved['collage']['first_cntdwn_time']);
+    }
 }

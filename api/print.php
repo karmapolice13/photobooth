@@ -9,6 +9,8 @@ use Photobooth\Image;
 use Photobooth\Processor\PrintProcessor;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\PrintManagerService;
+use Photobooth\Service\StaffAccessService;
+use Photobooth\Utility\FileLock;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\PrintSheetUtility;
 use Photobooth\Utility\QrLinkUtility;
@@ -23,8 +25,21 @@ $csrfToken       = $_SESSION[$csrfKey] ?? '';
 $rateLimitWindow = 60;
 $rateLimitMax    = 10;
 $processor = null;
-$linecount = 0;
 $data = [];
+$printManager = PrintManagerService::getInstance();
+
+// Tells the page why a print is refused, and how many copies are still possible.
+$refuseOverLimit = static function (array $usage, int $copies) use ($config, &$data): void {
+    if ($usage['remaining'] === null || $copies <= $usage['remaining']) {
+        return;
+    }
+    $data = ['reason' => $usage['reason'], 'remaining' => $usage['remaining'], 'count' => $usage['count']];
+    if ($usage['locked']) {
+        $data['locked'] = true;
+        throw new \Exception($config['print']['limit_msg']);
+    }
+    throw new \Exception('Unable to print ' . $copies . ' copies');
+};
 
 try {
     $incomingToken = $_GET[$csrfKey] ?? '';
@@ -48,13 +63,6 @@ try {
         throw new \Exception('No file provided!');
     }
 
-    $printManager = PrintManagerService::getInstance();
-    if ($printManager->isPrintLocked()) {
-        $data['locked'] = true;
-        $data['count'] = $printManager->getPrintCountFromCounter();
-        throw new \Exception($config['print']['limit_msg']);
-    }
-
     $imageHandler = new Image();
     $imageHandler->debugLevel = $config['dev']['loglevel'];
     $vars['randomName'] = $imageHandler->createNewFilename('random');
@@ -62,7 +70,7 @@ try {
     if ($vars['fileName'] === '' || !preg_match('/^[A-Za-z0-9._-]+$/', $vars['fileName'])) {
         throw new \Exception('Invalid filename provided.');
     }
-    $vars['copies'] = max(1, (int) $_GET['copies']);
+    $vars['copies'] = max(1, (int) ($_GET['copies'] ?? 1));
     $vars['uniqueName'] = substr($vars['fileName'], 0, -4) . '-' . $vars['randomName'];
     $vars['sourceFile'] = FolderEnum::IMAGES->absolute() . DIRECTORY_SEPARATOR . $vars['fileName'];
     $vars['printFile'] = FolderEnum::PRINT->absolute() . DIRECTORY_SEPARATOR . $vars['uniqueName'];
@@ -72,22 +80,25 @@ try {
         throw new \Exception('File ' . $vars['fileName'] . ' not found.');
     }
 
-    if ($config['print']['limit'] > 0) {
-        $linecount = $printManager->getPrintCountFromDB();
-        $linecount = $linecount ? $linecount : 0;
-
-        $limit = $config['print']['limit'];
-        $newCount = $linecount + $vars['copies'];
-
-        $nextThreshold = (floor($linecount / $limit) + 1) * $limit;
-
-        if ($newCount > $nextThreshold) {
-            throw new \Exception('Unable to print ' . $vars['copies'] . ' copies');
-        }
+    if ($vars['copies'] > $config['print']['max_multi']) {
+        $data['reason'] = 'copies';
+        throw new \Exception('Unable to print ' . $vars['copies'] . ' copies, the maximum is ' . $config['print']['max_multi']);
     }
+
+    // The page says who prints, but only an open staff panel makes it a staff print.
+    $isStaff = !empty($_GET['staff']) && (new StaffAccessService($config['login']))->isUnlocked();
+    $printSession = PrintManagerService::getSessionKey();
+    $refuseOverLimit($printManager->getUsage($config['print'], $isStaff ? null : $printSession), $vars['copies']);
 
     // record successful validation for rate limiting
     $_SESSION['print']['count'] = ($_SESSION['print']['count'] ?? 0) + 1;
+
+    // The session is not used below, so photos do not have to wait for the print.
+    session_write_close();
+
+    // One print at a time, from the check of the limits until it is counted.
+    $printLock = FileLock::acquire(PrintManagerService::LOCK);
+    $refuseOverLimit($printManager->getUsage($config['print'], $isStaff ? null : $printSession), $vars['copies']);
 } catch (\Exception $e) {
     // Handle the exception
     $data += [
@@ -248,6 +259,7 @@ if ($printInBrowser) {
     $data['sheet'] = [
         'url' => FolderEnum::PRINT->public() . '/' . $vars['uniqueName'],
         'copies' => $vars['copies'],
+        'id' => $vars['uniqueName'],
     ];
     $cmd = 'browser';
     $output = [];
@@ -320,30 +332,19 @@ $logger->debug('Print command output: ' . $outputMessage);
 $logger->debug('Return value: ' . $returnValue);
 
 if ($status === 'ok') {
-    if ($vars['copies'] > 1) {
-        for ($i = 1; $i <= $vars['copies']; $i++) {
-            $printManager->addToPrintDb($vars['fileName'], $vars['uniqueName'] . '-' . $i);
-        }
-    } else {
-        $printManager->addToPrintDb($vars['fileName'], $vars['uniqueName']);
+    if (!$printManager->recordPrint($vars['fileName'], $vars['uniqueName'], $vars['copies'], (int) $config['print']['limit'], $printSession, !$isStaff)) {
+        $logger->error('Error counting the print ' . $vars['uniqueName']);
     }
-
-    if ($config['print']['limit'] > 0) {
-        $linecount = $printManager->getPrintCountFromDB();
-        $linecount = $linecount ? $linecount : 0;
-        if ($linecount % $config['print']['limit'] == 0) {
-            if ($printManager->lockPrint()) {
-                $status = 'locking';
-            } else {
-                $logger->error('Error creating the file ' . $printManager->printLockFile);
-            }
-        }
-        file_put_contents($printManager->printCounter, $linecount);
+    if ($config['print']['limit'] > 0 && $printManager->isPrintLocked()) {
+        $status = 'locking';
     }
 }
 
+$usage = $printManager->getUsage($config['print'], $isStaff ? null : $printSession);
 $data['status'] = $status;
-$data['count'] = $linecount;
+$data['count'] = $usage['count'];
+$data['remaining'] = $usage['remaining'];
+$data['reason'] = $usage['reason'];
 
 $logger->debug('data', $data);
 echo json_encode($data);
