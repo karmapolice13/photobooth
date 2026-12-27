@@ -22,6 +22,7 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - Print 4x6 inch sheets at 300 DPI. Single 2x6 inch strips are printed twice per sheet for printers that cut them, and can use their own printer entry. The new layout `1x4-02` has even margins.
 - Print from the browser, without a dialog when it runs with `--kiosk-printing`.
 - Optionally pause while a DSLR used as a webcam is asleep and only sends a still picture.
+- Windows setup script that installs the booth with a double-click, plus launchers, a backup, and an update helper in `resources/windows/`.
 - Offline cache for the booth on `localhost` or over HTTPS. If the web server does not answer, guests see a branded waiting page and the booth continues by itself. Photos, settings, and private files are never stored in the browser.
 - Optionally show all photos of a collage before it is made, so guests can take single photos again. This also works when the collage is taken without interruption. If nobody touches the screen, the collage is made by itself.
 - Fixed **Retake** after the last photo of a collage, which did nothing.

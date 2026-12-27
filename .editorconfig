@@ -12,6 +12,10 @@ indent_size = 4
 insert_final_newline = true
 trim_trailing_whitespace = true
 
+# Windows scripts
+[*.{cmd,ps1}]
+end_of_line = crlf
+
 # CSS
 [*.{scss,css}]
 indent_size = 2

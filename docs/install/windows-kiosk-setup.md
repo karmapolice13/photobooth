@@ -8,6 +8,17 @@ Plan two to three hours. You need internet, a keyboard, and a mouse for the setu
 
 **How to use the commands:** right-click **Start**, choose **Terminal (Admin)**, and paste one grey block at a time. If a block shows red text, stop and read [Troubleshooting](#troubleshooting).
 
+## Quick way: the setup script
+
+`setup-sulyaptala.cmd` does steps 1.3 to 2.2 for you. Use the steps below if you want to do it by hand, or if the script stops.
+
+1. Do steps 1.1 and 1.2, but do not run `vc_redist.x64.exe`. Install Chrome from step 2.1.
+2. Copy the folder [resources/windows](https://github.com/karmapolice13/photobooth/tree/claude/festive-galileo-601v3q/resources/windows) to the Mini PC. It is also inside the inner ZIP of `photobooth.zip`.
+3. Double-click `setup-sulyaptala.cmd` and click **Yes**.
+4. Continue with the Windows settings at the end of step 2.2, then with step 3.
+
+Its [README](https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md) explains Windows warnings, installation from a USB drive, backups, and updates.
+
 ## 1. Install the booth software
 
 ### Where it runs
@@ -32,13 +43,13 @@ Save these three files in **Downloads**:
 
 | Program | Page | File |
 |---|---|---|
-| Visual C++ | <https://aka.ms/vs/17/release/vc_redist.x64.exe> | `vc_redist.x64.exe` |
+| Visual C++ | <https://aka.ms/vc14/vc_redist.x64.exe> | `vc_redist.x64.exe` |
 | Apache | <https://www.apachelounge.com/download/> | `httpd-2.4…Win64….zip` |
 | PHP 8.4 | <https://windows.php.net/download> | **VS17 x64 Thread Safe**, Zip |
 
 PHP must be **8.4** and **Thread Safe**. The file name must not contain `nts`.
 
-Run `vc_redist.x64.exe` first.
+Run `vc_redist.x64.exe` first. Apache files named `VS18` need version 14.51 or newer, so do not use an older copy of it.
 
 ### 1.3 Unpack everything
 
@@ -336,6 +347,8 @@ The full list is in the [Windows booth test plan](../faq/windows-booth.md#test-p
 | Stuck prints | **Settings → Printers & scanners → HiTi → Open print queue**, then cancel them |
 | Shut down | **Alt+F4**, then **Start → Power → Shut down**. Never pull the plug during a print. |
 
+If you used the setup script, double-click `backup-booth.cmd` or `update-booth.cmd` in `C:\photobooth` instead of the two blocks below.
+
 **Backup:** plug in a USB drive and change `E:` to its letter:
 
 ```powershell
@@ -365,6 +378,7 @@ Your photos and settings stay. Delete an old `photobooth.zip` before you downloa
 | Problem | Try this |
 |---|---|
 | `httpd.exe -t` shows an error | Check that PHP is 8.4 **Thread Safe** and in `C:\php`, and that Visual C++ is installed |
+| `VCRUNTIME140.dll` is missing or too old | Install the newest Visual C++ from step 1.2 and restart Windows |
 | Apache does not start | Another program may use port 80. Run `Get-NetTCPConnection -LocalPort 80 -State Listen` and compare **OwningProcess** with Task Manager → Details. |
 | You see code instead of a page | The block from step 1.4 is missing in `C:\Apache24\conf\httpd.conf` |
 | "One moment, please" stays | The web server is not running. In Terminal (Admin): `Start-Service Apache2.4` |
