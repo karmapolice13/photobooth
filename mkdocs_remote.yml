@@ -32,6 +32,7 @@ nav:
     - Install on Debian: install/install-debian.md
     - Enable PHP in nginx: install/install-nginx.md
     - Install on Windows: install/install-windows.md
+    - Set up the Windows booth: install/windows-kiosk-setup.md
   - Upgrade & Maintenance:
     - Overview: update/index.md
     - Update on Linux: update/update-linux.md

@@ -31,7 +31,7 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 | USB webcam | Yes [5] | **Present.** `preview.mode=device_cam` with `preview.camTakesPic`. Default size is 1280x720 (`PreviewConfiguration.php`). | Yes |
 | Canon, Nikon, Sony | Yes, live control [5] | **Partial.** Runs an outside command. The Windows default is digiCamControl (`CommandsConfiguration.php`). | Yes |
 | Retake the latest shot | Yes [6] | **Present** for every photo (`collage.review`), off by default | Yes |
-| Retake any earlier shot | Not confirmed | **Missing** | - |
+| Retake any earlier shot | Not confirmed | **Present** (`collage.review`), off by default | Yes |
 | GIF and boomerang | Yes [5], [7] | **Partial.** `api/applyVideoEffects.php` needs ffmpeg and a video command. The Windows `take_video` command is empty. | Only with a custom command |
 | Filters | Yes [4] | **Present.** 25 filters plus "plain" in `src/Enum/ImageFilterEnum.php` | Yes |
 | Green screen | Yes [4] | **Present.** `chroma/`, `assets/js/chromakeying.js` | Yes |
@@ -153,7 +153,7 @@ Every item works offline and has no recurring fee.
 | 13 | Browser photo queue (rest of step 4). Browser and server share one PC, so it helps less than on a tablet. | Low | L | `queue-resilience` |
 | 14 | Service worker and manifest (step 6), for the same reason | Low | M | `queue-resilience`, `kiosk-pwa-imaging` |
 | 15 | GIF and boomerang from the webcam | Medium | L | `camera-recovery`, `kiosk-pwa-imaging` |
-| 16 | Retake any shot from a review screen | Medium | M | `kiosk-pwa-imaging` |
+| 16 | Retake any shot from a review screen (done) | Medium | M | `kiosk-pwa-imaging` |
 | 17 | Share button on `view.php`. It needs HTTPS [17], so it will not work on a plain local network. | Low | S | `kiosk-pwa-imaging` |
 
 ## Skip for now

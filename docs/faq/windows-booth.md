@@ -1,5 +1,7 @@
 # Windows booth: Canon EOS 2000D and HiTi P525L
 
+For a new Mini PC, start with the [step-by-step setup](../install/windows-kiosk-setup.md). This page explains the details.
+
 Setup and test plan for a booth that runs the browser and the Photobooth server on one Windows Mini PC in landscape.
 
 Points marked **check** come from product pages or user reports. They still have to be confirmed on the real booth.
