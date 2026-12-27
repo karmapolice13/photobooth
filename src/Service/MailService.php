@@ -2,7 +2,10 @@
 
 namespace Photobooth\Service;
 
+use PHPMailer\PHPMailer\Exception as MailerException;
+use PHPMailer\PHPMailer\PHPMailer;
 use Photobooth\Enum\FolderEnum;
+use Photobooth\Exception\RecipientRejectedException;
 use Photobooth\Utility\ProtectedJsonFile;
 
 class MailService
@@ -73,6 +76,59 @@ class MailService
         (new ProtectedJsonFile($this->databaseFile))->update(
             static fn (array $addresses): array => array_values(array_unique(array_merge($addresses, $recipients)))
         );
+    }
+
+    /**
+     * @throws RecipientRejectedException when the server works but does not accept the address
+     * @throws MailerException when the e-mail could not be sent
+     */
+    public function sendPhoto(string $recipient, string $imageFile, string $messageId): void
+    {
+        $config = ConfigurationService::getInstance()->getConfiguration()['mail'];
+        $subject = trim((string) $config['subject']);
+        $text = trim((string) $config['text']);
+        $text = $text !== '' ? $config['text'] : LanguageService::getInstance()->translate('mail:sendPicture:text');
+
+        $mail = $this->createMailer();
+        $mail->isSMTP();
+        $mail->Timeout = 30;
+        $mail->Host = $config['host'];
+        $mail->SMTPAuth = true;
+        $mail->Username = $config['username'];
+        $mail->Password = $config['password'];
+        $mail->SMTPSecure = $config['secure']->value;
+        $mail->Port = $config['port'];
+        $mail->setFrom($config['fromAddress'], $config['fromName']);
+        // The same ID on every try helps mail servers to recognise a repeated e-mail.
+        $mail->MessageID = '<' . $messageId . strrchr($config['fromAddress'], '@') . '>';
+        $mail->addAddress($recipient);
+        $mail->Subject = $subject !== '' ? $config['subject'] : LanguageService::getInstance()->translate('mail:sendPicture:subject');
+        $mail->isHTML($config['is_html']);
+        if ($config['is_html'] && empty($config['alt_text'])) {
+            $mail->msgHTML($text);
+        } else {
+            $mail->Body = $text;
+            if ($config['is_html']) {
+                $mail->AltBody = $config['alt_text'];
+            }
+        }
+        $mail->addAttachment($imageFile);
+
+        try {
+            $mail->send();
+        } catch (MailerException $e) {
+            // PHPMailer uses this code only when the server refused the recipients.
+            if ($e->getCode() === PHPMailer::STOP_CONTINUE) {
+                throw new RecipientRejectedException($e->getMessage(), 0, $e);
+            }
+
+            throw $e;
+        }
+    }
+
+    protected function createMailer(): PHPMailer
+    {
+        return new PHPMailer(true);
     }
 
     public function countRecipients(): int

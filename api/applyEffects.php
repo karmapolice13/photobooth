@@ -12,6 +12,7 @@ use Photobooth\Enum\ImageFilterEnum;
 use Photobooth\Processor\ImageProcessor;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\LoggerService;
+use Photobooth\Service\OutboxService;
 use Photobooth\Service\RemoteStorageService;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\PathUtility;
@@ -24,8 +25,6 @@ $logger = LoggerService::getInstance()->getLogger('main');
 $logger->debug(basename($_SERVER['PHP_SELF']));
 
 $database = DatabaseManagerService::getInstance();
-$remoteStorage = RemoteStorageService::getInstance();
-$remoteStorageAvailable = true;
 
 $processor = null;
 
@@ -295,9 +294,13 @@ try {
         }
 
         // Store images on remote storage
-        if ($config['ftp']['enabled'] && $remoteStorageAvailable) {
-            // Skip the remaining uploads after a failure, so guests do not wait for every timeout.
-            $remoteStorageAvailable = $remoteStorage->uploadPhoto($vars['singleImageFile'], $vars['resultFile'], $vars['thumbFile']);
+        if ($config['ftp']['enabled']) {
+            if ($vars['isChroma'] && $config['keying']['show_all'] === false) {
+                // The local copy is removed below, so this one cannot wait in the outbox.
+                RemoteStorageService::getInstance()->uploadPhoto($vars['singleImageFile'], $vars['resultFile'], $vars['thumbFile']);
+            } else {
+                OutboxService::getInstance()->addUpload($vars['singleImageFile']);
+            }
         }
 
         // Change permissions

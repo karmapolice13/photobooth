@@ -253,6 +253,9 @@
         });
 
         $.ajax = (request) => {
+            if (request.url && request.url.endsWith('/outbox.php')) {
+                return $.Deferred().resolve({ pending: 0 });
+            }
             if (request.url && request.url.endsWith('/ai/themes.php')) {
                 request.success?.(themesPayload());
                 return;

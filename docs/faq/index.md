@@ -407,6 +407,20 @@ In the end you can enable the `delete` functionality that will delete photos (an
 
 ---
 
+## What happens to uploads and e-mails when the internet is down?
+
+They wait in the outbox on the Photobooth server. Guests can keep taking photos, and the result screen does not wait for the upload. This also works after a restart.
+
+-   The booth sends new photos and e-mails right away. After a failure it tries again after 30 seconds, then less often, and at least about every 5 minutes.
+-   The start page has to stay open on the booth, because it starts the sending. Keep the Photobooth server running until the outbox is empty, for example after an event at a place without internet.
+-   `Debug panel` > `Outbox` in the admin panel shows what is waiting and the last error. For example, a wrong FTP or e-mail password shows up here. Correct the setting and the outbox continues by itself. A guest sees that the e-mail will be sent, even if the settings are wrong, so send yourself a photo before an event.
+-   When the mail server keeps rejecting an address, the booth stops after 10 tries, which takes about 40 minutes.
+-   A photo that is deleted before it was sent is not sent. An admin reset with `Remove media` or `Delete e-mail addresses database` also removes the matching jobs. The reset page shows how many are waiting.
+-   When a connection breaks at the wrong moment, a guest can receive the same e-mail twice.
+-   A QR code that points to your website works only after the photo was uploaded.
+
+---
+
 ## I get the error message "Something went wrong." while taking a picure, what can i do?
 
 There's different reasons if you get the error "Something went wrong. Please try it again. Photobooth reloads automatically." while taking an image.

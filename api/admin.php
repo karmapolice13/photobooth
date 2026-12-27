@@ -13,6 +13,7 @@ use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\MailService;
+use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Service\ThemeService;
 use Photobooth\Service\ProcessService;
@@ -109,6 +110,11 @@ if ($action === 'reset') {
         });
     }
 
+    // Without the photos there is nothing left to send
+    if ($resetOptions['remove_media']) {
+        OutboxService::getInstance()->clear([OutboxService::TYPE_UPLOAD, OutboxService::TYPE_MAIL]);
+    }
+
     // Remove print database
     if ($resetOptions['remove_print_db']) {
         $logger->info('Remove print database.');
@@ -141,6 +147,7 @@ if ($action === 'reset') {
         $logger->info('Remove mail database.');
         $mailService = MailService::getInstance();
         $mailService->resetDatabase();
+        OutboxService::getInstance()->clear([OutboxService::TYPE_MAIL]);
     }
 
     // Remove personal config

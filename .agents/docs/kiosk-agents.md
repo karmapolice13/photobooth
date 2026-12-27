@@ -19,7 +19,7 @@ One owner per file. Send changes for another agent's file to its owner.
 
 | Agent | Owns |
 | --- | --- |
-| `queue-resilience` | Service worker, IndexedDB queue and its module, server outbox, `api/capture.php`, `api/applyEffects.php`, `api/applyVideoEffects.php`, `api/selfie.php`, `api/sendPic.php`, `src/PhotoboothCapture.php` |
+| `queue-resilience` | Service worker, IndexedDB queue and its module, server outbox (`api/outbox.php`, `src/Service/OutboxService.php`, `src/Service/RemoteStorageService.php`, `src/Service/MailService.php`), `api/capture.php`, `api/applyEffects.php`, `api/applyVideoEffects.php`, `api/selfie.php`, `api/sendPic.php`, `src/PhotoboothCapture.php` |
 | `camera-recovery` | `assets/js/preview.js`, camera modules, `src/Configuration/Section/PreviewConfiguration.php` |
 | `kiosk-pwa-imaging` | `assets/js/core.js`, `assets/js/tools.js`, `assets/js/screensaver.js`, `assets/js/selfie.js`, `assets/js/chromakeying.js`, `assets/sass/`, `template/`, `index.php`, `resources/img/site.webmanifest`, `src/Image.php`, `src/Collage.php`, `api/print.php`, `lib/configsetup.inc.php`, `resources/lang/en.json` |
 | `release-ci` | `.github/workflows/`, `package.json`, `gulpfile.mjs`, lint config, shared test harness and smoke tests, `README.md`, `docs/` except the files below |
@@ -36,6 +36,7 @@ One owner per file. Send changes for another agent's file to its owner.
 - The browser creates one `captureId` per shot. Retries reuse it, and the server returns the first result for a repeated ID.
 - Delete a queued blob only after the server confirms it is stored.
 - Never retry prints automatically.
+- FTP uploads, remote deletions, and guest e-mails go through `OutboxService`. Do not contact those servers in a request that a guest waits for.
 - Never cache API writes, admin or login pages, or guest photos in `Cache Storage`. `photoboothTools.reloadPage()` adds a changing `r=` parameter to every asset URL, so cache keys must ignore it.
 - Never navigate or reload while the server is unreachable or unsynced items would be lost.
 

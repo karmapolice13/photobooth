@@ -40,7 +40,7 @@
             overlay: { close() {} },
             modal: { close() {} },
             getTranslation: (key) => key,
-            ajaxWithCsrf: ({ data }) =>
+            ajaxWithCsrf: ({ data = {} }) =>
                 $.Deferred()
                     .resolve({ file: data.file, images: [data.file] })
                     .promise(),

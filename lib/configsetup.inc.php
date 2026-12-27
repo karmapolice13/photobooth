@@ -9,6 +9,7 @@ use Photobooth\Service\ApplicationService;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\LanguageService;
 use Photobooth\Service\MailService;
+use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\StartpageTextPosition;
@@ -4151,7 +4152,7 @@ return [
                 $mediaCounts['framed'],
                 $mediaCounts['printed'],
                 $mediaCounts['videos']
-            ),
+            ) . ' | ' . $languageService->translate('outbox:waiting') . ': ' . OutboxService::getInstance()->countPending(),
         ],
         'reset_remove_mailtxt' => [
             'view' => 'advanced',

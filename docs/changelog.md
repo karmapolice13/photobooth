@@ -19,6 +19,8 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 - Recover from a missing, busy, blocked or frozen device cam. Guests see what is wrong, and an unplugged camera continues by itself, also during a collage.
 - Choose the device cam of a booth on the preview test page.
+- Uploads and e-mails wait in an outbox and are sent again when the internet is back. Guests no longer wait for them. The debug panel shows what is waiting.
+- Fixed the e-mail security setting, which was ignored. `SSL` now works, and `TLS` now requires an encrypted connection.
 - Process photos while the shutter animation plays, and process a continuous collage right after its last shot.
 - Returning to the start page reuses downloaded files. The reload button and key still download everything again.
 - The browser only receives the settings it needs. Commands, server paths, access rules, mail and FTP details stay on the server. Custom scripts that read them from `config` need to be adjusted.

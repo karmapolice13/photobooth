@@ -53,7 +53,7 @@ final class ProtectedJsonFile
             if ($data !== $current) {
                 $content = self::GUARD . json_encode($data, JSON_THROW_ON_ERROR | JSON_HEX_TAG);
                 rewind($handle);
-                if (fwrite($handle, $content) !== strlen($content) || !ftruncate($handle, strlen($content)) || !fflush($handle)) {
+                if (fwrite($handle, $content) !== strlen($content) || !ftruncate($handle, strlen($content)) || !fsync($handle)) {
                     throw new \RuntimeException('Failed to write ' . $this->path);
                 }
             }

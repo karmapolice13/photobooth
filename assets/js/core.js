@@ -165,6 +165,7 @@ const photoBooth = (function () {
 
     let galleryCloseTimeout;
     let pendingMailRequests = 0;
+    let outboxTimer = null;
     const galleryAutoCloseEvents = ['click', 'touchstart', 'pointerdown', 'keydown', 'input', 'wheel', 'scroll'];
     const maxGalleryAutoCloseSeconds = 2147483;
 
@@ -239,8 +240,20 @@ const photoBooth = (function () {
         photoboothTools.modal.close();
     };
 
+    // The server sends uploads and e-mails while this request runs, so guests never wait for it.
+    api.sendOutbox = function () {
+        clearTimeout(outboxTimer);
+        photoboothTools
+            .ajaxWithCsrf({ method: 'POST', url: environment.publicFolders.api + '/outbox.php', dataType: 'json' })
+            .always((data) => {
+                clearTimeout(outboxTimer);
+                outboxTimer = setTimeout(api.sendOutbox, data?.pending === 0 ? 5 * 60 * 1000 : 30 * 1000);
+            });
+    };
+
     api.init = function () {
         api.reset();
+        api.sendOutbox();
         startPage.addClass('stage--active');
         if (usesBackgroundPreview) {
             photoboothPreview.startVideo(CameraDisplayMode.BACKGROUND);
@@ -1222,6 +1235,7 @@ const photoBooth = (function () {
                 }
             })
             .done(async (data) => {
+                api.sendOutbox();
                 try {
                     await animation;
                     api.clearLoaderImage();
@@ -1404,6 +1418,9 @@ const photoBooth = (function () {
                 .then((response) => response.json())
                 .then((data) => {
                     if (data.success) {
+                        if (data.queued) {
+                            api.sendOutbox();
+                        }
                         if (recipientInput && recipientInput.isConnected) {
                             recipientInput.value = '';
                         }
@@ -1411,6 +1428,8 @@ const photoBooth = (function () {
                             message.classList.add('text-success');
                             if (data.saved) {
                                 message.textContent = photoboothTools.getTranslation('mailSaved');
+                            } else if (data.queued) {
+                                message.textContent = photoboothTools.getTranslation('mailQueued');
                             } else {
                                 message.textContent = photoboothTools.getTranslation('mailSent');
                             }
@@ -1858,6 +1877,7 @@ const photoBooth = (function () {
                 if (data.success) {
                     const msg = data.file + ' ' + photoboothTools.getTranslation('deleted_successfully') + reloadMsg;
                     photoboothTools.console.log('Deleted ' + data.file);
+                    api.sendOutbox();
                     photoboothTools.overlay.showSuccess(msg);
                 } else {
                     photoboothTools.console.log('Error while deleting ' + data.file);
