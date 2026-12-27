@@ -2,6 +2,7 @@
 
 namespace Photobooth\Configuration;
 
+use Photobooth\Service\StaffAccessService;
 use Photobooth\Utility\QrLinkUtility;
 
 /**
@@ -83,6 +84,7 @@ final class FrontendConfiguration
 
         $public['qr']['local_only'] = QrLinkUtility::isLocalOnly(QrLinkUtility::forPhoto($config, 'photo.jpg'));
         $public['print']['unlock_requires_pin'] = ($config['login']['rental_pin'] ?? '') !== '';
+        $public['staff_panel'] = StaffAccessService::isEnabled($config['login'] ?? []);
         foreach (self::COMMAND_FLAGS as $command) {
             $public['commands'][$command] = trim((string)($config['commands'][$command] ?? '')) !== '';
         }

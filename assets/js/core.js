@@ -1,7 +1,7 @@
 /* eslint n/no-unsupported-features/node-builtins: "off" */
 /* globals initPhotoSwipeFromDOM initRemoteBuzzerFromDOM processChromaImage remoteBuzzerClient rotaryController globalGalleryHandle photoboothTools photoboothPreview virtualKeyboard csrf */
 
-/* global createScreensaver */
+/* global createScreensaver staffPanel */
 const photoBooth = (function () {
     const PhotoStyle = {
             PHOTO: 'photo',
@@ -351,7 +351,8 @@ const photoBooth = (function () {
     // The server sends uploads and e-mails while this request runs, so guests never wait for it.
     api.sendOutbox = function () {
         clearTimeout(outboxTimer);
-        photoboothTools
+
+        return photoboothTools
             .ajaxWithCsrf({ method: 'POST', url: environment.publicFolders.api + '/outbox.php', dataType: 'json' })
             .always((data) => {
                 clearTimeout(outboxTimer);
@@ -732,6 +733,13 @@ const photoBooth = (function () {
 
         if (photoboothTools.isNavigating) {
             photoboothTools.console.logDev('ERROR: Page is about to reload!');
+
+            return;
+        }
+
+        // A remote buzzer or key must not start a new session behind the staff panel.
+        if (retry === 0 && !api.nextCollageNumber && typeof staffPanel !== 'undefined' && staffPanel.isOpen()) {
+            photoboothTools.console.logDev('ERROR: The staff panel is open!');
 
             return;
         }

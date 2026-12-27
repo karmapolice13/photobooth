@@ -300,14 +300,15 @@ Chrome remembers these choices for silent printing.
 Do this before guests join the Wi-Fi.
 
 1. Open **Booth Setup**, go to the admin panel, and choose **Login**. Turn on **Login enabled**, enter your own **Username** and a strong **Password**, and save.
-2. Follow [QR codes without internet](../faq/windows-booth.md#qr-codes-without-internet) to set up the router and the QR settings.
-3. Let phones reach the booth:
+2. On the same page, turn on **Staff panel** and enter a **Staff PIN** with 4 digits, then save. Give this PIN only to your staff. See [Staff panel](#staff-panel).
+3. Follow [QR codes without internet](../faq/windows-booth.md#qr-codes-without-internet) to set up the router and the QR settings.
+4. Let phones reach the booth:
 
     ```powershell
     New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow
     ```
 
-Without QR codes, skip steps 2 and 3. Phones then cannot reach the booth.
+Without QR codes, skip steps 3 and 4. Phones then cannot reach the booth.
 
 ## 6. Check everything
 
@@ -323,6 +324,7 @@ Unplug the internet for these tests.
 - [ ] Take the paper out and print. Note what guests see, then refill it.
 - [ ] Stop the web server as shown below. The booth shows a waiting message, then continues after you start it.
 - [ ] Scan the QR code with an iPhone and an Android phone.
+- [ ] Open the staff panel with a wrong PIN, then with the right one. Restart the camera and print the last strip again.
 - [ ] Open `http://192.168.8.10/admin` on a phone, with your own address. It must ask for a password.
 
 **About offline use:** all pages come from the Mini PC, so the booth works without internet. Chrome also keeps the program files and a waiting page. If the Apache service stops, guests see "One moment, please", and the booth continues by itself once the service runs again. It cannot take photos without the service.
@@ -337,6 +339,24 @@ Start-Service Apache2.4
 The full list is in the [Windows booth test plan](../faq/windows-booth.md#test-plan).
 
 ## 7. Daily work
+
+### Staff panel
+
+The staff panel fixes common problems without a keyboard. Tap the **bottom right corner** of the booth screen **six times within five seconds**, enter the staff PIN, and tap **Open**. Nothing is visible in that corner.
+
+| Button | Use it when |
+|---|---|
+| **Restart camera** | The picture is frozen or black. Choose another camera in the list above it if the wrong one is shown. |
+| A strip under **Print again** | A print failed or a guest wants more. The last eight photos are shown. You choose the number of copies. |
+| **Send now** | Uploads or e-mails are waiting. This is only shown if you use them. |
+| **Reload booth** | The booth behaves strangely. An unfinished strip is lost. |
+| **Settings** | You need the admin panel. It asks for the owner password. |
+
+The panel closes by itself after two minutes, and guests cannot start a strip while it is open. After ten wrong PINs, wait five minutes. The panel cannot see paper, ribbon, or printer errors, so check the printer itself before you print again.
+
+If the corner does nothing, check that **Show Admin Shortcut** is on under **Frontpage** in the admin panel. If you forget the PIN, enter a new one under **Login**.
+
+### Other tasks
 
 | Task | How |
 |---|---|

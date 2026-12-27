@@ -70,7 +70,7 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 | Return to start | Not confirmed | **Present.** `api.resetTimeOut` and `api.collageIdle` in `assets/js/core.js` | Yes |
 | No lost or duplicate photos | Not confirmed | **Present.** One capture ID per shot (`CaptureResultService`) | Yes |
 | PIN lock | Yes, with a delay after wrong tries [14] | **Partial.** PIN login in `login/index.php`, off by default. Leaving the kiosk browser is not covered. | Yes |
-| Operator recovery menu | Not confirmed | **Missing.** Five taps open the login page (`assets/js/adminshortcut.js`), then the full admin panel | - |
+| Operator recovery menu | Not confirmed | **Present.** Staff panel behind a PIN (`assets/js/staffpanel.js`, `api/staff.php`), off by default | Yes |
 | Resume a half-finished collage | Not confirmed | **Missing.** Step 4, not started | - |
 | Copy photos to USB | Not confirmed | **Missing on Windows.** `assets/js/sync-to-drive.js` stops on Windows | - |
 
@@ -104,7 +104,7 @@ Guests must join the Wi-Fi first. Phones may warn about "no internet" or use mob
 - **Done:** capture, countdown, collage, filters, frames, camera recovery, safe reset, idle screen, branding, upload and email retry.
 - **Works after manual setup:** QR that opens on phones without internet.
 - **To verify, then fix:** printing on Windows, including copies.
-- **To build:** an operator menu behind a PIN, and a consent notice.
+- **To build:** a consent notice.
 
 **Paid or server-dependent**
 
@@ -132,7 +132,7 @@ Every item works offline and has no recurring fee.
 | 2 | Local QR: network address of the booth, warning for `localhost`, and a Wi-Fi join code | High | S-M | `kiosk-pwa-imaging` | Done |
 | 3 | Windows printing. Built: 4x6 sheets, doubled strips, copies, and dialog-free browser printing. Open: a test on the HiTi P525L and a clear message when a print fails | High | M | `kiosk-pwa-imaging` | New |
 | 4 | Retake in continuous collage mode | High | S | `kiosk-pwa-imaging` | Done |
-| 5 | Operator panel behind a PIN: camera, printer, retry waiting items, reload | High | M | `kiosk-pwa-imaging` | 7 |
+| 5 | Operator panel behind a PIN: camera, printer, retry waiting items, reload | High | M | `kiosk-pwa-imaging` | 7, done |
 | 6 | Optional consent notice before the first capture | Medium | S | `kiosk-pwa-imaging` | New |
 
 ### Next

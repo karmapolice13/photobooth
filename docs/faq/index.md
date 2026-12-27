@@ -46,6 +46,18 @@ See [Webcam recovery](webcam.md) for the messages, the camera picker, and how to
 
 ---
 
+## How can staff fix the booth without the admin password?
+
+Turn on **Staff panel** under **Admin → Login** and set a **Staff PIN** with 4 digits. Then tap the hidden corner of the start page six times within five seconds and enter the PIN.
+
+Staff can restart or choose the device camera, print one of the last eight photos again, send waiting uploads and e-mails at once, and reload the booth. The PIN does not open the admin panel, but **Settings** leads to the login page, so also turn on **Login enabled** with a password.
+
+- The corner is set with **Admin Shortcut position** under **Admin → Frontpage**. **Show Admin Shortcut** must be on.
+- The panel closes after two minutes without a touch. The PIN prompt closes after 30 seconds.
+- After ten wrong PINs, a device has to wait up to five minutes. To reset this at once, delete `var/run/staff_attempts.php`.
+
+---
+
 ## How do I set up the screensaver?
 
 Use the Admin Panel → General → Screensaver and follow [Screensaver function](screensaver.md) for modes, file locations, and timing tips.

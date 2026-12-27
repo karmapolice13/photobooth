@@ -63,6 +63,28 @@ final class DatabaseManagerServiceTest extends TestCase
         self::assertFileDoesNotExist($this->db->databaseFile);
     }
 
+    public function testLatestPhotosAreNewestFirstAndExist(): void
+    {
+        $previous = $this->db->imageDirectory;
+        $this->db->imageDirectory = $this->tmpDir;
+        try {
+            foreach (['old.jpg' => 100, 'new.jpg' => 300, 'middle.jpg' => 200] as $name => $time) {
+                touch($this->tmpDir . DIRECTORY_SEPARATOR . $name, $time);
+            }
+            touch($this->tmpDir . DIRECTORY_SEPARATOR . 'clip.mp4');
+            foreach (['old.jpg', 'middle.jpg', 'clip.mp4', 'new.jpg', 'deleted.jpg'] as $name) {
+                $this->db->appendContentToDB($name);
+            }
+
+            $expected = [['name' => 'new.jpg', 'time' => 300], ['name' => 'middle.jpg', 'time' => 200]];
+            self::assertSame($expected, $this->db->getLatestPhotos(2));
+            self::assertSame($expected, $this->db->getLatestPhotos(2, false));
+            self::assertSame(['new.jpg', 'middle.jpg', 'old.jpg'], array_column($this->db->getLatestPhotos(8), 'name'));
+        } finally {
+            $this->db->imageDirectory = $previous;
+        }
+    }
+
     public function testClearDbRemovesDatabaseAndLockFile(): void
     {
         $this->db->appendContentToDB('x.jpg');

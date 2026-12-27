@@ -624,7 +624,10 @@ const photoboothTools = (function () {
         });
     };
 
-    api.askPrintUnlockPin = (notice) => {
+    api.askPrintUnlockPin = (notice) => api.askPin('print_unlock_pin_prompt', 'reset_lock', notice);
+
+    // Resolves with the PIN, or with null when the dialog is cancelled.
+    api.askPin = (prompt, confirmLabel, notice = '') => {
         return new Promise((resolve) => {
             const dialog = document.createElement('dialog');
             dialog.classList.add('dialog', 'rotarygroup', 'print-pin-dialog');
@@ -638,7 +641,7 @@ const photoboothTools = (function () {
             const label = document.createElement('label');
             label.id = 'print-unlock-pin-label';
             label.htmlFor = 'print-unlock-pin';
-            label.textContent = api.getTranslation('print_unlock_pin_prompt');
+            label.textContent = api.getTranslation(prompt);
             const input = document.createElement('input');
             input.id = label.htmlFor;
             input.className = 'form-input';
@@ -680,7 +683,7 @@ const photoboothTools = (function () {
 
             const buttonbar = document.createElement('div');
             buttonbar.className = 'dialog-buttonbar';
-            const unlock = api.button.create('reset_lock', 'fa fa-check', 'default', 'dialog-');
+            const unlock = api.button.create(confirmLabel, 'fa fa-check', 'default', 'dialog-');
             unlock.value = 'unlock';
             const cancel = api.button.create('cancel', 'fa fa-times', 'default', 'dialog-');
             cancel.formNoValidate = true;

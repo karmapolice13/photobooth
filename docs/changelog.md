@@ -17,6 +17,7 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 **Features**
 
+- Optional staff panel behind a PIN: tap the hidden corner of the start page six times to restart or choose the camera, print one of the last photos again, send waiting uploads and e-mails, or reload the booth. Turn it on under **Admin → Login**.
 - Recover from a missing, busy, blocked or frozen device cam. Guests see what is wrong, and an unplugged camera continues by itself, also during a collage.
 - Choose the device cam of a booth on the preview test page.
 - Print 4x6 inch sheets at 300 DPI. Single 2x6 inch strips are printed twice per sheet for printers that cut them, and can use their own printer entry. The new layout `1x4-02` has even margins.

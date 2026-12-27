@@ -341,11 +341,10 @@ class ConfigurationService
         };
 
         if (array_key_exists('login', $config)) {
-            if (array_key_exists('pin', $config['login'])) {
-                $config['login']['pin'] = $hashPinIfNeeded($config['login']['pin']);
-            }
-            if (array_key_exists('rental_pin', $config['login'])) {
-                $config['login']['rental_pin'] = $hashPinIfNeeded($config['login']['rental_pin']);
+            foreach (['pin', 'rental_pin', 'staff_pin'] as $pinField) {
+                if (array_key_exists($pinField, $config['login'])) {
+                    $config['login'][$pinField] = $hashPinIfNeeded($config['login'][$pinField]);
+                }
             }
         }
 

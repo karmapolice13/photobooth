@@ -573,7 +573,7 @@ function Show-Checklist {
         'Install the HiTi P525L driver (https://www.hiti.com) and make it the default printer. Set the paper to  4x6-2 split (2x6*2, cut)  in Printing preferences AND in Printer properties > Advanced > Printing Defaults. The name can differ in your driver.'
         'Open "Booth Setup" on the desktop. In the tab /test/preview.php, click Allow and choose EOS Webcam Utility.'
         'In the start page tab of "Booth Setup", take a strip and print it once with the dialog: HiTi, split paper, Margins None, Scale 100.'
-        'In the tab /admin, open Login, turn on "Login enabled", and set your own username and a strong password. Do this before guests join the Wi-Fi.'
+        'In the tab /admin, open Login, turn on "Login enabled", and set your own username and a strong password. Also turn on "Staff panel" and set a 4-digit "Staff PIN". Do this before guests join the Wi-Fi.'
         'Close all Chrome windows, open "Photo Booth", and print again. No dialog may appear, and both strips must look the same.'
     )
     $number = 0

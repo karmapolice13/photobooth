@@ -169,6 +169,33 @@ final class OutboxServiceTest extends TestCase
         self::assertStringNotContainsString('@example.com', (string) file_get_contents($this->root . '/var/log/outbox.log.php'));
     }
 
+    public function testStaffCanRetryEverythingAtOnce(): void
+    {
+        $this->ftpError = new \RuntimeException('offline');
+        $this->mailError = new RecipientRejectedException('unknown');
+        $this->outbox->addUpload('a.jpg');
+        $this->outbox->addMail('guest@example.com', 'a.jpg');
+        for ($try = 0; $try < 10; $try++) {
+            $this->makeEverythingDue();
+            $this->outbox->process();
+        }
+        self::assertSame([false, true], array_column($this->outbox->getJobs(), 'failed'));
+
+        $this->sent = [];
+        $this->ftpError = $this->mailError = null;
+        $lock = fopen($this->root . '/var/outbox.lock', 'c');
+        self::assertIsResource($lock);
+        flock($lock, LOCK_EX);
+        self::assertFalse($this->outbox->makeDue(), 'A running request must not send anything twice.');
+        fclose($lock);
+
+        self::assertTrue($this->outbox->makeDue());
+        self::assertSame([], $this->sent);
+        $this->outbox->process();
+        self::assertSame(['upload booth/party/a.jpg', 'mail guest@example.com'], $this->sent);
+        self::assertSame([], $this->outbox->getJobs());
+    }
+
     public function testDeletedPhotoIsNotSentAndIsRemovedRemotely(): void
     {
         $this->outbox->addUpload('a.jpg');

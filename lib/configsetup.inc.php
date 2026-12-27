@@ -3187,6 +3187,23 @@ return [
                 'pattern'   => '[0-9]*',
             ],
         ],
+        'login_staff_panel' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'login[staff_panel]',
+            'value' => $config['login']['staff_panel'],
+        ],
+        'login_staff_pin' => [
+            'view' => 'basic',
+            'type'       => 'input',
+            'placeholder' => '2468',
+            'name' => 'login[staff_pin]',
+            'value'      => '',
+            'attributes' => [
+                'inputmode' => 'numeric',
+                'pattern'   => '[0-9]*',
+            ],
+        ],
         'protect_admin' => [
             'view' => 'advanced',
             'type' => 'checkbox',

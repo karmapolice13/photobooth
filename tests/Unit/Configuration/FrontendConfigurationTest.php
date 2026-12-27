@@ -12,7 +12,7 @@ final class FrontendConfigurationTest extends TestCase
     {
         $config = (new ConfigurationService())->getDefaultConfiguration();
         $secret = 'private-value';
-        $config['login'] = ['username' => $secret, 'password' => $secret, 'pin' => $secret, 'rental_pin' => $secret];
+        $config['login'] = ['username' => $secret, 'password' => $secret, 'pin' => $secret, 'rental_pin' => $secret, 'staff_panel' => true, 'staff_pin' => $secret];
         $config['ftp'] = array_merge($config['ftp'], ['baseURL' => $secret, 'username' => $secret, 'password' => $secret]);
         $config['mail'] = array_merge($config['mail'], ['host' => $secret, 'username' => $secret, 'password' => $secret, 'fromAddress' => $secret]);
         $config['ai'] = array_merge($config['ai'], ['api_key' => $secret, 'base_url' => $secret]);
@@ -27,6 +27,7 @@ final class FrontendConfigurationTest extends TestCase
 
         self::assertStringNotContainsString($secret, (string)json_encode($public));
         self::assertTrue($public['print']['unlock_requires_pin']);
+        self::assertTrue($public['staff_panel']);
         self::assertTrue($public['commands']['preview']);
         self::assertFalse($public['commands']['post_photo']);
         self::assertFalse($public['commands']['preview_kill']);

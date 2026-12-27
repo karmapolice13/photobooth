@@ -158,6 +158,30 @@ class OutboxService
     }
 
     /**
+     * Let the next run try everything again at once, also what was given up.
+     *
+     * @return bool False when another request is sending right now
+     */
+    public function makeDue(): bool
+    {
+        $lock = @fopen($this->directory . '.lock', 'c');
+        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+            return false;
+        }
+        try {
+            foreach ($this->getJobs() as $id => $job) {
+                if (($job['next'] > 0 || $job['failed']) && is_file($this->path($id))) {
+                    $this->write($id, ['next' => 0, 'failed' => false] + $job);
+                }
+            }
+
+            return true;
+        } finally {
+            fclose($lock);
+        }
+    }
+
+    /**
      * @param array<string, bool> $unavailable
      * @return array<string, array<string, mixed>>
      */

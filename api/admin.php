@@ -227,6 +227,7 @@ if ($action === 'reset') {
     $newConfig['login']['password']   = $keepExistingSecret('password', $newConfig['login']['password'] ?? null, $config);
     $newConfig['login']['pin']        = $keepExistingSecret('pin', $newConfig['login']['pin'] ?? null, $config);
     $newConfig['login']['rental_pin'] = $keepExistingSecret('rental_pin', $newConfig['login']['rental_pin'] ?? null, $config);
+    $newConfig['login']['staff_pin']  = $keepExistingSecret('staff_pin', $newConfig['login']['staff_pin'] ?? null, $config);
 
     // Hash password early when a new value is provided
     if (!empty($newConfig['login']['password']) && $newConfig['login']['password'] !== ($config['login']['password'] ?? null)) {
@@ -269,6 +270,15 @@ if ($action === 'reset') {
             $newConfig['login']['rental_keypad'] = false;
             $newConfig['login']['rental_pin'] = '';
         }
+    }
+
+    $staffPin = (string)($newConfig['login']['staff_pin'] ?? '');
+    if (!AdminKeypad::isHashedPin($staffPin) && preg_match('/\A[0-9]{4}\z/', $staffPin) !== 1) {
+        if (!empty($newConfig['login']['staff_panel'])) {
+            $logger->debug('Staff pin invalid; disabling staff panel.');
+        }
+        $newConfig['login']['staff_panel'] = false;
+        $newConfig['login']['staff_pin'] = '';
     }
 
     if (isset($newConfig['filters']['enabled']) && $newConfig['filters']['enabled'] == true) {
@@ -374,7 +384,7 @@ if ($action === 'reset') {
     }
 
     // Hash PINs just before save to ensure storage never keeps plain values
-    foreach (['pin', 'rental_pin'] as $pinField) {
+    foreach (['pin', 'rental_pin', 'staff_pin'] as $pinField) {
         if (!empty($newConfig['login'][$pinField]) && !AdminKeypad::isHashedPin($newConfig['login'][$pinField])) {
             $newConfig['login'][$pinField] = password_hash($newConfig['login'][$pinField], PASSWORD_DEFAULT);
         }
