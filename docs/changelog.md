@@ -45,6 +45,9 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 **Bug fixes**
 
+- Photobooth no longer ends up on a browser error page when it reloads while the server is unreachable. It shows a reconnecting message and continues once the server is back.
+- Restart when guests leave an unfinished collage. The time can be changed under **Admin → Collage** (default 120 seconds, `0` = disabled).
+- Logs can no longer be opened in a browser. They moved from `var/log/*.log` to `var/log/*.log.php`, and existing logs are moved automatically. The debug panel shows them as before. Session tokens are no longer logged.
 - Stored e-mail addresses can no longer be opened in a browser. The list moved from `data/mail-adresses.txt` to `data/mail-adresses.php`, and existing lists are moved automatically. The admin panel now shows the correct number of stored addresses.
 - Retrying a capture after a lost response returns the first photo instead of taking a second one.
 - Photos taken by several devices in the same second no longer overwrite each other. Date-based names get a counter (for example `20260101_120000_2.jpg`) when needed.

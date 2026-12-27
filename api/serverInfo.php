@@ -4,6 +4,7 @@
 
 require_once __DIR__ . '/../admin/admin_boot.php';
 
+use Photobooth\Logger\ProtectedStreamHandler;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Utility\PathUtility;
 
@@ -13,15 +14,15 @@ function handleDebugPanel(string $content, array $config): string|false
 {
     switch ($content) {
         case 'nav-devlog':
-            return readFileContents(PathUtility::getAbsolutePath('var/log/main.log'));
+            return readFileContents(PathUtility::getAbsolutePath('var/log/main.log.php'));
         case 'nav-remotebuzzerlog':
-            return readFileContents(PathUtility::getAbsolutePath('var/log/remotebuzzer.log'));
+            return readFileContents(PathUtility::getAbsolutePath('var/log/remotebuzzer.log.php'));
         case 'nav-synctodrivelog':
-            return readFileContents(PathUtility::getAbsolutePath('var/log/synctodrive.log'));
+            return readFileContents(PathUtility::getAbsolutePath('var/log/synctodrive.log.php'));
         case 'nav-remotestoragelog':
-            return readFileContents(PathUtility::getAbsolutePath('var/log/remotestorage.log'));
+            return readFileContents(PathUtility::getAbsolutePath('var/log/remotestorage.log.php'));
         case 'nav-rembglog':
-            return readFileContents(PathUtility::getAbsolutePath('var/log/rembg.log'));
+            return readFileContents(PathUtility::getAbsolutePath('var/log/rembg.log.php'));
         case 'nav-myconfig':
             return json_encode(maskedConfig($config), JSON_PRETTY_PRINT);
         case 'nav-serverprocesses':
@@ -139,7 +140,7 @@ function getLatestCommits(): string|false
     }
 }
 
-function readFileContents(string $file): string|false
+function readFileContents(string $file): string
 {
     global $config;
     try {
@@ -155,7 +156,7 @@ function readFileContents(string $file): string|false
             throw new \Exception('INFO: Path (' . $file . ') is not a file');
         }
 
-        return file_get_contents($file);
+        return ProtectedStreamHandler::read($file);
     } catch (\Exception $e) {
         return $e->getMessage();
     }

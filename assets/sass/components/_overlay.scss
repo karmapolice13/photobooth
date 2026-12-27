@@ -31,6 +31,10 @@
     pointer-events: auto;
   }
 
+  &--reconnecting {
+    z-index: 16777374;
+  }
+
   &[data-type='success'] {
     --overlay-color: var(--success-color);
   }
@@ -40,4 +44,11 @@
   &[data-type='error'] {
     --overlay-color: var(--error-color);
   }
+}
+
+.collageIdleWarning {
+  color: var(--overlay-color);
+  background: var(--overlay-background);
+  padding: 1rem var(--overlay-padding);
+  border-radius: 1rem;
 }

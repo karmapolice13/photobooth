@@ -10,6 +10,7 @@ const photoboothTools = (function () {
     api.isPrinting = false;
     api.csrfRefreshPromise = null;
     api.csrfReloadScheduled = false;
+    api.isNavigating = false;
 
     api.hasCsrf = function () {
         return typeof csrf !== 'undefined' && typeof csrf.key === 'string' && typeof csrf.token === 'string';
@@ -219,15 +220,84 @@ const photoboothTools = (function () {
         return deferred.promise();
     };
 
+    const isServerReachable = async function () {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 5000);
+        try {
+            const response = await fetch(environment.publicFolders.api + '/csrf.php', {
+                cache: 'no-store',
+                credentials: 'same-origin',
+                signal: controller.signal
+            });
+
+            // Check the content too, because a captive portal answers every request.
+            return response.ok && (await response.text()).includes('"token"');
+        } catch {
+            return false;
+        } finally {
+            clearTimeout(timeout);
+        }
+    };
+
+    const showReconnecting = function () {
+        if (document.querySelector('.overlay--reconnecting')) {
+            return;
+        }
+        const element = document.createElement('div');
+        element.className = 'overlay overlay--interactive overlay--reconnecting';
+        element.setAttribute('role', 'status');
+        const icon = document.createElement('i');
+        icon.className = config.icons?.spinner ?? '';
+        const text = document.createElement('p');
+        text.textContent = api.translations?.reconnecting ?? 'Connection lost. Reconnecting...';
+        element.append(icon, text);
+        document.body.append(element);
+    };
+
+    /*
+     * Leave the page only while the server answers. A kiosk would otherwise be stuck on
+     * the error page of the browser.
+     */
+    api.navigate = async function (url) {
+        if (api.isNavigating) {
+            return;
+        }
+        api.isNavigating = true;
+
+        const slowTimer = setTimeout(showReconnecting, 1000);
+        while (!(await isServerReachable())) {
+            showReconnecting();
+            await new Promise((resolve) => setTimeout(resolve, 3000));
+        }
+        clearTimeout(slowTimer);
+        window.location.href = url;
+    };
+
+    // The browser can restore this page from memory when going back.
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+            api.isNavigating = false;
+            document.querySelector('.overlay--reconnecting')?.remove();
+        }
+    });
+
     api.initialize = async function () {
-        const resultTranslations = await fetch(addCsrfToUrl(environment.publicFolders.api + '/translations.php'), {
-            cache: 'no-store'
-        });
-        this.translations = await resultTranslations.json();
-        const resultSounds = await fetch(addCsrfToUrl(environment.publicFolders.api + '/sounds.php'), {
-            cache: 'no-store'
-        });
-        this.sounds = await resultSounds.json();
+        try {
+            const resultTranslations = await fetch(addCsrfToUrl(environment.publicFolders.api + '/translations.php'), {
+                cache: 'no-store'
+            });
+            this.translations = await resultTranslations.json();
+            const resultSounds = await fetch(addCsrfToUrl(environment.publicFolders.api + '/sounds.php'), {
+                cache: 'no-store'
+            });
+            this.sounds = await resultSounds.json();
+        } catch (error) {
+            this.console.log('ERROR: Loading translations or sounds failed.', String(error));
+            // Reload once the server is back. If it is reachable, a reload would only fail again.
+            if (!(await isServerReachable())) {
+                this.reloadPage();
+            }
+        }
         this.registerEvents();
     };
 
@@ -287,7 +357,7 @@ const photoboothTools = (function () {
     };
 
     api.getTranslation = function (key) {
-        if (!this.translations[key]) {
+        if (!this.translations?.[key]) {
             this.console.logDev('translation key not found: ' + key);
 
             return key;
@@ -297,7 +367,7 @@ const photoboothTools = (function () {
     };
 
     api.getSound = function (key) {
-        if (!this.sounds[key]) {
+        if (!this.sounds?.[key]) {
             this.console.logDev('sound key not found: ' + key);
 
             return null;
@@ -660,7 +730,7 @@ const photoboothTools = (function () {
     api.reloadPage = function () {
         const url = new URL(window.location.href);
         url.searchParams.set('refresh', '1');
-        window.location.href = url.toString();
+        api.navigate(url.toString());
     };
 
     api.getRequest = function (url) {
@@ -871,6 +941,14 @@ const photoboothTools = (function () {
         },
         true
     );
+
+    // Link buttons, such as "back" and "close"
+    $(document).on('click', 'a.button[href]', function (event) {
+        if (!event.isDefaultPrevented() && !this.target && !this.hasAttribute('download')) {
+            event.preventDefault();
+            api.navigate(this.href);
+        }
+    });
 
     $(document).on('keyup', function (ev) {
         if (config.reload.key && parseInt(config.reload.key, 10) === ev.keyCode) {

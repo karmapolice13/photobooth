@@ -9,7 +9,7 @@ function countreset() {
 // eslint-disable-next-line no-unused-vars
 function adminsettings(rootPath = '') {
     if (admincount == 5) {
-        window.location.href = rootPath + 'login';
+        photoboothTools.navigate(rootPath + 'login');
     }
     photoboothTools.console.log(admincount);
     admincount++;

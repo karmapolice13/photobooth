@@ -55,6 +55,17 @@ final class CollageConfiguration
                         })
                         ->end()
                     ->end()
+                ->integerNode('idle_timeout')
+                    ->defaultValue(120)
+                    ->min(0)
+                    ->max(600)
+                    ->beforeNormalization()
+                        ->ifString()
+                        ->then(function (string $value): int {
+                            return intval($value);
+                        })
+                        ->end()
+                    ->end()
                 ->enumNode('orientation')
                     ->values(['landscape', 'portrait'])
                     ->defaultValue('landscape')

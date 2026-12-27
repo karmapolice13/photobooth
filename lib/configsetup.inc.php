@@ -1083,6 +1083,17 @@ return [
             'range_step' => 1,
             'unit' => 'seconds',
         ],
+        'collage_idle_timeout' => [
+            'view' => 'basic',
+            'type' => 'range',
+            'name' => 'collage[idle_timeout]',
+            'placeholder' => $defaultConfig['collage']['idle_timeout'],
+            'value' => $config['collage']['idle_timeout'],
+            'range_min' => 0,
+            'range_max' => 600,
+            'range_step' => 10,
+            'unit' => 'seconds',
+        ],
         'collage_layout' => [
             'view' => 'basic',
             'type' => 'select',

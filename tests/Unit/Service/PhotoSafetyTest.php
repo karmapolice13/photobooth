@@ -160,6 +160,6 @@ final class PhotoSafetyTest extends TestCase
         };
 
         self::assertFalse($service->uploadPhoto('photo.jpg', $photo, $photo));
-        self::assertStringContainsString('offline', (string) file_get_contents($this->root . '/var/log/remotestorage.log'));
+        self::assertStringContainsString('offline', (string) file_get_contents($this->root . '/var/log/remotestorage.log.php'));
     }
 }

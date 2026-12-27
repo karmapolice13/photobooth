@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Reload while the server is unreachable regression check</title>
+    <a class="button" href="#link">Back</a>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const config = {
+            ui: { notification_timeout: 1 },
+            icons: { spinner: 'spinner' },
+            reload: { key: '' },
+            remotebuzzer: {},
+            dev: { loglevel: 0 }
+        };
+        const environment = { publicFolders: { api: 'api' } };
+        const csrf = { key: 'csrf', token: 'test' };
+        let server = 'online';
+        window.fetch = async (url) => {
+            if (server === 'offline') {
+                throw new TypeError('Failed to fetch');
+            }
+            if (server === 'portal') {
+                return new Response('<html>Please log in to the network</html>');
+            }
+            return Response.json(String(url).includes('csrf.php') ? { key: 'csrf', token: 'test' } : {});
+        };
+    </script>
+    <script src="../../assets/js/tools.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const overlay = () => document.querySelector('.overlay--reconnecting');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            try {
+                await wait(100);
+                for (const state of ['offline', 'portal']) {
+                    server = state;
+                    photoboothTools.navigate('#' + state);
+                    photoboothTools.navigate('#second');
+                    await wait(500);
+                    check(location.hash !== '#' + state, 'The page must stay open while the server is ' + state);
+                    check(overlay()?.textContent.includes('Reconnecting'), 'Guests should see that it reconnects');
+                    check(photoboothTools.isNavigating, 'New photos must be blocked before a reload');
+
+                    server = 'online';
+                    await wait(3500);
+                    check(location.hash === '#' + state, 'The first target should open once the server is back');
+
+                    // A real navigation would replace the page. Going back restores it from memory.
+                    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+                    check(!overlay() && !photoboothTools.isNavigating, 'A restored page should work again');
+                }
+
+                document.querySelector('a.button').click();
+                check(location.hash !== '#link', 'Link buttons should check the server first');
+                await wait(500);
+                check(location.hash === '#link', 'Link buttons should work while the server is reachable');
+
+                photoboothTools.isNavigating = true;
+                server = 'portal';
+                photoboothTools.translations = null;
+                check(photoboothTools.getTranslation('abort') === 'abort', 'Missing translations must not break the page');
+                result.textContent = 'PASS: Reloads and links wait for the server';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

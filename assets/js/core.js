@@ -120,6 +120,47 @@ const photoBooth = (function () {
         }
     };
 
+    /*
+     * Restart when guests leave while a collage waits for the next step. The last seconds
+     * are shown, and any touch or key starts the time again.
+     */
+    api.collageIdle = {
+        timer: null,
+        message: null,
+        start: function () {
+            this.stop();
+            const seconds = parseInt(config.collage.idle_timeout, 10) || 0;
+            if (seconds <= 0) {
+                return;
+            }
+            const warningSeconds = Math.min(15, Math.floor(seconds / 2));
+            const end = performance.now() + seconds * 1000;
+            this.timer = setInterval(() => {
+                const remaining = Math.ceil((end - performance.now()) / 1000);
+                if (remaining <= 0) {
+                    photoboothTools.console.log('Collage abandoned, restarting.');
+                    this.stop();
+                    photoboothTools.reloadPage();
+                } else if (remaining <= warningSeconds) {
+                    this.message = this.message ?? $('<p class="collageIdleWarning">').appendTo(loaderMessage);
+                    this.message.text(photoboothTools.getTranslation('collage_idle_warning') + ' ' + remaining);
+                }
+            }, 1000);
+        },
+        stop: function () {
+            clearInterval(this.timer);
+            this.timer = null;
+            this.message?.remove();
+            this.message = null;
+        }
+    };
+
+    $(document).on('pointerdown touchstart keydown focusin', function () {
+        if (api.collageIdle.timer) {
+            api.collageIdle.start();
+        }
+    });
+
     let galleryCloseTimeout;
     let pendingMailRequests = 0;
     const galleryAutoCloseEvents = ['click', 'touchstart', 'pointerdown', 'keydown', 'input', 'wheel', 'scroll'];
@@ -561,6 +602,14 @@ const photoBooth = (function () {
             return;
         }
 
+        if (photoboothTools.isNavigating) {
+            photoboothTools.console.logDev('ERROR: Page is about to reload!');
+
+            return;
+        }
+
+        api.collageIdle.stop();
+
         try {
             api.navbar.close();
             api.reset();
@@ -869,6 +918,7 @@ const photoBooth = (function () {
                                 event.stopPropagation();
                                 event.preventDefault();
                                 imageUrl = '';
+                                api.collageIdle.stop();
                                 api.deleteImage(result.collage_file, () => {
                                     setTimeout(function () {
                                         api.nextCollageNumber = result.current;
@@ -885,10 +935,12 @@ const photoBooth = (function () {
                                 '<span class="button--label">' + photoboothTools.getTranslation('abort') + '</span>'
                             );
                             abortButton.appendTo(loaderButtonBar).on('click', () => {
-                                location.assign('./');
+                                api.collageIdle.stop();
+                                photoboothTools.navigate('./');
                             });
 
                             rotaryController.focusSet(loader);
+                            api.collageIdle.start();
                         }
                     } else if (result.success === PhotoStyle.CHROMA) {
                         chromaFile = result.file;
@@ -1047,6 +1099,7 @@ const photoBooth = (function () {
     };
 
     api.processPic = function (result) {
+        api.collageIdle.stop();
         const collageLayout = api.collageLayout;
         startTime = new Date().getTime();
         loader.addClass('stage--active');

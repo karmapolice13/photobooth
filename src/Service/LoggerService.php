@@ -3,6 +3,8 @@
 namespace Photobooth\Service;
 
 use Photobooth\Logger\NamedLogger;
+use Photobooth\Logger\ProtectedStreamHandler;
+use Photobooth\Utility\PathUtility;
 
 class LoggerService
 {
@@ -16,7 +18,28 @@ class LoggerService
     {
         $config = ConfigurationService::getInstance()->getConfiguration();
         $this->level = $config['dev']['loglevel'] ?? 0;
+        $this->migrateLegacyLogs();
         $this->channels['default'] = new NamedLogger('default', $this->level);
+    }
+
+    /**
+     * Older versions wrote logs that anyone could open in a browser.
+     */
+    private function migrateLegacyLogs(): void
+    {
+        foreach (glob(PathUtility::getAbsolutePath('var/log') . DIRECTORY_SEPARATOR . '*.log') ?: [] as $legacyFile) {
+            // Rename first, so parallel requests cannot copy the same log twice.
+            $source = $legacyFile . '.' . bin2hex(random_bytes(4)) . '.php';
+            if (!@rename($legacyFile, $source)) {
+                continue;
+            }
+            ProtectedStreamHandler::protect($legacyFile . '.php');
+            $input = fopen($source, 'rb');
+            $output = fopen($legacyFile . '.php', 'ab');
+            if ($input !== false && $output !== false && stream_copy_to_stream($input, $output) !== false) {
+                unlink($source);
+            }
+        }
     }
 
     public function addLogger(string $name = 'default'): self

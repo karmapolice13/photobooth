@@ -87,8 +87,6 @@ if (!function_exists('checkCsrfOrFail')) {
         if (!hash_equals((string)$sessionToken, (string)$incomingToken)) {
             $logger = Photobooth\Service\LoggerService::getInstance()->getLogger('main');
             $logger->debug('CSRF validation failed', [
-                'expected' => $sessionToken,
-                'provided' => $incomingToken,
                 'path'     => $_SERVER['REQUEST_URI'] ?? '',
                 'method'   => $_SERVER['REQUEST_METHOD'] ?? '',
             ]);
@@ -133,6 +131,10 @@ FileUtility::createDirectory(PathUtility::getAbsolutePath('private/images/cheese
 FileUtility::createDirectory(PathUtility::getAbsolutePath('private/images/demo'));
 FileUtility::createDirectory(PathUtility::getAbsolutePath('private/videos/background'));
 FileUtility::createDirectory(FolderEnum::VAR->absolute());
+// Second layer for Apache setups that read .htaccess. Private files in var/ protect themselves.
+if (!is_file(PathUtility::getAbsolutePath('var/.htaccess'))) {
+    @file_put_contents(PathUtility::getAbsolutePath('var/.htaccess'), "Require all denied\n");
+}
 FileUtility::createDirectory(PathUtility::getAbsolutePath('var/log'));
 FileUtility::createDirectory(PathUtility::getAbsolutePath('var/run'));
 

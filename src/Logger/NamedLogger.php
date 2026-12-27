@@ -3,7 +3,6 @@
 namespace Photobooth\Logger;
 
 use Monolog\Formatter\LineFormatter;
-use Monolog\Handler\StreamHandler;
 use Monolog\Level;
 use Monolog\Logger;
 use Photobooth\Utility\PathUtility;
@@ -18,7 +17,7 @@ class NamedLogger implements LoggerInterface
     public function __construct(string $name, int $level)
     {
         $this->level = $level;
-        $this->file = PathUtility::getAbsolutePath('var/log/' . $name . '.log');
+        $this->file = PathUtility::getAbsolutePath('var/log/' . $name . '.log.php');
 
         switch ($this->level) {
             case 1:
@@ -35,7 +34,7 @@ class NamedLogger implements LoggerInterface
         $dateFormat = 'Y-m-d H:i:s';
         $output = "[%datetime%][%channel%][%level_name%] %message% %context%\n";
         $formatter = new LineFormatter($output, $dateFormat);
-        $stream = new StreamHandler($this->file, $logLevel);
+        $stream = new ProtectedStreamHandler($this->file, $logLevel);
         $stream->setFormatter($formatter);
 
         $this->logger = new Logger($name);
@@ -94,6 +93,16 @@ class NamedLogger implements LoggerInterface
 
     public function getFile(): string
     {
+        return $this->file;
+    }
+
+    /**
+     * Returns the log file ready for another process to append to.
+     */
+    public function prepareFile(): string
+    {
+        ProtectedStreamHandler::protect($this->file);
+
         return $this->file;
     }
 
