@@ -21,7 +21,8 @@ Profile and pinpoint anything that makes the photobooth feel sluggish on a **Win
 
 1. **Cold startup and offline pre-cache:** Total initial payload (JS, CSS, fonts, brand images), render-blocking scripts and stylesheets, and, once a service worker exists, its pre-cache size and redundant fetches.
 2. **Live preview and frame rate:** Main-thread work during the preview (synchronous canvas work, CSS filters, blur, layout thrashing in the countdown animation) and over-rendering from Windows display scaling or `devicePixelRatio`.
-3. **Shutter-to-result latency:** Frame capture, encoding (`toBlob` or synchronous `toDataURL`), upload, PHP filters, frames and 4-shot collage composition, and overlay decoding.
+   The camera is a Canon EOS 2000D used as a webcam, so include the cost of its driver and of `preview.detect_sleep`.
+3. **Shutter-to-result latency:** Frame capture, encoding (`toBlob` or synchronous `toDataURL`), upload, PHP filters, frames and 4-shot collage composition, and overlay decoding. Include building the 1200 x 1800 px print sheet.
 4. **Offline queue and memory churn:** IndexedDB overhead once the queue exists, repeated allocations, unrevoked object URLs, detached canvases, and listeners that accumulate across 50+ sessions.
 
 ## Core tasks

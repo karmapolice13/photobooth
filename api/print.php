@@ -11,6 +11,7 @@ use Photobooth\Service\LoggerService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Service\RemoteStorageService;
 use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\PrintSheetUtility;
 
 header('Content-Type: application/json');
 
@@ -116,6 +117,9 @@ if (is_file($privatePrintApi)) {
     }
 }
 
+$printInBrowser = $config['print']['method'] === 'browser';
+$isStrip = false;
+
 if (!file_exists($vars['printFile'])) {
     try {
         $source = $imageHandler->createFromImage($vars['sourceFile']);
@@ -136,6 +140,8 @@ if (!file_exists($vars['printFile'])) {
         if ($preProcessing !== null) {
             [$imageHandler, $vars, $config, $source] = $preProcessing($imageHandler, $vars, $config, $source);
         }
+
+        $isStrip = PrintSheetUtility::isStrip($source);
 
         // rotate image if needed
         if (imagesx($source) > imagesy($source) || $config['print']['no_rotate'] === true) {
@@ -205,7 +211,10 @@ if (!file_exists($vars['printFile'])) {
             }
         }
 
-        if ($config['print']['crop']) {
+        // Frame, QR code and text are already on the picture, so both strips get them.
+        if ($printInBrowser || $config['print']['format'] === '4x6') {
+            $source = PrintSheetUtility::create($source);
+        } elseif ($config['print']['crop']) {
             $source = $imageHandler->resizeCropImage($source, $config['print']['crop_width'], $config['print']['crop_height']);
             if (!$source instanceof \GdImage) {
                 throw new \Exception('Failed to crop image resource.');
@@ -241,33 +250,45 @@ if (!file_exists($vars['printFile'])) {
 // print image
 $status = 'ok';
 
-try {
-    $printCommand = PrintManagerService::getPrintCommand(
-        $config['print']['printer'],
-        $config['commands']['print']
-    );
-} catch (\InvalidArgumentException $e) {
-    $logger->error($e->getMessage());
-    echo json_encode(['status' => 'error', 'error' => $e->getMessage()]);
-    die();
-}
-
-if ($config['print']['max_multi'] > 1) {
-    $cmd = sprintf(
-        $printCommand,
-        (int) $vars['copies'],
-        escapeshellarg($vars['printFile'])
-    );
+if ($printInBrowser) {
+    // The page that asked for the print sends it to the printer
+    $vars['copies'] = min($vars['copies'], $config['print']['max_multi']);
+    $data['sheet'] = [
+        'url' => FolderEnum::PRINT->public() . '/' . $vars['uniqueName'],
+        'copies' => $vars['copies'],
+    ];
+    $cmd = 'browser';
+    $output = [];
+    $returnValue = 0;
 } else {
-    $cmd = sprintf(
-        $printCommand,
-        escapeshellarg($vars['printFile'])
-    );
-}
-$logger->info($cmd);
-$cmd .= ' 2>&1'; //Redirect stderr to stdout, otherwise error messages get lost.
+    try {
+        $printCommand = PrintManagerService::getPrintCommand(
+            $isStrip && $config['print']['printer_strips'] !== '' ? $config['print']['printer_strips'] : $config['print']['printer'],
+            $config['commands']['print']
+        );
+    } catch (\InvalidArgumentException $e) {
+        $logger->error($e->getMessage());
+        echo json_encode(['status' => 'error', 'error' => $e->getMessage()]);
+        die();
+    }
 
-exec($cmd, $output, $returnValue);
+    if ($config['print']['max_multi'] > 1) {
+        $cmd = sprintf(
+            $printCommand,
+            (int) $vars['copies'],
+            escapeshellarg($vars['printFile'])
+        );
+    } else {
+        $cmd = sprintf(
+            $printCommand,
+            escapeshellarg($vars['printFile'])
+        );
+    }
+    $logger->info($cmd);
+    $cmd .= ' 2>&1'; //Redirect stderr to stdout, otherwise error messages get lost.
+
+    exec($cmd, $output, $returnValue);
+}
 
 if ($returnValue !== 0) {
     $status = 'error';

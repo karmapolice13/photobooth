@@ -857,6 +857,40 @@ const photoboothTools = (function () {
         });
     };
 
+    // Prints a finished 4x6 inch sheet. With --kiosk-printing the browser skips its print dialog.
+    api.printSheet = async function (sheet, print = (page) => page.print()) {
+        document.querySelector('.print-sheet')?.remove();
+        const frame = document.createElement('iframe');
+        frame.className = 'print-sheet';
+        frame.setAttribute('aria-hidden', 'true');
+        frame.tabIndex = -1;
+        // A frame with display: none would print an empty page.
+        frame.style.cssText = 'position: fixed; width: 0; height: 0; border: 0; visibility: hidden;';
+        const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
+        frame.srcdoc = `<!doctype html>
+            <style>
+                @page { size: 4in 6in; margin: 0; }
+                html, body { margin: 0; }
+                img { display: block; width: 4in; height: 6in; }
+                img + img { break-before: page; }
+            </style>
+            ${'<img alt="">'.repeat(sheet.copies)}`;
+        document.body.append(frame);
+        await loaded;
+
+        const pictures = [...frame.contentDocument.images];
+        await Promise.all(
+            pictures.map((picture) => {
+                picture.src = new URL(sheet.url, document.baseURI).href;
+
+                return picture.decode();
+            })
+        );
+        frame.contentWindow.focus();
+        print(frame.contentWindow);
+        window.focus();
+    };
+
     api.printImage = function (imageSrc, copies, cb) {
         if (api.isVideoFile(imageSrc)) {
             api.console.log('ERROR: An error occurred: attempt to print non printable file.');
@@ -878,8 +912,20 @@ const photoboothTools = (function () {
                     copies: copies,
                     [csrf.key]: csrf.token
                 },
-                success: (data) => {
+                success: async (data) => {
                     api.console.log('Picture processed: ', data);
+
+                    if (data.sheet) {
+                        try {
+                            await api.printSheet(data.sheet);
+                        } catch (error) {
+                            api.console.log('ERROR: Could not print in the browser: ', String(error));
+                            api.overlay.showError(api.getTranslation('error'));
+                            api.resetPrintErrorMessage(cb, config.print.time);
+
+                            return;
+                        }
+                    }
 
                     const counter = $('#gallery-print-count');
                     const locked = data.status === 'locking' || data.locked === true;

@@ -30,7 +30,7 @@ Keep the fork safely releasable with verified service-worker versioning, lightwe
    - Camera fallback states and opt-in upload flag
    - Installed PWA kiosk setup and operator gesture instructions
    - Subagent workflow and local verification commands
-5. Compile the final verification matrix and release verdict.
+5. Compile the final verification matrix and release verdict. Use the test plan in `docs/faq/windows-booth.md`, and list each hardware check as passed on the booth, failed, or not tested.
 
 ## Constraints
 

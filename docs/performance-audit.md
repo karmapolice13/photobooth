@@ -9,6 +9,7 @@ What makes the booth feel slow on a Windows Mini PC that runs both the browser a
 - **Measured** means an exact file size or count. **From code** means a fact read in the source. **Estimate** means a judgement.
 - No running booth was timed. Every runtime timing is `To measure on target Windows Mini PC`. Impact ratings are estimates until then.
 - Assumed setup: landscape screen, USB webcam, `preview.mode=device_cam`, `preview.camTakesPic=on`, all other settings at their defaults, no guest photos in the gallery.
+- Production hardware: Windows Mini PC, Canon EOS 2000D as a webcam, and HiTi P525L. Added after this audit and still to measure there: the still picture check (`watchSleep` in `assets/js/preview.js`, four small pictures per second, off by default) and the 1200 × 1800 px print sheet (`PrintSheetUtility`).
 - Not in the repository yet: a service worker and an IndexedDB queue. They get budgets only.
 
 ## Start page payload

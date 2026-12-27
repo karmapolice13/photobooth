@@ -25,10 +25,13 @@
             canvas.height = 120;
             const context = canvas.getContext('2d');
             const stream = canvas.captureStream(20);
-            stream.draw = setInterval(() => {
+            const draw = () => {
                 context.fillStyle = 'hsl(' + (Date.now() % 360) + ' 80% 50%)';
                 context.fillRect(0, 0, 160, 120);
-            }, 50);
+            };
+            stream.wake = () => (stream.draw = setInterval(draw, 50));
+            stream.repeat = () => context.fillRect(0, 0, 160, 120);
+            stream.wake();
             opened.push(stream);
             return stream;
         };
@@ -105,6 +108,29 @@
                 );
                 await until(photoboothPreview.hasPicture, 'A frozen camera should be restarted');
                 photoboothPreview.stopVideo();
+
+                // A sleeping DSLR keeps sending the same picture. Real frames arrive, but nothing changes.
+                config.preview.detect_sleep = true;
+                photoboothPreview.startVideo(COUNTDOWN);
+                await until(photoboothPreview.hasPicture, 'A moving picture should be accepted');
+                const camera = photoboothPreview.stream;
+                clearInterval(camera.draw);
+                const still = camera.getVideoTracks()[0];
+                const repeat = setInterval(() => camera.repeat(), 50);
+                await until(
+                    () => photoboothPreview.state.error === 'asleep',
+                    'A still picture should be reported',
+                    4000
+                );
+                check(!photoboothPreview.hasPicture(), 'A sleeping camera should have no picture');
+                check(still.readyState === 'live', 'The stream of a sleeping camera should stay open');
+                clearInterval(repeat);
+                camera.wake();
+                await until(photoboothPreview.hasPicture, 'A camera that wakes up should be used again');
+                check(photoboothPreview.state.error === null && live() === 1, 'Waking up should clear the error');
+                photoboothPreview.stopVideo();
+
+                config.preview.detect_sleep = false;
 
                 for (const [name, error] of [
                     ['NotReadableError', 'busy'],

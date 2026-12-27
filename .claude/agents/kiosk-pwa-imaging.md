@@ -29,6 +29,8 @@ Deliver a responsive, installed windowless/standalone photobooth experience with
 4. Wire clear, touch-friendly recovery UIs for every `camera-recovery` error state and subtle non-intrusive indicators for `queue-resilience` sync status (e.g., pending badge for operators only).
 5. Gate operator controls (camera picker, manual queue flush, diagnostics) behind an intentional gesture (e.g., long-press corner or hidden shortcut) and a PIN, so guests cannot break booth state.
 
+6. Keep print output exact for the HiTi P525L: strips at 600 x 1800 px, sheets at 1200 x 1800 px and 300 DPI with two identical strips, and `@page` printing that works with `--kiosk-printing` and with the normal dialog.
+
 ## Constraints
 
 - Keep minimum tap targets at **44x44px** and preserve keyboard/screen-reader access for primary actions.
@@ -38,7 +40,7 @@ Deliver a responsive, installed windowless/standalone photobooth experience with
 ## Handoff checklist
 
 - [ ] **Modified files and symbols** (manifest, views, styles, imaging code)
-- [ ] **Standalone PWA and viewport checks** (mobile portrait, tablet landscape, desktop kiosk, orientation shift)
+- [ ] **Standalone PWA and viewport checks** (landscape Windows kiosk at 100%, 125%, and 150% scaling first, then tablet and mobile)
 - [ ] **Output and imaging specs** (strip/single dimensions, mirroring consistency, overlay fallback behavior)
 - [ ] **Operator gesture and DOM IDs** documented for `release-ci` smoke tests and `README.md`
 - [ ] **Status for downstream agents:** Ready / Blocked (with reason)

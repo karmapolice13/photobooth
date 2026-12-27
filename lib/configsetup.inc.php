@@ -116,6 +116,9 @@ $printers = PrintManagerService::getPrinters();
 if ($config['print']['printer'] !== '') {
     $printers[$config['print']['printer']] = $config['print']['printer'];
 }
+if ($config['print']['printer_strips'] !== '') {
+    $printers[$config['print']['printer_strips']] = $config['print']['printer_strips'];
+}
 
 $normalizeLayoutValue = static function ($value): string {
     return $value instanceof \BackedEnum ? (string) $value->value : (string) $value;
@@ -1991,6 +1994,12 @@ return [
             'name' => 'preview[camTakesPic]',
             'value' => $config['preview']['camTakesPic'],
         ],
+        'preview_detect_sleep' => [
+            'view' => 'advanced',
+            'type' => 'checkbox',
+            'name' => 'preview[detect_sleep]',
+            'value' => $config['preview']['detect_sleep'],
+        ],
         'preview_style' => [
             'view' => 'basic',
             'type' => 'select',
@@ -2162,12 +2171,41 @@ return [
     ],
     'print' => [
         'view' => 'basic',
+        'print_method' => [
+            'view' => 'basic',
+            'type' => 'select',
+            'name' => 'print[method]',
+            'placeholder' => $defaultConfig['print']['method'],
+            'options' => [
+                'command' => $languageService->translate('print:method_command'),
+                'browser' => $languageService->translate('print:method_browser'),
+            ],
+            'value' => $config['print']['method'],
+        ],
+        'print_format' => [
+            'view' => 'basic',
+            'type' => 'select',
+            'name' => 'print[format]',
+            'placeholder' => $defaultConfig['print']['format'],
+            'options' => [
+                'original' => $languageService->translate('print:format_original'),
+                '4x6' => $languageService->translate('print:format_4x6'),
+            ],
+            'value' => $config['print']['format'],
+        ],
         'printer' => [
             'view' => 'basic',
             'type' => 'select',
             'name' => 'print[printer]',
             'value' => $config['print']['printer'],
             'options' => ['' => $languageService->translate('print_printer_custom')] + $printers,
+        ],
+        'printer_strips' => [
+            'view' => 'advanced',
+            'type' => 'select',
+            'name' => 'print[printer_strips]',
+            'value' => $config['print']['printer_strips'],
+            'options' => ['' => $languageService->translate('print:printer_strips_same')] + $printers,
         ],
         'button_show_cups' => [
             'view' => 'advanced',

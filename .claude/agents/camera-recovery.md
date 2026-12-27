@@ -30,7 +30,8 @@ Ensure the photobooth never freezes on a black screen or silent media error, cle
    - `NotFoundError` / no camera or mid-session unplug
    - `OverconstrainedError` / unsupported resolution or facing mode (auto-fallback to relaxed constraints)
    - Insecure origin, where `navigator.mediaDevices` is undefined
-4. Refuse to return a frame from an ended or blank stream.
+   - Canon EOS 2000D asleep or switched off while its driver keeps sending a still picture (`asleep`)
+4. Refuse to return a frame from an ended, blank, or sleeping stream.
 5. Handle multi-camera switching with persisted `deviceId` (gracefully falling back to default device if unplugged).
 6. Support an opt-in **file/gallery upload fallback** strictly gated by a config flag (disabled in guest kiosk mode unless enabled for testing/diagnostics).
 
@@ -45,5 +46,5 @@ Ensure the photobooth never freezes on a black screen or silent media error, cle
 - [ ] **Modified files and symbols** (exact paths + exported state/API hooks)
 - [ ] **Error and fallback matrix** (error code -> recovery action -> UI message key for `kiosk-pwa-imaging`)
 - [ ] **Memory cleanup verified** (track stops, object URL revocations, no orphaned streams)
-- [ ] **Manual test steps** (deny permission, unplug webcam mid-countdown, switch front/rear camera, rapid retakes)
+- [ ] **Manual test steps** on the Canon EOS 2000D (switch it off and on, let it sleep, deny permission, unplug webcam mid-countdown, switch front/rear camera, rapid retakes)
 - [ ] **Status for downstream agents:** Ready / Blocked (with reason)

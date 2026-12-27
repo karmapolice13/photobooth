@@ -46,7 +46,7 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 | 300 DPI output | Not confirmed | **Present.** Default canvas is 1800x1200, or 6x4 in at 300 DPI (`src/Collage.php`). A 1280x720 webcam picture is enlarged when it fills that page. | Yes |
 | Date on the print | Yes [9] | **Missing.** Text lines are fixed strings (`Image::applyText`) | - |
 | Printer choice and print limit | Yes [4] | **Present.** `PrintManagerService`, `api/print.php` | Yes |
-| Several copies | Yes, exact options not confirmed | **Partial.** `print.max_multi` puts the copy count first, but the default Windows command only accepts a file name | Not with the default command |
+| Several copies | Yes, exact options not confirmed | **Present** when printing in the browser (`print.method`). The default Windows command only accepts a file name. | Yes, untested on a printer |
 | Reprint from the gallery | Not confirmed | **Present.** `print.from_gallery` in `assets/js/photoswipe.js`, off by default | Yes |
 
 ### Sharing
@@ -130,7 +130,7 @@ Every item works offline and has no recurring fee.
 | --- | --- | --- | --- | --- | --- |
 | 1 | Retry queue for FTP and email | High | M | `queue-resilience` | 5, done |
 | 2 | Local QR: ask for the booth's network address, warn when the code says `localhost`, and add a Wi-Fi join code | High | S-M | `kiosk-pwa-imaging` | New |
-| 3 | Windows printing: a tested command with copies and paper size, and a clear message when a print fails | High | M | `kiosk-pwa-imaging` | New |
+| 3 | Windows printing. Built: 4x6 sheets, doubled strips, copies, and dialog-free browser printing. Open: a test on the HiTi P525L and a clear message when a print fails | High | M | `kiosk-pwa-imaging` | New |
 | 4 | Retake in continuous collage mode | High | S | `kiosk-pwa-imaging` | New |
 | 5 | Operator panel behind a PIN: camera, printer, retry waiting items, reload | High | M | `kiosk-pwa-imaging` | 7 |
 | 6 | Optional consent notice before the first capture | Medium | S | `kiosk-pwa-imaging` | New |
@@ -168,6 +168,8 @@ Every item works offline and has no recurring fee.
 | Seasonal strip artwork | Cancelled for now; the template format already supports it |
 
 ## Before switching a live event
+
+For the Canon EOS 2000D and HiTi P525L, also run the [Windows booth test plan](faq/windows-booth.md#test-plan).
 
 Run this on the real Mini PC with the internet unplugged. Keep a second way to take photos until it all passes.
 

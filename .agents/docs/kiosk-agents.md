@@ -13,6 +13,17 @@ Shared facts for the `queue-resilience`, `camera-recovery`, `kiosk-pwa-imaging`,
 - Build URLs from `environment.publicFolders` and `PathUtility::getPublicPath()` so subdirectory installs work.
 - Camera access and service workers need HTTPS or `localhost`.
 
+## Production hardware
+
+Design and test for this booth. [Windows booth](../../docs/faq/windows-booth.md) has the setup, the open questions, and the test plan.
+
+- **Computer:** Windows Mini PC in landscape, running the browser and the PHP server. Check layouts at 100%, 125%, and 150% display scaling.
+- **Camera:** Canon EOS 2000D through EOS Webcam Utility (USB) or an HDMI capture card, used as a normal `getUserMedia` camera. It can sleep while the driver keeps sending a still picture, so a live track does not prove a live camera. `preview.detect_sleep` handles this.
+- **Printer:** HiTi P525L, dye sublimation, 300 DPI, 4x6 inch paper, cut into two 2x6 inch strips by the driver.
+- **Print sizes:** strip 600 x 1800 px, sheet 1200 x 1800 px with two identical strips. `PrintSheetUtility` is the only place that builds sheets.
+- **Browser printing:** `photoboothTools.printSheet()` prints 4in x 6in pages without margins. `--kiosk-printing` skips the dialog and always uses the default printer.
+- None of this hardware is available here. Never report it as tested.
+
 ## File ownership
 
 One owner per file. Send changes for another agent's file to its owner.
@@ -21,7 +32,7 @@ One owner per file. Send changes for another agent's file to its owner.
 | --- | --- |
 | `queue-resilience` | Service worker, IndexedDB queue and its module, server outbox (`api/outbox.php`, `src/Service/OutboxService.php`, `src/Service/RemoteStorageService.php`, `src/Service/MailService.php`), `api/capture.php`, `api/applyEffects.php`, `api/applyVideoEffects.php`, `api/selfie.php`, `api/sendPic.php`, `src/PhotoboothCapture.php` |
 | `camera-recovery` | `assets/js/preview.js`, camera modules, `src/Configuration/Section/PreviewConfiguration.php` |
-| `kiosk-pwa-imaging` | `assets/js/core.js`, `assets/js/tools.js`, `assets/js/screensaver.js`, `assets/js/selfie.js`, `assets/js/chromakeying.js`, `assets/sass/`, `template/`, `index.php`, `resources/img/site.webmanifest`, `src/Image.php`, `src/Collage.php`, `api/print.php`, `lib/configsetup.inc.php`, `resources/lang/en.json` |
+| `kiosk-pwa-imaging` | `assets/js/core.js`, `assets/js/tools.js`, `assets/js/screensaver.js`, `assets/js/selfie.js`, `assets/js/chromakeying.js`, `assets/sass/`, `template/`, `index.php`, `resources/img/site.webmanifest`, `src/Image.php`, `src/Collage.php`, `src/Utility/PrintSheetUtility.php`, `src/Configuration/Section/PrintConfiguration.php`, `api/print.php`, `lib/configsetup.inc.php`, `resources/lang/en.json` |
 | `release-ci` | `.github/workflows/`, `package.json`, `gulpfile.mjs`, lint config, shared test harness and smoke tests, `README.md`, `docs/` except the files below |
 | `feature-benchmark` | `docs/feature-benchmark.md` |
 | `perf-speed-audit` | `docs/performance-audit.md` |

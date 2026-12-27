@@ -43,6 +43,7 @@ const photoboothPreview = (function () {
     // Camera errors that only a person can solve. Retrying them would just repeat the permission prompt.
     const UNRECOVERABLE = ['insecure', 'denied'];
     const FROZEN_AFTER_MS = 6000;
+    const ASLEEP_AFTER_MS = 2000;
     const CAMERA_STORAGE_KEY = 'photobooth.camera';
 
     let pid, video, loader, url, pictureFrame, collageFrame;
@@ -55,10 +56,12 @@ const photoboothPreview = (function () {
     let retryTimer = null;
     let watchTimer = null;
     let lastFrameAt = 0;
+    let sleepTimer = null;
+    let lastChangeAt = null;
 
     /*
      * status: idle, starting, live or failed
-     * error: null, insecure, denied, busy, missing, frozen or unknown
+     * error: null, insecure, denied, busy, missing, frozen, asleep or unknown
      */
     api.state = { status: 'idle', error: null };
 
@@ -97,6 +100,7 @@ const photoboothPreview = (function () {
 
     const releaseStream = () => {
         clearInterval(watchTimer);
+        clearInterval(sleepTimer);
         stopTracks(api.stream);
         api.stream = null;
         video.get(0).srcObject = null;
@@ -120,6 +124,48 @@ const photoboothPreview = (function () {
         }
     };
 
+    /*
+     * A sleeping DSLR or an HDMI adapter without a signal keeps sending the same still picture, so
+     * the browser sees a working camera. A real picture always has some noise. The stream stays open,
+     * because the picture returns by itself once the camera wakes up.
+     */
+    const watchSleep = (stream) => {
+        const element = video.get(0);
+        const canvas = document.createElement('canvas');
+        canvas.width = 160;
+        canvas.height = 90;
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        context.imageSmoothingEnabled = false;
+        let previous = null;
+        let stillSince = performance.now();
+        lastChangeAt = null;
+
+        sleepTimer = setInterval(() => {
+            if (api.stream !== stream) {
+                return;
+            }
+            const now = performance.now();
+            if (!isWatchable() || element.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+                stillSince = now;
+
+                return;
+            }
+            context.drawImage(element, 0, 0, canvas.width, canvas.height);
+            const current = new Uint32Array(context.getImageData(0, 0, canvas.width, canvas.height).data.buffer);
+            const changed = previous !== null && current.some((pixel, index) => pixel !== previous[index]);
+            previous = current;
+            if (changed) {
+                stillSince = now;
+                lastChangeAt = now;
+                if (api.state.error === 'asleep') {
+                    setState('live');
+                }
+            } else if (now - stillSince > ASLEEP_AFTER_MS) {
+                setState('failed', 'asleep');
+            }
+        }, 250);
+    };
+
     const watchStream = (stream) => {
         const element = video.get(0);
         lastFrameAt = performance.now();
@@ -137,6 +183,9 @@ const photoboothPreview = (function () {
                 }
             };
             element.requestVideoFrameCallback(onFrame);
+        }
+        if (config.preview.detect_sleep && countsFrames()) {
+            watchSleep(stream);
         }
         watchTimer = setInterval(() => {
             if (!isWatchable()) {
@@ -256,6 +305,9 @@ const photoboothPreview = (function () {
             !api.stream.getVideoTracks()[0].muted &&
             element.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
             element.videoWidth > 0 &&
+            (!config.preview.detect_sleep ||
+                !countsFrames() ||
+                (lastChangeAt !== null && performance.now() - lastChangeAt < ASLEEP_AFTER_MS)) &&
             (!isWatchable() || performance.now() - lastFrameAt < 2000)
         );
     };

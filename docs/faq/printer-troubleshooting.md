@@ -34,6 +34,10 @@ Select the desired printer and save. The queue name is inserted as a shell-escap
 argument. Commands without `{printer}` continue to use their configured target.
 A command containing `{printer}` requires a selection.
 
+## Print 4x6 inch photos and strips
+
+**Print format** can create a 1200 × 1800 px file for 4x6 inch paper at 300 DPI. A single 2x6 inch strip is placed on it twice. **Print with** can send it from the browser instead of a command. See [Windows booth](windows-booth.md) for the setup with automatic cutting.
+
 ## Printing on Linux with USB Printers
 
 If your printer is connected via **USB**, you’ll need local drivers for it to work.
