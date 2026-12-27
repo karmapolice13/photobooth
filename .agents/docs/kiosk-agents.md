@@ -1,6 +1,6 @@
 # Kiosk agent ground rules
 
-Shared facts for the `queue-resilience`, `camera-recovery`, `kiosk-pwa-imaging`, and `release-ci` agents in `.claude/agents/`. Read this and [AGENTS.md](../../AGENTS.md) first. Where an agent file assumes something this page contradicts, this page wins.
+Shared facts for the `queue-resilience`, `camera-recovery`, `kiosk-pwa-imaging`, `release-ci`, and `feature-benchmark` agents in `.claude/agents/`. Read this and [AGENTS.md](../../AGENTS.md) first. Where an agent file assumes something this page contradicts, this page wins.
 
 ## What this repository is
 
@@ -22,7 +22,8 @@ One owner per file. Send changes for another agent's file to its owner.
 | `queue-resilience` | Service worker, IndexedDB queue and its module, server outbox, `api/capture.php`, `api/applyEffects.php`, `api/applyVideoEffects.php`, `api/selfie.php`, `api/sendPic.php`, `src/PhotoboothCapture.php` |
 | `camera-recovery` | `assets/js/preview.js`, camera modules, `src/Configuration/Section/PreviewConfiguration.php` |
 | `kiosk-pwa-imaging` | `assets/js/core.js`, `assets/js/tools.js`, `assets/js/screensaver.js`, `assets/js/selfie.js`, `assets/js/chromakeying.js`, `assets/sass/`, `template/`, `index.php`, `resources/img/site.webmanifest`, `src/Image.php`, `src/Collage.php`, `api/print.php`, `lib/configsetup.inc.php`, `resources/lang/en.json` |
-| `release-ci` | `.github/workflows/`, `package.json`, `gulpfile.mjs`, lint config, shared test harness and smoke tests, `README.md`, `docs/` |
+| `release-ci` | `.github/workflows/`, `package.json`, `gulpfile.mjs`, lint config, shared test harness and smoke tests, `README.md`, `docs/` except the file below |
+| `feature-benchmark` | `docs/feature-benchmark.md` |
 
 - Each agent writes regression tests for its own behavior changes. `release-ci` runs them in CI.
 - `core.js` calls the queue and camera modules. Those modules do not edit `core.js`.
