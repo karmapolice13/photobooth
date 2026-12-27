@@ -184,12 +184,29 @@ function Read-ZipText([string]$Path, [string]$Name) {
     }
 }
 
+# A file name in a ZIP must not lead to another folder.
+function Get-ZipTarget([string]$Root, [string]$Name) {
+    $target = [IO.Path]::GetFullPath([IO.Path]::Combine($Root, $Name))
+    if (-not $target.StartsWith($Root)) {
+        Stop-Setup "The ZIP contains an unsafe file name: $Name"
+    }
+
+    return $target
+}
+
 # Unpacks the files below $Prefix. Existing files in the folders of $Keep stay as they are.
 # The file $Last is written at the end, so it shows that everything before it is complete.
 function Expand-Zip([string]$Path, [string]$Destination, [string]$Prefix = '', [string[]]$Keep = @(), [string]$Last = '') {
     $root = [IO.Path]::GetFullPath($Destination).TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
     $zip = [IO.Compression.ZipFile]::OpenRead($Path)
     try {
+        # Apache does not start without its empty folder "logs".
+        foreach ($entry in @($zip.Entries | Where-Object { $_.FullName -match '[\\/]$' })) {
+            $name = $entry.FullName.Replace('\', '/')
+            if ($name.StartsWith($Prefix)) {
+                [void][IO.Directory]::CreateDirectory((Get-ZipTarget $root $name.Substring($Prefix.Length)))
+            }
+        }
         $files = @($zip.Entries | Where-Object { $_.Name -ne '' })
         if ($Last) {
             $files = @($files | Where-Object { $_.FullName -ne $Last }) + @($files | Where-Object { $_.FullName -eq $Last })
@@ -200,10 +217,7 @@ function Expand-Zip([string]$Path, [string]$Destination, [string]$Prefix = '', [
                 continue
             }
             $name = $name.Substring($Prefix.Length)
-            $target = [IO.Path]::GetFullPath([IO.Path]::Combine($root, $name))
-            if (-not $target.StartsWith($root)) {
-                Stop-Setup "$Path contains an unsafe file name: $name"
-            }
+            $target = Get-ZipTarget $root $name
             if (($Keep -contains $name.Split('/')[0]) -and (Test-Path -LiteralPath $target)) {
                 continue
             }

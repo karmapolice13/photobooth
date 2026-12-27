@@ -2,7 +2,7 @@
 
 Installs the booth on a Windows 10 or 11 Mini PC (64-bit) with a double-click.
 
-**Not tested on a real Windows PC yet.** The scripts were checked on Linux with replacements for the Windows parts. Watch the first run, and keep `C:\photobooth\setup.log` if it stops.
+**Not tested on a real Windows PC yet.** The setup was checked on Linux with the real Apache 2.4.72 and PHP 8.4.29 files and with replacements for Windows itself. Watch the first run, and keep `C:\photobooth\setup.log` if it stops.
 
 ## Install
 
