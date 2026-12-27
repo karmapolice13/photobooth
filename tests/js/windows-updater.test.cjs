@@ -1,0 +1,432 @@
+/* Runs the real updater for Windows on Linux, with replacements for Windows itself (tests/windows/updater-world.ps1).
+   Needs PowerShell 7 as "pwsh", or its path in PWSH. Without it, these tests are skipped.
+   UPDATER_ALL=1 interrupts at every step (some minutes) instead of every fifth one. */
+const assert = require('node:assert/strict');
+const { execFile, spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+const { after, before, describe, test } = require('node:test');
+
+const pwsh = process.env.PWSH || 'pwsh';
+const world = path.join(__dirname, '../windows/updater-world.ps1');
+const hasPwsh = process.platform !== 'win32' && spawnSync(pwsh, ['-NoProfile', '-Command', '1']).status === 0;
+const base = fs.mkdtempSync(path.join(os.tmpdir(), 'booth-updater-'));
+const releases = path.join(base, 'releases');
+const text = (file) => fs.readFileSync(file, 'utf8');
+
+function run(root, action, options = {}) {
+    const args = ['-NoProfile', '-File', world, '-Root', root, '-Action', action];
+    for (const [name, value] of Object.entries(options)) {
+        args.push(`-${name}`);
+        if (value !== true) {
+            args.push(String(value));
+        }
+    }
+    const env = { ...process.env, NO_COLOR: '1', POWERSHELL_TELEMETRY_OPTOUT: '1', NO_PROXY: '*', no_proxy: '*' };
+    return new Promise((resolve, reject) => {
+        execFile(pwsh, args, { env, maxBuffer: 1e7 }, (error, stdout, stderr) => {
+            const output = stdout + stderr;
+            const isBug = /ParserError|UNEXPECTED/.test(output) && !output.includes('Injected error');
+            if (isBug) {
+                reject(new Error(output));
+                return;
+            }
+            resolve({ code: error ? error.code : 0, output });
+        });
+    });
+}
+const show = async (root) => JSON.parse((await run(root, 'show')).output);
+
+async function booth(version = '1.0.0') {
+    const root = fs.mkdtempSync(path.join(base, 'pc-'));
+    await run(root, 'create', { Version: version });
+    return root;
+}
+function download(root, version, folder = releases) {
+    const file = path.join(root, 'Downloads', `photobooth-${version}.zip`);
+    fs.copyFileSync(path.join(folder, `photobooth-${version}.zip`), file);
+    return file;
+}
+
+// True after every update, failed or not
+function assertWorks(state, context) {
+    const files = {
+        photo: 'guest photo',
+        mail: 'unsent mail',
+        config: 'my settings',
+        logo: 'my logo',
+        frame: 'own frame'
+    };
+    for (const [name, value] of Object.entries(files)) {
+        assert.equal(state[name], value, `${name} ${context}`);
+    }
+    assert.equal(state.page, `page ${state.version}`, context);
+    assert.equal(state.ini, `; settings ${state.version}`, context);
+    assert.equal(state.apache, 'running', context);
+    assert.equal(state.start, 'Automatic', context);
+    assert.equal(state.task, false, context);
+    assert.equal(state.state, '', context);
+    assert.equal(state.isOld, false, context);
+}
+
+async function parallel(items, work) {
+    const queue = [...items];
+    await Promise.all(
+        Array.from({ length: Math.max(2, os.cpus().length) }, async () => {
+            while (queue.length) {
+                await work(queue.shift());
+            }
+        })
+    );
+}
+
+describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not installed' }, () => {
+    let server;
+    let latest;
+    const online = () => ({
+        Api: `http://127.0.0.1:${server.address().port}/latest`,
+        Files: `http://127.0.0.1:${server.address().port}/files/`
+    });
+    const release = (version, names = [`photobooth-${version}.zip`, `photobooth-${version}.zip.sha256`]) => ({
+        tag_name: `v${version}`,
+        published_at: '2026-12-27T10:00:00Z',
+        assets: names.map((name) => ({ name, browser_download_url: `${online().Files}${name}` }))
+    });
+
+    before(async () => {
+        await parallel(
+            [
+                { Version: '0.9.0' },
+                { Version: '1.0.0' },
+                { Version: '1.1.0' },
+                { Version: '1.2.0' },
+                { Version: '4.99.0' },
+                { Version: '1.1.0', Broken: 'shows-an-error', Target: path.join(base, 'page') },
+                { Version: '1.1.0', Broken: 'cannot-read-settings', Target: path.join(base, 'settings') }
+            ],
+            (options) => run(base, 'release', { Target: releases, ...options })
+        );
+        // Damaged on the way
+        fs.mkdirSync(path.join(base, 'damaged'));
+        const zip = fs.readFileSync(path.join(releases, 'photobooth-1.1.0.zip'));
+        zip[500] ^= 1;
+        fs.writeFileSync(path.join(base, 'damaged/photobooth-1.1.0.zip'), zip);
+
+        server = http.createServer((request, response) => {
+            const name = path.basename(request.url);
+            if (request.url === '/latest') {
+                response.writeHead(latest ? 200 : 404, { 'Content-Type': 'application/json' });
+                response.end(typeof latest === 'string' ? latest : JSON.stringify(latest ?? { message: 'Not Found' }));
+                return;
+            }
+            const folder = latest.folder && name.endsWith('.zip') ? latest.folder : releases;
+            const data = fs.readFileSync(path.join(folder, name));
+            response.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': data.length });
+            if (latest.stops && name.endsWith('.zip')) {
+                response.write(data.subarray(0, 1000), () => response.destroy());
+                return;
+            }
+            response.end(data);
+        });
+        await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    });
+    after(() => {
+        server?.close();
+        fs.rmSync(base, { recursive: true, force: true });
+    });
+
+    test('compares versions', async () => {
+        const pairs = {
+            '1.1.0=1.0.9': '1',
+            '1.10.0=1.9.0': '1',
+            '1.0.0=1.0.0': '0',
+            '1.0.0=2.0.0': '-1',
+            '1.0.0=1.0.0-dev-SNAPSHOT.20261227151725337': '1',
+            '1.0.1-dev-SNAPSHOT.20261227151725337=1.0.0': '1',
+            '1.0.1-dev-SNAPSHOT.20261228=1.0.1-main-SNAPSHOT.20261227': '1',
+            '1.0.0=': '1',
+            '=1.0.0': ''
+        };
+        const { output } = await run(await booth(), 'compare', { Answers: Object.keys(pairs).join(',') });
+        assert.deepEqual(output.replaceAll('\r', '').split('\n').slice(0, -1), Object.values(pairs));
+    });
+
+    test('only one updater runs at a time', async () => {
+        assert.match((await run(await booth(), 'lock')).output, /True False\s+True/);
+    });
+
+    test('downloads, checks, and installs a release, and renews its own files', async () => {
+        const root = await booth();
+        latest = release('1.1.0');
+        const result = await run(root, 'update', { ...online(), Answers: 'y' });
+        assert.equal(result.code, 0, result.output);
+        assert.match(result.output, /Installed: 1\.0\.0[^]*On GitHub: 1\.1\.0 \(2026-12-27\)/);
+        assert.match(result.output, /checksum is correct/);
+        let state = await show(root);
+        assertWorks(state, 'after the update');
+        assert.equal(state.version, '1.1.0');
+        assert.equal(state.previous, '1.0.0');
+        assert.equal(state.launcher, 'rem start-booth.cmd 1.1.0');
+        assert.equal(state.updater, '# build 1.1.0');
+        assert.deepEqual(state.icons, ['Booth Setup.lnk', 'Photo Booth.lnk', 'Update booth.lnk']);
+        assert.deepEqual(state.files, ['php.ini.previous', 'shipped.json']);
+        assert.ok(state.backups.includes('my.config.inc.php=my settings'));
+
+        // Already installed: no question
+        const again = await run(root, 'update', online());
+        assert.equal(again.code, 0, again.output);
+        assert.match(again.output, /newest version is already installed/);
+
+        // The next one replaces the previous version and drops files that left the program.
+        latest = release('1.2.0');
+        assert.equal((await run(root, 'update', { ...online(), Answers: 'y' })).code, 0);
+        state = await show(root);
+        assertWorks(state, 'after the second update');
+        assert.equal(state.version, '1.2.0');
+        assert.equal(state.previous, '1.1.0');
+        assert.ok(!state.leftover.includes('only-1.1.0.txt'));
+    });
+
+    test('changes nothing without a good answer or download', async () => {
+        const cases = [
+            [null, '', /no release of this booth yet[^]*also no photobooth ZIP/],
+            ['<html>Wi-Fi login</html>', '', /no useful answer/],
+            [{ tag_name: 'v9.0.0-rc1', assets: [] }, '', /no useful answer/],
+            [release('1.1.0'), 'n', /Nothing was changed/],
+            [release('0.9.0'), '', /newest version is already installed/],
+            [release('1.1.0', ['photobooth-1.1.0.zip']), 'y', /no checksum file/],
+            [{ ...release('1.1.0'), folder: path.join(base, 'damaged') }, 'y', /checksum is wrong/],
+            [{ ...release('1.1.0'), stops: true }, 'y', /download stopped/],
+            [
+                {
+                    ...release('1.1.0'),
+                    assets: release('1.1.0').assets.map((asset) => ({
+                        ...asset,
+                        browser_download_url: `http://127.0.0.2/${asset.name}`
+                    }))
+                },
+                'y',
+                /unexpected download address/
+            ]
+        ];
+        for (const [answer, answers, message] of cases) {
+            const root = await booth();
+            latest = answer;
+            const { output } = await run(root, 'update', { ...online(), Answers: answers });
+            assert.match(output, message);
+            const state = await show(root);
+            assertWorks(state, output);
+            assert.equal(state.version, '1.0.0');
+            assert.ok(!state.files.some((name) => name.startsWith('photobooth-')), state.files.join());
+        }
+    });
+
+    test('uses a ZIP from Downloads without internet, but asks', async () => {
+        for (const [version, question] of [
+            ['0.9.0', /OLDER/],
+            ['1.0.0', /already installed/],
+            ['4.99.0', /not known whether/],
+            ['1.1.0', /no checksum to compare[^]*Install this file/]
+        ]) {
+            const root = await booth();
+            download(root, version);
+            const result = await run(
+                root,
+                'update',
+                version === '1.0.0' ? { Answers: 'n', Force: true } : { Answers: 'n' }
+            );
+            assert.match(result.output, /GitHub cannot be reached/);
+            assert.match(result.output, question);
+            assert.equal((await show(root)).version, '1.0.0');
+        }
+        const root = await booth();
+        download(root, '1.1.0');
+        assert.equal((await run(root, 'update', { Answers: 'y' })).code, 0);
+        assert.equal((await show(root)).version, '1.1.0');
+    });
+
+    test('puts the old version back when the new one shows an error', async () => {
+        for (const [folder, message] of [
+            ['page', /The page shows an error[^]*old version is back and works/],
+            ['settings', /cannot load your settings[^]*was not changed/]
+        ]) {
+            const root = await booth();
+            download(root, '1.1.0', path.join(base, folder));
+            const result = await run(root, 'update', { Answers: 'y' });
+            assert.equal(result.code, 1);
+            assert.match(result.output, message);
+            const state = await show(root);
+            assertWorks(state, folder);
+            assert.equal(state.version, '1.0.0');
+            assert.equal(state.launcher, 'rem start-booth.cmd 1.0.0');
+        }
+    });
+
+    test('stops when Windows blocks a folder', async () => {
+        for (const locked of ['htdocs', 'htdocs-new', 'htdocs-old/data', 'htdocs-old/var']) {
+            const root = await booth();
+            download(root, '1.1.0');
+            const result = await run(root, 'update', { Answers: 'y', Locked: locked });
+            assert.equal(result.code, 1, result.output);
+            assertWorks(await show(root), locked);
+        }
+    });
+
+    test('goes back and forward again', async () => {
+        const root = await booth();
+        assert.match((await run(root, 'back')).output, /There is no previous version/);
+        download(root, '1.1.0');
+        await run(root, 'update', { Answers: 'y' });
+        fs.writeFileSync(path.join(root, 'Apache24/htdocs/config/my.config.inc.php'), 'newer settings');
+        for (const [version, previous] of [
+            ['1.0.0', '1.1.0'],
+            ['1.1.0', '1.0.0']
+        ]) {
+            const result = await run(root, 'back', { Answers: 'y' });
+            assert.equal(result.code, 0, result.output);
+            const state = await show(root);
+            assert.equal(state.config, 'newer settings');
+            assertWorks({ ...state, config: 'my settings' }, version);
+            assert.equal(state.version, version);
+            assert.equal(state.previous, previous);
+            assert.equal(state.updater, '# build 1.1.0');
+        }
+        // The old version cannot read the newer settings: its own come back.
+        fs.writeFileSync(path.join(root, 'Apache24/htdocs-previous/shows-an-error'), 'x');
+        const failed = await run(root, 'back', { Answers: 'y' });
+        assert.equal(failed.code, 1);
+        const state = await show(root);
+        assert.equal(state.version, '1.1.0');
+        assert.equal(state.previous, '1.0.0');
+        assert.equal(state.photo, 'guest photo');
+    });
+
+    test('keeps changes of the owner', async () => {
+        const root = await booth();
+        download(root, '1.1.0');
+        await run(root, 'update', { Answers: 'y' });
+        const launcher = path.join(root, 'photobooth/start-booth.cmd');
+        fs.writeFileSync(launcher, 'rem start-booth.cmd with Edge');
+        fs.writeFileSync(path.join(root, 'php/php.ini'), '; my own php.ini');
+        fs.rmSync(path.join(root, 'windows/Booth Setup.lnk'));
+        download(root, '1.2.0');
+        const result = await run(root, 'update', { Answers: 'y' });
+        assert.equal(result.code, 0, result.output);
+        const state = await show(root);
+        // The booth changed these files too, so the own ones are in the backup.
+        assert.equal(state.ini, '; settings 1.2.0');
+        assert.ok(state.backups.includes('php.ini=; my own php.ini'));
+        assert.ok(state.backups.includes('start-booth.cmd=rem start-booth.cmd with Edge'));
+        assert.match(result.output, /php\.ini was different\. Your old one is in/);
+        assert.ok(!state.icons.includes('Booth Setup.lnk'));
+
+        // The booth did not change them this time, so the own ones stay.
+        fs.writeFileSync(launcher, 'rem my launcher');
+        fs.writeFileSync(path.join(root, 'php/php.ini'), '; mine again');
+        const forced = await run(root, 'update', { Answers: 'y', Force: true });
+        assert.equal(forced.code, 0, forced.output);
+        assert.equal(text(launcher), 'rem my launcher');
+        assert.equal(text(path.join(root, 'php/php.ini')), '; mine again');
+    });
+
+    test('deletes only its own folders', async () => {
+        const root = await booth();
+        download(root, '1.1.0');
+        const own = path.join(root, 'Apache24/htdocs-new/own.txt');
+        fs.mkdirSync(path.dirname(own));
+        fs.writeFileSync(own, 'mine');
+        assert.match((await run(root, 'update', { Answers: 'y' })).output, /was not made by this updater/);
+        assert.equal(text(own), 'mine');
+        fs.rmSync(path.dirname(own), { recursive: true });
+
+        assert.match((await run(root, 'update', { Answers: 'y', Free: 1e9 })).output, /too little space/);
+        assertWorks(await show(root), 'without space');
+        await run(root, 'update', { Answers: 'y' });
+
+        const photo = path.join(root, 'Apache24/htdocs-previous/data/photo.jpg');
+        fs.mkdirSync(path.dirname(photo));
+        fs.writeFileSync(photo, 'photo');
+        download(root, '1.2.0');
+        assert.match((await run(root, 'update', { Answers: 'y' })).output, /still holds files/);
+        assert.equal(text(photo), 'photo');
+        assert.equal((await show(root)).version, '1.1.0');
+    });
+
+    test('the last manual step brings the updater to an old installation', async () => {
+        const root = await booth('4.99.0');
+        fs.rmSync(path.join(root, 'photobooth/previous-booth.cmd'));
+        fs.writeFileSync(path.join(root, 'photobooth/setup-sulyaptala.ps1'), '# old');
+        const kit = path.join(root, 'kit');
+        fs.mkdirSync(kit);
+        assert.equal(spawnSync('unzip', ['-q', download(root, '1.1.0'), '-d', kit]).status, 0);
+        const result = await run(root, 'install');
+        assert.equal(result.code, 0, result.output);
+        const state = await show(root);
+        assertWorks(state, 'after the setup');
+        assert.equal(state.version, '1.1.0');
+        assert.equal(state.updater, '# build 1.1.0');
+        assert.ok(state.icons.includes('Update booth.lnk'));
+        // From now on the icon is enough.
+        latest = release('1.2.0');
+        assert.equal((await run(root, 'update', { ...online(), Answers: 'y' })).code, 0);
+        assert.equal((await show(root)).updater, '# build 1.2.0');
+    });
+
+    for (const [name, option] of [
+        ['a power cut or closed window', 'KillAt'],
+        ['an error', 'FailAt']
+    ]) {
+        for (const action of ['update', 'back']) {
+            test(`${name} at any step of "${action}" leaves a working booth`, async () => {
+                const prepare = async () => {
+                    const root = await booth();
+                    download(root, '1.1.0');
+                    if (action === 'back') {
+                        await run(root, 'update', { Answers: 'y' });
+                    }
+                    return root;
+                };
+                const [, points] = (await run(await prepare(), action, { Answers: 'y' })).output.match(
+                    /POINTS (\d+)\s*$/
+                );
+                const step = process.env.UPDATER_ALL ? 1 : 5;
+                const chosen = Array.from({ length: Number(points) }, (_, index) => index + 1).filter(
+                    (point) => point % step === 0
+                );
+                await parallel(chosen, async (point) => {
+                    const root = await prepare();
+                    const context = `${option} ${point}`;
+                    const stopped = await run(root, action, { Answers: 'y', [option]: point });
+                    assert.equal(stopped.code === 99, option === 'KillAt', context + stopped.output);
+                    // The scheduled task. Every second time it is interrupted once itself.
+                    if (point % 2) {
+                        await run(root, 'repair', { KillAt: (point % 9) + 1 });
+                    }
+                    const repair = await run(root, 'repair');
+                    assert.equal(repair.code, 0, context + repair.output);
+                    const state = await show(root);
+                    assertWorks(state, context + stopped.output);
+                    assert.ok(['1.0.0', '1.1.0'].includes(state.version), context);
+
+                    // Afterwards the updater works as usual.
+                    const next = await run(root, 'update', { Answers: 'y', Force: true });
+                    assert.equal(next.code, 0, context + next.output);
+                    const end = await show(root);
+                    assertWorks(
+                        end,
+                        `${context} and a new update\n${stopped.output}\n--- ${repair.output}\n--- ${next.output}`
+                    );
+                    assert.equal(end.version, '1.1.0');
+                    assert.equal(
+                        end.launcher,
+                        'rem start-booth.cmd 1.1.0',
+                        `${context}\n${stopped.output}\n--- ${repair.output}\n--- ${next.output}`
+                    );
+                    fs.rmSync(root, { recursive: true, force: true });
+                });
+            });
+        }
+    }
+});

@@ -367,7 +367,7 @@ If the corner does nothing, check that **Show Admin Shortcut** is on under **Fro
 | Stuck prints | **Settings → Printers & scanners → HiTi → Open print queue**, then cancel them |
 | Shut down | **Alt+F4**, then **Start → Power → Shut down**. Never pull the plug during a print. |
 
-If you used the setup script, double-click `backup-booth.cmd` or `update-booth.cmd` in `C:\photobooth` instead of the two blocks below.
+If you used the setup script, double-click `backup-booth.cmd` in `C:\photobooth` instead of the block below.
 
 **Backup:** plug in a USB drive and change `E:` to its letter:
 
@@ -380,18 +380,9 @@ foreach ($folder in "data", "config", "private") {
 
 The backup contains guest photos and passwords, so keep the drive safe.
 
-**Update:** make a backup, get a new `photobooth.zip` as in step 1.1, and run:
+**Update:** double-click **Update booth** on the desktop. It looks for a new version and asks before it installs anything. Your photos and settings stay, and the old version comes back if the new one does not work.
 
-```powershell
-$downloads = "$HOME\Downloads"
-Stop-Service Apache2.4
-Remove-Item "$downloads\booth-build" -Recurse -ErrorAction SilentlyContinue
-Expand-Archive -Path "$downloads\photobooth.zip" -DestinationPath "$downloads\booth-build"
-Expand-Archive -Path "$downloads\booth-build\photobooth-*.zip" -DestinationPath "C:\Apache24\htdocs" -Force
-Start-Service Apache2.4
-```
-
-Your photos and settings stay. Delete an old `photobooth.zip` before you download a new one, or the new one gets another name.
+If you installed the booth without the setup script, or before **Update booth** existed, follow [Once only: get the updater](https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md#once-only-get-the-updater-on-a-booth-that-was-set-up-before).
 
 ## Troubleshooting
 

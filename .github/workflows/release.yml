@@ -36,10 +36,19 @@ jobs:
       - name: Pack zip
         run: npm run pack:build
 
+      # The updater on the booth looks for exactly these names. Tags such as v1.2.0-rc1 stop here.
+      - name: Check version and checksum
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          cd archives
+          test "$(unzip -p "photobooth-$version.zip" package.json | jq -r .version)" = "$version"
+          sha256sum --check "photobooth-$version.zip.sha256"
+
       - name: Release
         uses: softprops/action-gh-release@v3
         with:
           fail_on_unmatched_files: true
           files: |
             archives/photobooth-*.zip
+            archives/photobooth-*.zip.sha256
             archives/photobooth-*.tar.gz

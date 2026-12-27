@@ -33,6 +33,9 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - Hide the QR code button on the result page when phones cannot open the code.
 - The result picture fills its space by default (100% instead of 60%). A size saved in the admin panel is kept.
 - Send the processing request again when the connection was lost for a moment.
+- **Update booth** on the Windows desktop looks for a new release, compares its checksum, and installs it after a confirmation. Photos and settings stay, and the old version comes back if the new one does not work. `previous-booth.cmd` goes back one version.
+- The version check in the admin panel asks this fork and says so when there is no internet. Releases carry their real version number and a SHA-256 file.
+- Fixed `view.php` and `package-lock.json` missing from release packages. `view.php` is the page behind the QR code.
 - Optional staff panel behind a PIN: tap the hidden corner of the start page six times to restart or choose the camera, print one of the last photos again, send waiting uploads and e-mails, or reload the booth. Turn it on under **Admin → Login**.
 - Recover from a missing, busy, blocked or frozen device cam. Guests see what is wrong, and an unplugged camera continues by itself, also during a collage.
 - Choose the device cam of a booth on the preview test page.

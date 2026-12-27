@@ -717,13 +717,20 @@ $(function () {
             success: (data) => {
                 $('#checkVersion').empty();
                 photoboothTools.console.log('data', data);
-                if (!data.updateAvailable) {
+                if (!data.checked) {
+                    $('#current_version_text').text(photoboothTools.getTranslation('update_check_failed'));
+                } else if (!data.updateAvailable) {
                     $('#current_version_text').text(photoboothTools.getTranslation('using_latest_version'));
                 } else if (/^\d+\.\d+\.\d+$/u.test(data.availableVersion)) {
                     $('#current_version_text').text(photoboothTools.getTranslation('current_version'));
                     $('#current_version').text(data.currentVersion);
                     $('#available_version_text').text(photoboothTools.getTranslation('available_version'));
                     $('#available_version').text(data.availableVersion);
+                    if (data.canUpdate) {
+                        $('#available_version').append(
+                            $('<div>').text(photoboothTools.getTranslation('update_available_howto'))
+                        );
+                    }
                 } else {
                     $('#current_version_text').text(photoboothTools.getTranslation('test_update_available'));
                 }

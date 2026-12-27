@@ -143,6 +143,14 @@ Chrome, in one line:
 
 In Windows, turn off sleep, notifications, and **USB selective suspend**. Set the update hours outside the event.
 
+## Updates
+
+Double-click **Update booth** on the desktop. It shows the installed and the new version and asks before it installs anything. Photos and settings stay, and the old version comes back if the new one does not work. The booth never updates by itself, and it needs the internet only for this step.
+
+`C:\photobooth\previous-booth.cmd` goes back to the version before the last update. The [setup README](https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md#update) has all steps.
+
+The setup and one strip work on a Windows laptop with its own webcam. The Mini PC, the Canon, the HiTi, and the updater are not tested on Windows yet.
+
 ## Test plan
 
 Run it on the real booth with the internet unplugged.
@@ -175,6 +183,14 @@ Run it on the real booth with the internet unplugged.
 - [ ] Both open and save the photo with the second code, with mobile data on
 - [ ] The admin panel asks a phone for a password
 - [ ] After a restart of the router and the Mini PC, the code still works
+
+### Update
+
+- [ ] **Update booth** installs a new version. Photos, settings, PIN, and the camera choice are still there.
+- [ ] `previous-booth.cmd` goes back, and a second run returns to the newer version
+- [ ] Close the window during "Switching the version". The booth works again within two minutes.
+- [ ] Do the same with the power switch. The booth works after the restart.
+- [ ] Without internet, the updater says so and changes nothing
 
 ### Computer
 

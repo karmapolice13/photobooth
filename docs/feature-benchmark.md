@@ -10,7 +10,7 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 - **The real booth is not tested yet.** The owner confirmed that the setup and one strip work on a Windows laptop with its own webcam. The Mini PC, the Canon EOS 2000D, and the HiTi P525L are still open.
 - **Guest screens come next.** They mix fonts, use small buttons, and give every result button the same weight.
 - **A failed print can go unnoticed.** When the browser prints, the booth cannot see empty paper or a switched off printer.
-- **Updates are manual.** Staff download a ZIP first, and nothing brings the old version back if the new one fails.
+- **Updates take one double click.** **Update booth** downloads, checks, and installs a release, and the old version comes back if the new one fails. It is not tested on Windows yet and needs a first release.
 - **QR on the guest's phone needs a real test.** The network address and the Wi-Fi code are built. A router and real phones are still needed.
 - **Cloud features are optional.** Online galleries, SMS, and remote dashboards are not needed to run an event.
 - **Cost:** LumaBooth for Windows is listed at $17 a month billed yearly (about $204 a year) or $49.99 month to month [1]. This fork has no licence fee. Printing, a router, and optional AI services still cost money.
@@ -79,7 +79,7 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 | Operator recovery menu | Not confirmed | **Present.** Staff panel: restart the camera, print again, send waiting items, reload (`assets/js/staffpanel.js`, `api/staff.php`). Off by default. It cannot show paper or printer errors. | Yes |
 | Server stops for a moment | Not confirmed | **Present.** `sw.js` shows `offline.html`, then continues. Photos need the server. | Yes |
 | Install and start on Windows | Not confirmed | **Present.** Scripts in `resources/windows/`. The setup worked on the owner's laptop, not yet on the Mini PC. | Yes, with the downloads in `bundle/` |
-| Update | Not confirmed | **Partial.** `Update-Booth` in `setup-sulyaptala.ps1` installs a `photobooth.zip` that is already in Downloads. No download, checksum, or way back. The admin check asks the original project, not this fork (`ApplicationService::getLatestRelease`). | Yes, once the ZIP is there |
+| Update | Not confirmed | **Present.** `setup-sulyaptala.ps1` downloads a release, compares its checksum, and restores the old version after a failure. Not tested on Windows yet. | Yes, with a ZIP in Downloads |
 | Resume a half-finished collage | Not confirmed | **Missing.** A reload loses the unfinished strip | - |
 | Copy photos to USB | Not confirmed | **Partial.** By hand with `resources/windows/backup-booth.cmd`. The automatic copy in `assets/js/sync-to-drive.js` stops on Windows. | Yes, by hand |
 

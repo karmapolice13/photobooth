@@ -8,7 +8,11 @@ class ApplicationService
 {
     private const DEV_PLACEHOLDER_VERSION = '4.99.0';
 
+    private const RELEASE_URL = 'https://api.github.com/repos/karmapolice13/photobooth/releases/latest';
+    private const RELEASE_TIMEOUT = 4;
+
     protected ?string $version = null;
+    private ?string $latestRelease = null;
 
     public function getTitle(): string
     {
@@ -44,7 +48,7 @@ class ApplicationService
             $version = $package['version'] ?? 'unknown';
         }
 
-        return $gitVersion ? $version . ' ' . $gitVersion : $version;
+        return trim($version . ' ' . $gitVersion) ?: 'unknown';
     }
 
     private function getGitVersion(): string
@@ -59,30 +63,51 @@ class ApplicationService
         return $hash ? sprintf('%s-dev', $hash) : '';
     }
 
+    /**
+     * Asks GitHub for the newest release of this fork, for example "1.2.0".
+     *
+     * Only the admin panel may call this, because it needs the internet.
+     *
+     * @throws \RuntimeException when there is no answer within a few seconds or no release
+     */
     public function getLatestRelease(): string
     {
-        $gh = 'PhotoboothProject';
-        $url = 'https://api.github.com/repos/' . $gh . '/photobooth/releases/latest';
-        $options = [
+        return $this->latestRelease ??= $this->requestLatestRelease();
+    }
+
+    private function requestLatestRelease(): string
+    {
+        $url = $this->getReleaseUrl();
+        if (!in_array((string)parse_url($url, PHP_URL_SCHEME), stream_get_wrappers(), true)) {
+            throw new \RuntimeException('PHP cannot open secure addresses. The extension openssl is off.');
+        }
+
+        $context = stream_context_create([
             'http' => [
                 'method' => 'GET',
-                'header' => "User-Agent: $gh/photobooth\r\n",
+                // For the connection and for each wait on an answer
+                'timeout' => self::RELEASE_TIMEOUT,
+                'header' => "User-Agent: photobooth-update-check\r\nAccept: application/vnd.github+json\r\n",
             ],
-        ];
-
-        $context = stream_context_create($options);
-        $content = file_get_contents($url, false, $context);
+        ]);
+        // Without internet this is normal, so it must not fill the log with warnings.
+        $content = @file_get_contents($url, false, $context, 0, 1024 * 1024);
         if ($content === false) {
-            throw new \Exception('Failed to fetch latest release from GitHub API');
+            throw new \RuntimeException('GitHub cannot be reached or has no release.');
         }
 
         $data = json_decode($content, true);
-        if (!$data || !isset($data['tag_name'])) {
-            throw new \Exception('Invalid data returned from GitHub API');
+        $tag = is_array($data) ? ($data['tag_name'] ?? null) : null;
+        if (!is_string($tag) || preg_match('/^v?(\d+\.\d+\.\d+)$/', $tag, $matches) !== 1) {
+            throw new \RuntimeException('GitHub returned no valid release.');
         }
 
-        $remoteVersion = substr($data['tag_name'], 1);
-        return $remoteVersion;
+        return $matches[1];
+    }
+
+    protected function getReleaseUrl(): string
+    {
+        return self::RELEASE_URL;
     }
 
     /**
@@ -90,13 +115,15 @@ class ApplicationService
      */
     public function checkUpdate(): bool
     {
-        try {
-            $remoteVersion = $this->getLatestRelease();
-            $localVersion = $this->getVersion();
-            $updateAvailable = version_compare($localVersion, $remoteVersion, '<');
+        // scripts/pack-build.js writes the real version. A Git checkout has none to compare.
+        $localVersion = $this->getVersion();
+        if (preg_match('/^\d+\.\d+\.\d+/', $localVersion) !== 1) {
+            return false;
+        }
 
-            return $updateAvailable;
-        } catch (\Exception $e) {
+        try {
+            return version_compare($localVersion, $this->getLatestRelease(), '<');
+        } catch (\RuntimeException) {
             return false;
         }
     }

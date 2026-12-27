@@ -30,7 +30,7 @@
     "composer:update": "php bin/composer update -w",
     "composer:self-update": "php bin/composer self-update",
     "test:browser": "node tests/browser/run.cjs",
-    "test:js": "node --test tests/js/remotebuzzer-server.test.cjs tests/js/windows-scripts.test.cjs",
+    "test:js": "node --test tests/js/remotebuzzer-server.test.cjs tests/js/windows-scripts.test.cjs tests/js/windows-updater.test.cjs",
     "tw:admin": "gulp tailwind-admin",
     "watch:gulp": "gulp watch",
     "watch:lint": "npm-run-all --parallel watch:gulp eslint -- --watch"
