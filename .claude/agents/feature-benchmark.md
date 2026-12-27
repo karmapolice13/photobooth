@@ -40,7 +40,7 @@ Sulyap Talâ is replacing LumaBooth (dslrBooth) on its Windows Mini PC with this
 3. Recommend upgrades in a **Now / Next / Later** matrix weighted by:
    - **Impact** on real event reliability and guest experience
    - **Effort** in the existing PHP and jQuery app
-   - **Owner agent** (`queue-resilience`, `camera-recovery`, `kiosk-pwa-imaging`, or `release-ci`)
+   - **Owner agent** (`queue-resilience`, `camera-recovery`, `ui-theme-screens`, `print-imaging-hw`, or `release-ci`)
 4. List features to **skip** for now with a brief reason. Features the fork already has, such as server-side DSLR capture and AI themes, are not skip items.
 
 ## Constraints
@@ -54,6 +54,6 @@ Sulyap Talâ is replacing LumaBooth (dslrBooth) on its Windows Mini PC with this
 
 - [ ] **Artifact written:** `docs/feature-benchmark.md`
 - [ ] **Confirmed vs. missing matrix** with exact repo citations
-- [ ] **Prioritized Now / Next / Later backlog** mapped to the four build agents
+- [ ] **Prioritized Now / Next / Later backlog** mapped to the build agents
 - [ ] **Skip list** documented to prevent scope creep
 - [ ] **Status for build agents:** Ready (scope approved) / Awaiting user pick

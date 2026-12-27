@@ -13,7 +13,7 @@ Keep the fork safely releasable with verified service-worker versioning, lightwe
 
 ## File boundaries
 
-- **Inspect (read-only):** Combined diffs and handoff checklists from `queue-resilience`, `camera-recovery`, and `kiosk-pwa-imaging`.
+- **Inspect (read-only):** Combined diffs and handoff checklists from `queue-resilience`, `camera-recovery`, `ui-theme-screens`, and `print-imaging-hw`.
 - **Modify (owned):**
   - `.github/workflows/`, linter/build configs, `.gitignore`
   - Shared test harness and automated smoke-test scripts
@@ -23,7 +23,7 @@ Keep the fork safely releasable with verified service-worker versioning, lightwe
 ## Core tasks
 
 1. Verify root and subdirectory installs: asset paths, manifest `start_url` / `scope`, and service-worker registration path (HTTPS/localhost constraints). Check that the docs site still builds.
-2. Add or verify a **SW cache-version bump check** and lightweight CI checks (syntax/lint, broken asset links, valid JSON/manifest). Run `tests/js` and `tests/browser`, which CI does not run at the time of writing.
+2. Add or verify a **SW cache-version bump check** and lightweight CI checks (syntax/lint, broken asset links, valid JSON/manifest). Run `tests/js` and `tests/browser`. `frontend_tests.yml` runs both.
 3. Audit static asset sizes (overlays, frames, sample images, icons) and flag oversized files hurting first-load / offline install speed.
 4. Update `README.md` and `docs/` with:
    - End-to-end architecture and offline queue schema

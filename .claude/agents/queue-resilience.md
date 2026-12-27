@@ -37,7 +37,7 @@ Guarantee zero lost captures, strips, QR/code scans, or session metadata during 
 ## Handoff checklist
 
 - [ ] **Modified files and symbols** (exact paths + schema changes)
-- [ ] **Queue contract** (record shape, status transitions, exported `enqueue` / `flush` / `getStatus` APIs for `kiosk-pwa-imaging`)
+- [ ] **Queue contract** (record shape, status transitions, exported `enqueue` / `flush` / `getStatus` APIs for `ui-theme-screens`)
 - [ ] **SW cache version and asset list** (for `release-ci` verification)
 - [ ] **Manual test steps** (airplane mode capture, hard reload mid-queue, reconnect deduplication, low-quota simulation)
 - [ ] **Status for downstream agents:** Ready / Blocked (with reason)

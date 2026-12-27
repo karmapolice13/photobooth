@@ -1,6 +1,6 @@
 # Kiosk agent ground rules
 
-Shared facts for the `queue-resilience`, `camera-recovery`, `kiosk-pwa-imaging`, `release-ci`, `feature-benchmark`, and `perf-speed-audit` agents in `.claude/agents/`. Read this and [AGENTS.md](../../AGENTS.md) first. Where an agent file assumes something this page contradicts, this page wins.
+Shared facts for the `queue-resilience`, `camera-recovery`, `ui-theme-screens`, `print-imaging-hw`, `release-ci`, `feature-benchmark`, and `perf-speed-audit` agents in `.claude/agents/`. Read this and [AGENTS.md](../../AGENTS.md) first. Where an agent file assumes something this page contradicts, this page wins.
 
 ## What this repository is
 
@@ -32,16 +32,27 @@ One owner per file. Send changes for another agent's file to its owner.
 
 | Agent | Owns |
 | --- | --- |
-| `queue-resilience` | Service worker (`sw.js`, `offline.html`), IndexedDB queue and its module, server outbox (`api/outbox.php`, `src/Service/OutboxService.php`, `src/Service/RemoteStorageService.php`, `src/Service/MailService.php`), `api/capture.php`, `api/applyEffects.php`, `api/applyVideoEffects.php`, `api/selfie.php`, `api/sendPic.php`, `src/PhotoboothCapture.php` |
+| `queue-resilience` | Service worker (`sw.js`, `offline.html`), IndexedDB queue and its module, server outbox (`api/outbox.php`, `src/Service/OutboxService.php`, `src/Service/RemoteStorageService.php`, `src/Service/MailService.php`), `api/capture.php`, `api/applyEffects.php`, `api/applyVideoEffects.php`, `api/selfie.php`, `api/sendPic.php`, `src/PhotoboothCapture.php`, `lib/boot.php`, `api/staff.php`, `src/Service/StaffAccessService.php` |
 | `camera-recovery` | `assets/js/preview.js`, camera modules, `src/Configuration/Section/PreviewConfiguration.php` |
-| `kiosk-pwa-imaging` | `assets/js/core.js`, `assets/js/tools.js`, `assets/js/screensaver.js`, `assets/js/selfie.js`, `assets/js/chromakeying.js`, `assets/sass/`, `template/`, `index.php`, `resources/img/site.webmanifest`, `src/Image.php`, `src/Collage.php`, `src/Utility/PrintSheetUtility.php`, `src/Configuration/Section/PrintConfiguration.php`, `api/print.php`, `lib/configsetup.inc.php`, `resources/lang/en.json` |
+| `ui-theme-screens` | `assets/sass/`, `template/` except `template/collage/`, `index.php`, `src/Utility/ThemeUtility.php`, `assets/js/admin/`, `assets/js/screensaver.js`, `assets/js/staffpanel.js`, `assets/js/adminshortcut.js`, `initialize` in `assets/js/tools.js`, `resources/img/site.webmanifest`, `lib/configsetup.inc.php`, `resources/lang/en.json` |
+| `print-imaging-hw` | `template/collage/`, `src/Image.php`, `src/Collage.php`, `src/Utility/PrintSheetUtility.php`, `src/Service/PrintManagerService.php`, `src/Configuration/Section/PrintConfiguration.php`, `api/print.php`, `api/printDB.php`, `resources/windows/`, `src/Service/ApplicationService.php`, `api/checkVersion.php` |
 | `release-ci` | `.github/workflows/`, `package.json`, `gulpfile.mjs`, lint config, shared test harness and smoke tests, `README.md`, `docs/` except the files below |
 | `feature-benchmark` | `docs/feature-benchmark.md` |
 | `perf-speed-audit` | `docs/performance-audit.md` |
 
+### Shared scripts
+
+`assets/js/core.js` and `assets/js/tools.js` serve several agents. Each agent edits only its own parts, and never at the same time as another agent.
+
+| Agent | Parts |
+| --- | --- |
+| `queue-resilience` | `sendOutbox`, capture IDs and retries (`captureId`, `retryTakePic`, `callTakePicApi`), `reloadPage`, `navigate`, reconnecting screen |
+| `camera-recovery` | `api.camera`, `stopPreviewAndCaptureFromVideo`, calls to `photoboothPreview` |
+| `ui-theme-screens` | Markup, labels, and button order of the countdown, review, and result screens, and `overlay`, `button`, `modal`, `confirm`, `askCopies`, `askPin` |
+| `print-imaging-hw` | `printSheet`, `printImage` |
+
 - Each agent writes regression tests for its own behavior changes. `release-ci` runs them in CI.
-- `core.js` calls the queue and camera modules. Those modules do not edit `core.js`.
-- Pass new admin fields and translation keys to `kiosk-pwa-imaging` in the handoff.
+- Pass new admin fields and translation keys to `ui-theme-screens` in the handoff.
 
 ## Shared contracts
 
@@ -55,13 +66,9 @@ One owner per file. Send changes for another agent's file to its owner.
 
 ## Order of work
 
-1. Server safety: capture IDs, unique filenames, image validation, FTP failures that do not fail the photo.
-2. Safe reset: reachability check before reload, reconnecting screen, idle timeout during a collage.
-3. Camera recovery.
-4. Browser queue and collage resume.
-5. Server outbox for FTP and mail.
-6. Service worker and manifest.
-7. Kiosk and operator controls.
-8. Docs and verification matrix.
+- **Wave 0, read-only:** `feature-benchmark` and `perf-speed-audit` in parallel. The user confirms the scope before any code changes.
+- **Wave 1:** `queue-resilience` and `camera-recovery` in parallel. Both must report `Status: Ready` with exact API contracts: function names, parameters, return values, events, and error states.
+- **Wave 2:** `ui-theme-screens` first. `print-imaging-hw` starts once DOM IDs and hooks are locked, so screen changes cannot break the 1200 x 1800 px print.
+- **Wave 3:** `release-ci` checks the combined diff: builds, tests, Windows launcher docs, and merge readiness. It sends defects back to the owner and gives a go or no-go with the commands run and their exit codes.
 
-Start runtime changes only after the user approves that step.
+Start runtime changes only after the user approves that step. Never push to `main` or `dev`.

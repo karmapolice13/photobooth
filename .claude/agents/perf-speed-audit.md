@@ -28,7 +28,7 @@ Profile and pinpoint anything that makes the photobooth feel sluggish on a **Win
 ## Core tasks
 
 1. Map the critical path from **app launch -> live preview -> shutter capture -> strip export -> auto-reset**.
-2. Flag concrete bottlenecks with exact file paths, line numbers and symbols, estimated impact (`High` | `Medium` | `Low`), and the owning agent (`queue-resilience`, `camera-recovery`, `kiosk-pwa-imaging`, or `release-ci`).
+2. Flag concrete bottlenecks with exact file paths, line numbers and symbols, estimated impact (`High` | `Medium` | `Low`), and the owning agent (`queue-resilience`, `camera-recovery`, `ui-theme-screens`, `print-imaging-hw`, or `release-ci`).
 3. Define target budgets: cold start, shutter-to-review delay, preview FPS, maximum asset weight per template, and steady-state memory after 50 sessions.
 4. Provide a reproducible profiling checklist for Chrome or Edge DevTools on the Mini PC (Performance trace, Memory heap snapshot, Lighthouse).
 

@@ -44,7 +44,7 @@ Ensure the photobooth never freezes on a black screen or silent media error, cle
 ## Handoff checklist
 
 - [ ] **Modified files and symbols** (exact paths + exported state/API hooks)
-- [ ] **Error and fallback matrix** (error code -> recovery action -> UI message key for `kiosk-pwa-imaging`)
+- [ ] **Error and fallback matrix** (error code -> recovery action -> UI message key for `ui-theme-screens`)
 - [ ] **Memory cleanup verified** (track stops, object URL revocations, no orphaned streams)
 - [ ] **Manual test steps** on the Canon EOS 2000D (switch it off and on, let it sleep, deny permission, unplug webcam mid-countdown, switch front/rear camera, rapid retakes)
 - [ ] **Status for downstream agents:** Ready / Blocked (with reason)
