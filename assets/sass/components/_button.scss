@@ -6,7 +6,6 @@
   --button-background: var(--primary-color);
   --button-font-size: 1rem;
   --button-font-weight: 400;
-  --button-font-family: 'DefaultFont', 'Dosis', sans-serif;
   --button-icon-size: 1rem;
   --button-padding-y: 1rem;
   --button-padding-x: 1rem;
@@ -35,7 +34,7 @@
   gap: var(--button-gap);
   font-size: var(--button-font-size);
   font-weight: var(--button-font-weight);
-  font-family: var(--font-family-button, --font-family-default), 'Dosis', sans-serif;
+  font-family: var(--font-family-button, var(--font-family)), 'Dosis', sans-serif;
   font-style: var(--button-font-style, normal);
   color: var(--button-color);
   text-align: center;
@@ -64,6 +63,64 @@
     align-items: center;
     justify-content: center;
   }
+}
+
+// Main step, such as "Tap to start" or "Print". The same shape in every button style.
+.button--primary,
+.button--secondary {
+  --button-direction: row;
+  --button-width: auto;
+  --button-height: auto;
+  --button-border-width: 2px;
+  --button-border-color: transparent;
+  --button-border-radius: var(--action-border-radius);
+
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+
+  // Also wins over the button style chosen in the admin panel
+  &.button .button--label {
+    display: block;
+    max-width: 100%;
+    overflow: visible;
+    line-height: 1.15;
+  }
+
+  &.focused,
+  &:focus-visible {
+    outline: 3px solid var(--highlight-color);
+    outline-offset: 3px;
+  }
+}
+
+.button--primary {
+  --button-background: var(--primary-color);
+  --button-focus-background: color-mix(in srgb, var(--primary-color), var(--button-color) 15%);
+  --button-gap: 0.875rem;
+  --button-padding-y: 1rem;
+  --button-padding-x: 2.5rem;
+  --button-font-size: clamp(1.5rem, 4.4vmin, 2.25rem);
+  --button-icon-size: 1em;
+
+  min-height: 5rem;
+  font-weight: max(600, var(--button-font-weight));
+}
+
+.button--secondary {
+  --button-color: var(--secondary-font-color);
+  --button-background: var(--box-color);
+  --button-focus-background: color-mix(in srgb, var(--box-color), var(--secondary-font-color) 12%);
+  --button-border-color: color-mix(in srgb, var(--box-color), var(--secondary-font-color) 30%);
+  --button-gap: 0.625rem;
+  --button-padding-y: 0.75rem;
+  --button-padding-x: 1.25rem;
+  --button-font-size: 1.25rem;
+  --button-icon-size: 1.25rem;
+
+  min-height: 3.5rem;
+  font-weight: max(500, var(--button-font-weight));
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -102,27 +159,29 @@
 }
 
 [data-ui-button='modern_squared'] {
-  --button-font-size: 0.75rem;
+  --button-font-size: 0.875rem;
   --button-icon-size: 1.5rem;
   --button-padding-y: 0;
   --button-padding-x: 0;
-  --button-width: 4rem;
-  --button-height: 4rem;
-  --button-gap: 0.45rem;
+  --button-width: 5rem;
+  --button-height: 5rem;
+  --button-gap: 0.4rem;
   --button-border-radius: 15%;
   --button-direction: column;
 
   @media (min-width: 1024px) {
+    --button-font-size: 1rem;
     --button-icon-size: 2rem;
-    --button-width: 5rem;
-    --button-height: 5rem;
+    --button-width: 6rem;
+    --button-height: 6rem;
   }
 
   .button--label {
-    line-height: 1.2;
+    line-height: 1.1;
+    white-space: normal;
     text-overflow: ellipsis;
     overflow: hidden;
-    max-width: calc(100% - 1rem);
+    max-width: calc(100% - 0.5rem);
   }
 }
 
@@ -195,7 +254,12 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
+
+  // Starts a new row.
+  &__break {
+    flex-basis: 100%;
+  }
 
   &--middle {
     position: absolute;
@@ -241,7 +305,13 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.5rem 1rem;
+  padding: 0 1rem 1.5rem;
+
+  .button {
+    flex-shrink: 0;
+    min-width: 3.5rem;
+    min-height: 3.5rem;
+  }
 }
 
 .collageSelector__preview-container {

@@ -9,6 +9,7 @@
   height: 100%;
   width: 100%;
   overflow: hidden;
+  pointer-events: none;
 
   &-flash {
     position: absolute;
@@ -19,16 +20,27 @@
     opacity: 0;
     background-color: #fff;
   }
+  // White circle that shrinks on black. Scaling keeps the animation off the main thread.
   &-aperture {
-    box-sizing: content-box;
-    width: 150%;
-    padding-bottom: 150%;
-    height: 0;
+    display: none;
+    width: 150vmax;
+    height: 150vmax;
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    border: solid 2000px #000000;
     border-radius: 50%;
+    background-color: #fff;
+  }
+
+  &--closing {
+    background-color: #000;
+
+    .shutter-flash {
+      display: none;
+    }
+    .shutter-aperture {
+      display: block;
+    }
   }
 }

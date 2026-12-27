@@ -1,4 +1,7 @@
-/* Runs every page in this folder in headless Chromium and checks its #result text. */
+/*
+ * Runs the pages in this folder in headless Chromium and checks their #result text.
+ * Page names as arguments run only those pages: npm run test:browser -- capture-cancel.html
+ */
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
@@ -32,7 +35,10 @@ const server = http.createServer((request, response) => {
 });
 
 async function main() {
-    const pages = fs.readdirSync(__dirname).filter((name) => name.endsWith('.html'));
+    const names = process.argv.slice(2);
+    const pages = fs
+        .readdirSync(__dirname)
+        .filter((name) => name.endsWith('.html') && (names.length === 0 || names.includes(name)));
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined });
     let failed = 0;

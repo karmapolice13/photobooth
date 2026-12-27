@@ -3,7 +3,7 @@
   gap: 10px;
   padding: 15px;
   border: 1px solid #ddd;
-  border-radius: 8px;
+  border-radius: 1rem;
   background-color: var(--highlight-color);
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   width: fit-content;
@@ -14,17 +14,17 @@
     justify-content: center;
 
     .keyboard-button {
-      margin: 5px;
+      margin: 3px;
       padding: 15px;
       font-size: 1.2rem;
       border: 1px solid #ddd;
-      border-radius: 5px;
+      border-radius: 0.5rem;
       color: var(--button-font-color);
       background-color: var(--primary-color);
       cursor: pointer;
       transition: all 0.2s ease;
-      min-width: 40px;
-      min-height: 40px;
+      min-width: 44px;
+      min-height: 48px;
 
       &.backspace {
         background-color: #f44336;

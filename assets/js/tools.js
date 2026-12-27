@@ -499,7 +499,7 @@ const photoboothTools = (function () {
 
                 const buttonbar = document.createElement('div');
                 buttonbar.classList.add('modal-buttonbar');
-                const closeButton = api.button.create('close', 'fa fa-times', 'default', 'modal-');
+                const closeButton = api.button.create('close', 'fa fa-times', 'secondary', 'modal-');
                 closeButton.addEventListener('click', () => api.modal.close());
                 buttonbar.appendChild(closeButton);
                 inner.appendChild(buttonbar);
@@ -516,7 +516,7 @@ const photoboothTools = (function () {
         }
     };
 
-    api.confirm = async (confirmationText) => {
+    api.confirm = async (confirmationText, confirmLabel = 'confirm', cancelLabel = 'cancel') => {
         return new Promise((resolve) => {
             const element = document.createElement('dialog');
             element.classList.add('dialog');
@@ -532,7 +532,7 @@ const photoboothTools = (function () {
             element.appendChild(buttonbar);
 
             // confirm
-            const confirmButton = api.button.create('confirm', 'fa fa-check', 'default', 'dialog-');
+            const confirmButton = api.button.create(confirmLabel, 'fa fa-check', 'default', 'dialog-');
             confirmButton.addEventListener('click', () => {
                 element.close(true);
                 element.remove();
@@ -541,7 +541,7 @@ const photoboothTools = (function () {
             buttonbar.appendChild(confirmButton);
 
             // cancel
-            const cancelButton = api.button.create('cancel', 'fa fa-times', 'default', 'dialog-');
+            const cancelButton = api.button.create(cancelLabel, 'fa fa-times', 'secondary', 'dialog-');
             cancelButton.addEventListener('click', () => {
                 element.close(false);
                 element.remove();
@@ -605,7 +605,7 @@ const photoboothTools = (function () {
             buttonbar.appendChild(confirmButton);
 
             // cancel
-            const cancelButton = api.button.create('cancel', 'fa fa-times', 'default', 'dialog-');
+            const cancelButton = api.button.create('cancel', 'fa fa-times', 'secondary', 'dialog-');
             cancelButton.addEventListener('click', () => {
                 element.close(false);
                 element.remove();
@@ -685,7 +685,7 @@ const photoboothTools = (function () {
             buttonbar.className = 'dialog-buttonbar';
             const unlock = api.button.create(confirmLabel, 'fa fa-check', 'default', 'dialog-');
             unlock.value = 'unlock';
-            const cancel = api.button.create('cancel', 'fa fa-times', 'default', 'dialog-');
+            const cancel = api.button.create('cancel', 'fa fa-times', 'secondary', 'dialog-');
             cancel.formNoValidate = true;
             buttonbar.append(unlock, cancel);
             form.append(field, buttonbar);

@@ -2,23 +2,34 @@
  * Overlay
  */
 :root {
-  --overlay-color: #ffffff;
-  --overlay-background: rgba(0, 0, 0, 0.8);
+  --overlay-color: var(--secondary-font-color);
+  --overlay-background: var(--box-color);
+  --overlay-backdrop: rgba(0, 0, 0, 0.6);
   --overlay-padding: 2rem;
-  --overlay-font-size: 2rem;
+  --overlay-font-size: clamp(1.5rem, 4vmin, 2rem);
 }
 
 .overlay {
   display: flex;
+  flex-direction: column;
+  gap: 1rem;
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  min-width: min(20rem, calc(100% - 2rem));
+  max-width: min(44rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
   color: var(--overlay-color);
   background: var(--overlay-background);
+  border-radius: 1.5rem;
+  // Darkens the page behind the message
+  box-shadow: 0 0 0 200vmax var(--overlay-backdrop);
   padding: var(--overlay-padding);
   font-size: var(--overlay-font-size);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
   text-align: center;
   justify-content: center;
   align-items: center;
@@ -26,30 +37,32 @@
   pointer-events: none;
 
   &--interactive {
-    flex-direction: column;
-    gap: 1rem;
     pointer-events: auto;
+
+    // Keeps touches away from the page behind the message
+    &::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+    }
   }
 
   &--reconnecting {
     z-index: 16777374;
+
+    p {
+      margin: 0;
+    }
   }
 
   &[data-type='success'] {
-    --overlay-color: var(--success-color);
+    --overlay-color: color-mix(in srgb, var(--success-color), #000 40%);
   }
   &[data-type='warning'] {
-    --overlay-color: var(--warning-color);
+    --overlay-color: color-mix(in srgb, var(--warning-color), #000 60%);
   }
   &[data-type='error'] {
-    --overlay-color: var(--error-color);
+    --overlay-color: color-mix(in srgb, var(--error-color), #000 30%);
   }
-}
-
-.collageIdleWarning,
-.cameraMessage {
-  color: var(--overlay-color);
-  background: var(--overlay-background);
-  padding: 1rem var(--overlay-padding);
-  border-radius: 1rem;
 }

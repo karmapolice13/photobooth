@@ -8,7 +8,7 @@
  *
  * Raise VERSION after changing offline.html, a file in PRECACHE, or the way files are stored.
  */
-const VERSION = 1;
+const VERSION = 2;
 const SCOPE = new URL(self.registration.scope).pathname;
 const PREFIX = 'photobooth:' + SCOPE + ':';
 const SHELL_CACHE = PREFIX + 'shell:' + VERSION;
@@ -16,6 +16,7 @@ const ASSET_CACHE = PREFIX + 'assets:' + VERSION;
 const OFFLINE_PAGE = 'offline.html';
 const PRECACHE = [
     OFFLINE_PAGE,
+    'resources/fonts/dosis/dosis-v32-latin-regular.woff2',
     'resources/img/brand/logo.png',
     'resources/img/brand/banner.png',
     'resources/img/brand/background.svg',

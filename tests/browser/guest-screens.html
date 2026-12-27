@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Booth font and tap target check</title>
+    <link rel="stylesheet" href="../../node_modules/normalize.css/normalize.css" />
+    <link rel="stylesheet" href="../../resources/css/framework.css" />
+    <style>
+        :root {
+            --primary-color: #4c371c;
+            --button-font-color: #faf6ec;
+            --secondary-font-color: #4c371c;
+            --box-color: #faf6ec;
+        }
+    </style>
+    <div class="stage stage--start stage--active">
+        <h1 class="start-text">Title</h1>
+        <p id="text">Text</p>
+        <div class="buzzer-message">Message</div>
+        <button type="button" class="button button--primary button--start">Tap to start</button>
+    </div>
+    <div class="stage stage--result stage--active">
+        <div class="stage-inner stage-result">
+            <div class="stage-result__picture"><div class="stage-result__image"></div></div>
+            <div class="stage-result__panel">
+                <div class="stage-result__main">
+                    <button type="button" class="button printbtn button--primary">Print</button>
+                    <div class="stage-result__more">
+                        <button type="button" class="button button--secondary">Filter</button>
+                    </div>
+                </div>
+                <div class="stage-result__end">
+                    <button type="button" class="button deletebtn button--secondary">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="countdown"></div>
+    <button type="button" class="capture-cancel">X</button>
+    <button type="button" class="staff-lock">L</button>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const config = {
+            ui: { notification_timeout: 5 },
+            icons: {},
+            dev: {},
+            print: { max_multi: 2 },
+            reload: {},
+            remotebuzzer: {}
+        };
+        const environment = { publicFolders: { api: '/unreachable/api' } };
+        const csrf = { key: 'csrf', token: 'test' };
+    </script>
+    <script src="../../assets/js/virtualKeyboard.js"></script>
+    <script src="../../assets/js/tools.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const family = (selector) => getComputedStyle(document.querySelector(selector)).fontFamily;
+            const texts = ['#text', '.start-text', '.buzzer-message', '.button', '.countdown'];
+            const checkFonts = (selectors, first) =>
+                selectors.forEach((selector) =>
+                    check(
+                        family(selector).replace(/["']/g, '').startsWith(first),
+                        `${selector} should use ${first}, not ${family(selector)}`
+                    )
+                );
+            const checkTargets = (root, size = 44) => {
+                const buttons = [...root.querySelectorAll('button')].filter((button) => button.offsetParent);
+                check(buttons.length > 0, 'There should be buttons');
+                buttons.forEach((button) => {
+                    const { width, height } = button.getBoundingClientRect();
+                    check(
+                        width >= size && height >= size,
+                        `"${button.textContent.trim()}" is only ${Math.round(width)}x${Math.round(height)} px`
+                    );
+                });
+            };
+            const root = document.documentElement.style;
+            try {
+                photoboothTools.getTranslation = (key) => key;
+                checkFonts(texts, 'Dosis');
+                checkTargets(document.querySelector('.stage--start'), 56);
+                checkTargets(document.querySelector('.stage--result'), 56);
+                checkTargets(document.body, 44);
+                check(
+                    document.querySelector('.printbtn').offsetHeight > document.querySelector('.deletebtn').offsetHeight,
+                    'Print should be bigger than delete'
+                );
+                check(
+                    getComputedStyle(document.querySelector('.countdown')).pointerEvents === 'none',
+                    'The countdown should not cover buttons'
+                );
+
+                photoboothTools.confirm('Really?');
+                photoboothTools.askCopies();
+                photoboothTools.askPin('prompt', 'unlock');
+                const dialogs = [...document.querySelectorAll('dialog')];
+                check(dialogs.length === 3, 'All dialogs should be open');
+                dialogs.forEach((dialog) => {
+                    checkTargets(dialog, dialog.classList.contains('print-pin-dialog') ? 44 : 56);
+                    check(parseFloat(getComputedStyle(dialog).borderRadius) >= 16, 'Dialogs should be rounded');
+                    const { top, bottom } = dialog.getBoundingClientRect();
+                    check(top >= 0 && bottom <= innerHeight, 'Dialogs should fit on the screen: ' + top + ' ' + bottom);
+                });
+                photoboothTools.modal.open();
+                checkTargets(document.querySelector('.modal'), 56);
+                photoboothTools.overlay.showError('Message');
+                const popups = ['.dialog-message', '.dialog-button', '.modal-button', '.overlay', '.keyboard-button'];
+                checkFonts(popups, 'Dosis');
+
+                // Fonts chosen in the admin panel
+                root.setProperty('--font-family-default', 'DefaultFont');
+                checkFonts([...texts, ...popups], 'DefaultFont');
+                root.setProperty('--font-family-button', 'ButtonFont');
+                root.setProperty('--font-family-countdown', 'CountdownFont');
+                checkFonts(['.button'], 'ButtonFont');
+                checkFonts(['.countdown'], 'CountdownFont');
+                checkFonts(['#text'], 'DefaultFont');
+                result.textContent = 'PASS: One booth font is used and all buttons are easy to tap';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

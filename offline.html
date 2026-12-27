@@ -16,7 +16,7 @@
                 box-sizing: border-box;
                 color: #4c371c;
                 background: #efe8d3;
-                font-family: 'Segoe UI', system-ui, sans-serif;
+                font-family: Dosis, 'Segoe UI', system-ui, sans-serif;
                 font-size: 1.75rem;
                 text-align: center;
             }
@@ -64,6 +64,11 @@
             const logo = document.getElementById('logo');
             logo.addEventListener('load', () => (logo.hidden = false));
             logo.src = new URL('resources/img/brand/logo.png', base).href;
+
+            new FontFace('Dosis', `url(${new URL('resources/fonts/dosis/dosis-v32-latin-regular.woff2', base).href})`)
+                .load()
+                .then((font) => document.fonts.add(font))
+                .catch(() => null);
 
             const check = async () => {
                 try {

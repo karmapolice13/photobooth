@@ -26,8 +26,13 @@
   --background-admin: none;
   --background-chroma: none;
   --background-preview: none;
-  --font-family: 'Dosis', sans-serif;
+  // The booth font. The font chosen in the admin panel comes first.
+  --font-family: var(--font-family-default, 'Dosis'), 'Dosis', sans-serif;
   --font-color: transparent;
   --preview-rotation: 0deg;
-  --ui-scale-result: contain;
+  --ui-scale-result: 100%;
+  // Light text on a dark label stays readable over every camera picture.
+  --label-color: #ffffff;
+  --label-background: color-mix(in srgb, color-mix(in srgb, var(--primary-color) 40%, #000000) 86%, transparent);
+  --action-border-radius: 1rem;
 }

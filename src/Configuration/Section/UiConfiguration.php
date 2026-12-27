@@ -70,7 +70,7 @@ final class UiConfiguration
                         ->end()
                     ->end()
                 ->integerNode('scale_resultImage')
-                    ->defaultValue(60)
+                    ->defaultValue(100)
                     ->min(10)
                     ->max(100)
                     ->beforeNormalization()

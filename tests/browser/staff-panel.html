@@ -149,7 +149,7 @@
                 printed.done();
                 check(panel().open, 'The panel returns after printing');
 
-                button('close').click();
+                button('staff_lock').click();
                 await wait();
                 check(!panel() && !staffPanel.isOpen(), 'The panel closes');
                 check(calls.at(-1) === 'lock' && calls.includes('stop'), 'Closing ends the access and frees the camera');

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Cancel button and filmstrip check</title>
+    <div class="stage" data-stage="start"></div>
+    <div class="stage" data-stage="loader">
+        <div class="stage-message"></div>
+        <div class="buttonbar"></div>
+    </div>
+    <div class="stage" data-stage="result"></div>
+    <div id="filternav" class="sidenav"></div>
+    <video id="preview--video" autoplay muted playsinline style="width: 160px; height: 120px"></video>
+    <div id="preview--ipcam"></div>
+    <canvas id="video--sensor" style="display: none"></canvas>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script src="camera-setup.js"></script>
+    <script>
+        Object.assign(config.collage, {
+            cntdwn_time: 1,
+            limit: 4,
+            layout: '1x4-02',
+            continuous: true,
+            continuous_time: 0.3,
+            review: true,
+            review_time: 60,
+            idle_timeout: 60
+        });
+        config.picture.cheese_time = 50;
+        environment.publicFolders.tmp = '../../resources/img/demo';
+        Object.assign(remoteBuzzerClient, { collageWaitForProcessing() {}, collageWaitForNext() {} });
+
+        const visited = [];
+        const uploads = [];
+        const processed = [];
+        const questions = [];
+        let uploadTime = 50;
+        photoboothTools.isCsrfErrorResponse = () => false;
+        photoboothTools.navigate = (url) => visited.push(url);
+        photoboothTools.confirm = () => new Promise((resolve) => questions.push(resolve));
+        photoboothTools.ajaxWithCsrf = ({ url, data }) => {
+            const request = $.Deferred();
+            if (url === 'api/applyEffects.php') {
+                processed.push(data);
+            } else if (url === 'api/capture.php') {
+                uploads.push(data);
+                const file = data.file || 'strip' + visited.length + '.jpg';
+                setTimeout(
+                    () =>
+                        request.resolve({
+                            success: data.style,
+                            file,
+                            collage_file: file.replace('.jpg', '-' + data.collageNumber + '.jpg'),
+                            current: Number(data.collageNumber)
+                        }),
+                    uploadTime
+                );
+            }
+
+            return request.promise();
+        };
+    </script>
+    <script src="../../assets/js/preview.js"></script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        const callTakePicApi = photoBooth.callTakePicApi;
+    </script>
+    <script src="camera-helpers.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const cancel = () => document.getElementById('btnCaptureCancel');
+            const isCounting = () => Boolean(document.querySelector('.countdown-number')?.textContent);
+            const slots = () =>
+                [...document.querySelectorAll('.filmstrip__slot')]
+                    .map(({ classList }) =>
+                        classList.contains('filmstrip__slot--current')
+                            ? 'x'
+                            : classList.contains('filmstrip__slot--done')
+                              ? '1'
+                              : '0'
+                    )
+                    .join('');
+            const review = () => [...document.querySelectorAll('.collage-review__photo')];
+            // The real page is loaded again after leaving.
+            const startAgain = () => {
+                photoBooth.shot.leaving = false;
+                photoBooth.shot.uploading = false;
+                photoBooth.takingPic = false;
+                photoBooth.nextCollageNumber = 0;
+                uploads.length = 0;
+                photoBooth.thrill('collage');
+            };
+            const checkNothingFollows = async (message) => {
+                const before = uploads.length;
+                await wait(2200);
+                check(uploads.length === before && !isCounting(), message);
+            };
+
+            try {
+                photoBooth.callTakePicApi = callTakePicApi;
+
+                // Before the first photo: no question
+                photoBooth.thrill('collage');
+                await until(isCounting, 'The countdown should start');
+                check(slots() === 'x000', 'The first place should be highlighted ' + slots());
+                check(cancel().getAttribute('aria-label') === 'cancel', 'The button needs a name');
+                document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+                check(visited.length === 1 && questions.length === 0, 'Escape should leave at once');
+                await checkNothingFollows('No photo should be taken after leaving');
+                check(!isShown(), 'The camera picture should be hidden');
+
+                // During the upload of a single photo: wait for it, then leave
+                uploadTime = 600;
+                photoBooth.shot.leaving = false;
+                photoBooth.takingPic = false;
+                photoBooth.thrill('photo');
+                await until(() => cancel() && isCounting(), 'A single photo has the button too');
+                check(slots() === '', 'A single photo has no filmstrip');
+                await until(() => uploads.length === 1, 'The photo should be sent');
+                cancel().click();
+                check(visited.length === 1, 'Leaving should wait for the photo');
+                await until(() => visited.length === 2, 'The booth should leave after the upload');
+                check(processed.length === 0, 'The cancelled photo should not be processed');
+
+                // During an upload of a collage: the answer decides
+                startAgain();
+                await until(() => uploads.length === 1, 'The first photo should be sent');
+                cancel().click();
+                check(questions.length === 1, 'Guests should be asked once');
+                cancel().click();
+                check(questions.length === 1, 'A second tap should not ask again');
+                await wait(1000);
+                check(uploads.length === 1 && !isCounting(), 'The next photo should wait for the answer');
+                questions[0](false);
+                uploadTime = 50;
+                await until(() => slots() === '1x00', 'The collage should continue');
+                await until(() => uploads.length === 2, 'The second photo should be sent');
+
+                // After two photos
+                await until(() => slots() === '11x0' && isCounting(), 'The third countdown should start');
+                cancel().click();
+                check(!isCounting(), 'The countdown should stop for the question');
+                await wait(1500);
+                check(uploads.length === 2, 'No photo should be taken during the question');
+                questions[1](false);
+                await until(isCounting, 'The same photo should start again');
+                cancel().click();
+                questions[2](true);
+                await until(() => visited.length === 3, 'The booth should leave');
+                await checkNothingFollows('No photo should follow after leaving');
+
+                // A whole strip, with a cancelled and a finished retake
+                photoBooth.collageReview.stop();
+                startAgain();
+                await until(() => uploads.length === 4, 'All photos should be taken', 15000);
+                check(
+                    uploads.map(({ collageNumber }) => collageNumber).join('') === '0123' &&
+                        new Set(uploads.map(({ captureId }) => captureId)).size === 4,
+                    'Each photo should be taken once'
+                );
+                await until(() => review().length === 4, 'The review should open');
+                check(!cancel() && slots() === '', 'The review hides the button and the filmstrip');
+                const addresses = () => review().map((photo) => photo.querySelector('img').getAttribute('src'));
+                const before = addresses();
+
+                review()[1].click();
+                await until(isCounting, 'The retake should start');
+                check(slots() === '1x11', 'Only the place of the retake should be highlighted ' + slots());
+                cancel().click();
+                check(review().length === 4 && questions.length === 3, 'Cancel should return to the review');
+                check(addresses().join() === before.join(), 'The old photo should stay');
+                await checkNothingFollows('The cancelled retake should not be taken');
+
+                review()[1].click();
+                await until(() => uploads.length === 5, 'The retake should be sent');
+                check(!cancel(), 'A sent retake cannot be cancelled');
+                await until(() => review().length === 4, 'The review should return');
+                const after = addresses();
+                check(
+                    after[1] !== before[1] && [0, 2, 3].every((i) => after[i] === before[i]),
+                    'Only the new photo should be loaded again'
+                );
+                document.getElementById('btnCollageProcess').click();
+                check(processed.length === 1 && visited.length === 3, 'The strip should be made');
+
+                result.textContent = 'PASS: Guests can leave at any time, and no photo is taken afterwards';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

@@ -17,6 +17,14 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 **Features**
 
+- Calmer guest screens in one booth font: a large **Tap to start** button under the logo, messages on a dark label at the edge of the live picture, **Looks good** and **Start over** on the photo review, and a result page with a large **Print** button. The result page has a plain background instead of the blurred photo, and buttons that are turned off leave no gap. Other languages show the new labels in English until they are translated.
+- Show the countdown as a ring in the corner, and the photos of a collage as a filmstrip along the lower edge.
+- Guests can leave the capture screen with the **X** or the Escape key. They are asked first if photos were already taken. In a retake, the old photo is kept.
+- **Done** on the result page goes back to the start. **Retake** starts a new strip and keeps the finished one.
+- Open the staff panel with a small lock on the start page, and end the staff session with **Lock**. The hidden corner still works.
+- Hide the QR code button on the result page when phones cannot open the code.
+- The result picture fills its space by default (100% instead of 60%). A size saved in the admin panel is kept.
+- Send the processing request again when the connection was lost for a moment.
 - Optional staff panel behind a PIN: tap the hidden corner of the start page six times to restart or choose the camera, print one of the last photos again, send waiting uploads and e-mails, or reload the booth. Turn it on under **Admin → Login**.
 - Recover from a missing, busy, blocked or frozen device cam. Guests see what is wrong, and an unplugged camera continues by itself, also during a collage.
 - Choose the device cam of a booth on the preview test page.

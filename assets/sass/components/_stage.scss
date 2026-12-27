@@ -14,7 +14,6 @@
   --stage-loader-background: var(--background-countdown-color);
   --stage-result-color: inherit;
   --stage-result-background: var(--background-countdown-color);
-  --stage-result-scale-background: var(--ui-scale-result);
 }
 
 .stage {
@@ -60,39 +59,11 @@
   &--result {
     --stage-color: var(--stage-result-color);
     --stage-background: var(--stage-result-background);
-    --stage-background-size: var(--stage-result-scale-background);
 
+    // Only the picture area shows the photo.
+    background-image: none;
     position: relative;
     overflow: hidden;
-
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background-image: var(--stage-background-image);
-      background-position: center;
-      background-size: cover;
-      background-repeat: no-repeat;
-      filter: blur(40px);
-      transform: scale(1.1);
-      z-index: 0;
-    }
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background-image: var(--stage-background-image);
-      background-position: center center;
-      background-repeat: no-repeat;
-      background-size: var(--stage-background-size);
-      z-index: 1;
-    }
-
-    > * {
-      position: relative;
-      z-index: 2;
-    }
   }
 
   &-inner {
@@ -211,6 +182,67 @@
   }
 }
 
+.stage--loader {
+  position: relative;
+
+  .stage-inner {
+    padding: clamp(1rem, 3vmin, 2rem);
+  }
+
+  .buttonbar {
+    position: static;
+    z-index: 1;
+    width: 100%;
+    gap: 1rem;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  // Messages stay at the lower edge, so they do not cover faces.
+  .stage-message {
+    position: relative;
+    top: auto;
+    left: auto;
+    translate: none;
+    width: auto;
+    max-width: min(48rem, 100%);
+    padding: 0.5em 1.25em;
+    border-radius: 1em;
+    color: var(--label-color);
+    background: var(--label-background);
+    font-size: clamp(1.5rem, 4.2vmin, 2.25rem);
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+
+    &:empty {
+      display: none;
+    }
+
+    p {
+      margin: 0.15em 0;
+    }
+
+    > i {
+      margin-bottom: 0.25em;
+      font-size: 1.5em;
+    }
+  }
+
+  // No picture is behind these.
+  .stage-message--error,
+  &:not(.showBackgroundImage) .stage-image:not([data-img]) ~ .stage-message:has(> i) {
+    margin-block: auto;
+  }
+
+  &:not(.showBackgroundImage) .stage-image:not([data-img]) ~ .stage-message:has(> i) {
+    color: inherit;
+    background: none;
+  }
+}
+
 .collage-review {
   display: flex;
   flex: 1;
@@ -219,16 +251,16 @@
   min-height: 0;
   width: 100%;
   text-align: center;
-  margin-bottom: 6rem;
 
   &__title {
     margin: 0;
-    font-size: 2.5rem;
+    font-size: clamp(2rem, 6vmin, 3rem);
+    font-weight: 600;
   }
 
   &__hint {
-    margin: 0.5rem 0;
-    font-size: 1.5rem;
+    margin: 0.25rem 0;
+    font-size: clamp(1.25rem, 3.4vmin, 1.75rem);
   }
 
   &__photos {
@@ -240,7 +272,12 @@
     gap: 1rem;
     min-height: 0;
     width: 100%;
+    padding: 0.5rem;
     overflow-y: auto;
+
+    @media (max-aspect-ratio: 1 / 1) {
+      grid-template-columns: repeat(2, minmax(0, 24rem));
+    }
   }
 
   &__photo {
@@ -250,9 +287,15 @@
     padding: 0;
     overflow: hidden;
     border: 4px solid var(--primary-color);
-    border-radius: 0.8rem;
+    border-radius: 1rem;
     background: transparent;
     cursor: pointer;
+
+    &.focused,
+    &:focus-visible {
+      outline: 3px solid var(--highlight-color);
+      outline-offset: 3px;
+    }
 
     img {
       display: block;
@@ -362,15 +405,52 @@
   }
 }
 
+// The centered logo and the buttons are one group.
+.stage--hero {
+  flex-direction: column;
+  gap: clamp(1rem, 5vmin, 3rem);
+  padding: clamp(1rem, 4vmin, 3rem);
+
+  .logo {
+    position: static;
+    translate: none;
+    flex: 0 1 auto;
+    min-height: 0;
+    width: min(42vw, 85vmin);
+    max-width: 100%;
+
+    img {
+      max-height: 52dvh;
+    }
+
+    @media (max-aspect-ratio: 1 / 1) {
+      width: 80vw;
+    }
+  }
+
+  > .stage-inner {
+    position: static;
+    flex: none;
+    height: auto;
+    padding: 0;
+  }
+}
+
+.button--start {
+  --button-font-size: clamp(1.75rem, 6vmin, 3rem);
+  --button-padding-y: clamp(1rem, 3.2vmin, 1.75rem);
+  --button-padding-x: clamp(2rem, 7vmin, 4rem);
+}
+
 .stage--start .names .start-text {
-  font-family: var(--font-family-start-text, --font-family-default), 'Dosis', sans-serif;
+  font-family: var(--font-family-start-text, var(--font-family)), 'Dosis', sans-serif;
   color: var(--start-text-color, inherit);
   font-weight: var(--start-text-weight, 400);
   font-style: var(--start-text-style, normal);
 }
 
 .stage--start .names .event-text {
-  font-family: var(--font-family-event-text, --font-family-default), 'Dosis', sans-serif;
+  font-family: var(--font-family-event-text, var(--font-family)), 'Dosis', sans-serif;
   color: var(--event-text-color, inherit);
   font-weight: var(--event-text-weight, 400);
   font-style: var(--event-text-style, normal);

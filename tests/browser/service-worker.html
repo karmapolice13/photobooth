@@ -20,7 +20,8 @@
                     document.body.append(frame);
                 });
             const stored = async () => {
-                const cache = await caches.open('photobooth:/:assets:1');
+                const name = (await caches.keys()).find((key) => key.startsWith('photobooth:/:assets:'));
+                const cache = await caches.open(name);
 
                 return (await cache.keys()).map(({ url }) => url.replace(location.origin, ''));
             };

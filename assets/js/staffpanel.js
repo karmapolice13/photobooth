@@ -276,8 +276,10 @@ const staffPanel = (function () {
                 await lock();
                 photoboothTools.navigate('login');
             }),
-            createButton('close', 'fa fa-times', () => api.close())
+            // Ends the staff session and closes the panel
+            createButton('staff_lock', 'fa fa-lock', () => api.close())
         );
+        buttons.lastElementChild.dataset.severity = 'secondary';
         panel.append(title, content, buttons);
 
         panel.addEventListener('cancel', (event) => {
@@ -346,6 +348,13 @@ const staffPanel = (function () {
         lock();
         rotaryController.focusSet('.stage--active');
     };
+
+    // Quiet button in a corner of the start page
+    document.addEventListener('click', (event) => {
+        if (event.target.closest?.('.staff-lock')) {
+            api.open();
+        }
+    });
 
     return api;
 })();

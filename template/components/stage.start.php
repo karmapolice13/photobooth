@@ -7,9 +7,11 @@ $startpageTextPosition = StartpageTextPosition::resolve(
     $config['logo']['position'] ?? null,
     $config['logo']['enabled'] ?? null
 );
+// The buttons sit right under a centered logo.
+$isHero = $config['logo']['enabled'] && $config['logo']['position'] === 'center' && !$config['ui']['selfie_mode'];
 ?>
 <!-- Start Page -->
-<div class="stage stage--start rotarygroup" data-stage="start">
+<div class="stage stage--start<?= $isHero ? ' stage--hero' : '' ?> rotarygroup" data-stage="start">
     <?php include PathUtility::getAbsolutePath('template/components/start.logo.php'); ?>
     <?php include PathUtility::getAbsolutePath('template/components/start.qr.php'); ?>
     <div class="stage-inner">
@@ -47,6 +49,7 @@ $startpageTextPosition = StartpageTextPosition::resolve(
 ?>
         </div>
     </div>
+    <?php include PathUtility::getAbsolutePath('template/components/start.stafflock.php'); ?>
     <?php
     $screensaverMode = $config['screensaver']['mode'] ?? 'image';
 $screensaverImageSource = $config['screensaver']['image_source'] ?? '';

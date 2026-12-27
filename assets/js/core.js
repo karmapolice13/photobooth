@@ -87,6 +87,10 @@ const photoBooth = (function () {
 
     let timeOut,
         captureId = '',
+        // The time of each collage photo is part of its address, so it is only loaded again after a retake.
+        collagePhotoVersions = {},
+        // Files of the current collage by their place in it
+        collagePhotos = [],
         chromaFile = '',
         currentCollageFile = '',
         imgFilter = config.filters.defaults,
@@ -103,6 +107,15 @@ const photoBooth = (function () {
     api.photoStyle = '';
     api.collageLayout = config.collage.layout;
     api.collageLimit = config.collage.limit;
+
+    const collagePhotoUrl = (file) =>
+        environment.publicFolders.tmp + '/' + file + '?v=' + (collagePhotoVersions[file] ?? 0);
+
+    const saveCollagePhoto = (result) => {
+        currentCollageFile = result.file;
+        collagePhotos[result.current] = result.collage_file;
+        collagePhotoVersions[result.collage_file] = Date.now();
+    };
 
     api.isTimeOutPending = function () {
         return typeof timeOut !== 'undefined';
@@ -168,9 +181,12 @@ const photoBooth = (function () {
         element: null,
         restart: null,
         retaking: false,
+        result: null,
         show: function (result) {
             this.stop();
-            const version = Date.now();
+            this.result = result;
+            api.shot.hideCancel();
+            api.filmstrip.hide();
             const photos = $('<div class="collage-review__photos">');
             const timer = $('<p class="collage-review__hint">');
             const columns = api.collageLimit > 4 ? Math.ceil(api.collageLimit / 2) : api.collageLimit;
@@ -186,9 +202,7 @@ const photoBooth = (function () {
                 $('<button type="button" class="collage-review__photo rotaryfocus">')
                     .attr('aria-label', photoboothTools.getTranslation('retakePhoto') + ' ' + (number + 1))
                     .append(
-                        $('<img alt="">')
-                            .addClass(config.picture.flip)
-                            .attr('src', environment.publicFolders.tmp + '/' + file + '?v=' + version),
+                        $('<img alt="">').addClass(config.picture.flip).attr('src', collagePhotoUrl(file)),
                         $('<span class="collage-review__label">').append(
                             $('<i>').addClass(config.icons.refresh),
                             document.createTextNode(' ' + (number + 1))
@@ -213,9 +227,9 @@ const photoBooth = (function () {
                 loaderButtonBar.empty();
                 api.processPic(result);
             };
-            $('<button type="button" class="button collageProcess rotaryfocus" id="btnCollageProcess">')
+            $('<button type="button" class="button button--primary collageProcess rotaryfocus" id="btnCollageProcess">')
                 .append(
-                    $('<span class="button--icon">').append($('<i>').addClass(config.icons.save)),
+                    $('<span class="button--icon">').append($('<i class="fa fa-check">')),
                     $('<span class="button--label">').text(photoboothTools.getTranslation('collage_review_done'))
                 )
                 .on('click', (event) => {
@@ -223,10 +237,10 @@ const photoBooth = (function () {
                     done();
                 })
                 .appendTo(loaderButtonBar);
-            $('<button type="button" class="button collageAbort rotaryfocus">')
+            $('<button type="button" class="button button--secondary collageAbort rotaryfocus">')
                 .append(
-                    $('<span class="button--icon">').append($('<i>').addClass(config.icons.delete)),
-                    $('<span class="button--label">').text(photoboothTools.getTranslation('abort'))
+                    $('<span class="button--icon">').append($('<i>').addClass(config.icons.refresh)),
+                    $('<span class="button--label">').text(photoboothTools.getTranslation('start_over'))
                 )
                 .on('click', () => {
                     this.stop();
@@ -266,6 +280,183 @@ const photoBooth = (function () {
     };
 
     $(document).on('pointerdown touchstart keydown', () => api.collageReview.restart?.());
+
+    // The photos of the running collage. A retake replaces only its own place.
+    api.filmstrip = {
+        element: null,
+        show: function (current) {
+            this.hide();
+            this.element = $('<ol class="filmstrip" aria-hidden="true">');
+            this.setRatio(previewVideo.get(0)?.videoWidth, previewVideo.get(0)?.videoHeight);
+            for (let number = 0; number < api.collageLimit; number++) {
+                const file = collagePhotos[number];
+                const slot = $('<li class="filmstrip__slot">')
+                    .text(number + 1)
+                    .appendTo(this.element);
+                slot.toggleClass('filmstrip__slot--current', number === current);
+                if (file) {
+                    slot.addClass('filmstrip__slot--done').prepend(
+                        $('<img alt="">')
+                            .addClass(config.picture.flip)
+                            .on('load', ({ target }) => this.setRatio(target.naturalWidth, target.naturalHeight))
+                            .attr('src', collagePhotoUrl(file))
+                    );
+                }
+            }
+            loaderButtonBar.after(this.element);
+        },
+        // The places have the shape of the camera picture.
+        setRatio: function (width, height) {
+            if (width > 0 && height > 0) {
+                this.element?.css('--filmstrip-ratio', width + ' / ' + height);
+            }
+        },
+        hide: function () {
+            this.element?.remove();
+            this.element = null;
+        }
+    };
+
+    /*
+     * The running shot, and leaving it. Every shot has its own number, so a cancelled one
+     * stops at its next step and can never take a photo later.
+     */
+    api.shot = {
+        number: 0,
+        timer: null,
+        // Starts the interrupted shot again
+        resume: null,
+        uploading: false,
+        // True once this photo may have reached the server
+        sent: false,
+        // The open question, or null
+        question: null,
+        leaving: false,
+        cancelButton: null,
+        showCancel: function () {
+            this.hideCancel();
+            const label = photoboothTools.getTranslation('cancel');
+            this.cancelButton = $('<button type="button" class="capture-cancel rotaryfocus" id="btnCaptureCancel">')
+                .attr({ 'aria-label': label, title: label })
+                .append($('<i class="fa fa-times" aria-hidden="true">'))
+                .on('click', (event) => {
+                    event.stopPropagation();
+                    this.cancel();
+                })
+                .appendTo(loader);
+        },
+        hideCancel: function () {
+            this.cancelButton?.remove();
+            this.cancelButton = null;
+        },
+        // Runs the next step after a pause, unless guests are asked whether they want to leave.
+        later: function (callback, ms) {
+            this.resume = callback;
+            clearTimeout(this.timer);
+            if (!this.question && !this.leaving) {
+                this.timer = setTimeout(callback, ms);
+            }
+        },
+        stop: function () {
+            this.number += 1;
+            clearTimeout(this.timer);
+            api.countdown.cancel?.();
+            api.cheese.destroy();
+            api.camera.cancel?.();
+        },
+        cancel: async function () {
+            if (this.question || this.leaving) {
+                return;
+            }
+            if (api.collageReview.retaking) {
+                this.stop();
+                this.returnToReview();
+
+                return;
+            }
+
+            if (api.photoStyle === PhotoStyle.COLLAGE && (currentCollageFile || this.uploading)) {
+                if (!this.uploading) {
+                    this.stop();
+                }
+                // Nobody may answer.
+                const wasIdle = api.collageIdle.timer !== null;
+                api.collageIdle.start();
+                this.question = photoboothTools.confirm(
+                    photoboothTools.getTranslation('capture_cancel_question'),
+                    'capture_cancel_confirm',
+                    'capture_cancel_continue'
+                );
+                const isLeaving = await this.question;
+                this.question = null;
+                if (!wasIdle || isLeaving) {
+                    api.collageIdle.stop();
+                }
+                if (!isLeaving) {
+                    if (!this.uploading) {
+                        this.resume?.();
+                    }
+
+                    return;
+                }
+            }
+
+            this.leaving = true;
+            this.hideCancel();
+            if (this.uploading) {
+                loaderMessage.text(photoboothTools.getTranslation('wait_message'));
+            } else {
+                this.stop();
+                this.leave();
+            }
+        },
+        // The page is loaded again, so nothing of this session is left.
+        leave: function () {
+            loaderButtonBar.empty();
+            photoboothPreview.pausePreview();
+            remoteBuzzerClient.inProgress(false);
+            photoboothTools.navigate('./');
+        },
+        // Resolves with true if guests left while the photo was saved.
+        finishUpload: async function () {
+            this.resume = null;
+            await this.question;
+            this.uploading = false;
+            if (this.leaving) {
+                this.leave();
+            }
+
+            return this.leaving;
+        },
+        // The first photo stays unless the new one was already sent.
+        returnToReview: function () {
+            const { result } = api.collageReview;
+            const file = collagePhotos[api.nextCollageNumber];
+            if (this.sent && file) {
+                collagePhotoVersions[file] = Date.now();
+            }
+            api.camera.needed = false;
+            loaderMessage.empty();
+            loaderButtonBar.empty();
+            photoboothPreview.pausePreview();
+            loader.css('--stage-background', 'var(--background-countdown-color)');
+            previewFrameCollage.hide();
+            // As after the last shot
+            api.takingPic = true;
+            api.collageReview.show(result);
+        }
+    };
+
+    $(document).on('keydown', (event) => {
+        if (
+            event.key === 'Escape' &&
+            api.shot.cancelButton &&
+            !document.querySelector('dialog[open], .modal:not(.hidden, .is-hidden)')
+        ) {
+            event.preventDefault();
+            api.shot.cancel();
+        }
+    });
 
     $(document).on('pointerdown touchstart keydown focusin', function () {
         if (api.collageIdle.timer) {
@@ -334,6 +525,8 @@ const photoBooth = (function () {
         loaderButtonBar.empty();
         loaderMessage.empty();
         loaderMessage.removeClass('stage-message--error');
+        api.shot.hideCancel();
+        api.filmstrip.hide();
         resultPage.removeAttr('style data-img data-style');
         resultPage.removeClass('stage--active');
         stopGalleryAutoClose();
@@ -449,6 +642,11 @@ const photoBooth = (function () {
             if (api.countdown.element === null) {
                 const element = document.createElement('div');
                 element.classList.add('countdown');
+                element.innerHTML =
+                    '<div class="countdown-dial"><svg viewBox="0 0 100 100" aria-hidden="true">' +
+                    '<circle class="countdown-track" cx="50" cy="50" r="45" />' +
+                    '<circle class="countdown-ring" cx="50" cy="50" r="45" pathLength="1" />' +
+                    '</svg><div class="countdown-number"></div></div>';
                 document.body.append(element);
                 api.countdown.element = element;
             }
@@ -469,12 +667,27 @@ const photoBooth = (function () {
                 api.countdown.audioElement = null;
             }
         },
+        // Ends a running countdown, which then resolves with false.
+        cancel: null,
         // Resolves with false if the camera is not ready soon. Then only the first number was shown.
         start: (seconds, isCameraReady = () => true) => {
             photoboothTools.console.log('Countdown started. Set to ' + seconds + ' seconds.');
             api.countdown.create();
+            const numberElement = api.countdown.element.querySelector('.countdown-number');
+            const ring = api.countdown.element.querySelector('.countdown-ring');
+            const isRingMoving = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
             return new Promise((resolve) => {
+                let isCancelled = false;
+                const finish = (isDone) => {
+                    api.countdown.cancel = null;
+                    api.countdown.destroy();
+                    resolve(isDone);
+                };
+                api.countdown.cancel = () => {
+                    isCancelled = true;
+                    finish(false);
+                };
                 const stop =
                     parseInt(config.preview.stop_time, 10) > seconds ? 0 : parseInt(config.preview.stop_time, 10);
                 photoboothTools.console.logDev('Preview: core: stop at ' + stop);
@@ -484,12 +697,14 @@ const photoBooth = (function () {
                 let isReady = false;
 
                 const tick = () => {
+                    if (isCancelled) {
+                        return;
+                    }
                     const now = performance.now();
                     isReady = isReady || isCameraReady();
                     if (!isReady && seconds > 0) {
                         if (now - startTime > cameraStartTime) {
-                            api.countdown.destroy();
-                            resolve(false);
+                            finish(false);
 
                             return;
                         }
@@ -497,18 +712,19 @@ const photoBooth = (function () {
                         targetTime = Math.max(targetTime, now + (seconds - 1) * 1000 + 1);
                     }
                     const remainingSeconds = Math.ceil((targetTime - now) / 1000);
+                    if (isRingMoving) {
+                        // Full at the start of each second, empty at its end
+                        ring.style.strokeDashoffset = remainingSeconds - (targetTime - now) / 1000;
+                    }
 
                     // Only update when we moved to the next integer second
                     if (remainingSeconds !== lastSecondShown) {
                         lastSecondShown = remainingSeconds;
                         photoboothTools.console.logDev('Preview: core: countdown seconds ' + remainingSeconds);
-                        api.countdown.element.innerHTML = '';
+                        // dont show the 0 as countdown number
+                        api.countdown.element.hidden = remainingSeconds <= 0;
                         if (remainingSeconds > 0) {
-                            // dont show the 0 as countdown number
-                            const numberElement = document.createElement('div');
-                            numberElement.classList.add('countdown-number');
                             numberElement.textContent = Number(remainingSeconds).toString();
-                            api.countdown.element.appendChild(numberElement);
                         }
                         if (config.sound.enabled && config.sound.countdown_enabled) {
                             const soundfile = photoboothTools.getSound(
@@ -531,8 +747,7 @@ const photoBooth = (function () {
                         // after 1 is faded out, on second 0
                         if (remainingSeconds <= 0) {
                             photoboothTools.console.log('Countdown finished.');
-                            api.countdown.destroy();
-                            resolve(true);
+                            finish(true);
 
                             return;
                         }
@@ -581,13 +796,10 @@ const photoBooth = (function () {
                 } else if (api.photoStyle === PhotoStyle.COLLAGE) {
                     const labelElement = document.createElement('div');
                     labelElement.classList.add('cheese-label');
-                    labelElement.innerHTML =
-                        photoboothTools.getTranslation('cheese') +
-                        '<br>' +
-                        (api.nextCollageNumber + 1) +
-                        ' / ' +
-                        api.collageLimit;
-                    labelElement.style.textAlign = 'center';
+                    const countElement = document.createElement('span');
+                    countElement.classList.add('cheese-count');
+                    countElement.textContent = api.nextCollageNumber + 1 + ' / ' + api.collageLimit;
+                    labelElement.append(photoboothTools.getTranslation('cheese'), countElement);
                     element.appendChild(labelElement);
                 } else {
                     const labelElement = document.createElement('div');
@@ -676,20 +888,11 @@ const photoBooth = (function () {
             return new Promise((resolve) => {
                 photoboothTools.console.log('Shutter: Stop');
                 const aperture = api.shutter.element.querySelector('.shutter-aperture');
-                aperture.style.transition = 'width 0.5s, padding-bottom 0.5s';
-                const apertureAnimation = aperture.animate(
-                    [
-                        {},
-                        {
-                            width: 0,
-                            paddingBottom: 0
-                        }
-                    ],
-                    {
-                        duration: 500,
-                        fill: 'forwards'
-                    }
-                );
+                api.shutter.element.classList.add('shutter--closing');
+                const apertureAnimation = aperture.animate([{}, { transform: 'translate(-50%, -50%) scale(0)' }], {
+                    duration: 500,
+                    fill: 'forwards'
+                });
                 apertureAnimation.onfinish = () => {
                     api.shutter.destroy();
                     resolve();
@@ -699,6 +902,9 @@ const photoBooth = (function () {
     };
 
     api.shutter.play = async () => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
         await api.shutter.start();
         await api.shutter.stop();
     };
@@ -760,6 +966,9 @@ const photoBooth = (function () {
         }
 
         api.collageIdle.stop();
+        api.shot.number += 1;
+        const shotNumber = api.shot.number;
+        const isCancelled = () => shotNumber !== api.shot.number;
 
         try {
             api.navbar.close();
@@ -771,6 +980,11 @@ const photoBooth = (function () {
             api.takingPic = true;
             photoboothTools.console.logDev('Taking picture in progress: ' + api.takingPic);
             api.camera.needed = false;
+            api.shot.sent = retry > 0;
+            api.shot.resume = () => {
+                api.takingPic = false;
+                api.thrill(photoStyle, retry);
+            };
 
             if (api.isTimeOutPending()) {
                 api.resetTimeOut();
@@ -833,6 +1047,14 @@ const photoBooth = (function () {
             videoBackground.hide();
             startPage.removeClass('stage--active');
             loader.addClass('stage--active');
+            if (api.photoStyle === PhotoStyle.COLLAGE) {
+                if (!currentCollageFile) {
+                    collagePhotos = [];
+                }
+                api.filmstrip.show(api.nextCollageNumber);
+            }
+            api.shot.showCancel();
+            rotaryController.focusSet(loader);
             api.screensaver.hide();
 
             if (config.get_request.countdown) {
@@ -861,11 +1083,17 @@ const photoBooth = (function () {
                 config.preview.mode !== PreviewMode.DEVICE.valueOf() ||
                 photoboothPreview.hasPicture();
             while (!(await api.countdown.start(countdownTime, isCameraReady))) {
-                if (!(await api.camera.wait())) {
+                if (isCancelled() || !(await api.camera.wait())) {
                     return;
                 }
             }
+            if (isCancelled()) {
+                return;
+            }
             await api.cheese.start();
+            if (isCancelled()) {
+                return;
+            }
 
             if (api.camera.needed && config.preview.mode !== PreviewMode.DEVICE.valueOf()) {
                 api.errorPic({
@@ -922,6 +1150,7 @@ const photoBooth = (function () {
 
             return new Promise((resolve) => {
                 const finish = (isBack) => {
+                    api.camera.cancel = null;
                     clearInterval(timer);
                     api.camera.waiting = false;
                     loaderButtonBar.empty();
@@ -941,6 +1170,8 @@ const photoBooth = (function () {
                     }
                 }, 250);
 
+                api.camera.cancel = () => finish(false);
+
                 const retryButton = photoboothTools.button.create('camera_retry', config.icons.refresh);
                 retryButton.addEventListener('click', () => photoboothPreview.retry());
                 const homeButton = photoboothTools.button.create('home', config.icons.home);
@@ -957,6 +1188,7 @@ const photoBooth = (function () {
     document.addEventListener('photobooth:camera', () => api.camera.showState());
 
     api.takeVideo = function (retry) {
+        api.shot.hideCancel();
         remoteBuzzerClient.inProgress('in-progress');
         const data = {
             style: api.photoStyle
@@ -996,6 +1228,12 @@ const photoBooth = (function () {
 
             loader.css('--stage-background', 'var(--background-countdown-color)');
 
+            api.shot.uploading = true;
+            api.shot.sent = true;
+            if (api.collageReview.retaking) {
+                // The new photo replaces the old one now.
+                api.shot.hideCancel();
+            }
             api.callTakePicApi(data, retry);
         } catch (error) {
             photoboothTools.console.log('takePic: unexpected error:', error);
@@ -1010,7 +1248,9 @@ const photoBooth = (function () {
             photoboothTools.getTranslation('retry_message') + ' ' + retry + '/' + config.picture.retry_on_error
         );
         photoboothTools.console.logDev('Retry to capture image: ' + retry);
-        setTimeout(() => {
+        api.shot.showCancel();
+        api.shot.later(() => {
+            api.takingPic = false;
             api.thrill(api.photoStyle, retry);
         }, retryTimeout);
     };
@@ -1039,6 +1279,9 @@ const photoBooth = (function () {
                     if (result.error || (result.success === PhotoStyle.COLLAGE && !isLastContinuousShot)) {
                         await shutter;
                     }
+                    if (await api.shot.finishUpload()) {
+                        return;
+                    }
                     endTime = new Date().getTime();
                     totalTime = endTime - startTime;
                     photoboothTools.console.log('Took ' + data.style, result);
@@ -1056,14 +1299,14 @@ const photoBooth = (function () {
                             api.errorPic(result);
                         }
                     } else if (needsReview) {
-                        currentCollageFile = result.file;
+                        saveCollagePhoto(result);
                         loaderButtonBar.empty();
                         loaderMessage.empty();
                         videoSensor.hide();
                         previewVideo.hide();
                         api.collageReview.show(result);
                     } else if (result.success === PhotoStyle.COLLAGE) {
-                        currentCollageFile = result.file;
+                        saveCollagePhoto(result);
                         api.nextCollageNumber = result.current + 1;
 
                         loaderButtonBar.empty();
@@ -1071,12 +1314,11 @@ const photoBooth = (function () {
                         videoSensor.hide();
                         previewVideo.hide();
 
-                        let imageUrl = environment.publicFolders.tmp + '/' + result.collage_file;
+                        let imageUrl = collagePhotoUrl(result.collage_file);
                         const preloadImage = new Image();
-                        const picdate = Date.now().toString();
                         preloadImage.onload = () => {
-                            loaderImage.attr('data-img', picdate);
-                            loaderImage.css('background-image', `url(${imageUrl}?filter=${imgFilter}&v=${picdate})`);
+                            loaderImage.attr('data-img', result.collage_file);
+                            loaderImage.css('background-image', `url(${imageUrl})`);
                         };
                         preloadImage.src = imageUrl;
 
@@ -1085,6 +1327,8 @@ const photoBooth = (function () {
                         photoboothTools.console.logDev(
                             'Taken collage photo number: ' + (result.current + 1) + ' / ' + api.collageLimit
                         );
+
+                        api.filmstrip.show(api.nextCollageNumber);
 
                         if (result.current + 1 < api.collageLimit) {
                             photoboothTools.console.logDev('core: initialize Media.');
@@ -1098,16 +1342,17 @@ const photoBooth = (function () {
                             api.processPic(result, shutter);
                         } else if (config.collage.continuous) {
                             loaderMessage.append($('<p>').text(photoboothTools.getTranslation('wait_message')));
-                            setTimeout(() => {
+                            api.shot.later(() => {
                                 api.clearLoaderImage();
                                 imageUrl = '';
+                                api.takingPic = false;
                                 api.thrill(PhotoStyle.COLLAGE);
                             }, continuousCollageTime);
                         } else {
                             // collage with interruption
                             if (result.current + 1 < api.collageLimit) {
                                 const takePictureButton = $(
-                                    '<button type="button" class="button collageNext rotaryfocus" id="btnCollageNext">'
+                                    '<button type="button" class="button button--primary collageNext rotaryfocus" id="btnCollageNext">'
                                 );
                                 takePictureButton.append(
                                     '<span class="button--icon"><i class="' +
@@ -1128,7 +1373,7 @@ const photoBooth = (function () {
                                 remoteBuzzerClient.collageWaitForNext();
                             } else {
                                 const collageProcessButton = $(
-                                    '<button type="button" class="button collageProcess rotaryfocus" id="btnCollageProcess">'
+                                    '<button type="button" class="button button--primary collageProcess rotaryfocus" id="btnCollageProcess">'
                                 );
                                 collageProcessButton.append(
                                     '<span class="button--icon"><i class="' + config.icons.save + '"></i></span>'
@@ -1149,7 +1394,9 @@ const photoBooth = (function () {
                                 remoteBuzzerClient.collageWaitForProcessing();
                             }
 
-                            const retakeButton = $('<button type="button" class="button collageRetake rotaryfocus">');
+                            const retakeButton = $(
+                                '<button type="button" class="button button--secondary collageRetake rotaryfocus">'
+                            );
                             retakeButton.append(
                                 '<span class="button--icon"><i class="' + config.icons.refresh + '"></i></span>'
                             );
@@ -1164,7 +1411,7 @@ const photoBooth = (function () {
                                 imageUrl = '';
                                 api.collageIdle.stop();
                                 api.deleteImage(result.collage_file, () => {
-                                    setTimeout(function () {
+                                    api.shot.later(function () {
                                         api.nextCollageNumber = result.current;
                                         // Still set after the last photo, which would block the retake.
                                         api.takingPic = false;
@@ -1173,7 +1420,9 @@ const photoBooth = (function () {
                                 });
                             });
 
-                            const abortButton = $('<button type="button" class="button collageAbort rotaryfocus">');
+                            const abortButton = $(
+                                '<button type="button" class="button button--secondary collageAbort rotaryfocus">'
+                            );
                             abortButton.append(
                                 '<span class="button--icon"><i class="' + config.icons.delete + '"></i></span>'
                             );
@@ -1211,6 +1460,9 @@ const photoBooth = (function () {
                     endTime = new Date().getTime();
                     totalTime = endTime - startTime;
                     api.cheese.destroy();
+                    if (await api.shot.finishUpload()) {
+                        return;
+                    }
                     if (result === null || result === undefined || typeof result === 'string') {
                         result = { error: result || 'Unexpected error: result is null or undefined' };
                     } else if (!result.error) {
@@ -1293,6 +1545,8 @@ const photoBooth = (function () {
     };
 
     api.errorPic = function (data) {
+        api.shot.hideCancel();
+        api.filmstrip.hide();
         setTimeout(function () {
             try {
                 api.cheese.destroy();
@@ -1347,6 +1601,8 @@ const photoBooth = (function () {
     // The result is shown once the animation has finished.
     api.processPic = function (result, animation = Promise.resolve()) {
         api.collageIdle.stop();
+        api.shot.hideCancel();
+        api.filmstrip.hide();
         const collageLayout = api.collageLayout;
         startTime = new Date().getTime();
         loader.addClass('stage--active');
@@ -1375,18 +1631,32 @@ const photoBooth = (function () {
             preloadImage.src = tempImageUrl;
         }
 
-        photoboothTools
-            .ajaxWithCsrf({
-                method: 'POST',
-                url: environment.publicFolders.api + '/applyEffects.php',
-                data: {
-                    file: result.file,
-                    filter: imgFilter,
-                    style: api.photoStyle,
-                    collageLayout,
-                    collageLimit: api.collageLimit
+        const request = {
+            method: 'POST',
+            url: environment.publicFolders.api + '/applyEffects.php',
+            data: {
+                file: result.file,
+                filter: imgFilter,
+                style: api.photoStyle,
+                collageLayout,
+                collageLimit: api.collageLimit
+            }
+        };
+        const retries = 2;
+        // After a lost connection the same request returns the first result, so it is safe to send it again.
+        const send = (attempt = 0) =>
+            photoboothTools.ajaxWithCsrf(request).catch((jqXHR, textStatus) => {
+                if (jqXHR?.status !== 0 || attempt >= retries) {
+                    return $.Deferred().reject(jqXHR, textStatus);
                 }
-            })
+                photoboothTools.console.log('Connection lost while processing. Trying again.');
+                const pause = $.Deferred();
+                setTimeout(pause.resolve, 1000 + attempt * 2000);
+
+                return pause.then(() => send(attempt + 1));
+            });
+
+        send()
             .done(async (data) => {
                 api.sendOutbox();
                 try {
@@ -1841,7 +2111,8 @@ const photoBooth = (function () {
             loader.removeClass('stage--active showBackgroundImage');
             loader.css('background-image', '');
 
-            if (config.qr.enabled && config.qr.result != 'hidden') {
+            // Phones cannot open links to localhost.
+            if (config.qr.enabled && config.qr.result != 'hidden' && !config.qr.local_only) {
                 if (document.getElementById('resultQR')) {
                     document.getElementById('resultQR').remove();
                 }
@@ -1851,7 +2122,7 @@ const photoBooth = (function () {
 
                 const qrResultImage = document.createElement('img');
                 qrResultImage.addEventListener('load', () => {
-                    resultPage.append(qrWrapper);
+                    resultPage.find('.stage-result__picture').append(qrWrapper);
                 });
 
                 qrResultImage.src = environment.publicFolders.api + '/qrcode.php?filename=' + filename;
@@ -2394,6 +2665,7 @@ const photoBooth = (function () {
 
     previewVideo.on('loadedmetadata', function (ev) {
         const videoEl = ev.target;
+        api.filmstrip.setRatio(videoEl.videoWidth, videoEl.videoHeight);
         let newWidth = videoEl.offsetWidth;
         let newHeight = videoEl.offsetHeight;
         if (config.preview.style === PreviewStyle.SCALE_DOWN.valueOf()) {
