@@ -42,6 +42,10 @@ jobs:
       - name: Node tests
         run: npm run test:js
 
+      # Some browser tests check the compiled styles.
+      - name: Build styles
+        run: npm run build:sass
+
       # Uses the Chrome that is already on the runner.
       - name: Install Playwright
         run: npm install --no-save --ignore-scripts playwright@1.63.0
