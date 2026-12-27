@@ -4,6 +4,7 @@ namespace Photobooth;
 
 use Photobooth\Logger\NamedLogger;
 use Photobooth\Service\LoggerService;
+use Photobooth\Utility\FileLock;
 use Photobooth\Utility\ImageUtility;
 
 /**
@@ -99,7 +100,9 @@ class PhotoboothCapture
                     default:
                         break;
                 }
-                $imageHandler->saveJpeg($im, $this->tmpFile);
+                if (!$imageHandler->saveJpeg($im, $this->tmpFile)) {
+                    throw new \Exception('Failed to save the photo.');
+                }
                 unset($im);
             }
         } catch (\Exception $e) {
@@ -114,6 +117,8 @@ class PhotoboothCapture
      */
     public function captureWithCmd(): void
     {
+        // There is one camera, and a request that the browser gave up on may still use it.
+        $cameraLock = FileLock::acquire('camera');
         $this->logger->debug('Capture with CMD', [
             'cmd' => $this->captureCmd,
             'tmpFile' => $this->tmpFile,

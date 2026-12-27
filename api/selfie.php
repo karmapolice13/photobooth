@@ -12,6 +12,17 @@ use Photobooth\Service\LoggerService;
 
 header('Content-Type: application/json');
 
+checkBoothAccessOrFail($config);
+checkCsrfOrFail($_POST);
+// Other requests must not wait for the upload.
+session_write_close();
+
+if (!$config['ui']['selfie_mode']) {
+    http_response_code(403);
+    echo json_encode(['error' => 'Selfie mode is turned off']);
+    exit();
+}
+
 $logger = LoggerService::getInstance()->getLogger('main');
 $logger->debug(basename($_SERVER['PHP_SELF']));
 
@@ -22,6 +33,12 @@ $database = DatabaseManagerService::getInstance();
 if (isset($_FILES['images'])) {
     $folderName = 'data/tmp';
     $uploadedFiles = $_FILES['images'];
+    // Many phones send every photo as "image.jpg". Guests must not get the photo of someone else.
+    foreach ((array) $uploadedFiles['name'] as $index => $name) {
+        if (is_string($name) && $name !== '') {
+            $uploadedFiles['name'][$index] = Image::createNewFilename('random', '.' . pathinfo($name, PATHINFO_EXTENSION));
+        }
+    }
 
     $uploader = new FileUploader($folderName, $uploadedFiles, $logger);
     $response = $uploader->uploadFiles();

@@ -1,6 +1,6 @@
 /* eslint n/no-unsupported-features/node-builtins: "off" */
 
-/* globals photoBooth photoboothTools */
+/* globals photoBooth photoboothTools staffPanel */
 
 function getPreviewUrlWithCacheBusting() {
     const url = getBasePreviewUrl();
@@ -44,6 +44,8 @@ const photoboothPreview = (function () {
     const UNRECOVERABLE = ['insecure', 'denied'];
     const FROZEN_AFTER_MS = 6000;
     const ASLEEP_AFTER_MS = 2000;
+    // Longer than the review and result screens, so the next strip finds an open camera.
+    const KEEP_OPEN_MS = 3 * 60 * 1000;
     const CAMERA_STORAGE_KEY = 'photobooth.camera';
 
     let pid, video, loader, url, pictureFrame, collageFrame;
@@ -55,8 +57,16 @@ const photoboothPreview = (function () {
     let failures = 0;
     let retryTimer = null;
     let watchTimer = null;
-    let lastFrameAt = 0;
-    let sleepTimer = null;
+    let keepTimer = null;
+    let openedSize = null;
+
+    // What the checks have seen since the camera picture was last shown.
+    let watched = null;
+    let frameRequest = 0;
+    let watchedSince = 0;
+    let lastFrameAt = null;
+    let previousSample = null;
+    let stillSince = 0;
     let lastChangeAt = null;
 
     /*
@@ -94,16 +104,46 @@ const photoboothPreview = (function () {
     const countsFrames = () => typeof video.get(0).requestVideoFrameCallback === 'function';
 
     // Frames are only reported while the page and the video are displayed.
-    const isWatchable = () => countsFrames() && !document.hidden && video.is(':visible');
+    const isWatchable = (element) => countsFrames() && !document.hidden && $(element).is(':visible');
+
+    // The staff panel shows the camera in its own video while the main one is hidden.
+    const findShownVideo = () =>
+        [video.get(0), ...document.querySelectorAll('video')].find(
+            (element) => element.srcObject === api.stream && isWatchable(element)
+        ) ?? null;
+
+    /*
+     * Forgets everything seen before, because the camera may have changed while nobody looked.
+     * An old sample always differs from the picture of a camera that fell asleep in the meantime.
+     */
+    const restartChecks = () => {
+        watched?.cancelVideoFrameCallback(frameRequest);
+        watched = api.stream ? findShownVideo() : null;
+        watchedSince = performance.now();
+        stillSince = watchedSince;
+        lastFrameAt = null;
+        lastChangeAt = null;
+        previousSample = null;
+
+        const element = watched;
+        const onFrame = () => {
+            if (watched === element) {
+                lastFrameAt = performance.now();
+                failures = 0;
+                frameRequest = element.requestVideoFrameCallback(onFrame);
+            }
+        };
+        frameRequest = element?.requestVideoFrameCallback(onFrame);
+    };
 
     const stopTracks = (stream) => stream?.getTracks().forEach((track) => track.stop());
 
     const releaseStream = () => {
         clearInterval(watchTimer);
-        clearInterval(sleepTimer);
         stopTracks(api.stream);
         api.stream = null;
         video.get(0).srcObject = null;
+        restartChecks();
     };
 
     const scheduleRetry = (delay) => {
@@ -129,31 +169,24 @@ const photoboothPreview = (function () {
      * the browser sees a working camera. A real picture always has some noise. The stream stays open,
      * because the picture returns by itself once the camera wakes up.
      */
-    const watchSleep = (stream) => {
-        const element = video.get(0);
+    const createSleepCheck = () => {
         const canvas = document.createElement('canvas');
         canvas.width = 160;
         canvas.height = 90;
         const context = canvas.getContext('2d', { willReadFrequently: true });
         context.imageSmoothingEnabled = false;
-        let previous = null;
-        let stillSince = performance.now();
-        lastChangeAt = null;
 
-        sleepTimer = setInterval(() => {
-            if (api.stream !== stream) {
-                return;
-            }
+        return () => {
             const now = performance.now();
-            if (!isWatchable() || element.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+            if (lastFrameAt === null || watched.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
                 stillSince = now;
 
                 return;
             }
-            context.drawImage(element, 0, 0, canvas.width, canvas.height);
+            context.drawImage(watched, 0, 0, canvas.width, canvas.height);
             const current = new Uint32Array(context.getImageData(0, 0, canvas.width, canvas.height).data.buffer);
-            const changed = previous !== null && current.some((pixel, index) => pixel !== previous[index]);
-            previous = current;
+            const changed = previousSample !== null && current.some((pixel, index) => pixel !== previousSample[index]);
+            previousSample = current;
             if (changed) {
                 stillSince = now;
                 lastChangeAt = now;
@@ -163,37 +196,30 @@ const photoboothPreview = (function () {
             } else if (now - stillSince > ASLEEP_AFTER_MS) {
                 setState('failed', 'asleep');
             }
-        }, 250);
+        };
     };
 
     const watchStream = (stream) => {
-        const element = video.get(0);
-        lastFrameAt = performance.now();
         stream.getVideoTracks()[0].addEventListener('ended', () => {
             if (api.stream === stream) {
                 handleFailure('missing');
             }
         });
-        if (countsFrames()) {
-            const onFrame = () => {
-                if (api.stream === stream) {
-                    lastFrameAt = performance.now();
-                    failures = 0;
-                    element.requestVideoFrameCallback(onFrame);
-                }
-            };
-            element.requestVideoFrameCallback(onFrame);
-        }
-        if (config.preview.detect_sleep && countsFrames()) {
-            watchSleep(stream);
-        }
+        const checkSleep = config.preview.detect_sleep && countsFrames() ? createSleepCheck() : null;
+        restartChecks();
         watchTimer = setInterval(() => {
-            if (!isWatchable()) {
-                lastFrameAt = performance.now();
-            } else if (performance.now() - lastFrameAt > FROZEN_AFTER_MS) {
-                handleFailure('frozen');
+            if (findShownVideo() !== watched) {
+                restartChecks();
             }
-        }, 1000);
+            if (!watched) {
+                return;
+            }
+            if (performance.now() - (lastFrameAt ?? watchedSince) > FROZEN_AFTER_MS) {
+                handleFailure('frozen');
+            } else {
+                checkSleep?.();
+            }
+        }, 250);
     };
 
     const getSize = () => {
@@ -308,7 +334,7 @@ const photoboothPreview = (function () {
             (!config.preview.detect_sleep ||
                 !countsFrames() ||
                 (lastChangeAt !== null && performance.now() - lastChangeAt < ASLEEP_AFTER_MS)) &&
-            (!isWatchable() || performance.now() - lastFrameAt < 2000)
+            (!isWatchable(element) || (lastFrameAt !== null && performance.now() - lastFrameAt < 2000))
         );
     };
 
@@ -326,6 +352,7 @@ const photoboothPreview = (function () {
             loader.css('--stage-background', 'transparent');
         }
         video.show();
+        restartChecks();
     };
 
     api.initializeMedia = async function () {
@@ -353,6 +380,7 @@ const photoboothPreview = (function () {
         requestId += 1;
         const id = requestId;
         const isCurrent = () => id === requestId;
+        openedSize = getSize();
         if (!api.state.error) {
             setState('starting');
         }
@@ -382,8 +410,45 @@ const photoboothPreview = (function () {
         }
     };
 
+    const stopKeeping = () => {
+        clearTimeout(keepTimer);
+        keepTimer = null;
+    };
+
+    const keepOpen = () => {
+        clearTimeout(keepTimer);
+        keepTimer = setTimeout(() => {
+            if (typeof staffPanel !== 'undefined' && staffPanel.isOpen()) {
+                keepOpen();
+            } else {
+                api.stopVideo();
+            }
+        }, KEEP_OPEN_MS);
+    };
+
+    const hidePreview = () => {
+        loader.css('--stage-background', 'var(--background-countdown-color)');
+        displayMode = null;
+        url.removeClass('streaming');
+        url.hide();
+        url.css('background-image', 'none');
+        video.hide();
+        pictureFrame.hide();
+        collageFrame.hide();
+    };
+
     api.getAndDisplayMedia = function (mode) {
         displayMode = mode;
+        if (keepTimer !== null) {
+            stopKeeping();
+            const { width, height } = getSize();
+            if (openedSize.width !== width || openedSize.height !== height) {
+                // Also discards a reconnecting camera that would get the old size.
+                requestId += 1;
+                opening = false;
+                releaseStream();
+            }
+        }
         if (isLive()) {
             api.changeVideoMode(mode);
         } else {
@@ -497,23 +562,39 @@ const photoboothPreview = (function () {
         }
     };
 
+    /*
+     * Hides the picture after a shot and keeps a plain webcam open for the next one. Opening a DSLR
+     * takes seconds. It is closed after a while, because an open camera uses power and gets warm.
+     * With commands another program may need the camera, so it is stopped as before.
+     */
+    api.pausePreview = function () {
+        if (
+            config.preview.mode !== PreviewMode.DEVICE.valueOf() ||
+            !config.preview.camTakesPic ||
+            config.commands.preview ||
+            config.commands.preview_kill ||
+            !isLive()
+        ) {
+            api.stopPreview();
+
+            return;
+        }
+        hidePreview();
+        restartChecks();
+        keepOpen();
+    };
+
     api.stopVideo = function () {
-        loader.css('--stage-background', 'var(--background-countdown-color)');
         // Also discards a camera that is still starting.
         wanted = false;
-        displayMode = null;
         opening = false;
         requestId += 1;
         failures = 0;
         clearTimeout(retryTimer);
+        stopKeeping();
         releaseStream();
         setState('idle');
-        url.removeClass('streaming');
-        url.hide();
-        url.css('background-image', 'none');
-        video.hide();
-        pictureFrame.hide();
-        collageFrame.hide();
+        hidePreview();
     };
 
     api.setElements = () => {
@@ -538,7 +619,7 @@ const photoboothPreview = (function () {
         }
         navigator.mediaDevices?.addEventListener?.('devicechange', recoverNow);
         document.addEventListener('visibilitychange', () => {
-            lastFrameAt = performance.now();
+            restartChecks();
             recoverNow();
         });
         navigator.permissions

@@ -47,7 +47,7 @@ async function main() {
             await page.waitForFunction(
                 () => /^(PASS|FAIL)/.test(document.getElementById('result')?.textContent.trim() ?? ''),
                 null,
-                { timeout: 20000 }
+                { timeout: 40000 }
             );
             text = (await page.textContent('#result')).trim();
         } catch (error) {

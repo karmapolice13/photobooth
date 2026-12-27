@@ -9,10 +9,13 @@ use Photobooth\Image;
 use Photobooth\PhotoboothCapture;
 use Photobooth\Service\CaptureResultService;
 use Photobooth\Service\LoggerService;
+use Photobooth\Utility\FileLock;
 
 header('Content-Type: application/json');
 
 checkCsrfOrFail($_POST);
+// Other requests of the booth must not wait for the camera.
+session_write_close();
 
 $logger = LoggerService::getInstance()->getLogger('main');
 $logger->debug(basename($_SERVER['PHP_SELF']));
@@ -36,6 +39,9 @@ try {
                 $config['database']['file'] != 'db' ? $config['database']['file'] . '_' : ''
             );
         }
+
+        // A late photo must not change a collage while it is made or taken again.
+        $photoLock = FileLock::acquireForPhoto($file);
 
         $filename_tmp = FolderEnum::TEMP->absolute() . DIRECTORY_SEPARATOR . $file;
         if (file_exists($filename_tmp)) {

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Camera stays open between shots check</title>
+    <div class="stage" data-stage="start"></div>
+    <div class="stage" data-stage="loader">
+        <div class="stage-message"></div>
+        <div class="buttonbar"></div>
+    </div>
+    <div class="stage" data-stage="result"></div>
+    <div id="filternav" class="sidenav"></div>
+    <video id="preview--video" autoplay muted playsinline style="width: 160px; height: 120px"></video>
+    <div id="preview--ipcam"></div>
+    <canvas id="video--sensor" style="display: none"></canvas>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script src="camera-setup.js"></script>
+    <script src="../../assets/js/preview.js"></script>
+    <script src="../../assets/js/core.js"></script>
+    <script src="camera-helpers.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+
+            try {
+                localStorage.removeItem('photobooth.camera');
+                main.style.display = 'none';
+
+                await shoot('collage');
+                check(numbers.join() === '2,1' && !waits.length, 'A fast camera does not change the countdown');
+                check(document.getElementById('video--sensor').width === 160, 'The photo comes from the camera');
+                check(live() === 1 && !isShown(), 'After a shot the camera stays open and is hidden');
+                check(limits.size === 1, 'The open camera needs a time limit');
+                photoboothPreview.initializeMedia();
+                await shoot('photo');
+                check(opened.length === 1, 'The next shot uses the open camera');
+                check(limits.size === 1, 'Only one time limit runs');
+
+                // Photos and collages can use different sizes.
+                config.preview.videoWidth_collage = 320;
+                await shoot('collage');
+                check(requests.at(-1).width === 320 && opened.length === 2, 'Another size needs a new stream');
+                check(live() === 1, 'The stream with the old size is closed');
+                delete config.preview.videoWidth_collage;
+
+                photoboothPreview.startVideo(COUNTDOWN);
+                check(limits.size === 0, 'A camera in use has no time limit');
+                await until(photoboothPreview.hasPicture, 'The camera should start');
+                photoboothPreview.pausePreview();
+
+                // It falls asleep while hidden, so its picture differs once from the last one seen.
+                photoboothPreview.stream.sleep();
+                await wait(300);
+                photoboothPreview.startVideo(COUNTDOWN);
+                check(!photoboothPreview.hasPicture(), 'A picture must be proven again after hiding');
+                let awake = false;
+                await until(() => {
+                    awake ||= photoboothPreview.hasPicture();
+                    return photoboothPreview.state.error === 'asleep';
+                }, 'A camera that fell asleep while hidden should be reported');
+                check(!awake, 'A camera that fell asleep while hidden must never count as awake');
+                photoboothPreview.pausePreview();
+
+                // The staff panel shows the camera while the main video is hidden.
+                const panelVideo = document.createElement('video');
+                panelVideo.autoplay = true;
+                panelVideo.muted = true;
+                panelVideo.width = 80;
+                panelVideo.srcObject = photoboothPreview.stream;
+                document.body.append(panelVideo);
+                photoboothPreview.stream.wake();
+                await until(() => photoboothPreview.state.status === 'live', 'The panel should see an awake camera');
+                photoboothPreview.stream.sleep();
+                await until(() => photoboothPreview.state.error === 'asleep', 'The panel should see a sleeping camera');
+                check(!isShown(), 'The main video stays hidden');
+                photoboothPreview.stream.wake();
+                await until(() => photoboothPreview.state.status === 'live', 'The panel should see it wake up');
+
+                panelOpen = true;
+                runLimit();
+                check(live() === 1 && limits.size === 1, 'The camera stays open while the staff panel is open');
+                panelOpen = false;
+                runLimit();
+                check(live() === 0 && photoboothPreview.state.status === 'idle', 'The time limit closes the camera');
+                panelVideo.remove();
+
+                // Other programs may need the camera.
+                for (const commandsConfig of [{ preview_kill: 'x' }, { preview: 'x' }]) {
+                    photoboothPreview.stopVideo();
+                    config.commands = commandsConfig;
+                    photoboothPreview.startVideo(COUNTDOWN);
+                    await until(photoboothPreview.hasPicture, 'The camera should start');
+                    photoBooth.stopPreviewAndCaptureFromVideo();
+                    check(live() === 0 && limits.size === 0, 'With commands the camera is closed after the shot');
+                }
+                check(commands.join() === 'stop', 'The stop command should still run ' + commands);
+
+                config.commands = {};
+                config.preview.camTakesPic = false;
+                photoboothPreview.startVideo(COUNTDOWN);
+                await until(photoboothPreview.hasPicture, 'The camera should start');
+                photoBooth.stopPreviewAndCaptureFromVideo();
+                check(live() === 0, 'A preview that takes no pictures is closed after the shot');
+
+                config.preview.mode = 'url';
+                config.preview.url = 'url("about:blank")';
+                config.preview.url_delay = 0;
+                photoboothPreview.startVideo(COUNTDOWN);
+                await until(() => $('#preview--ipcam').hasClass('streaming'), 'The URL preview should start');
+                photoBooth.stopPreviewAndCaptureFromVideo();
+                check(!$('#preview--ipcam').hasClass('streaming') && limits.size === 0, 'The URL preview should stop');
+
+                result.textContent = 'PASS: The camera stays open between shots, is checked again, and is closed in time';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+            }
+        });
+    </script>
+</html>

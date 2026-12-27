@@ -2,7 +2,7 @@
 
 What makes the booth feel slow on a Windows Mini PC that runs both the browser and the PHP server. First written 2026-12-27 against `f878341`, checked again the same day against `70743a6`.
 
-**Status: one High item is open.** That is item 5, the webcam that closes after every shot. Items 1, 2, 3, 4, 6, and 15 are fixed. No timing has been measured on the booth yet.
+**Status: no High item is open.** Items 1 to 6, 8, 13, and 15 are fixed. Line numbers of fixed items describe the state before. No timing has been measured on the booth yet.
 
 ## How to read this
 
@@ -88,15 +88,15 @@ Ranked by expected effect. The numbers stay the same as in the first audit. Each
 
 | # | Bottleneck | Evidence | Suggested fix | Owner |
 | ---: | --- | --- | --- | --- |
-| 5 | The webcam closes after every shot | `stopPreviewAndCaptureFromVideo` (`assets/js/core.js:429-441`) calls `stopPreview`, and `stopVideo` stops the camera (`assets/js/preview.js:500-518`). A strip opens the camera at least four times, and once more for each retake. | Hide the video but keep the stream open for the session. See [Keeping the camera open](#keeping-the-camera-open). | `camera-recovery` |
+| 5 | **Fixed.** The webcam closed after every shot | `stopPreviewAndCaptureFromVideo` (`assets/js/core.js:429-441`) calls `stopPreview`, and `stopVideo` stops the camera (`assets/js/preview.js:500-518`). A strip opens the camera at least four times, and once more for each retake. | Hide the video but keep the stream open for the session. See [Keeping the camera open](#keeping-the-camera-open). | `camera-recovery` |
 
 ### Medium
 
 | # | Bottleneck | Evidence | Suggested fix | Owner |
 | ---: | --- | --- | --- | --- |
-| 8 | Results are always saved again at quality 100 | Making the thumbnail sets `imageModified` (`src/Image.php:635`, `api/applyEffects.php:242`), so the quick copy at `:283` is never used. Every strip is encoded twice in full size. | Remember the flag before making the thumbnail | `queue-resilience` |
+| 8 | **Fixed.** Results were always saved again at quality 100 | Making the thumbnail sets `imageModified` (`src/Image.php:635`, `api/applyEffects.php:242`), so the quick copy at `:283` is never used. Every strip is encoded twice in full size. | Remember the flag before making the thumbnail | `queue-resilience` |
 | 7 | Collages decode the same photos again and again | See [Image work](#image-work). Copies are decoded even when nothing changes (`src/Collage.php:522-534`), then again when placed (`:591-595`). | Keep the decoded photo, and skip the edit copy when nothing changes | `print-imaging-hw` |
-| 13 | PHP requests from the booth wait for each other | `lib/boot.php:69` opens the session, and only `api/outbox.php:13` releases it early. During a long request the reachability check waits too, and after 1 s the reconnecting screen appears (`assets/js/tools.js:267`). | Release the session in `api/capture.php` and `api/applyEffects.php` once the CSRF check has passed | `queue-resilience` |
+| 13 | **Fixed, except `api/print.php`.** PHP requests from the booth waited for each other | `lib/boot.php:69` opens the session, and only `api/outbox.php:13` releases it early. During a long request the reachability check waits too, and after 1 s the reconnecting screen appears (`assets/js/tools.js:267`). | Release the session in `api/capture.php` and `api/applyEffects.php` once the CSRF check has passed | `queue-resilience` |
 | 10 | Encoding the photo blocks the page | `assets/js/core.js:961` uses synchronous `toDataURL`. Base64 and form encoding make the upload about 42% larger (calculated average). | `toBlob` with `FormData`, keeping the server's JPEG check | `queue-resilience` |
 | 11 | The result photo is painted three times, once with a 40px blur | `assets/sass/components/_stage.scss:29`, `:68-79`, and `:81-90`, all from the full-size file | Solved by the planned cream background. See [Result screen redesign](#result-screen-redesign). | `ui-theme-screens` |
 | 12 | Collage shots are loaded again under new addresses | `assets/js/core.js:1058` preloads one address, and `:1056` shows another. The review screen uses a third one, new each time it opens (`:171`, `:189`). | Use one address per shot, and change it only after a retake | `ui-theme-screens` |
@@ -120,6 +120,8 @@ Ranked by expected effect. The numbers stay the same as in the first audit. Each
 
 ## Keeping the camera open
 
+**Built after this audit** as `photoboothPreview.pausePreview()`. The text below describes the state before.
+
 This is item 5. How long EOS Webcam Utility needs to open the EOS 2000D is `To measure on target Windows Mini PC`.
 
 **Why it matters more than the waiting time.** The countdown does not wait for the camera. A strip shot has 4 s from the tap to the picture. With `preview.detect_sleep`, the camera must also deliver two different samples, which takes at least 0.5 s. A camera that needs more than about 3.5 s (calculated) is not ready, so the booth waits and then **starts the whole countdown again** (`assets/js/core.js:851-856`). This affects the first shot and every retake. Shots 2 to 4 reopen the camera early (`:1068`) and have 5 s more.
@@ -136,7 +138,7 @@ This is item 5. How long EOS Webcam Utility needs to open the EOS 2000D is `To m
 6. **Other camera setups do not change.** With `commands.preview_kill`, or without `camTakesPic`, another program may need the camera, so stop it as today.
 7. **It ends.** Close it when the result screen resets, which the reload already does, or after a fixed time if `picture.time_to_live` is 0.
 
-**Related gap:** the staff panel shows the camera in its own small video while the main one is hidden. The checks for a sleeping or frozen camera do not run then, so the panel reports a sleeping Canon as working. Owner: `camera-recovery`.
+**Related gap, fixed since:** the staff panel shows the camera in its own small video while the main one is hidden. The checks for a sleeping or frozen camera do not run then, so the panel reports a sleeping Canon as working. Owner: `camera-recovery`.
 
 ## Result screen redesign
 

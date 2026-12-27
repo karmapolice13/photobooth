@@ -97,6 +97,26 @@ if (!function_exists('checkCsrfOrFail')) {
     }
 }
 
+if (!function_exists('checkBoothAccessOrFail')) {
+    /**
+     * Exit with 401 unless the visitor may open the booth page. Uses the same rules as index.php.
+     */
+    function checkBoothAccessOrFail(array $config): void
+    {
+        $address = $_SERVER['REMOTE_ADDR'] ?? '';
+        $isAllowed = !$config['login']['enabled']
+            || !$config['protect']['index']
+            || in_array($address, $config['protect']['ip_whitelist'] ?? [], true)
+            || (!$config['protect']['localhost_index'] && isset($_SERVER['SERVER_ADDR']) && $address === $_SERVER['SERVER_ADDR'])
+            || ($_SESSION['auth'] ?? false) === true;
+        if (!$isAllowed) {
+            http_response_code(401);
+            echo json_encode(['error' => 'Login required']);
+            exit();
+        }
+    }
+}
+
 // Ensure login attempt tracking structure exists to avoid notices on fresh sessions
 if (!isset($_SESSION['login_attempts']) || !is_array($_SESSION['login_attempts'])) {
     $_SESSION['login_attempts'] = ['count' => 0, 'window' => time()];

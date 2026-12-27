@@ -12,6 +12,7 @@ use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\MailService;
 use Photobooth\Service\RemoteStorageService;
+use Photobooth\Utility\FileLock;
 use Photobooth\Utility\PathUtility;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem as LocalFilesystem;
@@ -92,6 +93,42 @@ final class PhotoSafetyTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         (new CaptureResultService())->run('../../etc/passwd-long', static fn (): array => []);
+    }
+
+    public function testOnlyRepeatedProcessingReturnsTheEarlierResult(): void
+    {
+        $service = new CaptureResultService();
+        $request = ['style' => 'photo', 'filter' => 'plain'];
+        $before = microtime(true);
+        self::assertNull($service->findProcessed('a.jpg', $request, $before, false));
+
+        $service->rememberProcessed('a.jpg', $request, ['file' => 'a.jpg']);
+        $after = microtime(true) + 1;
+
+        self::assertSame(['file' => 'a.jpg'], $service->findProcessed('a.jpg', $request, $before, true), 'Sent before the first one was done');
+        self::assertSame(['file' => 'a.jpg'], $service->findProcessed('a.jpg', $request, $after, false), 'The original is gone');
+        self::assertNull($service->findProcessed('a.jpg', $request, $after, true), 'A new request');
+        self::assertNull($service->findProcessed('a.jpg', ['filter' => 'grayscale'] + $request, $before, false));
+        self::assertNull($service->findProcessed('b.jpg', $request, $before, false));
+    }
+
+    public function testLockKeepsAllFilesOfACollageTogether(): void
+    {
+        $lock = FileLock::acquireForPhoto('20260101_120000.jpg');
+        $files = glob($this->root . '/var/run/photo-*.lock') ?: [];
+        self::assertCount(1, $files);
+        $other = fopen($files[0], 'c');
+        self::assertIsResource($other);
+        self::assertFalse(flock($other, LOCK_EX | LOCK_NB));
+
+        $lock->release();
+        self::assertTrue(flock($other, LOCK_EX | LOCK_NB));
+        fclose($other);
+
+        // Released at the end of the variable's life, and the same file is used again.
+        FileLock::acquireForPhoto('20260101_120000.jpg');
+        FileLock::acquireForPhoto('20260101_120000.mp4');
+        self::assertSame($files, glob($this->root . '/var/run/photo-*.lock'));
     }
 
     public function testDateNamesNeverRepeat(): void

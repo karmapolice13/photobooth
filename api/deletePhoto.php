@@ -10,8 +10,13 @@ use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\OutboxService;
+use Photobooth\Utility\FileLock;
 
 header('Content-Type: application/json');
+
+checkBoothAccessOrFail($config);
+checkCsrfOrFail($_POST);
+session_write_close();
 
 $logger = LoggerService::getInstance()->getLogger('main');
 $logger->debug(basename($_SERVER['PHP_SELF']));
@@ -24,6 +29,8 @@ try {
     if ($file === '' || !preg_match('/^[A-Za-z0-9._-]+$/', $file)) {
         throw new \Exception('Invalid file name provided');
     }
+    // Do not delete the photos of a collage while it is made. Held until the request ends.
+    $photoLock = FileLock::acquireForPhoto($file);
 } catch (\Exception $e) {
     // Handle the exception
     $logger->error($e->getMessage(), $_POST);

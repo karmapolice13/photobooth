@@ -34,6 +34,10 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - Process photos while the shutter animation plays, and process a continuous collage right after its last shot.
 - Returning to the start page reuses downloaded files. The reload button and key still download everything again.
 - The browser only receives the settings it needs. Commands, server paths, access rules, mail and FTP details stay on the server. Custom scripts that read them from `config` need to be adjusted.
+- Keep the device cam open between the shots of a collage, retakes, and the next guest, and close it after 3 minutes. A camera that starts slowly no longer repeats a whole countdown without a message.
+- The staff panel notices a camera that is asleep or frozen.
+- The booth stays responsive while a photo is taken or processed. Repeated requests return the same photo or collage, and the single photos are only removed once the collage is saved.
+- Deleting photos and uploading selfies now follow the login protection of the start page. Custom scripts that call these endpoints need the CSRF token.
 - Turn on OPcache in the Windows `php.ini`, and look up the Git version only where it is shown.
 - Use the Sulyap Talâ logo, colours, app icon and idle screen by default. Settings already changed in the admin panel are kept.
 - Add AI theme support, with optional source image uploads for style previews.

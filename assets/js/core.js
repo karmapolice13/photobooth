@@ -71,6 +71,8 @@ const photoBooth = (function () {
         retryTimeout = config.picture.retry_timeout * 1000,
         // Seconds after which a returning camera leads to the start page instead of the next countdown.
         cameraPatience = 60,
+        // The first number waits this long for a starting camera, then the waiting message is shown.
+        cameraStartTime = 2500,
         notificationTimeout = config.ui.notification_timeout * 1000,
         screensaverMode = config.screensaver.mode,
         screensaverEnabled =
@@ -435,8 +437,8 @@ const photoBooth = (function () {
             }
         }
         if (!config.commands.preview_kill || config.preview.camTakesPic) {
-            photoboothTools.console.logDev('Preview: core: stopping preview from stopPreviewAndCaptureFromVideo.');
-            photoboothPreview.stopPreview();
+            photoboothTools.console.logDev('Preview: core: pausing preview from stopPreviewAndCaptureFromVideo.');
+            photoboothPreview.pausePreview();
         }
     };
 
@@ -467,7 +469,8 @@ const photoBooth = (function () {
                 api.countdown.audioElement = null;
             }
         },
-        start: (seconds) => {
+        // Resolves with false if the camera is not ready soon. Then only the first number was shown.
+        start: (seconds, isCameraReady = () => true) => {
             photoboothTools.console.log('Countdown started. Set to ' + seconds + ' seconds.');
             api.countdown.create();
 
@@ -476,11 +479,23 @@ const photoBooth = (function () {
                     parseInt(config.preview.stop_time, 10) > seconds ? 0 : parseInt(config.preview.stop_time, 10);
                 photoboothTools.console.logDev('Preview: core: stop at ' + stop);
                 const startTime = performance.now();
-                const targetTime = startTime + seconds * 1000;
+                let targetTime = startTime + seconds * 1000;
                 let lastSecondShown = null;
+                let isReady = false;
 
                 const tick = () => {
                     const now = performance.now();
+                    isReady = isReady || isCameraReady();
+                    if (!isReady && seconds > 0) {
+                        if (now - startTime > cameraStartTime) {
+                            api.countdown.destroy();
+                            resolve(false);
+
+                            return;
+                        }
+                        // Stay in the first second. A camera that is ready before it ends changes nothing.
+                        targetTime = Math.max(targetTime, now + (seconds - 1) * 1000 + 1);
+                    }
                     const remainingSeconds = Math.ceil((targetTime - now) / 1000);
 
                     // Only update when we moved to the next integer second
@@ -517,7 +532,7 @@ const photoBooth = (function () {
                         if (remainingSeconds <= 0) {
                             photoboothTools.console.log('Countdown finished.');
                             api.countdown.destroy();
-                            resolve();
+                            resolve(true);
 
                             return;
                         }
@@ -841,7 +856,15 @@ const photoBooth = (function () {
                 photoboothTools.getRequest(getUrl);
             }
 
-            await api.countdown.start(countdownTime);
+            const isCameraReady = () =>
+                !api.camera.needed ||
+                config.preview.mode !== PreviewMode.DEVICE.valueOf() ||
+                photoboothPreview.hasPicture();
+            while (!(await api.countdown.start(countdownTime, isCameraReady))) {
+                if (!(await api.camera.wait())) {
+                    return;
+                }
+            }
             await api.cheese.start();
 
             if (api.camera.needed && config.preview.mode !== PreviewMode.DEVICE.valueOf()) {
