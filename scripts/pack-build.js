@@ -69,6 +69,8 @@ function createArchive(fileName, archive) {
     archive.file('HEAD');
     archive.file('composer.json');
     archive.file('index.php');
+    archive.file('offline.html');
+    archive.file('sw.js');
     archive.file('LICENSE');
     archive.file('LICENSE_NOTICE');
     archive.file('package.json');

@@ -310,10 +310,18 @@ Unplug the internet for these tests.
 - [ ] Leave the booth alone for 45 minutes, then take a strip.
 - [ ] Print two copies. You get two sheets, four strips, and no dialog.
 - [ ] Take the paper out and print. Note what guests see, then refill it.
+- [ ] Stop the web server as shown below. The booth shows a waiting message, then continues after you start it.
 - [ ] Scan the QR code with an iPhone and an Android phone.
 - [ ] Open `http://192.168.8.10/admin` on a phone, with your own address. It must ask for a password.
 
-**About offline use:** all pages come from the Mini PC, so the booth works without internet. It has no browser offline cache (service worker) yet. If the Apache service stops, the booth stops too.
+**About offline use:** all pages come from the Mini PC, so the booth works without internet. Chrome also keeps the program files and a waiting page. If the Apache service stops, guests see "One moment, please", and the booth continues by itself once the service runs again. It cannot take photos without the service.
+
+Test the waiting page in **Terminal (Admin)**. Tap **Home** or open the booth again between the two commands:
+
+```powershell
+Stop-Service Apache2.4
+Start-Service Apache2.4
+```
 
 The full list is in the [Windows booth test plan](../faq/windows-booth.md#test-plan).
 
@@ -359,6 +367,8 @@ Your photos and settings stay. Delete an old `photobooth.zip` before you downloa
 | `httpd.exe -t` shows an error | Check that PHP is 8.4 **Thread Safe** and in `C:\php`, and that Visual C++ is installed |
 | Apache does not start | Another program may use port 80. Run `Get-NetTCPConnection -LocalPort 80 -State Listen` and compare **OwningProcess** with Task Manager → Details. |
 | You see code instead of a page | The block from step 1.4 is missing in `C:\Apache24\conf\httpd.conf` |
+| "One moment, please" stays | The web server is not running. In Terminal (Admin): `Start-Service Apache2.4` |
+| Old design after an update | Tap the reload button, or press **Ctrl+F5** in **Booth Setup** |
 | Blank page | Read the last lines of `C:\Apache24\logs\error.log` |
 | "Camera asleep" while the camera works | Turn off **Pause while the camera sends a still picture** in the admin panel and report it |
 | Camera is in use | Close all other programs that use a camera, then tap **Try again** |

@@ -8,7 +8,8 @@ Shared facts for the `queue-resilience`, `camera-recovery`, `kiosk-pwa-imaging`,
 - Photos are filtered, framed, and composed into collages in PHP (`api/applyEffects.php`, `src/Image.php`, `src/Collage.php`). The browser canvas only grabs a frame (`assets/js/core.js`) and does chroma keying (`assets/js/chromakeying.js`).
 - The browser holds photo bytes only when `preview.camTakesPic` is on. DSLR and command captures happen on the server and cannot be taken while it is unreachable.
 - There is no scanner. QR codes are generated only. Keep a `type` field in queue records, but do not build scanning unless asked.
-- There is no service worker or IndexedDB code at the time of writing.
+- `sw.js` in the project root is the service worker, and `offline.html` is its waiting page. Pages always come from the server. Files in `resources/` and `node_modules/` are cached by path and `v=`. There is no IndexedDB code.
+- Raise `VERSION` in `sw.js` after changing `PRECACHE`, `offline.html`, or the brand images in it. List new root files in `scripts/pack-build.js`.
 - Edit `assets/js/` and `assets/sass/`. Never edit generated `resources/js/` or `resources/css/`.
 - Build URLs from `environment.publicFolders` and `PathUtility::getPublicPath()` so subdirectory installs work.
 - Camera access and service workers need HTTPS or `localhost`.
@@ -31,7 +32,7 @@ One owner per file. Send changes for another agent's file to its owner.
 
 | Agent | Owns |
 | --- | --- |
-| `queue-resilience` | Service worker, IndexedDB queue and its module, server outbox (`api/outbox.php`, `src/Service/OutboxService.php`, `src/Service/RemoteStorageService.php`, `src/Service/MailService.php`), `api/capture.php`, `api/applyEffects.php`, `api/applyVideoEffects.php`, `api/selfie.php`, `api/sendPic.php`, `src/PhotoboothCapture.php` |
+| `queue-resilience` | Service worker (`sw.js`, `offline.html`), IndexedDB queue and its module, server outbox (`api/outbox.php`, `src/Service/OutboxService.php`, `src/Service/RemoteStorageService.php`, `src/Service/MailService.php`), `api/capture.php`, `api/applyEffects.php`, `api/applyVideoEffects.php`, `api/selfie.php`, `api/sendPic.php`, `src/PhotoboothCapture.php` |
 | `camera-recovery` | `assets/js/preview.js`, camera modules, `src/Configuration/Section/PreviewConfiguration.php` |
 | `kiosk-pwa-imaging` | `assets/js/core.js`, `assets/js/tools.js`, `assets/js/screensaver.js`, `assets/js/selfie.js`, `assets/js/chromakeying.js`, `assets/sass/`, `template/`, `index.php`, `resources/img/site.webmanifest`, `src/Image.php`, `src/Collage.php`, `src/Utility/PrintSheetUtility.php`, `src/Configuration/Section/PrintConfiguration.php`, `api/print.php`, `lib/configsetup.inc.php`, `resources/lang/en.json` |
 | `release-ci` | `.github/workflows/`, `package.json`, `gulpfile.mjs`, lint config, shared test harness and smoke tests, `README.md`, `docs/` except the files below |

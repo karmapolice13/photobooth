@@ -10,7 +10,8 @@ What makes the booth feel slow on a Windows Mini PC that runs both the browser a
 - No running booth was timed. Every runtime timing is `To measure on target Windows Mini PC`. Impact ratings are estimates until then.
 - Assumed setup: landscape screen, USB webcam, `preview.mode=device_cam`, `preview.camTakesPic=on`, all other settings at their defaults, no guest photos in the gallery.
 - Production hardware: Windows Mini PC, Canon EOS 2000D as a webcam, and HiTi P525L. Added after this audit and still to measure there: the still picture check (`watchSleep` in `assets/js/preview.js`, four small pictures per second, off by default) and the 1200 × 1800 px print sheet (`PrintSheetUtility`).
-- Not in the repository yet: a service worker and an IndexedDB queue. They get budgets only.
+- Not in the repository yet: an IndexedDB queue. It gets a budget only.
+- Added after this audit: the service worker `sw.js`. It loads 0.5 MB in advance. With the start page files it used 1.6 MB in a Linux test.
 
 ## Start page payload
 
@@ -139,7 +140,7 @@ Proposed targets, not measurements. Current timings are all `To measure on targe
 | Any single PHP request without image work | 100 ms or less |
 | Start page payload | 850 KB raw or less, without guest photos |
 | Page memory after 50 sessions | At most 10% above session 5, and 500 MB or less for the tab |
-| Service worker pre-cache (not built yet) | 1.5 MB or less, no guest photos, ignores `r=` |
+| Service worker pre-cache (built, 0.5 MB) | 1.5 MB or less, no guest photos, ignores `r=` |
 | Queue write of one photo to IndexedDB (not built yet) | 100 ms or less, stored as a blob and not base64 |
 
 ## Profiling checklist

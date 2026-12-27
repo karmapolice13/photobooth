@@ -17,12 +17,17 @@ const types = {
 };
 
 const server = http.createServer((request, response) => {
+    // Behaves like a server that is not running
+    if (request.url.startsWith('/unreachable/')) {
+        request.socket.destroy();
+        return;
+    }
     const file = path.join(root, decodeURIComponent(new URL(request.url, 'http://localhost').pathname));
     if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
         response.writeHead(404).end();
         return;
     }
-    response.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
+    response.writeHead(200, { 'Cache-Control': 'no-store', 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
     fs.createReadStream(file).pipe(response);
 });
 

@@ -151,7 +151,7 @@ Every item works offline and has no recurring fee.
 | # | Upgrade | Impact | Effort | Owner |
 | --- | --- | --- | --- | --- |
 | 13 | Browser photo queue (rest of step 4). Browser and server share one PC, so it helps less than on a tablet. | Low | L | `queue-resilience` |
-| 14 | Service worker and manifest (step 6), for the same reason | Low | M | `queue-resilience`, `kiosk-pwa-imaging` |
+| 14 | Service worker and manifest (step 6). Done: waiting page and program files. | Low | M | `queue-resilience`, `kiosk-pwa-imaging` |
 | 15 | GIF and boomerang from the webcam | Medium | L | `camera-recovery`, `kiosk-pwa-imaging` |
 | 16 | Retake any shot from a review screen (done) | Medium | M | `kiosk-pwa-imaging` |
 | 17 | Share button on `view.php`. It needs HTTPS [17], so it will not work on a plain local network. | Low | S | `kiosk-pwa-imaging` |
