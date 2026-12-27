@@ -341,7 +341,7 @@ const photoboothTools = (function () {
         });
 
         document.addEventListener('photobooth.reload', () => {
-            api.reloadPage();
+            api.reloadPage(true);
         });
     };
 
@@ -727,9 +727,14 @@ const photoboothTools = (function () {
         });
     };
 
-    api.reloadPage = function () {
+    // Asset addresses change with their content, so only a manual reload has to download everything again.
+    api.reloadPage = function (refreshAssets = false) {
         const url = new URL(window.location.href);
-        url.searchParams.set('refresh', '1');
+        // With a hash the browser would only scroll instead of loading the page.
+        url.hash = '';
+        if (refreshAssets) {
+            url.searchParams.set('refresh', '1');
+        }
         api.navigate(url.toString());
     };
 
@@ -952,7 +957,7 @@ const photoboothTools = (function () {
 
     $(document).on('keyup', function (ev) {
         if (config.reload.key && parseInt(config.reload.key, 10) === ev.keyCode) {
-            api.reloadPage();
+            api.reloadPage(true);
         }
     });
 

@@ -2,14 +2,14 @@
 
 What makes the booth feel slow on a Windows Mini PC that runs both the browser and the PHP server. Written 2026-12-27 against `f878341`.
 
-**Status: critical bottlenecks found.** Six High items are listed below. Nothing has been fixed or approved yet.
+**Status: five of the six High items are fixed.** Items 1, 2, 3, 4, and 6 were fixed after this audit, so their line numbers, waits, and download sizes describe the state before. Item 5 and the Medium and Low items are open. Item 3 needs the same change in the `php.ini` of an existing Windows installation.
 
 ## How to read this
 
 - **Measured** means an exact file size or count. **From code** means a fact read in the source. **Estimate** means a judgement.
 - No running booth was timed. Every runtime timing is `To measure on target Windows Mini PC`. Impact ratings are estimates until then.
 - Assumed setup: landscape screen, USB webcam, `preview.mode=device_cam`, `preview.camTakesPic=on`, all other settings at their defaults, no guest photos in the gallery.
-- Not in the repository yet: a service worker, an IndexedDB queue, and the Merry Christmas Red and Navy Blue strips. They get budgets only.
+- Not in the repository yet: a service worker and an IndexedDB queue. They get budgets only.
 
 ## Start page payload
 
@@ -138,7 +138,6 @@ Proposed targets, not measurements. Current timings are all `To measure on targe
 | Any single PHP request without image work | 100 ms or less |
 | Start page payload | 850 KB raw or less, without guest photos |
 | Page memory after 50 sessions | At most 10% above session 5, and 500 MB or less for the tab |
-| Each strip template, all artwork files (not built yet) | 400 KB or less, at the exact layout size |
 | Service worker pre-cache (not built yet) | 1.5 MB or less, no guest photos, ignores `r=` |
 | Queue write of one photo to IndexedDB (not built yet) | 100 ms or less, stored as a blob and not base64 |
 
@@ -164,5 +163,5 @@ Save the traces and add the results here in a new table with the date and commit
 1. Items 2 and 3. They speed up every request and carry little risk.
 2. Items 1, 4, and 6. Guests notice these most, and the changes are small.
 3. Item 5, with the camera recovery tests run again.
-4. Items 7 to 9, before the Christmas strips are added.
+4. Items 7 to 9.
 5. The rest, based on what the measurements show.

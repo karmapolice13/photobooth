@@ -62,10 +62,26 @@
                 await wait(500);
                 check(location.hash === '#link', 'Link buttons should work while the server is reachable');
 
+                const { navigate } = photoboothTools;
+                const targets = [];
+                photoboothTools.navigate = (url) => targets.push(new URL(url));
+                photoboothTools.reloadPage();
+                photoboothTools.reloadPage(true);
+                photoboothTools.navigate = navigate;
+                check(
+                    targets.every((url) => url.hash === ''),
+                    'A reload with a hash would only scroll'
+                );
+                check(!targets[0].searchParams.has('refresh'), 'Resets should reuse downloaded files');
+                check(targets[1].searchParams.has('refresh'), 'A manual reload should download files again');
+
                 photoboothTools.isNavigating = true;
                 server = 'portal';
                 photoboothTools.translations = null;
-                check(photoboothTools.getTranslation('abort') === 'abort', 'Missing translations must not break the page');
+                check(
+                    photoboothTools.getTranslation('abort') === 'abort',
+                    'Missing translations must not break the page'
+                );
                 result.textContent = 'PASS: Reloads and links wait for the server';
             } catch (error) {
                 result.textContent = 'FAIL: ' + error.message;

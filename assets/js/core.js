@@ -561,6 +561,11 @@ const photoBooth = (function () {
         }
     };
 
+    api.shutter.play = async () => {
+        await api.shutter.start();
+        await api.shutter.stop();
+    };
+
     api.clearLoaderImage = () => {
         loaderImage.css({ display: 'none', 'background-image': '' });
         loaderImage.removeAttr('data-img');
@@ -871,9 +876,11 @@ const photoBooth = (function () {
             .done(async (result) => {
                 try {
                     api.cheese.destroy();
-                    if (config.ui.shutter_animation) {
-                        await api.shutter.start();
-                        await api.shutter.stop();
+                    const isLastContinuousShot = config.collage.continuous && result.current + 1 >= api.collageLimit;
+                    const shutter = config.ui.shutter_animation ? api.shutter.play() : Promise.resolve();
+                    // Finished pictures are processed behind the animation.
+                    if (result.error || (result.success === PhotoStyle.COLLAGE && !isLastContinuousShot)) {
+                        await shutter;
                     }
                     endTime = new Date().getTime();
                     totalTime = endTime - startTime;
@@ -921,18 +928,16 @@ const photoBooth = (function () {
                             api.takingPic = false;
                         }
 
-                        if (config.collage.continuous) {
+                        if (isLastContinuousShot) {
+                            currentCollageFile = '';
+                            api.nextCollageNumber = 0;
+                            api.processPic(result, shutter);
+                        } else if (config.collage.continuous) {
                             loaderMessage.append($('<p>').text(photoboothTools.getTranslation('wait_message')));
                             setTimeout(() => {
                                 api.clearLoaderImage();
                                 imageUrl = '';
-                                if (result.current + 1 < api.collageLimit) {
-                                    api.thrill(PhotoStyle.COLLAGE);
-                                } else {
-                                    currentCollageFile = '';
-                                    api.nextCollageNumber = 0;
-                                    api.processPic(result);
-                                }
+                                api.thrill(PhotoStyle.COLLAGE);
                             }, continuousCollageTime);
                         } else {
                             // collage with interruption
@@ -1019,12 +1024,12 @@ const photoBooth = (function () {
                         }
                     } else if (result.success === PhotoStyle.CHROMA) {
                         chromaFile = result.file;
-                        api.processPic(result);
+                        api.processPic(result, shutter);
                     } else {
                         currentCollageFile = '';
                         api.nextCollageNumber = 0;
 
-                        api.processPic(result);
+                        api.processPic(result, shutter);
                     }
                 } catch (error) {
                     photoboothTools.console.log('callTakePicApi.done: unexpected error:', error);
@@ -1173,7 +1178,8 @@ const photoBooth = (function () {
         }, 500);
     };
 
-    api.processPic = function (result) {
+    // The result is shown once the animation has finished.
+    api.processPic = function (result, animation = Promise.resolve()) {
         api.collageIdle.stop();
         const collageLayout = api.collageLayout;
         startTime = new Date().getTime();
@@ -1215,8 +1221,10 @@ const photoBooth = (function () {
                     collageLimit: api.collageLimit
                 }
             })
-            .done((data) => {
+            .done(async (data) => {
                 try {
+                    await animation;
+                    api.clearLoaderImage();
                     setFiltersEnabled(true);
                     photoboothTools.console.log(api.photoStyle + ' processed', data);
                     endTime = new Date().getTime();
@@ -1243,11 +1251,13 @@ const photoBooth = (function () {
                     api.errorPic({ error: error.message || 'Unexpected error processing picture' });
                 }
             })
-            .fail((jqXHR, textStatus) => {
+            .fail(async (jqXHR, textStatus) => {
                 if (photoboothTools.isCsrfErrorResponse(jqXHR)) {
                     photoboothTools.handleCsrfMismatch(environment.publicFolders.api + '/applyEffects.php');
                     return;
                 }
+                await animation;
+                api.clearLoaderImage();
                 setFiltersEnabled(true);
                 api.errorPic({
                     error: 'Request failed: ' + textStatus

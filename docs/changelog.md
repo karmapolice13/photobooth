@@ -19,6 +19,10 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 - Recover from a missing, busy, blocked or frozen device cam. Guests see what is wrong, and an unplugged camera continues by itself, also during a collage.
 - Choose the device cam of a booth on the preview test page.
+- Process photos while the shutter animation plays, and process a continuous collage right after its last shot.
+- Returning to the start page reuses downloaded files. The reload button and key still download everything again.
+- The browser only receives the settings it needs. Commands, server paths, access rules, mail and FTP details stay on the server. Custom scripts that read them from `config` need to be adjusted.
+- Turn on OPcache in the Windows `php.ini`, and look up the Git version only where it is shown.
 - Use the Sulyap Talâ logo, colours, app icon and idle screen by default. Settings already changed in the admin panel are kept.
 - Add AI theme support, with optional source image uploads for style previews.
 - Add selectable AI style sort order (`manual`, `name`, `most_used`, `last_used`, `random`, `enabled_first`) with style pinning, persistent usage tracking in `var/ai-jobs/usage.json`, and automatic switch to `manual` on drag or arrow reordering.

@@ -29,7 +29,3 @@ Sampled from the artwork:
 ## Idle screen
 
 The screensaver is on by default and shows the whole banner after 3 minutes. The opening hours (Tuesday – Sunday, 12PM – 7PM) are part of the banner picture. If they change, replace the picture.
-
-## Christmas strips
-
-The red and navy strip templates are not included yet because the artwork file is missing. Each strip needs a PNG export with transparent photo windows and no phone status bar.

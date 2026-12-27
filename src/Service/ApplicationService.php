@@ -8,12 +8,7 @@ class ApplicationService
 {
     private const DEV_PLACEHOLDER_VERSION = '4.99.0';
 
-    protected string $version;
-
-    public function __construct()
-    {
-        $this->version = $this->calculatePhotoboothVersion();
-    }
+    protected ?string $version = null;
 
     public function getTitle(): string
     {
@@ -22,7 +17,8 @@ class ApplicationService
 
     public function getVersion(): string
     {
-        return $this->version;
+        // Development versions ask Git, which is too slow to do on every request.
+        return $this->version ??= $this->calculatePhotoboothVersion();
     }
 
     protected function calculatePhotoboothVersion(): string

@@ -22,6 +22,8 @@
     // A light edge keeps the dark number readable over dark camera pictures.
     -webkit-text-stroke: 0.04em var(--button-font-color);
     paint-order: stroke fill;
+    font-size: 80vh;
+    will-change: transform, opacity;
     animation: tick 1s normal forwards ease-in;
   }
 }
@@ -29,10 +31,10 @@
 @keyframes tick {
   from {
     opacity: 1;
-    font-size: 80vh;
+    transform: scale(1);
   }
   to {
     opacity: 0.1;
-    font-size: 0;
+    transform: scale(0);
   }
 }

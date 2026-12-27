@@ -1,0 +1,89 @@
+<?php
+
+namespace Photobooth\Configuration;
+
+/**
+ * Settings that api/settings.php sends to every browser, without a login.
+ *
+ * Only listed settings are sent, so a new setting stays private until it is added here.
+ */
+final class FrontendConfiguration
+{
+    private const PUBLIC_SECTIONS = [
+        'background',
+        'button',
+        'chromaCapture',
+        'collage',
+        'colors',
+        'custom',
+        'delete',
+        'dev',
+        'download',
+        'event',
+        'filters',
+        'fonts',
+        'gallery',
+        'get_request',
+        'icons',
+        'keying',
+        'logo',
+        'picture',
+        'preview',
+        'pswp',
+        'qr',
+        'reload',
+        'remotebuzzer',
+        'screensaver',
+        'slideshow',
+        'sound',
+        'start_screen',
+        'textoncollage',
+        'theme',
+        'ui',
+        'video',
+    ];
+
+    private const PUBLIC_SETTINGS = [
+        'ai' => ['enabled', 'gallery_button'],
+        'mail' => ['enabled', 'send_all_later', 'virtualKeyboard', 'keyboardLayout'],
+        'print' => [
+            'from_result',
+            'from_gallery',
+            'from_chromakeying',
+            'auto',
+            'auto_delay',
+            'time',
+            'max_multi',
+            'limit',
+            'locking_msg',
+            'limit_msg',
+            'unlock_notice',
+            'key',
+        ],
+        'webserver' => ['ssid'],
+    ];
+
+    // The browser only needs to know whether these commands exist.
+    private const COMMAND_FLAGS = ['preview', 'preview_kill', 'pre_photo', 'post_photo'];
+
+    /**
+     * @param array<string,mixed> $config
+     * @return array<string,mixed>
+     */
+    public static function create(array $config): array
+    {
+        $public = array_intersect_key($config, array_flip(self::PUBLIC_SECTIONS));
+        unset($public['ui']['custom_css']);
+
+        foreach (self::PUBLIC_SETTINGS as $section => $settings) {
+            $public[$section] = array_intersect_key($config[$section] ?? [], array_flip($settings));
+        }
+
+        $public['print']['unlock_requires_pin'] = ($config['login']['rental_pin'] ?? '') !== '';
+        foreach (self::COMMAND_FLAGS as $command) {
+            $public['commands'][$command] = trim((string)($config['commands'][$command] ?? '')) !== '';
+        }
+
+        return $public;
+    }
+}
