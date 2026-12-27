@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>QR code window check</title>
+    <div class="stage" data-stage="start"></div>
+    <div class="stage" data-stage="loader"></div>
+    <div class="stage" data-stage="result"></div>
+    <div id="modal"><div class="modal-body"></div></div>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script>
+        const config = {
+            preview: { mode: 'none' },
+            commands: {},
+            picture: { time_to_live: 0 },
+            collage: {},
+            ui: {},
+            screensaver: {},
+            filters: { defaults: 'plain' },
+            get_request: {},
+            icons: {},
+            print: {},
+            qr: { enabled: true, custom_text: false, text: 'Own text', local_only: false },
+            webserver: { ssid: 'Guests <b>&</b>', wifi_qr: false },
+            gallery: { enabled: true },
+            dev: {}
+        };
+        const environment = { publicFolders: { api: 'api' } };
+        const photoboothTools = {
+            console: { log() {}, logDev() {} },
+            overlay: { close() {} },
+            modal: {
+                element: document.getElementById('modal'),
+                open() {
+                    this.element.querySelector('.modal-body').replaceChildren();
+                },
+                close() {}
+            },
+            getTranslation: (key) => key,
+            ajaxWithCsrf: () => $.Deferred().promise()
+        };
+        const rotaryController = { focusSet() {} };
+        const remoteBuzzerClient = { inProgress() {} };
+        function initRemoteBuzzerFromDOM() {}
+        function initPhotoSwipeFromDOM() {}
+    </script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        $(() => {
+            const result = document.getElementById('result');
+            const body = document.querySelector('.modal-body');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const show = () => {
+                photoBooth.showQrCode('photo.jpg');
+
+                return [...body.querySelectorAll('img')].map((image) => image.getAttribute('src')).join(' ');
+            };
+            const photo = 'api/qrcode.php?filename=photo.jpg';
+
+            try {
+                check(show() === photo, 'Only the photo code should be shown by default');
+                check(body.textContent.includes('qrHelp'), 'The help text should be shown by default');
+                check(!body.querySelector('.qr-warning'), 'A code that phones can open needs no warning');
+
+                config.qr.local_only = true;
+                show();
+                check(body.querySelector('.qr-warning'), 'A localhost code should show a warning');
+
+                config.webserver.wifi_qr = true;
+                check(
+                    show() === 'api/qrcode.php?type=wifi ' + photo,
+                    'The Wi-Fi code should come before the photo code'
+                );
+                check(body.textContent.includes('Guests <b>&</b>'), 'The Wi-Fi name should be shown as plain text');
+                check(body.querySelector('.qr-warning'), 'The warning should also be shown next to two codes');
+                check(!body.textContent.includes('Own text'), 'Own text should be off');
+
+                config.qr.custom_text = true;
+                show();
+                check(body.textContent.includes('Own text'), 'Own text should be shown below the codes');
+
+                config.webserver.ssid = '';
+                check(show() === photo, 'A Wi-Fi without a name should have no code');
+                result.textContent = 'PASS: QR codes, Wi-Fi code, and warning are shown correctly';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+            }
+        });
+    </script>
+</html>

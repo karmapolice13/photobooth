@@ -22,6 +22,7 @@ Design and test for this booth. [Windows booth](../../docs/faq/windows-booth.md)
 - **Printer:** HiTi P525L, dye sublimation, 300 DPI, 4x6 inch paper, cut into two 2x6 inch strips by the driver.
 - **Print sizes:** strip 600 x 1800 px, sheet 1200 x 1800 px with two identical strips. `PrintSheetUtility` is the only place that builds sheets.
 - **Browser printing:** `photoboothTools.printSheet()` prints 4in x 6in pages without margins. `--kiosk-printing` skips the dialog and always uses the default printer.
+- **QR links:** `QrLinkUtility` is the only place that builds photo links and Wi-Fi codes. The booth runs on `localhost`, so never put the browser's own address into a code. The Wi-Fi password must not be sent with the settings.
 - None of this hardware is available here. Never report it as tested.
 
 ## File ownership

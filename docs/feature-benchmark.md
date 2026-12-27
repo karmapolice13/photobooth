@@ -7,7 +7,7 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 ## Summary
 
 - **The core booth works offline today.** Countdown, webcam capture, strips and collages, frames, filters, gallery, idle screen, and camera recovery all run on the Mini PC.
-- **The biggest gap is QR on the guest's phone.** It can work without internet, but the default QR code points to `localhost` when the booth is opened that way. A phone cannot open that address.
+- **QR on the guest's phone needs a real test.** The network address and Wi-Fi code are now built. A router and a test with real phones are still needed.
 - **Printing on Windows needs a real test.** The default Windows command has no place for a copy count, and the booth may not notice a failed print.
 - **Retake of the latest shot exists but is hidden by default.** It appears only when continuous collage mode is off.
 - **Cloud features are optional.** Online galleries, SMS, and remote dashboards are not needed to run an event.
@@ -53,8 +53,8 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 
 | Feature | LumaBooth | This fork | Offline on Mini PC? |
 | --- | --- | --- | --- |
-| QR over local Wi-Fi | Yes, in the Windows app and LumaShare [10] | **Partial.** `api/qrcode.php` and `view.php` work, but the address must be set by hand. See [QR without internet](#qr-without-internet). | Yes, with a router |
-| QR to join the Wi-Fi | Yes, in LumaShare [11] | **Missing.** The QR window only shows the Wi-Fi name (`webserver.ssid`) | - |
+| QR over local Wi-Fi | Yes, in the Windows app and LumaShare [10] | **Present** (`qr.address`), untested on real phones. See [QR without internet](#qr-without-internet). | Yes, with a router |
+| QR to join the Wi-Fi | Yes, in LumaShare [11] | **Present** (`webserver.wifi_qr`), off by default, untested on real phones | - |
 | Online gallery | Yes, fotoShare Cloud [1] | **Partial.** FTP upload to web space you already have (`RemoteStorageService`) | No |
 | Email | Yes [12] | **Present.** `api/sendPic.php`, with your own SMTP account | Needs internet to send |
 | Retry when internet returns | Yes for email and SMS; the Windows source is from 2014 [12] | **Present.** Server outbox for FTP and email (`src/Service/OutboxService.php`) | Yes, it waits |
@@ -91,7 +91,7 @@ Yes, it can work without internet. The photo page and the download come from the
 
 1. **A local network.** Use a small router or access point with no internet, with the Mini PC on it. Windows Mobile hotspot is risky here: users report that it will not start without an internet connection [16].
 2. **A fixed address** for the Mini PC, such as `192.168.8.10`, reserved in the router.
-3. **The QR address set by hand.** `PathUtility::getPublicPath` uses the address shown in the booth's own browser. The booth must run on `http://localhost` for the camera, so set **QR → URL** (expert view) to `http://192.168.8.10/view.php?image=`. Add the subfolder if the booth has one. The same setting is used for a QR code on the print.
+3. **The network address in the admin panel** under **QR Code**. The booth itself stays on `http://localhost` for the camera. The panel warns when phones cannot open the code.
 4. **A firewall rule** that lets the guest network reach the web server.
 5. **FTP QR turned off** (`ftp.useForQr`), because that link needs the internet.
 
@@ -129,7 +129,7 @@ Every item works offline and has no recurring fee.
 | # | Upgrade | Impact | Effort | Owner | Step |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Retry queue for FTP and email | High | M | `queue-resilience` | 5, done |
-| 2 | Local QR: ask for the booth's network address, warn when the code says `localhost`, and add a Wi-Fi join code | High | S-M | `kiosk-pwa-imaging` | New |
+| 2 | Local QR: network address of the booth, warning for `localhost`, and a Wi-Fi join code | High | S-M | `kiosk-pwa-imaging` | Done |
 | 3 | Windows printing. Built: 4x6 sheets, doubled strips, copies, and dialog-free browser printing. Open: a test on the HiTi P525L and a clear message when a print fails | High | M | `kiosk-pwa-imaging` | New |
 | 4 | Retake in continuous collage mode | High | S | `kiosk-pwa-imaging` | New |
 | 5 | Operator panel behind a PIN: camera, printer, retry waiting items, reload | High | M | `kiosk-pwa-imaging` | 7 |

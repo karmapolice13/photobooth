@@ -77,6 +77,27 @@
   }
 }
 
+.qr-codes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2rem;
+
+  figure {
+    margin: 0;
+  }
+
+  figcaption {
+    margin-bottom: 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+}
+
+.qr-warning {
+  font-weight: 700;
+}
+
 .modal-buttonbar {
   display: flex;
   background: color-mix(in srgb, var(--modal-button-background), var(--modal-button-color) 40%);

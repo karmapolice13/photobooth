@@ -2,9 +2,8 @@
 
 /** @var array $config */
 
-use Photobooth\Service\RemoteStorageService;
-use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\QrCodeUtility;
+use Photobooth\Utility\QrLinkUtility;
 
 require_once '../lib/boot.php';
 
@@ -16,32 +15,25 @@ if ($filename) {
         echo 'Invalid filename.';
         exit();
     }
-    $url = $config['qr']['url'];
-    if ($config['ftp']['enabled'] && $config['ftp']['useForQr']) {
-        $remoteStorageService = RemoteStorageService::getInstance();
-        $url = $remoteStorageService->getWebpageUri();
-        if ($config['qr']['append_filename']) {
-            $url .= '/images/';
-        }
-    }
-    if ($config['qr']['append_filename']) {
-        $url .= $filename;
-    }
-    $url = PathUtility::getPublicPath($url, true);
-    try {
-        $result = QrCodeUtility::create($url);
-        header('Content-Type: ' . $result->getMimeType());
-        echo $result->getString();
-    } catch (\Exception $e) {
-        http_response_code(500);
-        echo 'Error generating QR Code.';
-        if ($config['dev']['loglevel'] > 1) {
-            echo $e->getMessage();
-        }
-    }
-
+    $text = QrLinkUtility::forPhoto($config, $filename);
+} elseif (($_GET['type'] ?? '') === 'wifi' && $config['webserver']['wifi_qr'] && trim((string) $config['webserver']['ssid']) !== '') {
+    $text = QrLinkUtility::wifi((string) $config['webserver']['ssid'], (string) $config['webserver']['wifi_password']);
+    header('Cache-Control: no-store');
 } else {
     http_response_code(400);
     echo 'No filename defined.';
+    exit();
+}
+
+try {
+    $result = QrCodeUtility::create($text);
+    header('Content-Type: ' . $result->getMimeType());
+    echo $result->getString();
+} catch (\Exception $e) {
+    http_response_code(500);
+    echo 'Error generating QR Code.';
+    if ($config['dev']['loglevel'] > 1) {
+        echo $e->getMessage();
+    }
 }
 exit();

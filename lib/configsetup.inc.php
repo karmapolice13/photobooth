@@ -13,6 +13,7 @@ use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\StartpageTextPosition;
+use Photobooth\Utility\QrLinkUtility;
 
 /*
  ** This file defines the admin panel of photobooth. The admin panel definition is done in a JSON variable and structured as follows
@@ -140,6 +141,8 @@ foreach ($layoutsEnabledValues as $layoutValue) {
     }
     $layoutsEnabledOptions[$layoutValue] = $layoutValue;
 }
+
+$networkAddresses = QrLinkUtility::getNetworkAddresses();
 
 $startpageTextPosition = StartpageTextPosition::resolve(
     $config['ui']['startpage_text_position'] ?? null,
@@ -294,13 +297,6 @@ return [
             'type' => 'hidden',
             'name' => 'webserver[url]',
             'value' => $defaultConfig['webserver']['url'],
-        ],
-        'webserver_ssid' => [
-            'view' => 'expert',
-            'type' => 'input',
-            'name' => 'webserver[ssid]',
-            'placeholder' => 'Photobooth',
-            'value' => htmlentities($config['webserver']['ssid'] ?? ''),
         ],
         'download_enabled' => [
             'view' => 'advanced',
@@ -2578,6 +2574,44 @@ return [
             'name' => 'qr[enabled]',
             'data-theme-field' => 'true',
             'value' => $config['qr']['enabled'],
+        ],
+        'qr_status' => [
+            'view' => 'basic',
+            'type' => 'info',
+            'name' => 'qr_status',
+            'value' => sprintf(
+                $languageService->translate(QrLinkUtility::getStatus($config, $networkAddresses)),
+                QrLinkUtility::forPhoto($config, '')
+            ),
+        ],
+        'qr_address' => [
+            'view' => 'basic',
+            'type' => 'input',
+            'name' => 'qr[address]',
+            'placeholder' => $networkAddresses[0] ?? '192.168.8.10',
+            'value' => htmlentities($config['qr']['address'] ?? ''),
+        ],
+        'webserver_ssid' => [
+            'view' => 'basic',
+            'type' => 'input',
+            'name' => 'webserver[ssid]',
+            'placeholder' => 'Photobooth',
+            'value' => htmlentities($config['webserver']['ssid'] ?? ''),
+        ],
+        'webserver_wifi_qr' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'webserver[wifi_qr]',
+            'value' => $config['webserver']['wifi_qr'],
+        ],
+        'webserver_wifi_password' => [
+            'view' => 'basic',
+            'type' => 'input',
+            'name' => 'webserver[wifi_password]',
+            'value' => htmlentities($config['webserver']['wifi_password'] ?? ''),
+            'attributes' => [
+                'autocomplete' => 'off',
+            ],
         ],
         'qr_url' => [
             'view' => 'expert',

@@ -63,6 +63,9 @@ foreach ($configsetup as $section => $fields) {
             case 'color':
                 echo AdminInput::renderColor($setting, $i18ntag);
                 break;
+            case 'info':
+                echo AdminInput::renderInfo($setting, $i18ntag);
+                break;
             case 'hidden':
                 echo AdminInput::renderHidden($setting);
                 break;

@@ -2,6 +2,8 @@
 
 namespace Photobooth\Configuration;
 
+use Photobooth\Utility\QrLinkUtility;
+
 /**
  * Settings that api/settings.php sends to every browser, without a login.
  *
@@ -60,7 +62,7 @@ final class FrontendConfiguration
             'unlock_notice',
             'key',
         ],
-        'webserver' => ['ssid'],
+        'webserver' => ['ssid', 'wifi_qr'],
     ];
 
     // The browser only needs to know whether these commands exist.
@@ -79,6 +81,7 @@ final class FrontendConfiguration
             $public[$section] = array_intersect_key($config[$section] ?? [], array_flip($settings));
         }
 
+        $public['qr']['local_only'] = QrLinkUtility::isLocalOnly(QrLinkUtility::forPhoto($config, 'photo.jpg'));
         $public['print']['unlock_requires_pin'] = ($config['login']['rental_pin'] ?? '') !== '';
         foreach (self::COMMAND_FLAGS as $command) {
             $public['commands'][$command] = trim((string)($config['commands'][$command] ?? '')) !== '';

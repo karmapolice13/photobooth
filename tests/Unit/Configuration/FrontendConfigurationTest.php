@@ -13,13 +13,14 @@ final class FrontendConfigurationTest extends TestCase
         $config = (new ConfigurationService())->getDefaultConfiguration();
         $secret = 'private-value';
         $config['login'] = ['username' => $secret, 'password' => $secret, 'pin' => $secret, 'rental_pin' => $secret];
-        $config['ftp'] = ['baseURL' => $secret, 'username' => $secret, 'password' => $secret];
+        $config['ftp'] = array_merge($config['ftp'], ['baseURL' => $secret, 'username' => $secret, 'password' => $secret]);
         $config['mail'] = array_merge($config['mail'], ['host' => $secret, 'username' => $secret, 'password' => $secret, 'fromAddress' => $secret]);
         $config['ai'] = array_merge($config['ai'], ['api_key' => $secret, 'base_url' => $secret]);
         $config['commands'] = ['take_picture' => $secret, 'preview' => $secret, 'post_photo' => ''];
         $config['protect'] = ['ip_whitelist' => [$secret]];
         $config['database'] = ['file' => $secret];
         $config['synctodrive'] = ['target' => $secret];
+        $config['webserver']['wifi_password'] = $secret;
         $config['setting_added_later'] = ['token' => $secret];
 
         $public = FrontendConfiguration::create($config);

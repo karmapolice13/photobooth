@@ -97,6 +97,34 @@ The cut setting belongs to the printer entry in Windows, so it applies to every 
 
 The browser does not report an empty or switched off printer. The booth counts the print anyway, so check the Windows print queue.
 
+## QR codes without internet
+
+Guests join a Wi-Fi that needs no internet, then open their photo from the Mini PC.
+
+1. Set up a small router with its own guest Wi-Fi and connect the Mini PC with a cable. Windows Mobile hotspot may not start without an internet connection.
+2. Reserve a fixed address for the Mini PC in the router, for example `192.168.8.10`. Turn off client isolation if phones cannot reach it.
+3. In the admin panel under **QR Code**, enter:
+
+    | Setting | Value |
+    |---|---|
+    | Network address of the booth | `192.168.8.10`. Add the port if it is not 80. |
+    | Wireless network name | The exact name of the guest Wi-Fi |
+    | Show a QR code to join the Wi-Fi | on |
+    | Wi-Fi password | The guest password, or empty for an open network |
+
+4. Save, reload the admin panel, and read **Can phones open the QR code?**. It warns about `localhost` and about an address that this computer does not have. It cannot check the firewall, so always test with a phone.
+5. Let phones reach the web server. In an administrator PowerShell:
+
+    ```powershell
+    New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow
+    ```
+
+Keep the booth itself on `http://localhost`. The camera does not work on the network address without HTTPS.
+
+**Before guests join:** everyone in the Wi-Fi can open the booth address. Turn on the admin login with a strong password, and decide whether guests may see the gallery. The Wi-Fi code contains the password in readable form, so never use a private network.
+
+The Wi-Fi code appears in the QR window only. A QR code on the print opens the photo, but only while the guest is in the Wi-Fi and the photo is on the Mini PC.
+
 ## Start the booth
 
 Chrome, in one line:
@@ -137,6 +165,14 @@ Run it on the real booth with the internet unplugged.
 - [ ] No print dialog appears with `--kiosk-printing`
 - [ ] The dialog appears without it
 - [ ] Empty the paper and switch the printer off. Note what guests see and what the print queue does afterwards.
+
+### QR code
+
+- [ ] The admin panel shows the network address and no warning
+- [ ] An iPhone and an Android phone join the Wi-Fi with the first code
+- [ ] Both open and save the photo with the second code, with mobile data on
+- [ ] The admin panel asks a phone for a password
+- [ ] After a restart of the router and the Mini PC, the code still works
 
 ### Computer
 

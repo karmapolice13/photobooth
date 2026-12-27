@@ -1509,6 +1509,44 @@ const photoBooth = (function () {
         photoboothTools.modal.open();
         const body = photoboothTools.modal.element.querySelector('.modal-body');
 
+        const addWarning = () => {
+            if (config.qr.local_only) {
+                const warning = document.createElement('p');
+                warning.className = 'qr-warning';
+                warning.textContent = photoboothTools.getTranslation('qr_local_only');
+                body.appendChild(warning);
+            }
+        };
+
+        if (config.webserver.wifi_qr && config.webserver.ssid) {
+            const codes = document.createElement('div');
+            codes.className = 'qr-codes';
+            [
+                ['type=wifi', 'qr_join_wifi', config.webserver.ssid],
+                ['filename=' + filename, 'qr_open_photo', '']
+            ].forEach(([query, label, detail]) => {
+                const code = document.createElement('figure');
+                const caption = document.createElement('figcaption');
+                caption.textContent = photoboothTools.getTranslation(label);
+                const image = document.createElement('img');
+                image.src = environment.publicFolders.api + '/qrcode.php?' + query;
+                image.alt = caption.textContent;
+                const name = document.createElement('b');
+                name.textContent = detail;
+                code.append(caption, image, name);
+                codes.append(code);
+            });
+            body.appendChild(codes);
+            addWarning();
+            if (config.qr.custom_text) {
+                const text = document.createElement('p');
+                text.innerHTML = config.qr.text;
+                body.appendChild(text);
+            }
+
+            return;
+        }
+
         const image = document.createElement('img');
         image.src = environment.publicFolders.api + '/qrcode.php?filename=' + filename;
         body.appendChild(image);
@@ -1519,6 +1557,7 @@ const photoBooth = (function () {
         const text = document.createElement('p');
         text.innerHTML = qrHelpText;
         body.appendChild(text);
+        addWarning();
     };
 
     api.renderPic = function (filename, files, options = {}) {

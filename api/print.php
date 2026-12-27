@@ -9,9 +9,9 @@ use Photobooth\Image;
 use Photobooth\Processor\PrintProcessor;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\PrintManagerService;
-use Photobooth\Service\RemoteStorageService;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\PrintSheetUtility;
+use Photobooth\Utility\QrLinkUtility;
 
 header('Content-Type: application/json');
 
@@ -164,18 +164,10 @@ if (!file_exists($vars['printFile'])) {
         }
 
         if ($config['print']['qrcode']) {
-            $url = $config['qr']['url'];
-            if ($config['ftp']['enabled'] && $config['ftp']['useForQr']) {
-                $remoteStorageService = RemoteStorageService::getInstance();
-                $url = $remoteStorageService->getWebpageUri();
-                if ($config['qr']['append_filename']) {
-                    $url .= '/images/';
-                }
+            $imageHandler->qrUrl = QrLinkUtility::forPhoto($config, $vars['fileName']);
+            if (QrLinkUtility::isLocalOnly($imageHandler->qrUrl)) {
+                $logger->warning('Phones cannot open the printed QR code. Set the network address of the booth.', ['url' => $imageHandler->qrUrl]);
             }
-            if ($config['qr']['append_filename']) {
-                $url .= $vars['fileName'];
-            }
-            $imageHandler->qrUrl = PathUtility::getPublicPath($url, true);
             $imageHandler->qrSize = $config['print']['qrSize'];
             $imageHandler->qrMargin = $config['print']['qrMargin'];
             $imageHandler->qrColor = $config['print']['qrBgColor'];

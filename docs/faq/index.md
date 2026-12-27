@@ -513,6 +513,8 @@ You can now use the URL with which you can access your remote server from the in
 - Touch-friendly viewer page: `view.php?image=<filename>` shows the photo/video with a large download button.
 - Direct file download (no UI): `api/download.php?image=<filename>`.
 - Set the QR target in the admin config under `qr[url]`; a good default is `view.php?image=` so guests open the viewer after scanning.
+- If the booth runs on `localhost`, enter its **Network address** in the QR settings. It is used for every QR URL that does not start with `http`.
+- **Show a QR code to join the Wi-Fi** adds a second code to the QR window. See [Windows booth](windows-booth.md#qr-codes-without-internet) for a setup without internet.
 - Network reminder: guests must reach the URL in the QR. Either put them on the same Wi-Fi/LAN as the Photobooth (no internet needed) or point the QR to a public endpoint that serves the image.
 
 ## How to use the image randomizer
