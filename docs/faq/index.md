@@ -40,6 +40,12 @@ Changed options are stored inside `config/my.config.inc.php` to prevent sharing 
 
 ---
 
+## What happens when the webcam is unplugged or blocked?
+
+See [Webcam recovery](webcam.md) for the messages, the camera picker, and how to allow the camera permanently on a Windows kiosk.
+
+---
+
 ## How do I set up the screensaver?
 
 Use the Admin Panel → General → Screensaver and follow [Screensaver function](screensaver.md) for modes, file locations, and timing tips.

@@ -69,6 +69,8 @@ const photoBooth = (function () {
         timeToLive = parseInt(config.picture.time_to_live, 10) * 1000,
         continuousCollageTime = config.collage.continuous_time * 1000,
         retryTimeout = config.picture.retry_timeout * 1000,
+        // Seconds after which a returning camera leads to the start page instead of the next countdown.
+        cameraPatience = 60,
         notificationTimeout = config.ui.notification_timeout * 1000,
         screensaverMode = config.screensaver.mode,
         screensaverEnabled =
@@ -619,6 +621,7 @@ const photoBooth = (function () {
             remoteBuzzerClient.inProgress(photoStyle);
             api.takingPic = true;
             photoboothTools.console.logDev('Taking picture in progress: ' + api.takingPic);
+            api.camera.needed = false;
 
             if (api.isTimeOutPending()) {
                 api.resetTimeOut();
@@ -655,11 +658,9 @@ const photoBooth = (function () {
                     break;
             }
 
-            let maxGetMediaRetry = Math.max(countdownTime - 1, 0);
-            if (config.commands.preview_kill && maxGetMediaRetry > 0) {
-                maxGetMediaRetry = Math.max(countdownTime - parseInt(config.preview.stop_time, 10), 0);
-            }
-            photoboothPreview.startVideo(CameraDisplayMode.COUNTDOWN, retry, maxGetMediaRetry);
+            photoboothPreview.startVideo(CameraDisplayMode.COUNTDOWN, retry);
+            api.camera.needed = config.preview.camTakesPic && !config.dev.demo_images;
+            api.camera.showState();
 
             if (
                 config.preview.mode !== PreviewMode.NONE.valueOf() &&
@@ -709,20 +710,94 @@ const photoBooth = (function () {
             await api.countdown.start(countdownTime);
             await api.cheese.start();
 
-            if (config.preview.camTakesPic && !photoboothPreview.stream && !config.dev.demo_images) {
+            if (api.camera.needed && config.preview.mode !== PreviewMode.DEVICE.valueOf()) {
                 api.errorPic({
                     error: 'No preview by device cam available!'
                 });
-            } else if (api.photoStyle === PhotoStyle.VIDEO) {
-                api.takeVideo(retry);
+            } else if (api.camera.needed && !photoboothPreview.hasPicture()) {
+                // Keep the collage and take this shot again instead of saving a black picture.
+                if (await api.camera.wait()) {
+                    api.takingPic = false;
+                    api.thrill(api.photoStyle, retry);
+                }
             } else {
-                api.takePic(retry);
+                api.camera.needed = false;
+                api.camera.showState();
+                if (api.photoStyle === PhotoStyle.VIDEO) {
+                    api.takeVideo(retry);
+                } else {
+                    api.takePic(retry);
+                }
             }
         } catch (error) {
             photoboothTools.console.log('thrill: unexpected error:', error);
             api.errorPic({ error: error.message || 'Unexpected error in thrill' });
         }
     };
+
+    api.camera = {
+        needed: false,
+        waiting: false,
+        showState: () => {
+            loaderMessage.find('.cameraMessage').remove();
+            if (!api.camera.needed) {
+                return;
+            }
+            const error = photoboothPreview.state?.error;
+            if (error || api.camera.waiting) {
+                $('<p class="cameraMessage">')
+                    .text(photoboothTools.getTranslation(error ? 'camera_error_' + error : 'camera_waiting'))
+                    .appendTo(loaderMessage);
+            }
+        },
+        // Resolves with true once the camera is back and with false when the guest leaves.
+        wait: () => {
+            const startedAt = performance.now();
+            const idleSeconds = parseInt(config.collage.idle_timeout, 10) || 0;
+            const patience =
+                api.photoStyle === PhotoStyle.COLLAGE ? (idleSeconds > 0 ? idleSeconds : Infinity) : cameraPatience;
+
+            photoboothTools.console.log('Waiting for the camera.');
+            api.cheese.destroy();
+            loaderButtonBar.empty();
+            api.camera.waiting = true;
+            api.camera.showState();
+
+            return new Promise((resolve) => {
+                const finish = (isBack) => {
+                    clearInterval(timer);
+                    api.camera.waiting = false;
+                    loaderButtonBar.empty();
+                    api.camera.showState();
+                    resolve(isBack);
+                };
+                const timer = setInterval(() => {
+                    if (!photoboothPreview.hasPicture()) {
+                        return;
+                    }
+                    if ((performance.now() - startedAt) / 1000 > patience) {
+                        // Nobody may be in front of the booth anymore.
+                        finish(false);
+                        photoboothTools.reloadPage();
+                    } else {
+                        finish(true);
+                    }
+                }, 250);
+
+                const retryButton = photoboothTools.button.create('camera_retry', config.icons.refresh);
+                retryButton.addEventListener('click', () => photoboothPreview.retry());
+                const homeButton = photoboothTools.button.create('home', config.icons.home);
+                homeButton.addEventListener('click', () => {
+                    finish(false);
+                    photoboothTools.navigate('./');
+                });
+                loaderButtonBar.append(retryButton, homeButton);
+                rotaryController.focusSet(loader);
+            });
+        }
+    };
+
+    document.addEventListener('photobooth:camera', () => api.camera.showState());
 
     api.takeVideo = function (retry) {
         remoteBuzzerClient.inProgress('in-progress');

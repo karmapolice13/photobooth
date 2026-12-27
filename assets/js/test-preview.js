@@ -1,3 +1,5 @@
+/* eslint n/no-unsupported-features/node-builtins: "off" */
+
 /* globals photoboothTools photoboothPreview */
 const photoboothPreviewTest = (function () {
     const CameraDisplayMode = {
@@ -29,7 +31,9 @@ const photoboothPreviewTest = (function () {
         buttonStopPreview = $('[data-command="stopPreview"]'),
         buttonShowFramePicture = $('[data-command="showPictureFrame"]'),
         buttonShowFrameCollage = $('[data-command="showCollageFrame"]'),
-        buttonHideFrame = $('[data-command="hideFrame"]');
+        buttonHideFrame = $('[data-command="hideFrame"]'),
+        cameraSelect = $('#cameraSelect'),
+        cameraError = $('#cameraError');
 
     let pid;
 
@@ -154,6 +158,34 @@ const photoboothPreviewTest = (function () {
             previewFrameCollage.css('height', newHeight);
         }
     });
+
+    // Browsers hide camera names and IDs until the camera has been allowed once.
+    api.updateCameras = async function () {
+        const cameras = await photoboothPreview.listCameras();
+        const preferred = photoboothPreview.getPreferredCamera();
+        cameraSelect.find('option:not([value=""])').remove();
+        cameras.forEach((camera, index) => {
+            cameraSelect.append(new Option(camera.label || 'Camera ' + (index + 1), camera.deviceId));
+        });
+        const chosen =
+            cameras.find((camera) => camera.deviceId === preferred.id) ??
+            cameras.find((camera) => camera.label && camera.label === preferred.label);
+        cameraSelect.val(chosen?.deviceId ?? '');
+    };
+
+    if (cameraSelect.length) {
+        cameraSelect.on('change', () =>
+            photoboothPreview.selectCamera(cameraSelect.val(), cameraSelect.find(':selected').text())
+        );
+        document.addEventListener('photobooth:camera', ({ detail }) => {
+            cameraError.text(detail.error ? photoboothTools.getTranslation('camera_error_' + detail.error) : '');
+            if (detail.status === 'live') {
+                api.updateCameras();
+            }
+        });
+        navigator.mediaDevices?.addEventListener?.('devicechange', api.updateCameras);
+        api.updateCameras();
+    }
 
     return api;
 })();

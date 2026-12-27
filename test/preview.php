@@ -22,6 +22,15 @@ include PathUtility::getAbsolutePath('template/components/main.head.php');
     <div class="buttonbar buttonbar--top-left">
         <?= ComponentUtility::renderButtonLink('back', 'fa fa-chevron-left', PathUtility::getPublicPath('test')) ?>
     </div>
+    <?php if ($config['preview']['mode'] === 'device_cam'): ?>
+    <div class="cameraPicker">
+        <label for="cameraSelect"><?= $languageService->translate('camera_choose') ?></label>
+        <select id="cameraSelect">
+            <option value=""><?= $languageService->translate('camera_default') ?></option>
+        </select>
+        <p id="cameraError" role="status"></p>
+    </div>
+    <?php endif; ?>
     <div class="buttonbar buttonbar--bottom">
 <?php
 

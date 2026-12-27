@@ -46,7 +46,8 @@
   }
 }
 
-.collageIdleWarning {
+.collageIdleWarning,
+.cameraMessage {
   color: var(--overlay-color);
   background: var(--overlay-background);
   padding: 1rem var(--overlay-padding);
