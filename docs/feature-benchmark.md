@@ -2,7 +2,7 @@
 
 What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and what to build next. Updated 2026-12-27 against `70743a6`.
 
-**Status: awaiting user pick.** The ranking is for a shop that sells photo strips only. The owner asked for the guest screens (items 2 and 3) and the one-click updater (item 5). The rest is not approved yet.
+**Status: "Now" list approved by the owner on 2026-12-27.** The ranking is for a shop that sells photo strips only. "Next" and "Later" are not approved yet.
 
 ## Summary
 
