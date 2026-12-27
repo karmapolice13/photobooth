@@ -22,6 +22,8 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - Print 4x6 inch sheets at 300 DPI. Single 2x6 inch strips are printed twice per sheet for printers that cut them, and can use their own printer entry. The new layout `1x4-02` has even margins.
 - Print from the browser, without a dialog when it runs with `--kiosk-printing`.
 - Optionally pause while a DSLR used as a webcam is asleep and only sends a still picture.
+- Optionally show all photos of a collage before it is made, so guests can take single photos again. This also works when the collage is taken without interruption. If nobody touches the screen, the collage is made by itself.
+- Fixed **Retake** after the last photo of a collage, which did nothing.
 - Set the network address of the booth, so QR codes open on phones while the booth itself runs on `localhost`. The admin panel says when phones cannot open the code.
 - Optionally show a second QR code that lets guests join the Wi-Fi. The Wi-Fi name moved from **General** to **QR Code**.
 - Uploads and e-mails wait in an outbox and are sent again when the internet is back. Guests no longer wait for them. The debug panel shows what is waiting.

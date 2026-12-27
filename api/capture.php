@@ -102,6 +102,10 @@ try {
             } else {
                 $captureHandler->captureCmd = $config['commands']['take_picture'];
             }
+            if ($_POST['style'] === 'collage' && is_file($captureHandler->tmpFile)) {
+                // Retake: camera tools may refuse to replace a photo.
+                unlink($captureHandler->tmpFile);
+            }
             $captureHandler->captureWithCmd();
         }
 

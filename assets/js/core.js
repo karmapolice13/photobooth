@@ -157,6 +157,114 @@ const photoBooth = (function () {
         }
     };
 
+    /*
+     * All photos of a collage before it is made. Guests can take single photos again. Without
+     * a touch the collage is made with these photos, so nothing is lost.
+     */
+    api.collageReview = {
+        timer: null,
+        element: null,
+        restart: null,
+        retaking: false,
+        show: function (result) {
+            this.stop();
+            const version = Date.now();
+            const photos = $('<div class="collage-review__photos">');
+            const timer = $('<p class="collage-review__hint">');
+            const columns = api.collageLimit > 4 ? Math.ceil(api.collageLimit / 2) : api.collageLimit;
+            photos.css('--collage-review-columns', columns);
+            this.element = $('<div class="collage-review">').append(
+                $('<h2 class="collage-review__title">').text(photoboothTools.getTranslation('collage_review_title')),
+                $('<p class="collage-review__hint">').text(photoboothTools.getTranslation('collage_review_hint')),
+                photos,
+                timer
+            );
+            for (let number = 0; number < api.collageLimit; number++) {
+                const file = result.file.replace(/\.jpg$/, '') + '-' + number + '.jpg';
+                $('<button type="button" class="collage-review__photo rotaryfocus">')
+                    .attr('aria-label', photoboothTools.getTranslation('retakePhoto') + ' ' + (number + 1))
+                    .append(
+                        $('<img alt="">')
+                            .addClass(config.picture.flip)
+                            .attr('src', environment.publicFolders.tmp + '/' + file + '?v=' + version),
+                        $('<span class="collage-review__label">').append(
+                            $('<i>').addClass(config.icons.refresh),
+                            document.createTextNode(' ' + (number + 1))
+                        )
+                    )
+                    .on('click', (event) => {
+                        event.stopPropagation();
+                        this.stop();
+                        this.retaking = true;
+                        photoboothPreview.initializeMedia();
+                        api.nextCollageNumber = number;
+                        api.takingPic = false;
+                        api.thrill(PhotoStyle.COLLAGE);
+                    })
+                    .appendTo(photos);
+            }
+
+            const done = () => {
+                this.stop();
+                currentCollageFile = '';
+                api.nextCollageNumber = 0;
+                loaderButtonBar.empty();
+                api.processPic(result);
+            };
+            $('<button type="button" class="button collageProcess rotaryfocus" id="btnCollageProcess">')
+                .append(
+                    $('<span class="button--icon">').append($('<i>').addClass(config.icons.save)),
+                    $('<span class="button--label">').text(photoboothTools.getTranslation('collage_review_done'))
+                )
+                .on('click', (event) => {
+                    event.stopPropagation();
+                    done();
+                })
+                .appendTo(loaderButtonBar);
+            $('<button type="button" class="button collageAbort rotaryfocus">')
+                .append(
+                    $('<span class="button--icon">').append($('<i>').addClass(config.icons.delete)),
+                    $('<span class="button--label">').text(photoboothTools.getTranslation('abort'))
+                )
+                .on('click', () => {
+                    this.stop();
+                    photoboothTools.navigate('./');
+                })
+                .appendTo(loaderButtonBar);
+
+            this.restart = () => {
+                clearInterval(this.timer);
+                const end = performance.now() + config.collage.review_time * 1000;
+                const update = () => {
+                    const remaining = Math.ceil((end - performance.now()) / 1000);
+                    if (remaining <= 0) {
+                        done();
+                    } else {
+                        timer.text(photoboothTools.getTranslation('collage_review_timer') + ' ' + remaining);
+                    }
+                };
+                this.timer = setInterval(update, 250);
+                update();
+            };
+            this.restart();
+            loaderButtonBar.before(this.element);
+            // A buzzer or key uses the photos.
+            api.nextCollageNumber = api.collageLimit;
+            remoteBuzzerClient.collageWaitForProcessing();
+            rotaryController.focusSet(loader);
+        },
+        stop: function () {
+            clearInterval(this.timer);
+            this.timer = null;
+            this.restart = null;
+            this.retaking = false;
+            this.element?.remove();
+            this.element = null;
+        }
+    };
+
+    $(document).on('pointerdown touchstart keydown', () => api.collageReview.restart?.());
+
     $(document).on('pointerdown touchstart keydown focusin', function () {
         if (api.collageIdle.timer) {
             api.collageIdle.start();
@@ -889,7 +997,12 @@ const photoBooth = (function () {
             .done(async (result) => {
                 try {
                     api.cheese.destroy();
-                    const isLastContinuousShot = config.collage.continuous && result.current + 1 >= api.collageLimit;
+                    const needsReview =
+                        config.collage.review &&
+                        result.success === PhotoStyle.COLLAGE &&
+                        (api.collageReview.retaking || result.current + 1 >= api.collageLimit);
+                    const isLastContinuousShot =
+                        config.collage.continuous && !needsReview && result.current + 1 >= api.collageLimit;
                     const shutter = config.ui.shutter_animation ? api.shutter.play() : Promise.resolve();
                     // Finished pictures are processed behind the animation.
                     if (result.error || (result.success === PhotoStyle.COLLAGE && !isLastContinuousShot)) {
@@ -911,6 +1024,13 @@ const photoBooth = (function () {
                         } else {
                             api.errorPic(result);
                         }
+                    } else if (needsReview) {
+                        currentCollageFile = result.file;
+                        loaderButtonBar.empty();
+                        loaderMessage.empty();
+                        videoSensor.hide();
+                        previewVideo.hide();
+                        api.collageReview.show(result);
                     } else if (result.success === PhotoStyle.COLLAGE) {
                         currentCollageFile = result.file;
                         api.nextCollageNumber = result.current + 1;
@@ -1015,6 +1135,8 @@ const photoBooth = (function () {
                                 api.deleteImage(result.collage_file, () => {
                                     setTimeout(function () {
                                         api.nextCollageNumber = result.current;
+                                        // Still set after the last photo, which would block the retake.
+                                        api.takingPic = false;
                                         api.thrill(PhotoStyle.COLLAGE);
                                     }, notificationTimeout);
                                 });

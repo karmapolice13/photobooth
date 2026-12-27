@@ -55,6 +55,18 @@ final class CollageConfiguration
                         })
                         ->end()
                     ->end()
+                ->booleanNode('review')->defaultValue(false)->end()
+                ->integerNode('review_time')
+                    ->defaultValue(20)
+                    ->min(5)
+                    ->max(60)
+                    ->beforeNormalization()
+                        ->ifString()
+                        ->then(function (string $value): int {
+                            return intval($value);
+                        })
+                        ->end()
+                    ->end()
                 ->integerNode('idle_timeout')
                     ->defaultValue(120)
                     ->min(0)

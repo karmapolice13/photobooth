@@ -9,7 +9,7 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 - **The core booth works offline today.** Countdown, webcam capture, strips and collages, frames, filters, gallery, idle screen, and camera recovery all run on the Mini PC.
 - **QR on the guest's phone needs a real test.** The network address and Wi-Fi code are now built. A router and a test with real phones are still needed.
 - **Printing on Windows needs a real test.** The default Windows command has no place for a copy count, and the booth may not notice a failed print.
-- **Retake of the latest shot exists but is hidden by default.** It appears only when continuous collage mode is off.
+- **Retake is built but off by default.** `collage.review` shows all photos before the collage is made, and guests can take single ones again.
 - **Cloud features are optional.** Online galleries, SMS, and remote dashboards are not needed to run an event.
 - **Cost:** LumaBooth for Windows is listed at $17 a month billed yearly (about $204 a year) or $49.99 month to month [1]. This fork has no licence fee. Printing, a router, and optional AI services still cost money.
 
@@ -30,7 +30,7 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 | Countdown per mode | Yes [4] | **Present.** `api.countdown` in `assets/js/core.js`; separate times for photo, collage, video, and custom | Yes |
 | USB webcam | Yes [5] | **Present.** `preview.mode=device_cam` with `preview.camTakesPic`. Default size is 1280x720 (`PreviewConfiguration.php`). | Yes |
 | Canon, Nikon, Sony | Yes, live control [5] | **Partial.** Runs an outside command. The Windows default is digiCamControl (`CommandsConfiguration.php`). | Yes |
-| Retake the latest shot | Yes [6] | **Partial.** `collageRetake` in `assets/js/core.js`, hidden while `collage.continuous` is on, which is the default | Yes |
+| Retake the latest shot | Yes [6] | **Present** for every photo (`collage.review`), off by default | Yes |
 | Retake any earlier shot | Not confirmed | **Missing** | - |
 | GIF and boomerang | Yes [5], [7] | **Partial.** `api/applyVideoEffects.php` needs ffmpeg and a video command. The Windows `take_video` command is empty. | Only with a custom command |
 | Filters | Yes [4] | **Present.** 25 filters plus "plain" in `src/Enum/ImageFilterEnum.php` | Yes |
@@ -104,7 +104,7 @@ Guests must join the Wi-Fi first. Phones may warn about "no internet" or use mob
 - **Done:** capture, countdown, collage, filters, frames, camera recovery, safe reset, idle screen, branding, upload and email retry.
 - **Works after manual setup:** QR that opens on phones without internet.
 - **To verify, then fix:** printing on Windows, including copies.
-- **To build:** retake in the default collage mode, an operator menu behind a PIN, and a consent notice.
+- **To build:** an operator menu behind a PIN, and a consent notice.
 
 **Paid or server-dependent**
 
@@ -131,7 +131,7 @@ Every item works offline and has no recurring fee.
 | 1 | Retry queue for FTP and email | High | M | `queue-resilience` | 5, done |
 | 2 | Local QR: network address of the booth, warning for `localhost`, and a Wi-Fi join code | High | S-M | `kiosk-pwa-imaging` | Done |
 | 3 | Windows printing. Built: 4x6 sheets, doubled strips, copies, and dialog-free browser printing. Open: a test on the HiTi P525L and a clear message when a print fails | High | M | `kiosk-pwa-imaging` | New |
-| 4 | Retake in continuous collage mode | High | S | `kiosk-pwa-imaging` | New |
+| 4 | Retake in continuous collage mode | High | S | `kiosk-pwa-imaging` | Done |
 | 5 | Operator panel behind a PIN: camera, printer, retry waiting items, reload | High | M | `kiosk-pwa-imaging` | 7 |
 | 6 | Optional consent notice before the first capture | Medium | S | `kiosk-pwa-imaging` | New |
 
@@ -179,7 +179,7 @@ Run this on the real Mini PC with the internet unplugged. Keep a second way to t
 - [ ] **Copies:** keep the maximum at 1 until a Windows command with copies is tested.
 - [ ] **Print failure:** empty the paper and switch the printer off. Note what the booth shows and whether the job prints later.
 - [ ] **Layouts:** take a full session in every layout you sell. Check frame, text, and the cut line of 2x6 strips.
-- [ ] **Retake:** turn continuous collage off if guests should be able to retake a shot.
+- [ ] **Retake:** turn on the collage option for retaking single photos, then take one photo again.
 - [ ] **QR:** follow [QR without internet](#qr-without-internet), then scan the screen and a print with an iPhone and an Android phone.
 - [ ] **Access:** turn on the admin login with a strong password and PIN before guests join the network. Decide if guests may browse the gallery.
 - [ ] **Windows:** turn off sleep, screen timeout, and notifications, and set update hours outside the event.

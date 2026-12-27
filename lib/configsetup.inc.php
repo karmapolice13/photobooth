@@ -1083,6 +1083,23 @@ return [
             'range_step' => 1,
             'unit' => 'seconds',
         ],
+        'collage_review' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'collage[review]',
+            'value' => $config['collage']['review'],
+        ],
+        'collage_review_time' => [
+            'view' => 'basic',
+            'type' => 'range',
+            'name' => 'collage[review_time]',
+            'placeholder' => $defaultConfig['collage']['review_time'],
+            'value' => $config['collage']['review_time'],
+            'range_min' => 5,
+            'range_max' => 60,
+            'range_step' => 5,
+            'unit' => 'seconds',
+        ],
         'collage_idle_timeout' => [
             'view' => 'basic',
             'type' => 'range',
