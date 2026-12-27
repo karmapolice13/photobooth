@@ -62,7 +62,7 @@ One owner per file. Send changes for another agent's file to its owner.
 - Never retry prints automatically.
 - FTP uploads, remote deletions, and guest e-mails go through `OutboxService`. Do not contact those servers in a request that a guest waits for.
 - `photoboothPreview.pausePreview()` hides the camera and keeps it open for 3 minutes. `stopPreview()` closes it. Ask `hasPicture()` right before each shot, because an open camera can still be asleep.
-- `photobooth:camera` reports `status` (`idle`, `starting`, `live`, `reconnecting`, `failed`) and `error`. `api.camera` in `core.js` shows the messages.
+- `photobooth:camera` reports `status` (`idle`, `starting`, `live`, `failed`) and `error`. `api.camera` in `core.js` shows the messages.
 - `applyEffects.php` returns the first result when the same request is repeated, so the browser may send it again after a lost answer.
 - `FileLock::acquireForPhoto()` guards all files of one photo or collage. Long endpoints call `session_write_close()` after their session checks and must not write `$_SESSION` later.
 - Endpoints that change or add photos call `checkCsrfOrFail()`. Those outside the photo flow also call `checkBoothAccessOrFail()`.
