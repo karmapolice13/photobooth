@@ -39,4 +39,3 @@ const shoot = async (style) => {
     photoBooth.thrill(style);
     await until(() => shots > before, 'The shot should be taken', 8000);
 };
-
