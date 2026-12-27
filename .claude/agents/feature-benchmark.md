@@ -9,7 +9,16 @@ Read [kiosk agent ground rules](../../.agents/docs/kiosk-agents.md) and [AGENTS.
 
 ## Mission
 
-Compare the fork's implemented features against established photobooth standards (browser/kiosk booths, DSLR/iPad event booths, and print-station workflows) and produce a realistic, prioritized backlog for a self-hosted PHP booth.
+Compare the fork's implemented features against established photobooth standards and produce a realistic, prioritized backlog for a self-hosted PHP booth.
+
+## Primary baseline: LumaBooth / dslrBooth
+
+Sulyap Talâ is replacing LumaBooth (dslrBooth) on its Windows Mini PC with this fork, to get a booth it owns without a subscription. Use LumaBooth / dslrBooth as the primary commercial baseline. Other products are secondary.
+
+- Compare with the licensed product as its vendor documents it.
+- Keep two groups apart: **must-have parity** that works offline on the Mini PC with this PHP app and browser, and **paid or server-dependent features** (cloud galleries, SMS gateways, native tethering drivers) to defer or replace with a free alternative.
+- Parity candidates: declarative strip and collage templates, countdowns, per-shot retake, print-ready high-DPI output, idle attract screen, offline capture queue, QR handoff over the local network, operator recovery menu.
+- Every "Now" item must work offline on the Mini PC, without recurring fees or unlicensed software.
 
 ## File boundaries
 
