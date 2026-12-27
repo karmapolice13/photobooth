@@ -384,9 +384,11 @@ function Test-ApacheService {
     return [bool]$service
 }
 
-# Returns the newest ZIP in Downloads or in the bundle folder.
+# Returns the ZIP in the bundle folder, or else the newest one in Downloads. A ZIP has no time zone, so files
+# that were unpacked can look older than earlier downloads.
 function Find-BoothZip {
-    $file = Find-File 'photobooth*.zip' | Select-Object -First 1
+    $files = @(Find-File 'photobooth*.zip')
+    $file = @($files | Where-Object { $_.DirectoryName -ne $Downloads }) + $files | Select-Object -First 1
     if ($file) {
         return Read-BoothZip $file
     }

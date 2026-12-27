@@ -374,6 +374,22 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         assert.equal((await show(root)).updater, '# build 1.2.0');
     });
 
+    test('the setup uses the ZIP that comes with it, not a newer download', async () => {
+        const root = await booth('1.0.0');
+        const kit = path.join(root, 'kit');
+        fs.mkdirSync(kit);
+        assert.equal(spawnSync('unzip', ['-q', download(root, '1.1.0'), '-d', kit]).status, 0);
+        const bundle = path.join(kit, 'resources/windows/bundle');
+        fs.mkdirSync(bundle, { recursive: true });
+        fs.renameSync(path.join(root, 'Downloads/photobooth-1.1.0.zip'), path.join(bundle, 'photobooth.zip'));
+        fs.utimesSync(path.join(bundle, 'photobooth.zip'), 1e9, 1e9);
+        release('1.2.0');
+        download(root, '1.2.0');
+        const result = await run(root, 'install');
+        assert.equal(result.code, 0, result.output);
+        assert.equal((await show(root)).version, '1.1.0');
+    });
+
     for (const [name, option] of [
         ['a power cut or closed window', 'KillAt'],
         ['an error', 'FailAt']
