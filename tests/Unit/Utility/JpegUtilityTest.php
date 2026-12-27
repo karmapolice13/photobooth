@@ -32,7 +32,7 @@ final class JpegUtilityTest extends TestCase
 
     private static function segment(int $marker, string $content): string
     {
-        return "\xFF" . chr($marker) . pack('n', strlen($content) + 2) . $content;
+        return "\xFF" . pack('Cn', $marker, strlen($content) + 2) . $content;
     }
 
     /** @return iterable<string, array{string, bool}> */
