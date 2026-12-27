@@ -4,8 +4,9 @@
   display: none;
   align-items: center;
   justify-content: center;
-  background: #000;
+  background: var(--background-countdown-color);
   background-size: contain;
+  background-repeat: no-repeat;
   background-position: center;
   z-index: 20;
   cursor: pointer;

@@ -17,7 +17,7 @@ class ApplicationService
 
     public function getTitle(): string
     {
-        return 'Photobooth';
+        return 'Sulyap Talâ';
     }
 
     public function getVersion(): string

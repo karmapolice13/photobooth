@@ -17,6 +17,7 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 **Features**
 
+- Use the Sulyap Talâ logo, colours, app icon and idle screen by default. Settings already changed in the admin panel are kept.
 - Add AI theme support, with optional source image uploads for style previews.
 - Add selectable AI style sort order (`manual`, `name`, `most_used`, `last_used`, `random`, `enabled_first`) with style pinning, persistent usage tracking in `var/ai-jobs/usage.json`, and automatic switch to `manual` on drag or arrow reordering.
 - Add an optional AI button in the gallery viewer to apply styles using pre-processed originals from `tmp`.

@@ -128,8 +128,8 @@ class ConfigurationService
             $config['collage']['limit'] = 4;
         }
 
-        $bg_path = 'resources/img/background.png';
-        $logo_url = 'resources/img/logo/logo-qrcode-text.png';
+        $bg_path = 'resources/img/brand/background.svg';
+        $logo_url = 'resources/img/brand/logo.png';
         if (empty($config['logo']['path'])) {
             $config['logo']['path'] = $logo_url;
         }

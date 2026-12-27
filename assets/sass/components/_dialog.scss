@@ -2,8 +2,8 @@
  * Dialog
  */
 :root {
-  --dialog-color: #313131;
-  --dialog-background: #ffffff;
+  --dialog-color: var(--secondary-font-color);
+  --dialog-background: var(--box-color);
   --dialog-font-size: 1rem;
   --dialog-line-height: 1.2;
   --dialog-padding: 2rem;

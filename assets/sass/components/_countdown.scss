@@ -19,6 +19,9 @@
   backface-visibility: hidden;
 
   &-number {
+    // A light edge keeps the dark number readable over dark camera pictures.
+    -webkit-text-stroke: 0.04em var(--button-font-color);
+    paint-order: stroke fill;
     animation: tick 1s normal forwards ease-in;
   }
 }

@@ -289,7 +289,9 @@
                     'background-image',
                     finalSource ? `url("${mode === 'folder' ? finalSource : urlSafe(finalSource)}")` : 'none'
                 );
-                overlay.css('background-size', 'cover');
+                // Brand artwork must stay fully visible instead of being cropped to fill the screen.
+                const isBrandArtwork = mode === 'image' && finalSource.includes('resources/img/brand/');
+                overlay.css('background-size', isBrandArtwork ? 'contain' : 'cover');
             }
 
             startPage.addClass('stage--screensaver');
