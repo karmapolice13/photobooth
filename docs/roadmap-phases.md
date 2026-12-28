@@ -6,7 +6,10 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 | --- | --- | --- |
 | 1 | Guest flow, timing, and print controls | Merged into `dev` |
 | 1b | Desktop folder with icons, and strip designs for guests to choose | Merged into `dev` |
-| 2 | Strip designs page for Canva PNGs, GIF, start screen options, screen customizer, local event gallery and dashboard | Planned, needs approval before building |
+| 2 | Strip designs page, help buttons, and admin fixes (1.2.0) | Being built |
+| 2b | Paper counter, daily summary, date on the strip, and seasonal designs (1.3.0) | Approved, starts after 1.2.0 |
+| 2c | Continue after a crash, photo cleanup, and GIF from the strip photos (1.4.0) | Approved, starts after 1.3.0 |
+| 2, later | Start screen options, screen customizer, local event gallery | Planned, needs approval before building |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
 
 ## Rules for every phase
@@ -91,13 +94,64 @@ A small lock icon on the start page opens the PIN window of the staff panel. It 
 
 Done when a 3-photo and a 4-photo design each run from the choice to a correct 1200 x 1800 px sheet, a broken design is skipped, and a booth without designs works as before.
 
+## Phase 2b: paper, sales, and seasons (1.3.0)
+
+Approved by the owner on 2026-12-28. The contracts go into the [booth workflow](workflow.md) before anyone builds.
+
+### Paper counter
+
+- Staff enter how many 4x6 inch sheets they loaded. The staff panel shows how many are left and warns at a number they choose.
+- The server subtracts every sheet that was sent to the printer, also reprints and test prints. The booth cannot read the printer, so staff can correct the number.
+- Guests see no number. Off until staff enter the first one. An empty counter only warns and never stops printing.
+- **Owner:** `print-imaging-hw` for counting, `ui-theme-screens` for the staff panel.
+
+### Daily summary
+
+- Strips, printed sheets, retakes, and the most chosen designs for each day, with a CSV export. It replaces "Local event dashboard".
+- Counts only, no photos and no personal data. They stay when photos are deleted.
+- **Owner:** `queue-resilience` for the counts, `ui-theme-screens` for the page.
+
+### Date on the strip
+
+- Optional for each design, and off by default. Staff choose place, size, font, color, and format in the Strip Designs editor.
+- The date is that of the capture, in the time zone of the booth. A reprint keeps the old date.
+- **Owner:** `print-imaging-hw` for drawing, `admin-customizer` for the editor.
+
+### Seasonal designs
+
+- A design can have a start and an end day that repeat every year. Outside of these days guests do not see it. A range may go past New Year.
+- Three designs come with the app: **Christmas**, **Halloween**, and **Summer**. They are new artwork made for this project. The Sulyap Talâ logo is placed as it is, never redrawn or recolored.
+- They are off until staff turn them on. Staff can copy and change them, and an update never overwrites what staff changed.
+- The owner sees and approves the artwork before the release.
+- **Owner:** `print-imaging-hw` for dates and files, `admin-customizer` for the page.
+
+## Phase 2c: recovery, privacy, and GIF (1.4.0)
+
+Approved by the owner on 2026-12-28.
+
+### Continue after a crash
+
+- After a reload or a power cut, the booth offers to continue the unfinished strip with the photos already taken, or to start again.
+- The offer ends after a few minutes, so the next guest never sees photos of someone else. It never prints or takes a photo by itself.
+- **Owner:** `queue-resilience`, `ui-theme-screens` for the question.
+
+### Photo cleanup
+
+- Deletes guest photos after a number of days that staff choose. Off by default.
+- Before it is turned on, the page says how many photos will be deleted. Backups, designs, settings, and counts stay.
+- **Owner:** `queue-resilience`.
+
+### GIF from the strip photos
+
+See below. It moves to this phase.
+
 ## Phase 2: planned
 
-Each item is its own step and needs approval first.
+Each item is its own step and needs approval first, except the GIF from the strip photos.
 
 ### Strip designs page
 
-- **Status:** requested by the owner on 2026-12-28, being built.
+- **Status:** requested by the owner on 2026-12-28, built for 1.2.0.
 - **What:** import seasonal templates from Canva as PNG or JPG, for one strip or a whole 4x6 inch sheet. Place the photo boxes, set which photo goes where, and adjust each photo. The [workflow](workflow.md#strip-designs-page) has the details.
 - **Exists already:** the collage generator (`admin/generator`) edits one single layout. It cannot manage several designs or check a PNG.
 - **Until then:** a design can be added by hand as a folder in `private/strips/`.
@@ -141,23 +195,12 @@ Each item is its own step and needs approval first.
 - **Watch out:** without HTTPS, the password travels unencrypted over the Wi-Fi. A shop should not show all guests' photos to everyone, so this fits private events.
 - **Owner:** `queue-resilience` for access and downloads, `ui-theme-screens` for the pages.
 
-### Local event dashboard
-
-- **What:** event name and date with counts for sessions, strips, GIFs, and prints, plus export and reset.
-- **Exists already:** a print list with date and time (`data/printed.csv`), and a photo reset in the admin panel.
-- **Must have:** a reset asks first and offers the export before anything is deleted. Counts contain no personal data.
-- **Order:** before the event gallery, because it defines what an event is.
-- **Owner:** `queue-resilience`, `ui-theme-screens`.
-
 ### Suggested order
 
-1. Strip designs page
-2. Start screen options
-3. Local event dashboard
-4. GIF from the strip photos
-5. Screen customizer
-6. Local event gallery
-7. GIF or boomerang mode
+1. Start screen options
+2. Screen customizer
+3. Local event gallery
+4. GIF or boomerang mode
 
 ## Phase 3: deferred
 
