@@ -8,8 +8,8 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 | 1b | Desktop folder with icons, and strip designs for guests to choose | Merged into `dev` |
 | 2 | Strip designs page, help buttons, and admin fixes (1.2.0) | Released on 2026-12-28 |
 | 2b | QR download with mobile data, paper counter, daily summary, date on the strip, seasonal designs and screens, and animations (1.3.0) | Being built |
-| 2c | Continue after a crash, photo cleanup, and GIF from the strip photos (1.4.0) | Approved, starts after 1.3.0 |
-| 2, later | Start screen options, screen customizer, local event gallery | Planned, needs approval before building |
+| 2c | Continue after a crash, photo cleanup, GIF from the strip photos, and start screen switches (1.4.0) | Approved, starts after 1.3.0 |
+| 2, later | Screen customizer, local event gallery | Planned, needs approval before building |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
 
 ## Rules for every phase
@@ -184,15 +184,24 @@ Approved by the owner on 2026-12-28.
 
 - Deletes guest photos after a number of days that staff choose. Off by default.
 - Before it is turned on, the page says how many photos will be deleted. Backups, designs, settings, and counts stay.
+- Strips that still wait for their upload are kept until they are sent.
 - **Owner:** `queue-resilience`.
 
 ### GIF from the strip photos
 
 See below. It moves to this phase.
 
+### Start screen switches
+
+Approved by the owner on 2026-12-28. See "Start screen options" below. It moves to this phase.
+
+### Printer status (not approved)
+
+The staff panel shows when the printer is off or a print is stuck, if the HiTi driver reports it to Windows. To be checked on the real printer first.
+
 ## Phase 2: planned
 
-Each item is its own step and needs approval first, except the GIF from the strip photos.
+Each item is its own step and needs approval first, except the GIF from the strip photos and the start screen options.
 
 ### Strip designs page
 
@@ -234,6 +243,7 @@ Each item is its own step and needs approval first, except the GIF from the stri
 
 ### Local event gallery
 
+- **Status:** not now. The owner may want it later for a private event.
 - **What:** guests on the booth's Wi-Fi open the photos of the event on their phone. Optional password, and an optional "Download all".
 - **Exists already:** a gallery on the booth, and single photos by QR code.
 - **Must have:** off by default. The password is checked on the server. Guests on the network cannot delete photos, print, or open the booth page.
@@ -242,10 +252,9 @@ Each item is its own step and needs approval first, except the GIF from the stri
 
 ### Suggested order
 
-1. Start screen options
-2. Screen customizer
-3. Local event gallery
-4. GIF or boomerang mode
+1. Screen customizer
+2. GIF or boomerang mode
+3. Local event gallery, when an event needs it
 
 ## Phase 3: deferred
 
