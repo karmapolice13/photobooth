@@ -119,7 +119,9 @@ $config = [
 '@
 ```
 
-This sets up strips of four photos, retakes, browser printing, and the check for a sleeping camera. Single photos and the gallery are off. You can change everything later in the admin panel.
+This sets up strips of four photos, retakes, browser printing, and the check for a sleeping camera. Single photos and the gallery are off. You can change everything later in the admin panel. Tap **?** on a setting to read what it does.
+
+The setup script also takes the time zone from Windows. If you use this block instead, choose **General → Timezone** in the admin panel after step 1.6. Windows has one time zone for Singapore, Kuala Lumpur, and Manila. The setup script uses `Asia/Manila` for it.
 
 Use this block only for a new installation. It replaces existing settings.
 
@@ -350,7 +352,7 @@ The staff panel fixes common problems without a keyboard. Tap the **bottom right
 |---|---|
 | **Restart camera** | The picture is frozen or black. Choose another camera in the list above it if the wrong one is shown. |
 | A strip under **Print again** | A print failed or a guest wants more. The last eight photos are shown. You choose the number of copies. |
-| **Send now** | Uploads or e-mails are waiting. This is only shown if you use them. |
+| **Send now** | Uploads are waiting. This is only shown if you use them. |
 | **Reload booth** | The booth behaves strangely. An unfinished strip is lost. |
 | **Settings** | You need the admin panel. It asks for the owner password. |
 

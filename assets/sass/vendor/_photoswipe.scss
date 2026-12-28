@@ -1,17 +1,14 @@
 .pswp__button--close,
 .pswp__button--qrcode,
 .pswp__button--print,
-.pswp__button--print-chroma-keying,
 .pswp__button--download,
 .pswp__button--custom-download,
-.pswp__button--mail,
 .pswp__button--playpause,
 .pswp__button--share,
 .pswp__button--zoom,
 .pswp__button--fs,
 .pswp__button--delete,
-.pswp__button--reload,
-.pswp__button--ai {
+.pswp__button--reload {
   color: var(--gallery-button-color);
   background: transparent !important;
   font-size: 1.625em;
@@ -20,15 +17,6 @@
 
   &:hover {
     opacity: 1;
-  }
-
-  &.is-hidden {
-    display: none !important;
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    pointer-events: none;
   }
 
   > i {

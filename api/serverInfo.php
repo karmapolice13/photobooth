@@ -27,8 +27,6 @@ function handleDebugPanel(string $content, array $config): string|false
             return readFileContents(PathUtility::getAbsolutePath('var/log/outbox.log.php'));
         case 'nav-remotestoragelog':
             return readFileContents(PathUtility::getAbsolutePath('var/log/remotestorage.log.php'));
-        case 'nav-rembglog':
-            return readFileContents(PathUtility::getAbsolutePath('var/log/rembg.log.php'));
         case 'nav-myconfig':
             return json_encode(maskedConfig($config), JSON_PRETTY_PRINT);
         case 'nav-serverprocesses':
@@ -88,7 +86,6 @@ function getOutboxHtml(): string
     ), 'th');
     foreach ($jobs as $job) {
         $state = match (true) {
-            $job['failed'] => $languageService->translate('outbox:rejected'),
             $job['attempts'] > 0 => sprintf($languageService->translate('outbox:retrying'), $job['attempts']),
             default => $languageService->translate('outbox:waiting'),
         };

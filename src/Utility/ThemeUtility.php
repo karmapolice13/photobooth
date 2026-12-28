@@ -15,12 +15,16 @@ class ThemeUtility
     }
 
     /**
-     * True for layouts that end up as 2x6 inch photo strips, one or two of them on a sheet.
+     * True if guests get 2x6 inch photo strips, one or two of them on a sheet. Every strip design
+     * does, and it replaces the layout.
      *
      * @param array<string,mixed> $config
      */
-    public static function isStripLayout(array $config): bool
+    public static function isStripLayout(array $config, bool $hasStripDesigns = false): bool
     {
+        if ($hasStripDesigns) {
+            return true;
+        }
         $layout = $config['collage']['layout'] ?? '';
         $layout = $layout instanceof \BackedEnum ? (string) $layout->value : (string) $layout;
 
@@ -30,10 +34,8 @@ class ThemeUtility
     public static function renderCustomUserStyle(array $config): string
     {
         $backgroundDefault = $config['background']['defaults'] ?? '';
-        $backgroundChroma  = $config['background']['chroma'] ?? '';
 
         $backgroundDefaultCss = self::buildBackgroundCssValue($backgroundDefault);
-        $backgroundChromaCss  = self::buildBackgroundCssValue($backgroundChroma);
 
         $properties = [
             '--ui-scale' => $config['ui']['scale'] ? $config['ui']['scale'] . '%' : '__UNSET__',
@@ -49,7 +51,6 @@ class ThemeUtility
             '--box-color' => $config['colors']['box'] ?? '__UNSET__',
             '--gallery-button-color' => $config['colors']['gallery_button'] ?? '__UNSET__',
             '--background-default' => $backgroundDefaultCss,
-            '--background-chroma'  => $backgroundChromaCss,
             '--background-preview' => $config['preview']['url'] ?? '__UNSET__',
             '--preview-rotation' => $config['preview']['rotation'] ?? '__UNSET__',
             '--ui-scale-result' => $config['ui']['scale_resultImage'] ? $config['ui']['scale_resultImage'] . '%' : '__UNSET__',

@@ -30,7 +30,6 @@ try {
     $vars['imageFilter'] = $config['filters']['defaults'];
     $vars['isCollage'] = false;
     $vars['editSingleCollage'] = false;
-    $vars['isChroma'] = false;
     $vars['srcImages'] = [];
     $vars['srcImages'][] = $vars['fileName'];
     $vars['singleImageFile'] = $vars['fileName'];
@@ -66,7 +65,7 @@ try {
             [$imageHandler, $vars, $config, $imageResource] = $processor->preImageProcessing($imageHandler, $vars, $config, $imageResource);
         }
     }
-    [$imageResource, $originalWidth] = $imageHandler->resizeForPhotoEffects($imageResource, $vars['imageFilter'], $config['rembg']['enabled'], (int) ($config['filters']['process_size'] ?? 0));
+    [$imageResource, $originalWidth] = $imageHandler->resizeForPhotoEffects($imageResource, $vars['imageFilter'], (int) ($config['filters']['process_size'] ?? 0));
 
     // apply filter
     if ($vars['imageFilter'] !== null && $vars['imageFilter'] !== ImageFilterEnum::PLAIN) {

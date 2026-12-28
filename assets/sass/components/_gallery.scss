@@ -41,7 +41,7 @@
     background: var(--gallery-bar-background);
     color: var(--gallery-bar-color);
 
-    &:has(#gallery-print-count, #gallery-ai-count) {
+    &:has(#gallery-print-count) {
       padding-bottom: 0.125rem;
     }
   }
@@ -82,8 +82,7 @@
   }
 }
 
-#gallery-print-count,
-#gallery-ai-count {
+#gallery-print-count {
   font-size: 0.75rem;
   font-weight: 400;
   line-height: 1.25;

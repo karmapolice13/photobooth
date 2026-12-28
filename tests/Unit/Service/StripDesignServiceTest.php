@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Photobooth\Tests\Unit\Service;
 
-use Photobooth\Ai\GalleryPublisher;
 use Photobooth\Collage;
 use Photobooth\Configuration\PhotoboothConfiguration;
 use Photobooth\Enum\ImageFilterEnum;
@@ -132,16 +131,21 @@ final class StripDesignServiceTest extends TestCase
         $menu = $this->service()->getMenu();
 
         self::assertSame(['test-3', 'test-4'], array_column($menu, 'id'));
-        self::assertSame(['id', 'name', 'group', 'shotCount', 'canvas', 'slots', 'overlayUrl'], array_keys($menu[0]));
+        self::assertSame(['id', 'name', 'group', 'shotCount', 'sheetMode', 'renderLayer', 'canvas', 'slots', 'templateUrl'], array_keys($menu[0]));
         self::assertSame([1, 2, 3], array_column($menu[0]['slots'], 'index'));
         self::assertSame(['width' => 600, 'height' => 1800], $menu[0]['canvas']);
-        self::assertMatchesRegularExpression('~^/private/strips/test-3/overlay\.png\?v=[0-9a-f]{12}$~', (string) $menu[0]['overlayUrl']);
+        self::assertSame(['single-strip', 'overlay'], [$menu[0]['sheetMode'], $menu[0]['renderLayer']]);
+        self::assertSame(
+            ['index' => 2, 'x' => 40, 'y' => 560, 'w' => 520, 'h' => 460, 'fit' => 'contain', 'zoom' => 1, 'panX' => 0, 'panY' => 0, 'rotation' => 0, 'flip' => 'none', 'filter' => null],
+            $menu[0]['slots'][1]
+        );
+        self::assertMatchesRegularExpression('~^/private/strips/test-3/overlay\.png\?v=[0-9a-f]{12}$~', (string) $menu[0]['templateUrl']);
         self::assertStringNotContainsString(basename($this->root), json_encode($menu, JSON_THROW_ON_ERROR));
 
         // A new picture gets a new URL.
         copy(self::FIXTURES . '/test-4/overlay.png', $this->root . '/private/strips/test-3/overlay.png');
         file_put_contents($this->root . '/private/strips/test-3/overlay.png', 'x', FILE_APPEND);
-        self::assertNotSame($menu[0]['overlayUrl'], $this->service()->getMenu()[0]['overlayUrl'] ?? null);
+        self::assertNotSame($menu[0]['templateUrl'], $this->service()->getMenu()[0]['templateUrl'] ?? null);
     }
 
     /**
@@ -153,7 +157,7 @@ final class StripDesignServiceTest extends TestCase
         $slot = static fn (array $changes): array => ['slots' => array_replace($slots, [1 => array_replace($slots[1], $changes)])];
 
         return [
-            'other version' => [['schemaVersion' => 2], 'schemaVersion'],
+            'other version' => [['schemaVersion' => 3], 'schemaVersion'],
             'version as text' => [['schemaVersion' => '1'], 'schemaVersion'],
             'other id' => [['id' => 'other'], 'folder name'],
             'path as id' => [['id' => '../a'], 'id must have'],
@@ -182,6 +186,8 @@ final class StripDesignServiceTest extends TestCase
             'right of the canvas' => [$slot(['x' => 81]), 'inside'],
             'below the canvas' => [$slot(['y' => 1441]), 'inside'],
             'huge number' => [$slot(['x' => PHP_INT_MAX]), 'inside'],
+            'zoom needs version 2' => [$slot(['zoom' => 2]), 'Unknown field: slots.zoom'],
+            'template needs version 2' => [['templateImage' => 'overlay.png'], 'Unknown field: templateImage'],
             'other fit' => [$slot(['fit' => 'stretch']), 'fit'],
             'typing mistake' => [['overlay' => 'overlay.png'], 'Unknown field: overlay'],
             'picture in another folder' => [['overlayPng' => '../test-3/overlay.png'], 'overlayPng'],
@@ -308,9 +314,9 @@ final class StripDesignServiceTest extends TestCase
         // Another choice, a changed picture, and a deleted design do not matter anymore.
         $this->add('test-3');
         self::assertSame($first, $this->service()->forStrip('a.jpg', 'test-3'));
-        $hash = hash_file('sha256', (string) $first['overlay']);
+        $hash = hash_file('sha256', (string) $first['template']);
         copy(self::FIXTURES . '/test-3/overlay.png', $directory . '/overlay.png');
-        self::assertSame($hash, hash_file('sha256', (string) ($this->service()->forStrip('a.jpg', 'test-4')['overlay'] ?? '')));
+        self::assertSame($hash, hash_file('sha256', (string) ($this->service()->forStrip('a.jpg', 'test-4')['template'] ?? '')));
         (new Filesystem())->remove($directory);
         self::assertSame($first, $this->service()->forStrip('a.jpg', 'test-4'));
         self::assertSame($first, $this->service()->recall('a.jpg'));
@@ -326,28 +332,64 @@ final class StripDesignServiceTest extends TestCase
         self::assertNull($this->service()->forStrip('c.jpg', 'test-3'));
     }
 
-    public function testAiPicturesOfAStripKeepItsDesign(): void
+    public function testStripsFromBeforeVersion2KeepTheirDesign(): void
     {
+        $this->add('test-4');
+        $folder = $this->root . '/var/strips/';
+        mkdir($folder, 0700, true);
+        $picture = self::FIXTURES . '/test-3/overlay.png';
+        $hash = (string) hash_file('sha256', $picture);
+        copy($picture, $folder . $hash . '.png');
+        $slots = [
+            ['index' => 1, 'x' => 40, 'y' => 1060, 'w' => 520, 'h' => 460, 'fit' => 'cover'],
+            ['index' => 2, 'x' => 40, 'y' => 560, 'w' => 520, 'h' => 460, 'fit' => 'contain'],
+            ['index' => 3, 'x' => 40, 'y' => 60, 'w' => 520, 'h' => 460, 'fit' => 'cover'],
+        ];
+        $record = ['id' => 'test-3', 'name' => 'Test 3', 'group' => 'test', 'shotCount' => 3, 'slots' => $slots, 'overlay' => '/old/place/' . $hash . '.png', 'overlayHash' => $hash, 'version' => 'c188d146920fa1a7'];
+        $save = static function (string $photo, mixed $design) use ($folder): void {
+            file_put_contents($folder . hash('sha256', $photo) . '.php', "<?php exit; ?>\n" . json_encode(['design' => $design]));
+        };
+        $save('old.jpg', $record);
+        $save('none.jpg', null);
+        $save('damaged.jpg', ['slots' => 'x'] + $record);
+        $save('later.jpg', ['schemaVersion' => 3, 'id' => 'test-3']);
+
+        $design = $this->service()->forStrip('old.jpg', 'test-4');
+        self::assertNotNull($design);
+        self::assertSame([1, 'single-strip', 'overlay', realpath($folder . $hash . '.png'), 'c188d146920fa1a7'], [$design['schemaVersion'], $design['sheetMode'], $design['renderLayer'], realpath((string) $design['template']), $design['version']]);
+
+        // The new code gives the same file the same version and the same layout.
         $this->add('test-3');
-        $this->service()->forStrip('a.jpg', 'test-3', true);
-        (new Filesystem())->remove($this->root . '/private/strips');
+        $current = $this->service()->getDesigns()['test-3'];
+        self::assertSame('c188d146920fa1a7', $current['version']);
+        self::assertSame(array_diff_key(StripDesignService::toLayout($current), ['frame' => 0]), array_diff_key(StripDesignService::toLayout($design), ['frame' => 0]));
+        self::assertSame(
+            ['width', 'height', 'background_color', 'layout', 'fit', 'apply_frame', 'frame'],
+            array_keys(StripDesignService::toLayout($design))
+        );
 
-        $settings = GalleryPublisher::collageSettings('1x4-02', 'a.jpg');
-        self::assertSame([3, 'strip:test-3'], [$settings['limit'] ?? null, $settings['layout'] ?? null]);
+        self::assertNull($this->service()->forStrip('none.jpg', 'test-4'));
+        // Nothing usable: the page decides again.
+        self::assertSame('test-4', $this->service()->forStrip('damaged.jpg', 'test-4')['id'] ?? null);
+        self::assertSame('test-4', $this->service()->forStrip('later.jpg', 'test-4')['id'] ?? null);
+    }
 
-        $photos = array_map(static function (int $color): string {
-            $image = imagecreatetruecolor(300, 200);
-            imagefill($image, 0, 0, $color);
-            ob_start();
-            imagepng($image);
+    public function testCheckedPicturesAreOnlyRememberedWithTheirSlots(): void
+    {
+        $directory = $this->add('test-4');
+        self::assertCount(1, $this->service()->getDesigns());
+        self::assertCount(1, $this->service()->getDesigns());
 
-            return (string) ob_get_clean();
-        }, [self::RED, self::GREEN, self::BLUE]);
-        // The artwork belongs to the strip, also when frames are off for AI pictures.
-        $strip = GalleryPublisher::assembleCollageFromBytes($photos, false, null, 'a.jpg');
-        self::assertNotNull($strip);
-        self::assertColor(self::RED, $strip, 300, 1290);
-        self::assertColor(0x2F6F73, $strip, 10, 10);
+        // The artwork is not see-through at this place.
+        $slots = self::fixture('test-4')['slots'];
+        $slots[0] = ['index' => 1, 'x' => 0, 'y' => 1750, 'w' => 600, 'h' => 50, 'fit' => 'cover'];
+        file_put_contents($directory . '/strip.json', json_encode(array_replace(self::fixture('test-4'), ['slots' => $slots])));
+        self::assertSame([], $this->service()->getDesigns());
+
+        // The same slots with another picture
+        $this->add('test-4');
+        imagepng(imagecreatetruecolor(600, 1800), $directory . '/overlay.png');
+        self::assertCount(0, $this->service()->getDesigns());
     }
 
     public function testPhotosGoToTheirNumberAndTheOverlayIsOnTop(): void
@@ -408,7 +450,7 @@ final class StripDesignServiceTest extends TestCase
         unset($data['overlayPng']);
         $directory = $this->add('test-4');
         file_put_contents($directory . '/strip.json', json_encode($data));
-        self::assertNull($this->service()->getMenu()[0]['overlayUrl']);
+        self::assertNull($this->service()->getMenu()[0]['templateUrl']);
 
         $strip = $this->draw('test-4', [self::RED, self::GREEN, self::BLUE, self::YELLOW]);
         self::assertColor(self::YELLOW, $strip, 559, 1599);

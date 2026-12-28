@@ -57,13 +57,15 @@ The HiTi P525L prints at 300 DPI on 4x6 inch paper and can cut a sheet into two 
 
 | File | Size | Used for |
 |---|---|---|
-| Strip | 600 × 1800 px | Gallery, download, QR code, and e-mail |
+| Strip | 600 × 1800 px | Gallery, download, and QR code |
 | Print sheet | 1200 × 1800 px, marked as 300 DPI | Two identical strips side by side, or one photo |
 
 - **Strips** are doubled when they are printed. Frame, text, and QR code from the print settings are placed on each strip.
 - **Photos** are turned to fill the sheet. Nothing is cropped, so a 16:9 webcam photo has white borders at two sides.
 
 ### Strip layouts
+
+For your own artwork, use **Strip Designs** in the admin panel. It replaces the layouts below as soon as one design is on. See [Strip designs](custom-collage.md#strip-designs).
 
 Copy one of these files from `template/collage/community/` to `private/collage/layouts/landscape/`, then choose the layout in the admin panel:
 

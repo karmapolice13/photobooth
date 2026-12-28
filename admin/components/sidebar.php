@@ -45,6 +45,9 @@ if (isset($sidebarHeadline)) {
                 <?php
                     foreach ($configsetup as $section => $fields) {
                         echo getNavItem($section, isElementHidden('adminnavlistelement', $fields));
+                        if ($section === 'collage') {
+                            echo getNavLink('strips:title', PathUtility::getPublicPath('admin/strips'));
+                        }
                     }
 ?>
             </ul>

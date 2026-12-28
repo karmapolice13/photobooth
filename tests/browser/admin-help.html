@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Admin help check</title>
+    <style>
+        .adminHelp-text {
+            position: fixed;
+            inset: 0 auto auto 0;
+            width: 300px;
+            height: 150px;
+            margin: 0;
+            overflow: auto;
+        }
+        .adminHelp-button {
+            position: fixed;
+            width: 44px;
+            height: 44px;
+        }
+    </style>
+    <pre id="result">Running…</pre>
+    <button class="adminHelp-button" style="left: 0; top: 0" popovertarget="one" aria-controls="one" aria-expanded="false">?</button>
+    <div id="one" class="adminHelp-text" popover="auto">One</div>
+    <button class="adminHelp-button" style="right: 0; bottom: 0" popovertarget="two" aria-controls="two" aria-expanded="false">?</button>
+    <div id="two" class="adminHelp-text" popover="auto">Two</div>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/admin/index.js"></script>
+    <script>
+        const result = document.getElementById('result');
+        const nextFrames = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 50)));
+        const check = (condition, message) => {
+            if (!condition) {
+                throw new Error(message);
+            }
+        };
+        const button = (id) => document.querySelector(`[aria-controls="${id}"]`);
+        const checkText = (id, isOpen) => {
+            const text = document.getElementById(id);
+            check(text.matches(':popover-open') === isOpen, `${id} is ${isOpen ? 'closed' : 'open'}`);
+            check(button(id).getAttribute('aria-expanded') === String(isOpen), `${id}: wrong aria-expanded`);
+            if (isOpen) {
+                const box = text.getBoundingClientRect();
+                const target = button(id).getBoundingClientRect();
+                check(text.classList.contains('isPlaced'), `${id} is not shown`);
+                check(
+                    box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight,
+                    `${id} is outside the window`
+                );
+                check(box.bottom <= target.top || box.top >= target.bottom, `${id} covers its button`);
+            }
+        };
+
+        (async () => {
+            try {
+                button('one').click();
+                await nextFrames();
+                checkText('one', true);
+
+                button('two').click();
+                await nextFrames();
+                checkText('one', false);
+                checkText('two', true);
+
+                button('two').style.bottom = '300px';
+                window.dispatchEvent(new Event('resize'));
+                checkText('two', true);
+
+                button('two').style.bottom = '-300px';
+                window.dispatchEvent(new Event('resize'));
+                await nextFrames();
+                checkText('two', false);
+                result.textContent = 'PASS';
+            } catch (error) {
+                result.textContent = `FAIL: ${error.message}`;
+            }
+        })();
+    </script>
+</html>

@@ -15,7 +15,6 @@ final class FrontendConfiguration
     private const PUBLIC_SECTIONS = [
         'background',
         'button',
-        'chromaCapture',
         'collage',
         'colors',
         'custom',
@@ -28,7 +27,6 @@ final class FrontendConfiguration
         'gallery',
         'get_request',
         'icons',
-        'keying',
         'logo',
         'picture',
         'preview',
@@ -47,12 +45,9 @@ final class FrontendConfiguration
     ];
 
     private const PUBLIC_SETTINGS = [
-        'ai' => ['enabled', 'gallery_button'],
-        'mail' => ['enabled', 'send_all_later', 'virtualKeyboard', 'keyboardLayout'],
         'print' => [
             'from_result',
             'from_gallery',
-            'from_chromakeying',
             'auto',
             'auto_delay',
             'time',
@@ -78,6 +73,10 @@ final class FrontendConfiguration
     {
         $public = array_intersect_key($config, array_flip(self::PUBLIC_SECTIONS));
         unset($public['ui']['custom_css']);
+        // Only the device cam delivers photos to the browser. The setting is kept while another preview is chosen.
+        if (isset($public['preview']['camTakesPic'])) {
+            $public['preview']['camTakesPic'] = $public['preview']['camTakesPic'] && ($public['preview']['mode'] ?? '') === 'device_cam';
+        }
 
         foreach (self::PUBLIC_SETTINGS as $section => $settings) {
             $public[$section] = array_intersect_key($config[$section] ?? [], array_flip($settings));

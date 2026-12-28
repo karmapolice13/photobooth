@@ -1,14 +1,11 @@
 <?php
 
-use Photobooth\Ai\ThemeSorter;
 use Photobooth\Enum\ImageFilterEnum;
-use Photobooth\Enum\MailSecurityTypeEnum;
 use Photobooth\Enum\RemoteStorageTypeEnum;
 use Photobooth\Enum\TimezoneEnum;
 use Photobooth\Service\ApplicationService;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\LanguageService;
-use Photobooth\Service\MailService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Utility\PathUtility;
@@ -64,6 +61,7 @@ use Photobooth\Utility\QrLinkUtility;
  **     * 'view' (optional): Accepted values are 'basic', 'advanced' or 'expert'. Defines in which admin panel view mode
  **                          the section is shown or not. Missing parameter defaults to 'expert'.
  **     * 'name': Matches the name of the config variable or array. For type 'button' this has no effect.
+ **     * 'platform' (optional): Same as for sections. Missing parameter defaults to 'all'
  **     * 'data-theme-field'
  **     * 'type': Values are 'input', 'textarea', 'number', 'range', 'color', 'hidden', 'checkbox', 'multi-select', 'select', 'button'. Defines the actual
  **               input type in the admin panel for this setting.
@@ -95,24 +93,9 @@ $mediaCounts = [
     'printed' => PathUtility::countFilesInDirectory(PathUtility::getAbsolutePath('data/print')),
     'videos' => PathUtility::countFilesInDirectory(PathUtility::getAbsolutePath('private/videos')),
 ];
-$mailAddressesCount = MailService::getInstance()->countRecipients();
 $printManager = PrintManagerService::getInstance();
 $printUsage = $printManager->getUsage($config['print'], null);
 $printDbCount = $printUsage['count'];
-$aiUsage = \Photobooth\Ai\AiRuntime::usage();
-$aiThemeUsage = \Photobooth\Ai\AiRuntime::themeUsage();
-$aiThemeUsageTotal = 0;
-foreach ($aiThemeUsage as $aiThemeStat) {
-    $aiThemeUsageTotal += $aiThemeStat['count'];
-}
-\Photobooth\Ai\AiRuntime::autoThemeService()->ensureExists();
-$aiThemeOptions = [];
-foreach (\Photobooth\Ai\AiRuntime::configStore()->themes() as $aiTheme) {
-    $aiThemeId = (string) ($aiTheme['id'] ?? '');
-    if ($aiThemeId !== '') {
-        $aiThemeOptions[$aiThemeId] = (string) ($aiTheme['name'] ?? $aiThemeId);
-    }
-}
 $languageService = LanguageService::getInstance();
 $printers = PrintManagerService::getPrinters();
 if ($config['print']['printer'] !== '') {
@@ -1056,6 +1039,13 @@ return [
             'name' => 'collage[enabled]',
             'value' => $config['collage']['enabled'],
         ],
+        'strip_designs' => [
+            'view' => 'basic',
+            'type' => 'button',
+            'placeholder' => 'strips:open',
+            'name' => 'STRIPDESIGNS',
+            'value' => 'strip-designs',
+        ],
         'collage_continuous' => [
             'view' => 'basic',
             'type' => 'checkbox',
@@ -1430,269 +1420,6 @@ return [
             'data-theme-field' => 'true',
             'placeholder' => htmlentities($defaultConfig['icons']['take_custom'] ?? ''),
             'value' => htmlentities($config['icons']['take_custom'] ?? ''),
-        ],
-    ],
-    'magic_greenscreen' => [
-        'view' => 'basic',
-        'rembg_enabled' => [
-            'view' => 'basic',
-            'type' => 'checkbox',
-            'name' => 'rembg[enabled]',
-            'data-theme-field' => 'true',
-            'value' => $config['rembg']['enabled'],
-        ],
-        'rembg_background' => [
-            'view' => 'basic',
-            'type' => 'image',
-            'data-theme-field' => 'true',
-            'placeholder' => $defaultConfig['rembg']['background'],
-            'name' => 'rembg[background]',
-            'value' => htmlentities($config['rembg']['background'] ?? ''),
-            'paths' => [
-                PathUtility::getAbsolutePath('resources/img/background'),
-                PathUtility::getAbsolutePath('private/images/background'),
-            ]
-        ],
-        'rembg_backgroundMode' => [
-            'view' => 'advanced',
-            'type' => 'select',
-            'name' => 'rembg[backgroundMode]',
-            'placeholder' => $defaultConfig['rembg']['backgroundMode'],
-            'data-theme-field' => 'true',
-            'options' => [
-                'scale-fill' => 'Scale Fill (Cover canvas, preserve ratio)',
-                'scale-fit' => 'Scale Fit (Fit inside, black bars)',
-                'crop-center' => 'Crop Center (Cut from center)',
-                'stretch' => 'Stretch (Distort to fit)',
-                'none' => 'None (Direct copy, no scaling)',
-            ],
-            'value' => $config['rembg']['backgroundMode'],
-        ],
-        'rembg_model' => [
-            'view' => 'advanced',
-            'type' => 'select',
-            'name' => 'rembg[model]',
-            'placeholder' => $defaultConfig['rembg']['model'],
-            'options' => [
-                'u2net' => 'u2net (default)',
-                'u2netp' => 'u2netp (fast)',
-                'u2net_cloth_seg' => 'u2net_cloth_seg (Cloths)',
-                'u2net_human_seg' => 'u2net_human_seg (Human)',
-                'silueta' => 'silueta',
-                'isnet_general_use' => 'isnet_general_use (new)',
-                'isnet_anime' => 'isnet_anime',
-            ],
-            'value' => $config['rembg']['model'],
-        ],
-        'rembg_alpha_matting' => [
-            'view' => 'advanced',
-            'type' => 'checkbox',
-            'name' => 'rembg[alpha_matting]',
-            'data-theme-field' => 'true',
-            'value' => $config['rembg']['alpha_matting'],
-        ],
-        'rembg_alpha_matting_foreground_threshold' => [
-            'view' => 'expert',
-            'type' => 'range',
-            'data-theme-field' => 'true',
-            'placeholder' => $defaultConfig['rembg']['alpha_matting_foreground_threshold'],
-            'name' => 'rembg[alpha_matting_foreground_threshold]',
-            'value' => $config['rembg']['alpha_matting_foreground_threshold'],
-            'range_min' => 0,
-            'range_max' => 255,
-            'range_step' => 1,
-            'unit' => 'empty',
-        ],
-        'rembg_alpha_matting_background_threshold' => [
-            'view' => 'expert',
-            'type' => 'range',
-            'data-theme-field' => 'true',
-            'placeholder' => $defaultConfig['rembg']['alpha_matting_background_threshold'],
-            'name' => 'rembg[alpha_matting_background_threshold]',
-            'value' => $config['rembg']['alpha_matting_background_threshold'],
-            'range_min' => 0,
-            'range_max' => 255,
-            'range_step' => 1,
-            'unit' => 'empty',
-        ],
-        'rembg_alpha_matting_erode_size' => [
-            'view' => 'expert',
-            'type' => 'range',
-            'data-theme-field' => 'true',
-            'placeholder' => $defaultConfig['rembg']['alpha_matting_erode_size'],
-            'name' => 'rembg[alpha_matting_erode_size]',
-            'value' => $config['rembg']['alpha_matting_erode_size'],
-            'range_min' => 0,
-            'range_max' => 255,
-            'range_step' => 1,
-            'unit' => 'empty',
-        ],
-        'rembg_post_processing' => [
-            'view' => 'expert',
-            'type' => 'checkbox',
-            'name' => 'rembg[post_processing]',
-            'value' => $config['rembg']['post_processing'],
-        ],
-    ],
-    'ai' => [
-        'view' => 'basic',
-        'ai_enabled' => [
-            'view' => 'basic',
-            'type' => 'checkbox',
-            'name' => 'ai[enabled]',
-            'data-theme-field' => 'true',
-            'value' => $config['ai']['enabled'] ?? false,
-        ],
-        'ai_enable_picture' => [
-            'view' => 'basic',
-            'type' => 'checkbox',
-            'name' => 'ai[enable_picture]',
-            'data-theme-field' => 'true',
-            'value' => $config['ai']['enable_picture'] ?? true,
-        ],
-        'ai_enable_collage' => [
-            'view' => 'basic',
-            'type' => 'checkbox',
-            'name' => 'ai[enable_collage]',
-            'data-theme-field' => 'true',
-            'value' => $config['ai']['enable_collage'] ?? false,
-        ],
-        'ai_gallery_button' => [
-            'view' => 'basic',
-            'type' => 'checkbox',
-            'name' => 'ai[gallery_button]',
-            'data-theme-field' => 'true',
-            'value' => $config['ai']['gallery_button'] ?? false,
-        ],
-        'ai_apply_frame_to_result' => [
-            'view' => 'basic',
-            'type' => 'checkbox',
-            'name' => 'ai[apply_frame_to_result]',
-            'data-theme-field' => 'true',
-            'value' => $config['ai']['apply_frame_to_result'] ?? false,
-        ],
-        'ai_provider' => [
-            'view' => 'basic',
-            'type' => 'select',
-            'name' => 'ai[provider]',
-            'placeholder' => 'gemini',
-            'options' => [
-                'gemini' => 'Gemini',
-                'openai' => 'OpenAI',
-                'openai_compatible' => 'OpenAI-compatible',
-                'openrouter' => 'OpenRouter',
-                'replicate' => 'Replicate',
-                'comfyui' => 'ComfyUI',
-                'dry_run' => 'Dry Run (local)',
-            ],
-            'value' => $config['ai']['provider'] ?? 'gemini',
-        ],
-        'ai_api_key' => [
-            'view' => 'basic',
-            'type' => 'password',
-            'name' => 'ai[api_key]',
-            'placeholder' => '',
-            'value' => (string) ($config['ai']['api_key'] ?? ''),
-            'attributes' => [
-                'autocomplete' => 'off',
-            ],
-        ],
-        'ai_model' => [
-            'view' => 'basic',
-            'type' => 'input',
-            'name' => 'ai[model]',
-            'value' => $config['ai']['model'] ?? '',
-            'data-cached-models' => htmlspecialchars((string) json_encode(array_values(array_map('strval', is_array($config['ai']['cached_models'] ?? null) ? $config['ai']['cached_models'] : []))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            'data-cached-model-details' => htmlspecialchars((string) json_encode((object) ($config['ai']['cached_model_details'] ?? [])), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            'data-cached-models-provider' => htmlspecialchars((string) ($config['ai']['cached_models_provider'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            'data-cached-models-base-url' => htmlspecialchars((string) ($config['ai']['cached_models_base_url'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            'data-model-picker-labels' => htmlspecialchars((string) json_encode([
-                'load' => $languageService->translate('ai:ai_load_models'),
-                'imageLabel' => $languageService->translate('ai:ai_model'),
-                'textLabel' => $languageService->translate('ai:ai_text_model'),
-                'search' => $languageService->translate('ai:model_picker_search'),
-                'choose' => $languageService->translate('ai:model_picker_choose'),
-                'manual' => $languageService->translate('ai:model_picker_manual'),
-                'list' => $languageService->translate('ai:model_picker_list'),
-                'image' => $languageService->translate('ai:model_picker_image'),
-                'text' => $languageService->translate('ai:model_picker_text'),
-                'other' => $languageService->translate('ai:model_picker_other'),
-                'noMatches' => $languageService->translate('ai:model_picker_no_matches'),
-                'available' => $languageService->translate('ai:model_picker_available'),
-                'loadError' => $languageService->translate('ai:model_picker_load_error'),
-                'saveProvider' => $languageService->translate('ai:model_picker_save_provider'),
-            ]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-        ],
-        'ai_text_model' => [
-            'view' => 'basic',
-            'type' => 'input',
-            'name' => 'ai[text_model]',
-            'value' => $config['ai']['text_model'] ?? '',
-        ],
-        'ai_base_url' => [
-            'view' => 'advanced',
-            'type' => 'input',
-            'name' => 'ai[base_url]',
-            'placeholder' => 'http://127.0.0.1:8188',
-            'value' => $config['ai']['base_url'] ?? '',
-        ],
-        'ai_timeout_seconds' => [
-            'view' => 'advanced',
-            'type' => 'number',
-            'name' => 'ai[timeout_seconds]',
-            'placeholder' => '40',
-            'value' => $config['ai']['timeout_seconds'] ?? 40,
-        ],
-        'ai_max_jobs_per_event' => [
-            'view' => 'advanced',
-            'type' => 'number',
-            'name' => 'ai[max_jobs_per_event]',
-            'placeholder' => '0',
-            'value' => $config['ai']['max_jobs_per_event'] ?? 0,
-        ],
-        'ai_auto_apply' => [
-            'view' => 'basic',
-            'type' => 'checkbox',
-            'name' => 'ai[auto_apply]',
-            'data-theme-field' => 'true',
-            'value' => $config['ai']['auto_apply'] ?? false,
-        ],
-        'ai_auto_apply_notice' => [
-            'view' => 'basic',
-            'type' => 'input',
-            'name' => 'ai[auto_apply_notice]',
-            'placeholder' => htmlspecialchars($languageService->translate('ai:start_auto_apply_notice')),
-            'data-theme-field' => 'true',
-            'value' => htmlentities((string) ($config['ai']['auto_apply_notice'] ?? '')),
-        ],
-        'ai_active_themes' => [
-            'view' => 'basic',
-            'type' => 'multi-select',
-            'name' => 'ai[active_themes]',
-            'data-theme-field' => 'true',
-            'options' => $aiThemeOptions,
-            'value' => $config['ai']['active_themes'] ?? [],
-        ],
-        'ai_sort_mode' => [
-            'view' => 'basic',
-            'type' => 'select',
-            'name' => 'ai[sort_mode]',
-            'options' => [
-                ThemeSorter::MODE_MANUAL => $languageService->translate('ai:sort_mode_manual'),
-                ThemeSorter::MODE_NAME => $languageService->translate('ai:sort_mode_name'),
-                ThemeSorter::MODE_MOST_USED => $languageService->translate('ai:sort_mode_most_used'),
-                ThemeSorter::MODE_LAST_USED => $languageService->translate('ai:sort_mode_last_used'),
-                ThemeSorter::MODE_RANDOM => $languageService->translate('ai:sort_mode_random'),
-                ThemeSorter::MODE_ENABLED_FIRST => $languageService->translate('ai:sort_mode_enabled_first'),
-            ],
-            'value' => $config['ai']['sort_mode'] ?? ThemeSorter::MODE_MANUAL,
-        ],
-        'ai_manager' => [
-            'view' => 'basic',
-            'type' => 'button',
-            'placeholder' => 'ai:manager_title',
-            'name' => 'AIMANAGERBUTTON',
-            'value' => 'ai-manager',
         ],
     ],
     'video' => [
@@ -2135,65 +1862,6 @@ return [
             'value' => $config['preview']['extend_by_frame'],
         ],
     ],
-    'keying' => [
-        'view' => 'advanced',
-        'keying_enabled' => [
-            'view' => 'advanced',
-            'type' => 'checkbox',
-            'name' => 'keying[enabled]',
-            'value' => $config['keying']['enabled'],
-        ],
-        'keying_size' => [
-            'view' => 'advanced',
-            'type' => 'select',
-            'name' => 'keying[size]',
-            'placeholder' => $defaultConfig['keying']['size'],
-            'options' => [
-                '1000px' => 'S',
-                '1500px' => 'M',
-                '2000px' => 'L',
-                '2500px' => 'XL',
-            ],
-            'value' => $config['keying']['size'],
-        ],
-        'chromaCapture_enabled' => [
-            'view' => 'advanced',
-            'type' => 'checkbox',
-            'name' => 'chromaCapture[enabled]',
-            'value' => $config['chromaCapture']['enabled'],
-        ],
-        'keying_variant' => [
-            'view' => 'expert',
-            'type' => 'select',
-            'name' => 'keying[variant]',
-            'placeholder' => $defaultConfig['keying']['variant'],
-            'options' => [
-                'marvinj' => 'MarvinJ',
-                'seriouslyjs' => 'Seriously.js',
-            ],
-            'value' => $config['keying']['variant'],
-        ],
-        'keying_seriouslyjs_color' => [
-            'view' => 'advanced',
-            'type' => 'color',
-            'name' => 'keying[seriouslyjs_color]',
-            'placeholder' => $defaultConfig['keying']['seriouslyjs_color'],
-            'value' => $config['keying']['seriouslyjs_color'],
-        ],
-        'keying_private_backgrounds' => [
-            'view' => 'expert',
-            'type' => 'checkbox',
-            'name' => 'keying[private_backgrounds]',
-            'data-theme-field' => 'true',
-            'value' => $config['keying']['private_backgrounds'],
-        ],
-        'keying_show_all' => [
-            'view' => 'expert',
-            'type' => 'checkbox',
-            'name' => 'keying[show_all]',
-            'value' => $config['keying']['show_all'],
-        ],
-    ],
     'print' => [
         'view' => 'basic',
         'print_method' => [
@@ -2249,12 +1917,6 @@ return [
             'type' => 'checkbox',
             'name' => 'print[from_gallery]',
             'value' => $config['print']['from_gallery'],
-        ],
-        'print_from_chromakeying' => [
-            'view' => 'basic',
-            'type' => 'checkbox',
-            'name' => 'print[from_chromakeying]',
-            'value' => $config['print']['from_chromakeying'],
         ],
         'print_auto' => [
             'view' => 'basic',
@@ -2403,9 +2065,9 @@ return [
                 'bottomRight' => 'bottom right',
                 'bottom' => 'bottom',
                 'bottomLeft' => 'bottom left',
-                'data-theme-field' => 'true',
                 'left' => 'left',
             ],
+            'data-theme-field' => 'true',
             'value' => $config['print']['qrPosition'],
         ],
         'print_qrOffset' => [
@@ -2732,122 +2394,6 @@ return [
                 'center center--top' => 'top center',
             ],
             'value' => $config['qr']['pswp'],
-        ],
-    ],
-    'mail' => [
-        'view' => 'basic',
-        'mail_enabled' => [
-            'view' => 'basic',
-            'type' => 'checkbox',
-            'name' => 'mail[enabled]',
-            'value' => $config['mail']['enabled'],
-        ],
-        'mail_send_all_later' => [
-            'view' => 'basic',
-            'type' => 'checkbox',
-            'name' => 'mail[send_all_later]',
-            'value' => $config['mail']['send_all_later'],
-        ],
-        'mail_virtualKeyboard' => [
-            'view' => 'basic',
-            'type' => 'checkbox',
-            'name' => 'mail[virtualKeyboard]',
-            'value' => $config['mail']['virtualKeyboard'],
-        ],
-        'mail_virtual_keyboardLayout' => [
-            'view' => 'basic',
-            'type' => 'select',
-            'name' => 'mail[keyboardLayout]',
-            'options' => [
-                'azerty' => 'AZERTY',
-                'qwerty' => 'QWERTY',
-                'qwertz' => 'QWERTZ',
-            ],
-            'value' => $config['mail']['keyboardLayout'],
-        ],
-        'mail_subject' => [
-            'view' => 'basic',
-            'type' => 'input',
-            'placeholder' => LanguageService::getInstance()->translate('mail:sendPicture:subject'),
-            'name' => 'mail[subject]',
-            'value' => htmlentities($config['mail']['subject'] ?? ''),
-        ],
-        'mail_text' => [
-            'view' => 'basic',
-            'type' => 'input',
-            'placeholder' => LanguageService::getInstance()->translate('mail:sendPicture:text'),
-            'name' => 'mail[text]',
-            'value' => htmlentities($config['mail']['text'] ?? ''),
-        ],
-        'mail_alt_text' => [
-            'view' => 'advanced',
-            'type' => 'input',
-            'placeholder' => '',
-            'name' => 'mail[alt_text]',
-            'value' => htmlentities($config['mail']['alt_text'] ?? ''),
-        ],
-        'mail_is_html' => [
-            'view' => 'advanced',
-            'type' => 'checkbox',
-            'name' => 'mail[is_html]',
-            'value' => $config['mail']['is_html'],
-        ],
-        'mail_host' => [
-            'view' => 'basic',
-            'type' => 'input',
-            'placeholder' => $defaultConfig['mail']['host'],
-            'name' => 'mail[host]',
-            'value' => $config['mail']['host'],
-        ],
-        'mail_username' => [
-            'view' => 'basic',
-            'type' => 'input',
-            'placeholder' => $defaultConfig['mail']['username'],
-            'name' => 'mail[username]',
-            'value' => $config['mail']['username'],
-        ],
-        'mail_password' => [
-            'view' => 'basic',
-            'type' => 'input',
-            'placeholder' => $defaultConfig['mail']['password'],
-            'name' => 'mail[password]',
-            'value' => htmlentities($config['mail']['password'] ?? ''),
-        ],
-        'mail_fromAddress' => [
-            'view' => 'basic',
-            'type' => 'input',
-            'placeholder' => $defaultConfig['mail']['fromAddress'],
-            'name' => 'mail[fromAddress]',
-            'value' => $config['mail']['fromAddress'],
-        ],
-        'mail_fromName' => [
-            'view' => 'advanced',
-            'type' => 'input',
-            'placeholder' => $defaultConfig['mail']['fromName'],
-            'name' => 'mail[fromName]',
-            'value' => $config['mail']['fromName'],
-        ],
-        'mail_file' => [
-            'view' => 'expert',
-            'type' => 'input',
-            'placeholder' => $defaultConfig['mail']['file'],
-            'name' => 'mail[file]',
-            'value' => $config['mail']['file'],
-        ],
-        'mail_secure' => [
-            'view' => 'basic',
-            'type' => 'select',
-            'name' => 'mail[secure]',
-            'placeholder' => $defaultConfig['mail']['secure'],
-            'options' => MailSecurityTypeEnum::cases(),
-            'value' => $config['mail']['secure'],
-        ],
-        'mail_port' => [
-            'view' => 'basic',
-            'type' => 'number',
-            'placeholder' => $defaultConfig['mail']['port'],
-            'name' => 'mail[port]',
-            'value' => $config['mail']['port'],
         ],
     ],
     'slideshow' => [
@@ -3438,18 +2984,6 @@ return [
                 PathUtility::getAbsolutePath('private/images/background'),
             ]
         ],
-        'background_chroma' => [
-            'view' => 'expert',
-            'type' => 'image',
-            'name' => 'background[chroma]',
-            'placeholder' => $defaultConfig['background']['chroma'],
-            'data-theme-field' => 'true',
-            'value' => htmlentities($config['background']['chroma'] ?? ''),
-            'paths' => [
-                PathUtility::getAbsolutePath('resources/img/background'),
-                PathUtility::getAbsolutePath('private/images/background'),
-            ]
-        ],
         'ui_decore_lines' => [
             'view' => 'expert',
             'type' => 'checkbox',
@@ -3643,13 +3177,6 @@ return [
             'placeholder' => htmlentities($defaultConfig['icons']['slideshow'] ?? ''),
             'value' => htmlentities($config['icons']['slideshow'] ?? ''),
         ],
-        'icons_chromaCapture' => [
-            'view' => 'expert',
-            'type' => 'icon',
-            'name' => 'icons[chromaCapture]',
-            'placeholder' => htmlentities($defaultConfig['icons']['chromaCapture'] ?? ''),
-            'value' => htmlentities($config['icons']['chromaCapture'] ?? ''),
-        ],
         'icons_faq' => [
             'view' => 'expert',
             'type' => 'icon',
@@ -3748,47 +3275,12 @@ return [
             'placeholder' => htmlentities($defaultConfig['icons']['qr'] ?? ''),
             'value' => htmlentities($config['icons']['qr'] ?? ''),
         ],
-        'icons_mail' => [
-            'view' => 'expert',
-            'type' => 'icon',
-            'name' => 'icons[mail]',
-            'placeholder' => htmlentities($defaultConfig['icons']['mail'] ?? ''),
-            'value' => htmlentities($config['icons']['mail'] ?? ''),
-        ],
-        'icons_mail_close' => [
-            'view' => 'expert',
-            'type' => 'icon',
-            'name' => 'icons[mail_close]',
-            'placeholder' => htmlentities($defaultConfig['icons']['mail_close'] ?? ''),
-            'value' => htmlentities($config['icons']['mail_close'] ?? ''),
-        ],
-        'icons_mail_submit' => [
-            'view' => 'expert',
-            'type' => 'icon',
-            'name' => 'icons[mail_submit]',
-            'placeholder' => htmlentities($defaultConfig['icons']['mail_submit'] ?? ''),
-            'value' => htmlentities($config['icons']['mail_submit'] ?? ''),
-        ],
         'icons_filter' => [
             'view' => 'expert',
             'type' => 'icon',
             'name' => 'icons[filter]',
             'placeholder' => htmlentities($defaultConfig['icons']['filter'] ?? ''),
             'value' => htmlentities($config['icons']['filter'] ?? ''),
-        ],
-        'icons_ai' => [
-            'view' => 'expert',
-            'type' => 'icon',
-            'name' => 'icons[ai]',
-            'placeholder' => htmlentities($defaultConfig['icons']['ai'] ?? ''),
-            'value' => htmlentities($config['icons']['ai'] ?? ''),
-        ],
-        'icons_chroma' => [
-            'view' => 'expert',
-            'type' => 'icon',
-            'name' => 'icons[chroma]',
-            'placeholder' => htmlentities($defaultConfig['icons']['chroma'] ?? ''),
-            'value' => htmlentities($config['icons']['chroma'] ?? ''),
         ],
         'icons_fullscreen' => [
             'view' => 'expert',
@@ -4157,17 +3649,6 @@ return [
             'range_step' => 1,
             'unit' => 'percent',
         ],
-        'jpeg_quality_chroma' => [
-            'view' => 'expert',
-            'type' => 'range',
-            'name' => 'jpeg_quality[chroma]',
-            'placeholder' => $defaultConfig['jpeg_quality']['chroma'],
-            'value' => $config['jpeg_quality']['chroma'],
-            'range_min' => 10,
-            'range_max' => 100,
-            'range_step' => 1,
-            'unit' => 'percent',
-        ],
         'jpeg_quality_thumb' => [
             'view' => 'expert',
             'type' => 'range',
@@ -4239,12 +3720,14 @@ return [
             'value' => htmlentities($config['commands']['preview_kill'] ?? ''),
         ],
         'preview_simpleExec' => [
+            'platform' => 'linux',
             'view' => 'expert',
             'type' => 'checkbox',
             'name' => 'preview[simpleExec]',
             'value' => $config['preview']['simpleExec'],
         ],
         'preview_bsm' => [
+            'platform' => 'linux',
             'type' => 'checkbox',
             'name' => 'preview[bsm]',
             'value' => $config['preview']['bsm'],
@@ -4257,6 +3740,7 @@ return [
             'value' => htmlentities($config['commands']['take_video'] ?? ''),
         ],
         'nodebin_cmd' => [
+            'platform' => 'linux',
             'view' => 'expert',
             'type' => 'input',
             'placeholder' => $defaultConfig['commands']['nodebin'],
@@ -4264,6 +3748,7 @@ return [
             'value' => htmlentities($config['commands']['nodebin'] ?? ''),
         ],
         'reboot_cmd' => [
+            'platform' => 'linux',
             'view' => 'expert',
             'type' => 'input',
             'placeholder' => $defaultConfig['commands']['reboot'],
@@ -4271,6 +3756,7 @@ return [
             'value' => htmlentities($config['commands']['reboot'] ?? ''),
         ],
         'shutdown_cmd' => [
+            'platform' => 'linux',
             'view' => 'expert',
             'type' => 'input',
             'placeholder' => $defaultConfig['commands']['shutdown'],
@@ -4294,41 +3780,12 @@ return [
                 $mediaCounts['videos']
             ) . ' | ' . $languageService->translate('outbox:waiting') . ': ' . OutboxService::getInstance()->countPending(),
         ],
-        'reset_remove_mailtxt' => [
-            'view' => 'advanced',
-            'type' => 'checkbox',
-            'name' => 'reset[remove_mail_db]',
-            'value' => false,
-            'note' => $languageService->translate('reset:stored_mail_addresses') . ': ' . $mailAddressesCount,
-        ],
         'reset_remove_print_db' => [
             'view' => 'expert',
             'type' => 'checkbox',
             'name' => 'reset[remove_print_db]',
             'value' => false,
             'note' => $languageService->translate('reset:print_db_entries') . ': ' . $printDbCount,
-        ],
-        'reset_remove_ai_usage' => [
-            'view' => 'basic',
-            'type' => 'checkbox',
-            'name' => 'reset[remove_ai_usage]',
-            'value' => false,
-            'note' => $aiUsage['eventCount'] === null ? '–' : sprintf(
-                $languageService->translate('reset:ai_usage_counts'),
-                $aiUsage['eventCount'],
-                (int) ($config['ai']['max_jobs_per_event'] ?? 0) > 0 ? (string) (int) $config['ai']['max_jobs_per_event'] : '∞'
-            ),
-        ],
-        'reset_remove_ai_theme_usage' => [
-            'view' => 'basic',
-            'type' => 'checkbox',
-            'name' => 'reset[remove_ai_theme_usage]',
-            'value' => false,
-            'note' => ($aiUsage['eventCount'] === null && $aiThemeUsage === []) ? '–' : sprintf(
-                $languageService->translate('reset:ai_theme_usage_counts'),
-                count($aiThemeUsage),
-                $aiThemeUsageTotal
-            ),
         ],
         'reset_remove_config' => [
             'view' => 'expert',

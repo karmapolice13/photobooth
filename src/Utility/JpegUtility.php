@@ -56,4 +56,100 @@ final class JpegUtility
             fclose($handle);
         }
     }
+
+    /**
+     * False if the end of the picture is missing, for example after a broken download.
+     *
+     * Only the part after the headers counts, because a preview picture in them has an end of its own.
+     */
+    public static function hasEnd(string $path): bool
+    {
+        $handle = @fopen($path, 'rb');
+        if ($handle === false) {
+            return false;
+        }
+        try {
+            if (fread($handle, 2) !== "\xFF\xD8") {
+                return false;
+            }
+            do {
+                $header = (string) fread($handle, 4);
+                if (strlen($header) !== 4) {
+                    return false;
+                }
+                $length = (ord($header[2]) << 8 | ord($header[3])) - 2;
+                // GD decides about files with unusual headers.
+                if ($header[0] !== "\xFF" || $length < 0) {
+                    return true;
+                }
+                fseek($handle, $length, SEEK_CUR);
+            } while (ord($header[1]) !== self::START_OF_SCAN);
+
+            $last = '';
+            while (!feof($handle)) {
+                $content = $last . fread($handle, 65536);
+                if (str_contains($content, "\xFF\xD9")) {
+                    return true;
+                }
+                $last = substr($content, -1);
+            }
+
+            return false;
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    /**
+     * How a camera or phone says the picture has to be turned: 1 to 8, or 1 if it does not say.
+     *
+     * The Exif extension of PHP is off on the Windows booth.
+     */
+    public static function getOrientation(string $path): int
+    {
+        $content = (string) @file_get_contents($path, false, null, 0, 262144);
+        if (!str_starts_with($content, "\xFF\xD8")) {
+            return 1;
+        }
+        $offset = 2;
+        while (preg_match('/\G\xFF[\xE0-\xEF\xFE]/', $content, $match, 0, $offset) === 1) {
+            $length = self::readNumber($content, $offset + 2, 2, false);
+            if ($length < 2) {
+                break;
+            }
+            if ($match[0] === "\xFF\xE1" && substr($content, $offset + 4, 6) === "Exif\0\0") {
+                return self::readOrientation(substr($content, $offset + 10, $length - 8));
+            }
+            $offset += 2 + $length;
+        }
+
+        return 1;
+    }
+
+    private static function readOrientation(string $tiff): int
+    {
+        $isLittleEndian = str_starts_with($tiff, 'II');
+        $directory = self::readNumber($tiff, 4, 4, $isLittleEndian);
+        $count = min(200, self::readNumber($tiff, $directory, 2, $isLittleEndian));
+        for ($i = 0; $i < $count; $i++) {
+            $entry = $directory + 2 + 12 * $i;
+            if (self::readNumber($tiff, $entry, 2, $isLittleEndian) === 0x0112) {
+                $orientation = self::readNumber($tiff, $entry + 8, 2, $isLittleEndian);
+
+                return $orientation >= 1 && $orientation <= 8 ? $orientation : 1;
+            }
+        }
+
+        return 1;
+    }
+
+    private static function readNumber(string $content, int $offset, int $length, bool $isLittleEndian): int
+    {
+        $bytes = substr($content, $offset, $length);
+        if (strlen($bytes) !== $length) {
+            return 0;
+        }
+
+        return (int) hexdec(bin2hex($isLittleEndian ? strrev($bytes) : $bytes));
+    }
 }

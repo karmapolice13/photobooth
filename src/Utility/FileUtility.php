@@ -20,7 +20,8 @@ class FileUtility
     public static function createDirectory(string $directory): void
     {
         if (!file_exists($directory) && !is_dir($directory)) {
-            if (!mkdir($directory, self::DIRECTORY_PERMISSIONS, true)) {
+            // Another request may create it at the same moment.
+            if (!@mkdir($directory, self::DIRECTORY_PERMISSIONS, true) && !is_dir($directory)) {
                 throw new \Exception('Failed to create directory: ' . $directory);
             }
         } elseif (!is_writable($directory)) {

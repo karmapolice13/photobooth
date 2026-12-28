@@ -7,7 +7,55 @@
     <script src="../../assets/js/screensaver.js"></script>
     <script>
         const result = document.getElementById('result');
-        try {
+        const requests = [];
+        let answer = () =>
+            new Response(new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>'], { type: 'image/svg+xml' }));
+        window.fetch = async (url) => {
+            requests.push(url);
+            return answer();
+        };
+        const waitUntil = async (ready, message) => {
+            for (let i = 0; i < 100 && !ready(); i++) {
+                await new Promise((resolve) => setTimeout(resolve, 10));
+            }
+            if (!ready()) {
+                throw new Error(message);
+            }
+        };
+        const check = (condition, message) => {
+            if (!condition) {
+                throw new Error(message);
+            }
+        };
+        const button = () => document.createElement('button');
+        const create = (folder, options = {}) => {
+            const overlay = jQuery('<div style="display: none">').appendTo('body');
+            const startPage = jQuery('<div class="stage--active">');
+            const imageEl = jQuery('<img>').appendTo('body');
+            const screensaver = createScreensaver({
+                config: { screensaver: { folder_source: folder, image_source: options.fallback ?? '' }, event: {} },
+                environment: { publicFolders: { api: '/__screensaver-test__' } },
+                startPage,
+                overlay,
+                videoEl: jQuery('<video>'),
+                imageEl,
+                textTop: jQuery('<div>'),
+                textCenter: jQuery('<div>'),
+                textBottom: jQuery('<div>'),
+                screensaverEnabled: true,
+                screensaverMode: options.mode ?? 'folder',
+                screensaverSwitchMs: 0,
+                screensaverTimeoutMs: options.timeout ?? 60000,
+                urlSafe: encodeURI,
+                photoboothTools: {
+                    button: { create: button },
+                    console: { logDev() {} },
+                    getTranslation: (key) => (key.includes('folder') ? key + ' %s' : key)
+                }
+            });
+            return { overlay, startPage, imageEl, screensaver, isShown: () => overlay.css('display') !== 'none' };
+        };
+        (async () => {
             let checks = 0;
             for (const folder of [
                 'private/screensavers',
@@ -17,42 +65,89 @@
                 'private/screensavers/Test "quoted"',
                 'private/screensavers/Blüten & 50%'
             ]) {
-                const overlay = jQuery('<div>');
-                const screensaver = createScreensaver({
-                    config: { screensaver: { folder_source: folder }, event: {} },
-                    environment: { publicFolders: { api: '/__screensaver-test__' } },
-                    startPage: jQuery('<div class="stage--active">'),
-                    overlay,
-                    videoEl: jQuery('<video>'),
-                    imageEl: jQuery('<img>'),
-                    textTop: jQuery('<div>'),
-                    textCenter: jQuery('<div>'),
-                    textBottom: jQuery('<div>'),
-                    screensaverEnabled: true,
-                    screensaverMode: 'folder',
-                    screensaverSwitchMs: 0,
-                    urlSafe: encodeURI,
-                    photoboothTools: { console: { logDev() {} } }
-                });
+                const { overlay, screensaver, isShown } = create(folder);
                 for (const action of ['show', 'stepScreensaver']) {
                     // Clear the previous background so an invalid assignment cannot pass.
                     overlay[0].style.backgroundImage = '';
                     screensaver[action]();
-                    const background = overlay[0].style.backgroundImage;
-                    if (!background || background === 'none') {
-                        throw new Error(action + ' rejects folder: ' + folder);
-                    }
-                    const url = background.slice(4, -1).replace(/^["']|["']$/g, '');
-                    if (new URL(url, location.href).searchParams.get('dir') !== folder) {
+                    await waitUntil(
+                        () => overlay[0].style.backgroundImage.includes('blob:') && isShown(),
+                        action + ' rejects folder: ' + folder
+                    );
+                    if (new URL(requests.at(-1), location.href).searchParams.get('dir') !== folder) {
                         throw new Error(action + ' changes folder encoding: ' + folder);
                     }
                     checks++;
                 }
+                screensaver.hide();
+                check(!isShown() && overlay[0].style.backgroundImage === 'none', 'Hiding keeps the picture');
             }
-            result.textContent = 'PASS: ' + checks + ' initial-display and image-switch checks';
-        } catch (error) {
+
+            // An empty folder: guests stay on the start page, and the screensaver tries again.
+            const picture = answer;
+            answer = () => new Response('', { status: 404 });
+            const guest = create('private/screensavers', { timeout: 100 });
+            let start = requests.length;
+            await guest.screensaver.show();
+            check(!guest.isShown() && !guest.startPage.hasClass('stage--screensaver'), 'Guests see an empty screen');
+            check(!document.querySelector('dialog'), 'Guests see a message for staff');
+            await waitUntil(() => requests.length > start + 1, 'The screensaver does not try again');
+            answer = picture;
+            await waitUntil(guest.isShown, 'New pictures are not shown');
+            // The connection is lost for a moment, then the last picture is deleted.
+            answer = () => Promise.reject(new TypeError('offline'));
+            guest.screensaver.stepScreensaver();
+            await waitUntil(() => requests.length > start + 3, 'No request');
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            check(guest.isShown(), 'Without a connection the last picture must stay');
+            answer = () => new Response('', { status: 404 });
+            guest.screensaver.stepScreensaver();
+            await waitUntil(() => !guest.isShown(), 'An emptied folder keeps the screensaver open');
+            answer = picture;
+
+            // A guest touches the screen while the picture is loading.
+            let finish;
+            answer = () => new Promise((resolve) => (finish = resolve));
+            const touched = create('private/screensavers');
+            const showing = touched.screensaver.show();
+            touched.screensaver.resetTimer();
+            finish(picture());
+            await showing;
+            check(!touched.isShown(), 'The screensaver opens over a guest');
+
+            // The preview tells staff what is missing, also when the mouse moves.
+            for (const isMoved of [false, true]) {
+                answer = () => new Promise((resolve) => (finish = resolve));
+                const preview = create('private/party');
+                const previewing = preview.screensaver.show(true);
+                if (isMoved) {
+                    preview.screensaver.resetTimer();
+                }
+                finish(new Response('', { status: 404 }));
+                await previewing;
+                const dialog = document.querySelector('dialog[open]');
+                check(
+                    dialog?.textContent.includes('screensaver:empty_folder private/party'),
+                    'The preview has no message'
+                );
+                check(!preview.isShown(), 'The preview shows an empty screen');
+                dialog.querySelector('button').click();
+                await waitUntil(() => !document.querySelector('dialog'), 'The message stays');
+            }
+
+            // Gallery without photos: first the picture of the settings, then the start page.
+            const gallery = create('', { mode: 'gallery', fallback: '../../resources/img/brand/icon-32.png' });
+            gallery.screensaver.show();
+            await waitUntil(() => gallery.imageEl.attr('src').includes('icon-32'), 'The gallery has no fallback');
+            check(gallery.isShown(), 'The gallery is not shown');
+            const empty = create('', { mode: 'gallery', fallback: '/missing.png' });
+            empty.screensaver.show();
+            await waitUntil(() => !empty.isShown(), 'The empty gallery stays open');
+
+            result.textContent =
+                'PASS: ' + checks + ' initial-display and image-switch checks, empty folders and galleries';
+        })().catch((error) => {
             result.textContent = 'FAIL: ' + error.message;
-            throw error;
-        }
+        });
     </script>
 </html>

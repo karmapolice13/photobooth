@@ -32,3 +32,14 @@ function getNavItem($label, $hidden)
                 </a>
             </li>';
 }
+
+/** A page of its own among the sections of the settings */
+function getNavLink(string $label, string $url): string
+{
+    return '<li class="pb-4 -mt-4 relative">
+                <a class="relative w-full h-16 mt-1 px-3 flex items-center shrink-0 rounded-l-2xl text-white hover:bg-content-1/10" href="' . $url . '">
+                    <span>' . LanguageService::getInstance()->translate($label) . '</span>
+                    <span class="fa fa-arrow-right ml-auto text-sm text-white/60"></span>
+                </a>
+            </li>';
+}

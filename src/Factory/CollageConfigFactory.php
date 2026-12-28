@@ -63,7 +63,8 @@ class CollageConfigFactory
         $collageConfig->collageTakeFrame = 'off';
         $collageConfig->collageBackground = '';
         $collageConfig->collagePlaceholder = '';
-        $collageConfig->collageLimit = count($stripLayout['layout']);
+        // A photo may be in several slots.
+        $collageConfig->collageLimit = $stripLayout['photos'] ?? count($stripLayout['layout']);
         $collageConfig->collagePolaroidEffect = 'disabled';
         $collageConfig->textOnCollageEnabled = 'disabled';
         // Image::rotateResizeImage() shrinks the photo for every other angle, also for 270.

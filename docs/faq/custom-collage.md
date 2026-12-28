@@ -205,35 +205,81 @@ The following prefixes can be used when naming layout-specific frame or backgrou
 
 ## Strip designs
 
-A strip design is a 2x6 inch strip with your own artwork, for example from Canva, and its own number of photos. Until the admin panel has a page for this, add each design by hand:
+A strip design is your own artwork, for example from Canva, with places for 1 to 6 photos. It is either a 2x6 inch strip, which is printed twice on each sheet, or a whole 4x6 inch sheet with two strips side by side, which may look different.
 
-1. Create the folder `private/strips/<id>/`, for example `private/strips/classic-4/`. Use only `a-z`, `0-9`, and `-`. On the Windows booth, `private` is in `C:\Apache24\htdocs`.
-2. Save the artwork there as `overlay.png`: 600 x 1800 px and transparent where the photos show.
+### On the Strip Designs page
+
+Open the admin panel and choose **Strip Designs** in the menu, or **Open Strip Designs** in the **Collage** section.
+
+1. Download your design from Canva as PNG or JPG: 600 x 1800 px for one strip, or 1200 x 1800 px for a sheet with two strips. Larger pictures of the same shape work too. A poster or photo that only shows strips is refused.
+2. Choose **Import picture**, or drag the file onto the page. If the picture has see-through areas, the boxes for the photos are already there.
+3. Without see-through areas, tap the number of photos. Drag the boxes to their places and pull the white dots to change the size. You can also type the numbers, or use the arrow keys.
+4. Tap a box to choose its photo number. If another box of the same strip has this number, the two swap. Below, set the zoom, position, rotation, and filter of the photo, or drag the photo itself after tapping **Move photo**.
+5. On a sheet, **Both strips the same** lets the right strip follow the left one. Turn it off to edit each strip on its own.
+6. **Finished picture** shows what the booth prints, with sample photos. **Test print** sends one sheet to the printer of this computer. It uses paper, but does not count as a print of a guest. The frame, text, and QR code from the print settings are not on it.
+7. **Save**, then reload the booth.
+
+Under **Template**, choose whether the template or the photos are in front. **Cut out holes** makes see-through holes in a template without them, for example with round corners. The imported picture is kept, so you can always go back to it. If you move a box later, cut the holes again.
+
+Under **Guests**, turn the design on or off, and put designs with different numbers of photos into one group. Guests then choose, for example, 3 or 4 photos.
+
+If the server stops, the login ends, or the browser is closed, your unsaved work stays in this browser. The page offers it the next time you open it.
+
+A deleted design stays in `private/strips/.deleted` for 30 days. To bring it back, move its folder to `private/strips/` and remove the numbers and letters before its ID from the name.
+
+### By hand
+
+You can also add a design as a folder:
+
+1. Create the folder `private/strips/<id>/`, for example `private/strips/holidays/`. Use only `a-z`, `0-9`, and `-`. On the Windows booth, `private` is in `C:\Apache24\htdocs`.
+2. Save the artwork there as `template.png`: 600 x 1800 px for a strip, or 1200 x 1800 px for a sheet.
 3. Create `strip.json` in the same folder. The `id` must be the same as the folder name:
 
 ```json
 {
-  "schemaVersion": 1,
-  "id": "classic-4",
-  "name": "Classic",
-  "shotCount": 4,
-  "canvas": { "width": 600, "height": 1800 },
-  "overlayPng": "overlay.png",
+  "schemaVersion": 2,
+  "id": "holidays",
+  "name": "Happy Holidays",
+  "shotCount": 2,
+  "sheetMode": "two-up-sheet",
+  "renderLayer": "underlay",
+  "canvas": { "width": 1200, "height": 1800 },
+  "templateImage": "template.png",
   "slots": [
-    { "index": 1, "x": 39, "y": 72, "w": 522, "h": 360, "fit": "cover" },
-    { "index": 2, "x": 39, "y": 504, "w": 522, "h": 360, "fit": "cover" },
-    { "index": 3, "x": 39, "y": 936, "w": 522, "h": 360, "fit": "cover" },
-    { "index": 4, "x": 39, "y": 1368, "w": 522, "h": 360, "fit": "cover" }
+    { "index": 1, "x": 60, "y": 60, "w": 480, "h": 700, "fit": "cover" },
+    { "index": 2, "x": 60, "y": 800, "w": 480, "h": 700, "fit": "cover" },
+    { "index": 1, "x": 660, "y": 60, "w": 480, "h": 700, "fit": "cover" },
+    { "index": 2, "x": 660, "y": 800, "w": 480, "h": 700, "fit": "cover", "filter": "grayscale" }
   ]
 }
 ```
 
-`index` is the number of the photo, and `x` and `y` are the top left corner of its place in pixels. `cover` fills the place and crops the edges. `contain` shows the whole photo on white. [Booth workflow](../workflow.md#contract-strip-design) lists all fields and limits.
+| Field | Use |
+| --- | --- |
+| `sheetMode` and `canvas` | `single-strip` with 600 x 1800, or `two-up-sheet` with 1200 x 1800 |
+| `renderLayer` | `overlay` puts the artwork on top of the photos. It must be a PNG that is transparent where the photos show. `underlay` puts the photos on top of the artwork. It can be a PNG or JPG without holes. |
+| `index` | Number of the photo. Use the same number in both halves of a sheet to show the photo on both strips. |
+| `x`, `y`, `w`, `h` | Top left corner and size of the place in pixels. On a sheet, no place may cross the middle, where the printer cuts. |
+| `fit` | `cover` fills the place and crops the edges. `contain` shows the whole photo on white. |
+
+Each place can also have these settings:
+
+| Field | Use |
+| --- | --- |
+| `zoom` | 1 to 4. Enlarges the photo inside its place. |
+| `panX`, `panY` | -100 to 100. Shows more of the left or upper (-100) or of the right or lower edge (100). It has no effect in a direction where nothing is cut off. |
+| `rotation` | -180 to 180 degrees clockwise. `panX` and `panY` follow the photo, not the place. |
+| `flip` | `horizontal`, `vertical`, or `both` |
+| `filter` | A filter of the app, for example `grayscale`, `sepia-dark`, or `plain`. This place keeps it when guests choose another filter. |
+
+[Booth workflow](../workflow.md#contract-strip-design) lists all fields and limits. Designs with `"schemaVersion": 1` still work and look as before.
 
 Then check it:
 
-- Open **Collage test** from the test menu to see the strip with sample photos. With several designs, add `?design=classic-4` to the address.
+- Open **Collage test** from the test menu to see the strip with sample photos. With several designs, add `?design=holidays` to the address.
 - Reload the booth. New strips use the design. A strip that guests have already started keeps the old one.
+
+### What guests see
 
 With more than one design, **Tap to start** and **Retake** open a menu with one card per design. Each card shows the artwork with numbered sample areas, the name, and the number of photos. The menu goes back to the start with **X**, or by itself after `collage.idle_timeout`.
 
@@ -253,4 +299,6 @@ Good to know:
 - With exactly one design, every strip uses it instead of the collage layout. Without a valid design, the booth uses the collage layout from the admin panel.
 - A design with a mistake is left out, and the reason is in the log of the debug panel. To turn a design off, add `"enabled": false`.
 - The collage settings for frame, background, placeholder, polaroid effect, and text do not change a design. Filters and flipping still apply. Rotation applies in steps of 90 degrees.
+- For a sheet with two strips, the settings under **Print** for frame, QR code, and text apply once to the whole sheet, not to each strip.
+- Blur, pixelate, and similar filters work on the photo in its printed size. In designs with version 1, they work on the large photo and look weaker.
 - Updates keep `private`.

@@ -34,9 +34,6 @@ if (!empty($config['background']['defaults'])) {
 if (!empty($config['background']['admin'])) {
     $config['background']['admin'] = PathUtility::getPublicPath($config['background']['admin']);
 }
-if (!empty($config['background']['chroma'])) {
-    $config['background']['chroma'] = PathUtility::getPublicPath($config['background']['chroma']);
-}
 if (!empty($config['screensaver']['image_source']) && $config['screensaver']['mode'] !== 'folder') {
     $config['screensaver']['image_source'] = PathUtility::getPublicPath($config['screensaver']['image_source']);
 }

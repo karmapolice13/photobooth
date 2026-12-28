@@ -10,7 +10,6 @@ use Photobooth\Image;
 use Photobooth\Service\CaptureResultService;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\LoggerService;
-use Photobooth\Service\MailService;
 use Photobooth\Service\RemoteStorageService;
 use Photobooth\Utility\FileLock;
 use Photobooth\Utility\PathUtility;
@@ -28,7 +27,7 @@ final class PhotoSafetyTest extends TestCase
         $this->previousRoot = PathUtility::$rootPathCache;
         $this->root = sys_get_temp_dir() . '/photobooth-safety-' . bin2hex(random_bytes(6));
         PathUtility::$rootPathCache = $this->root . DIRECTORY_SEPARATOR;
-        foreach ([FolderEnum::IMAGES, FolderEnum::TEMP, FolderEnum::KEYING] as $folder) {
+        foreach ([FolderEnum::IMAGES, FolderEnum::TEMP] as $folder) {
             mkdir($folder->absolute(), 0700, true);
         }
         mkdir($this->root . '/var/run', 0700, true);
@@ -36,7 +35,9 @@ final class PhotoSafetyTest extends TestCase
         foreach ([ConfigurationService::class, LoggerService::class] as $class) {
             $this->previousGlobals[$class] = $GLOBALS[$class] ?? null;
         }
-        $this->configure('mail-adresses');
+        $configuration = $this->createStub(ConfigurationService::class);
+        $configuration->method('getConfiguration')->willReturn(['dev' => ['loglevel' => 0]]);
+        $GLOBALS[ConfigurationService::class] = $configuration;
         $GLOBALS[LoggerService::class] = new LoggerService();
     }
 
@@ -51,16 +52,6 @@ final class PhotoSafetyTest extends TestCase
         }
         PathUtility::$rootPathCache = $this->previousRoot;
         (new LocalFilesystem())->remove($this->root);
-    }
-
-    private function configure(string $mailFile): void
-    {
-        $configuration = $this->createStub(ConfigurationService::class);
-        $configuration->method('getConfiguration')->willReturn([
-            'dev' => ['loglevel' => 0],
-            'mail' => ['file' => $mailFile],
-        ]);
-        $GLOBALS[ConfigurationService::class] = $configuration;
     }
 
     public function testRepeatedCaptureIdTakesOnePhoto(): void
@@ -151,33 +142,6 @@ final class PhotoSafetyTest extends TestCase
             touch(FolderEnum::TEMP->absolute() . '/' . date('Ymd_His', time() + $i) . '-0.jpg');
         }
         self::assertStringEndsWith('_2.jpg', Image::createUniqueFilename('dateformatted'));
-    }
-
-    public function testOldMailListIsMovedOutOfPublicReach(): void
-    {
-        $old = FolderEnum::DATA->absolute() . '/mail-adresses.txt';
-        file_put_contents($old, '["first@example.com","second@example.com"]');
-
-        $service = new MailService();
-        $service->addRecipientToDatabase('second@example.com');
-        $service->addRecipientToDatabase('third@example.com');
-
-        self::assertFileDoesNotExist($old);
-        self::assertSame(3, $service->countRecipients());
-        self::assertStringStartsWith('<?php exit; ?>', (string) file_get_contents($service->databaseFile));
-
-        $service->resetDatabase();
-        self::assertSame(0, $service->countRecipients());
-    }
-
-    public function testMailMigrationLeavesTheImageDatabaseAlone(): void
-    {
-        $this->configure('db');
-        $database = FolderEnum::DATA->absolute() . '/db.txt';
-        file_put_contents($database, '["20260101_120000.jpg"]');
-
-        self::assertSame(0, (new MailService())->countRecipients());
-        self::assertSame('["20260101_120000.jpg"]', file_get_contents($database));
     }
 
     public function testFailedUploadIsReportedWithoutThrowing(): void

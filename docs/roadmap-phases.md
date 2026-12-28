@@ -5,13 +5,16 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 | Phase | Content | Status |
 | --- | --- | --- |
 | 1 | Guest flow, timing, and print controls | Merged into `dev` |
-| 1b | Desktop folder with icons, and strip designs for guests to choose | Requested by the owner, being built |
-| 2 | Strip designs page for Canva PNGs, GIF, start screen options, screen customizer, local event gallery and dashboard | Planned, needs approval before building |
+| 1b | Desktop folder with icons, and strip designs for guests to choose | Merged into `dev` |
+| 2 | Strip designs page, help buttons, and admin fixes (1.2.0) | Being built |
+| 2b | QR download with mobile data, paper counter, daily summary, date on the strip, and seasonal designs and screens (1.3.0) | Approved, starts after 1.2.0 |
+| 2c | Continue after a crash, photo cleanup, and GIF from the strip photos (1.4.0) | Approved, starts after 1.3.0 |
+| 2, later | Start screen options, screen customizer, local event gallery | Planned, needs approval before building |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
 
 ## Rules for every phase
 
-- No subscription, and no internet needed to take, show, or print a strip.
+- No photobooth subscription, and no internet needed to take, show, or print a strip. Only the QR download with mobile data needs it.
 - The Sulyap Talâ logo and artwork stay unchanged and are always the default.
 - The strip layout `1x4-02` (600 x 1800 px) and the print sheet (1200 x 1800 px at 300 DPI, two identical strips) stay unchanged.
 - The booth takes over ideas, not LumaBooth's design, artwork, or templates.
@@ -91,16 +94,90 @@ A small lock icon on the start page opens the PIN window of the staff panel. It 
 
 Done when a 3-photo and a 4-photo design each run from the choice to a correct 1200 x 1800 px sheet, a broken design is skipped, and a booth without designs works as before.
 
+## Phase 2b: download, paper, sales, and seasons (1.3.0)
+
+Approved by the owner on 2026-12-28. The contracts go into the [booth workflow](workflow.md) before anyone builds.
+
+### QR download with mobile data
+
+Guests scan one code with their own mobile data. They do not join the shop's Wi-Fi. A phone cannot reach a computer in the shop this way, so the strip goes to the owner's own online storage first.
+
+- **Storage:** a private Cloudflare R2 bucket in the owner's account, through its S3 interface. No public bucket, no gallery, and no web address to buy.
+- **Link:** a signed link for each strip, valid for up to 7 days, which is the limit of [R2](https://developers.cloudflare.com/r2/api/s3/presigned-urls/). It opens a small Sulyap Talâ page with the strip and a **Download** button. File names are random. The page tells until when the strip is available.
+- **Deleting:** a [lifecycle rule](https://developers.cloudflare.com/r2/buckets/object-lifecycles/) of the bucket deletes files after the same number of days, also while the booth is off.
+- **Order:** the strip is finished and can be printed first. The upload runs in the background, and the code appears as soon as the strip is online.
+- **Without internet:** photos and prints work as before. The result page says that the download comes later and shows the code with a note. The strip waits in the existing outbox, and the same code works after the upload.
+- **Uploaded:** only the finished strip, later also its GIF. Single photos stay in the shop. A canceled strip or one that guests delete is not uploaded, or is deleted online too.
+- **Keys:** entered in the admin panel, limited to this one bucket, stored outside of the web folder, never shown again, and never in logs, exports, or the browser.
+- **Setup page:** a guide in simple steps, a **Test connection** button that uploads, opens, and deletes a test picture, and a hint about waiting uploads.
+- **Costs:** the owner keeps the account. R2 has a [free monthly amount](https://developers.cloudflare.com/r2/pricing/). The page shows how much the booth uploaded this month and warns well before the limit.
+- Off until the test succeeds. It replaces the FTP upload. The QR code over the local Wi-Fi stays as an option.
+- **To test on the real booth:** the size of the code on the screen with an iPhone and an Android phone, a slow connection, and a cut connection.
+- **Owner:** `queue-resilience`, and `ui-theme-screens` for the pages.
+
+### Paper counter
+
+- Staff enter how many 4x6 inch sheets they loaded. The staff panel shows how many are left and warns at a number they choose.
+- The server subtracts every sheet that was sent to the printer, also reprints and test prints. The booth cannot read the printer, so staff can correct the number.
+- Guests see no number. Off until staff enter the first one. An empty counter only warns and never stops printing.
+- **Owner:** `print-imaging-hw` for counting, `ui-theme-screens` for the staff panel.
+
+### Daily summary
+
+- Strips, printed sheets, retakes, and the most chosen designs for each day, with a CSV export. It replaces "Local event dashboard".
+- Counts only, no photos and no personal data. They stay when photos are deleted.
+- **Owner:** `queue-resilience` for the counts, `ui-theme-screens` for the page.
+
+### Date on the strip
+
+- Optional for each design, and off by default. Staff choose place, size, font, color, and format in the Strip Designs editor.
+- The date is that of the capture, in the time zone of the booth. A reprint keeps the old date.
+- **Owner:** `print-imaging-hw` for drawing, `admin-customizer` for the editor.
+
+### Seasonal designs
+
+- A design can have a start and an end day that repeat every year. Outside of these days guests do not see it. A range may go past New Year.
+- Nine designs come with the app, three for each season. The owner approved the artwork on 2026-12-28:
+  - **Christmas:** parol and snow with "Maligayang Pasko", mistletoe, and Santa's sleigh under the moon.
+  - **Halloween:** corner web with "Happy Halloween", moon, and star web.
+  - **Summer:** sun, surf, and beach. No words.
+- They are new artwork made for this project. On dark strips the owner allows the Sulyap Talâ logo in reversed colors (cream, with a gold or orange camera on black). Its shapes and lettering stay as they are, and it is never redrawn. The normal booth keeps the original colors.
+- They are off until staff turn them on. Staff can copy and change them, and an update never overwrites what staff changed.
+- Each design has a version for 3 and one for 4 photos. The owner sees the 3-photo versions before the release.
+- **Seasonal booth screens:** start page, strip menu, capture, review, and result page can wear the same season as the strips, on the same dates. Style is minimal: one motif and one accent color, with today's layout and buttons. Nothing covers the camera picture. Off until staff turn it on. Each season has three looks that match its strips. Staff choose the look, and whether it follows the dates or stays on, in the settings.
+- **Owner:** `print-imaging-hw` for dates and files, `admin-customizer` for the page.
+
+## Phase 2c: recovery, privacy, and GIF (1.4.0)
+
+Approved by the owner on 2026-12-28.
+
+### Continue after a crash
+
+- After a reload or a power cut, the booth offers to continue the unfinished strip with the photos already taken, or to start again.
+- The offer ends after a few minutes, so the next guest never sees photos of someone else. It never prints or takes a photo by itself.
+- **Owner:** `queue-resilience`, `ui-theme-screens` for the question.
+
+### Photo cleanup
+
+- Deletes guest photos after a number of days that staff choose. Off by default.
+- Before it is turned on, the page says how many photos will be deleted. Backups, designs, settings, and counts stay.
+- **Owner:** `queue-resilience`.
+
+### GIF from the strip photos
+
+See below. It moves to this phase.
+
 ## Phase 2: planned
 
-Each item is its own step and needs approval first.
+Each item is its own step and needs approval first, except the GIF from the strip photos.
 
 ### Strip designs page
 
-- **What:** import Canva PNGs in **Booth Setup**, place the photo boxes, and set which photo goes where. The [workflow](workflow.md#strip-designs-page) has the details.
+- **Status:** requested by the owner on 2026-12-28, built for 1.2.0.
+- **What:** import seasonal templates from Canva as PNG or JPG, for one strip or a whole 4x6 inch sheet. Place the photo boxes, set which photo goes where, and adjust each photo. The [workflow](workflow.md#strip-designs-page) has the details.
 - **Exists already:** the collage generator (`admin/generator`) edits one single layout. It cannot manage several designs or check a PNG.
 - **Until then:** a design can be added by hand as a folder in `private/strips/`.
-- **Order:** after Phase 1 is merged, and first in Phase 2.
+- **Order:** first in Phase 2. Renderer and saving (`print-imaging-hw`), previews for guests (`ui-theme-screens`), then the page.
 - **Owner:** `admin-customizer`.
 
 ### GIF from the strip photos
@@ -140,32 +217,21 @@ Each item is its own step and needs approval first.
 - **Watch out:** without HTTPS, the password travels unencrypted over the Wi-Fi. A shop should not show all guests' photos to everyone, so this fits private events.
 - **Owner:** `queue-resilience` for access and downloads, `ui-theme-screens` for the pages.
 
-### Local event dashboard
-
-- **What:** event name and date with counts for sessions, strips, GIFs, and prints, plus export and reset.
-- **Exists already:** a print list with date and time (`data/printed.csv`), and a photo reset in the admin panel.
-- **Must have:** a reset asks first and offers the export before anything is deleted. Counts contain no personal data.
-- **Order:** before the event gallery, because it defines what an event is.
-- **Owner:** `queue-resilience`, `ui-theme-screens`.
-
 ### Suggested order
 
-1. Strip designs page
-2. Start screen options
-3. Local event dashboard
-4. GIF from the strip photos
-5. Screen customizer
-6. Local event gallery
-7. GIF or boomerang mode
+1. Start screen options
+2. Screen customizer
+3. Local event gallery
+4. GIF or boomerang mode
 
 ## Phase 3: deferred
 
 | Feature | Why it waits |
 | --- | --- |
 | Video, 360, and slow motion | Large files, special hardware, and no use for a strip shop |
-| E-mail | The app has it already, off by default. It needs a mail account, and sending needs the internet. |
+| E-mail | Removed in 1.2.0. It needs a mail account and the internet, and the QR code is enough. |
 | SMS and WhatsApp | Need the internet and an outside provider, usually paid. They also store guests' phone numbers. |
 | LED lighting in step with the booth | Needs a controller that is not chosen yet |
 | Cloud template browser | Needs the internet and an online account |
-| AI portraits | The app has optional AI themes. They need paid outside services. |
-| Background removal | The app has a green screen mode and an optional `rembg` command. Speed on the Mini PC is unknown. |
+| AI portraits | Removed in 1.2.0. They need paid outside services. |
+| Background removal | The green screen and the `rembg` option were removed in 1.2.0, because the booth does not use them. |

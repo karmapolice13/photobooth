@@ -17,6 +17,11 @@ $languageService = LanguageService::getInstance();
         <?php include PathUtility::getAbsolutePath('admin/components/_getSettings.php'); ?>
     </div>
 
+    <div class="adminMessage mx-4 lg:mx-8" id="admin-message" role="alert" tabindex="-1" hidden>
+        <p></p>
+        <button type="button" aria-label="<?=htmlspecialchars($languageService->translate('close'))?>"><i class="fa fa-times" aria-hidden="true"></i></button>
+    </div>
+
     <div class="pt-5 pb-5 mx-4 lg:mx-8 flex flex-wrap items-center justify-end gap-3">
         <button type="button" id="discard-admin-btn" class="<?=ADMIN_SECONDARY_BUTTON_CLASSES?>">
             <?=htmlspecialchars($languageService->translate('configuration_discard_changes'))?>

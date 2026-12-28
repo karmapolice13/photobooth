@@ -1,5 +1,5 @@
 /* eslint n/no-unsupported-features/node-builtins: "off" */
-/* globals photoboothTools csrf initCollageLayoutOptions readSelectedLayouts */
+/* globals photoboothTools csrf openToast initCollageLayoutOptions readSelectedLayouts */
 $(function () {
     function initThemes() {
         const apiBase = environment.publicFolders.api + '/themes.php';
@@ -20,6 +20,11 @@ $(function () {
         $nameInput.on('input', () => {
             importNameEdited = true;
         });
+
+        function showError(key = 'error', details = '') {
+            const message = photoboothTools.getTranslation(key) + (details ? '\n' + details : '');
+            openToast(message, 'isError', 8000);
+        }
 
         function snapshotTheme() {
             lastAppliedThemeSnapshot = JSON.stringify(collectCurrentTheme());
@@ -284,7 +289,7 @@ $(function () {
                     }
                 })
                 .fail(() => {
-                    photoboothTools.overlay.showError(photoboothTools.getTranslation('error'));
+                    showError();
                 });
         }
 
@@ -293,14 +298,22 @@ $(function () {
         });
 
         $saveButton.on('click', () => {
-            const name = $nameInput.val().trim();
+            // The server uses the name for a file.
+            const name = $nameInput
+                .val()
+                .trim()
+                .replace(/[^a-zA-Z0-9_-]/gu, '_');
             if (!name) {
+                openToast(photoboothTools.getTranslation('theme_name_missing'), 'isWarning', 5000);
+                $nameInput.trigger('focus');
                 return;
             }
 
             const themeExists = Array.from($select.find('option')).some((opt) => opt.value === name);
             if (themeExists) {
-                const confirmMessage = photoboothTools.getTranslation('theme_override_confirm').replace('%s', name);
+                const confirmMessage = photoboothTools
+                    .getTranslation('theme_override_confirm')
+                    .replace('%s', () => name);
                 const confirmed = window.confirm(confirmMessage);
                 if (!confirmed) {
                     return;
@@ -326,7 +339,7 @@ $(function () {
             })
                 .done((data) => {
                     if (data.status !== 'success') {
-                        photoboothTools.overlay.showError(photoboothTools.getTranslation('error'));
+                        showError();
                         return;
                     }
                     if ($currentInput.length) {
@@ -334,11 +347,18 @@ $(function () {
                     }
                     $nameInput.val(name);
                     importNameEdited = false;
-                    refreshSelect(name);
                     snapshotTheme();
+                    refreshSelect(name).done(() => {
+                        if ($select.val() === name) {
+                            const message = photoboothTools.getTranslation('theme_saved').replace('%s', () => name);
+                            openToast(message, 'isSuccess', 5000);
+                        } else {
+                            showError();
+                        }
+                    });
                 })
                 .fail(() => {
-                    photoboothTools.overlay.showError(photoboothTools.getTranslation('error'));
+                    showError();
                 })
                 .always(() => {
                     $saveButtons.prop('disabled', false);
@@ -370,7 +390,7 @@ $(function () {
                     timeout: 30000
                 });
                 if (data.status !== 'success' || !data.theme) {
-                    photoboothTools.overlay.showError(photoboothTools.getTranslation('error'));
+                    showError();
                     return;
                 }
                 await applyTheme(data.theme);
@@ -379,7 +399,7 @@ $(function () {
                 importNameEdited = false;
                 snapshotTheme();
             } catch {
-                photoboothTools.overlay.showError(photoboothTools.getTranslation('error'));
+                showError();
             } finally {
                 $loader.removeClass('isActive');
                 updateLoadButtonState();
@@ -389,6 +409,11 @@ $(function () {
         $deleteButton.on('click', () => {
             const selected = $select.val();
             if (!selected) {
+                return;
+            }
+
+            const question = photoboothTools.getTranslation('theme_delete_confirm').replace('%s', () => selected);
+            if (!window.confirm(question)) {
                 return;
             }
 
@@ -405,12 +430,16 @@ $(function () {
                 data: JSON.stringify(payload),
                 dataType: 'json'
             })
-                .done(() => {
+                .done((data) => {
+                    if (data.status !== 'success') {
+                        showError();
+                        return;
+                    }
                     refreshSelect();
                     updateLoadButtonState();
                 })
                 .fail(() => {
-                    photoboothTools.overlay.showError(photoboothTools.getTranslation('error'));
+                    showError();
                 });
         });
 
@@ -466,8 +495,7 @@ $(function () {
                     dataType: 'json'
                 });
                 if (data.status !== 'success') {
-                    const message = data.message || photoboothTools.getTranslation('error');
-                    photoboothTools.overlay.showError($('<span>').text(message).prop('outerHTML'));
+                    showError('theme_import_failed', data.message);
                     return;
                 }
 
@@ -482,7 +510,7 @@ $(function () {
                 refreshSelect(importedName);
                 updateLoadButtonState();
             } catch {
-                photoboothTools.overlay.showError(photoboothTools.getTranslation('error'));
+                showError('theme_import_failed');
             } finally {
                 $loader.removeClass('isActive');
                 $importInput.val('');

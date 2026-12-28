@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace Photobooth\Service;
 
 use Photobooth\Enum\FolderEnum;
-use Photobooth\Exception\RecipientRejectedException;
 use Photobooth\Logger\NamedLogger;
 use Photobooth\Utility\ProtectedJsonFile;
 
 /**
- * Uploads, remote deletions and e-mails that still have to be sent.
+ * Uploads and remote deletions that still have to be sent.
  *
  * Every job is a file of its own in var/outbox, so jobs survive a restart and
  * a damaged file affects one job only. Sending happens in api/outbox.php, which
@@ -18,22 +17,17 @@ use Photobooth\Utility\ProtectedJsonFile;
  */
 class OutboxService
 {
-    public const TYPE_UPLOAD = 'upload';
-    public const TYPE_DELETE = 'delete';
-    public const TYPE_MAIL = 'mail';
+    private const TYPE_UPLOAD = 'upload';
+    private const TYPE_DELETE = 'delete';
 
     private const FIRST_DELAY = 30;
     private const MAX_DELAY = 300;
-    // About 40 minutes, because some mail servers reject the first tries on purpose.
-    private const MAX_REJECTIONS = 10;
 
     private readonly string $directory;
     private readonly NamedLogger $logger;
 
-    public function __construct(
-        private readonly ?RemoteStorageService $remoteStorage = null,
-        private readonly ?MailService $mail = null,
-    ) {
+    public function __construct(private readonly ?RemoteStorageService $remoteStorage = null)
+    {
         $this->directory = FolderEnum::VAR->absolute() . DIRECTORY_SEPARATOR . 'outbox';
         $this->logger = LoggerService::getInstance()->getLogger('outbox');
     }
@@ -48,11 +42,6 @@ class OutboxService
         return $this->add(['type' => self::TYPE_DELETE, 'file' => $file, 'folder' => $this->remoteStorage()->getStorageFolder()]);
     }
 
-    public function addMail(string $recipient, string $file): bool
-    {
-        return $this->add(['type' => self::TYPE_MAIL, 'file' => $file, 'recipient' => $recipient]);
-    }
-
     /**
      * @param array<string, string> $job
      */
@@ -61,6 +50,7 @@ class OutboxService
         // The name starts with the time, so an alphabetical list is in order.
         $id = sprintf('job-%016d-%s', (int) (microtime(true) * 1000000), bin2hex(random_bytes(4)));
         try {
+            // Version 1.1.0 needs "failed", if the booth goes back to it.
             $this->write($id, $job + ['created' => time(), 'next' => 0, 'attempts' => 0, 'error' => '', 'failed' => false]);
 
             return true;
@@ -110,7 +100,8 @@ class OutboxService
                 }
                 continue;
             }
-            if (isset($job['type'], $job['file'])) {
+            // E-mails of version 1.1.0 stay in the folder, but are never sent.
+            if (isset($job['file'], $job['folder']) && in_array($job['type'] ?? '', [self::TYPE_UPLOAD, self::TYPE_DELETE], true)) {
                 $jobs[basename($path, '.php')] = $job;
             }
         }
@@ -120,7 +111,7 @@ class OutboxService
 
     public function countPending(): int
     {
-        return count(array_filter($this->getJobs(), static fn (array $job): bool => !$job['failed']));
+        return count($this->getJobs());
     }
 
     /**
@@ -134,13 +125,11 @@ class OutboxService
         }
         try {
             $end = time() + $maxSeconds;
-            $unavailable = [];
             do {
-                $jobs = $this->getDueJobs($unavailable);
+                $jobs = $this->getDueJobs();
                 foreach ($jobs as $id => $job) {
-                    $channel = $this->getChannel($job);
                     // The job may have been cancelled since the list was read.
-                    if (isset($unavailable[$channel]) || !is_file($this->path($id))) {
+                    if (!is_file($this->path($id))) {
                         continue;
                     }
                     if (time() >= $end) {
@@ -148,7 +137,7 @@ class OutboxService
                     }
                     if (!$this->send($id, $job)) {
                         // Do not wait for the same dead connection again. The other jobs stay due.
-                        $unavailable[$channel] = true;
+                        return;
                     }
                 }
             } while ($jobs !== []);
@@ -158,7 +147,7 @@ class OutboxService
     }
 
     /**
-     * Let the next run try everything again at once, also what was given up.
+     * Let the next run try everything again at once.
      *
      * @return bool False when another request is sending right now
      */
@@ -170,8 +159,8 @@ class OutboxService
         }
         try {
             foreach ($this->getJobs() as $id => $job) {
-                if (($job['next'] > 0 || $job['failed']) && is_file($this->path($id))) {
-                    $this->write($id, ['next' => 0, 'failed' => false] + $job);
+                if ($job['next'] > 0 && is_file($this->path($id))) {
+                    $this->write($id, ['next' => 0] + $job);
                 }
             }
 
@@ -182,21 +171,15 @@ class OutboxService
     }
 
     /**
-     * @param array<string, bool> $unavailable
      * @return array<string, array<string, mixed>>
      */
-    private function getDueJobs(array $unavailable): array
+    private function getDueJobs(): array
     {
-        $config = ConfigurationService::getInstance()->getConfiguration();
-        $enabled = ['ftp' => $config['ftp']['enabled'], 'mail' => $config['mail']['enabled']];
         $jobs = $this->getJobs();
 
         // Only the latest upload or deletion of a photo counts.
         $latest = [];
         foreach ($jobs as $id => $job) {
-            if ($job['type'] === self::TYPE_MAIL) {
-                continue;
-            }
             $key = $job['folder'] . '/' . $job['file'];
             if (isset($latest[$key])) {
                 $this->remove($latest[$key]);
@@ -205,14 +188,12 @@ class OutboxService
             $latest[$key] = $id;
         }
 
+        if (!ConfigurationService::getInstance()->getConfiguration()['ftp']['enabled']) {
+            return [];
+        }
         $now = time();
-        $jobs = array_filter($jobs, function (array $job) use ($enabled, $unavailable, $now): bool {
-            $channel = $this->getChannel($job);
-            // A longer wait than possible means that the clock was changed.
-            $isDue = $job['next'] <= $now || $job['next'] > $now + self::MAX_DELAY;
-
-            return $enabled[$channel] && !isset($unavailable[$channel]) && !$job['failed'] && $isDue;
-        });
+        // A longer wait than possible means that the clock was changed.
+        $jobs = array_filter($jobs, static fn (array $job): bool => $job['next'] <= $now || $job['next'] > $now + self::MAX_DELAY);
         // Jobs that failed before go last, so one bad file cannot hold up the others.
         uasort($jobs, static fn (array $a, array $b): int => $a['next'] <=> $b['next']);
 
@@ -233,29 +214,23 @@ class OutboxService
             return true;
         }
 
-        $rejected = false;
         try {
             match ($job['type']) {
                 self::TYPE_UPLOAD => $this->remoteStorage()->upload($job['file'], $image, FolderEnum::THUMBS->absolute() . DIRECTORY_SEPARATOR . $job['file'], $job['folder']),
                 self::TYPE_DELETE => $this->remoteStorage()->deletePhoto($job['file'], $job['folder']),
-                self::TYPE_MAIL => $this->mail()->sendPhoto($job['recipient'], $image, $id),
-                default => throw new \UnexpectedValueException('Unknown job type ' . $job['type']),
             };
             $this->remove($id);
 
             return true;
-        } catch (RecipientRejectedException $e) {
-            $rejected = true;
         } catch (\Throwable $e) {
         }
 
-        // Keep guest addresses out of the log.
+        // Keep account names that look like an address out of the log.
         $error = (string) preg_replace('/[^\s<>()\[\]"\':,;]+@[^\s<>()\[\]"\':,;]+/', '…', strip_tags(mb_scrub($e->getMessage())));
         $job['attempts']++;
         $job['error'] = mb_substr(trim($error), 0, 300);
         $job['next'] = time() + min(self::MAX_DELAY, self::FIRST_DELAY * 2 ** min($job['attempts'] - 1, 10));
-        $job['failed'] = $rejected && $job['attempts'] >= self::MAX_REJECTIONS;
-        $this->logger->error($job['failed'] ? 'Sending failed for good.' : 'Sending failed, it is tried again later.', [
+        $this->logger->error('Sending failed, it is tried again later.', [
             'type' => $job['type'],
             'file' => $job['file'],
             'attempts' => $job['attempts'],
@@ -266,16 +241,13 @@ class OutboxService
             $this->write($id, $job);
         }
 
-        return $rejected;
+        return false;
     }
 
-    /**
-     * @param string[] $types
-     */
-    public function clear(array $types): void
+    public function clearUploads(): void
     {
         foreach ($this->getJobs() as $id => $job) {
-            if (in_array($job['type'], $types, true)) {
+            if ($job['type'] === self::TYPE_UPLOAD) {
                 $this->remove($id);
             }
         }
@@ -293,22 +265,9 @@ class OutboxService
         return $this->directory . DIRECTORY_SEPARATOR . $id . '.php';
     }
 
-    /**
-     * @param array<string, mixed> $job
-     */
-    private function getChannel(array $job): string
-    {
-        return $job['type'] === self::TYPE_MAIL ? 'mail' : 'ftp';
-    }
-
     private function remoteStorage(): RemoteStorageService
     {
         return $this->remoteStorage ?? RemoteStorageService::getInstance();
-    }
-
-    private function mail(): MailService
-    {
-        return $this->mail ?? MailService::getInstance();
     }
 
     public static function getInstance(): self

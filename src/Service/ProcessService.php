@@ -3,6 +3,7 @@
 namespace Photobooth\Service;
 
 use Photobooth\Dto\Process;
+use Photobooth\Environment;
 use Photobooth\Factory\ProcessFactory;
 use Photobooth\Utility\PathUtility;
 
@@ -16,17 +17,19 @@ class ProcessService
     public function __construct()
     {
         $config = ConfigurationService::getInstance()->getConfiguration();
+        // Both services need Linux. Their settings are kept, but nothing is started on Windows.
+        $isSupported = !Environment::isWindows();
         $this->processes = [
             ProcessFactory::fromConfig([
                 'name' => 'remotebuzzer',
                 'command' => $config['commands']['nodebin'] . ' ' . PathUtility::getAbsolutePath('resources/js/remotebuzzer-server.js'),
-                'enabled' => ($config['remotebuzzer']['startserver'] && ($config['remotebuzzer']['usebuttons'] || $config['remotebuzzer']['userotary'])),
+                'enabled' => $isSupported && ($config['remotebuzzer']['startserver'] && ($config['remotebuzzer']['usebuttons'] || $config['remotebuzzer']['userotary'])),
                 'killSignal' => 9,
             ]),
             ProcessFactory::fromConfig([
                 'name' => 'synctodrive',
                 'command' => $config['commands']['nodebin'] . ' ' . PathUtility::getAbsolutePath('resources/js/sync-to-drive.js'),
-                'enabled' => ($config['synctodrive']['enabled']),
+                'enabled' => $isSupported && $config['synctodrive']['enabled'],
                 'killSignal' => 15,
             ])
         ];

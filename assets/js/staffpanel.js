@@ -114,14 +114,10 @@ const staffPanel = (function () {
         select.value = current?.deviceId ?? '';
     };
 
-    const showOutbox = ({ enabled, pending, failed }) => {
-        elements.outbox.hidden = !enabled && pending + failed === 0;
-        elements.outboxState.textContent =
-            translate('staff_outbox_waiting') +
-            ' ' +
-            pending +
-            (failed > 0 ? ' · ' + translate('staff_outbox_failed') + ' ' + failed : '');
-        elements.retry.disabled = sending || pending + failed === 0;
+    const showOutbox = ({ enabled, pending }) => {
+        elements.outbox.hidden = !enabled && pending === 0;
+        elements.outboxState.textContent = translate('staff_outbox_waiting') + ' ' + pending;
+        elements.retry.disabled = sending || pending === 0;
     };
 
     const showPhotos = (photos) => {

@@ -483,6 +483,10 @@ class Collage
             throw new \Exception('Invalid number of images.');
         }
 
+        // The slots of a strip design are made directly from the photos, in the preview and for the print.
+        $stripSlots = $c->stripLayout['slots'] ?? null;
+        $usesCopies = !$preview && $stripSlots === null;
+
         //Use offset to reflect image file numbering
         $placeholderOffset = 0;
         $placeholderIndex = $c->collagePlaceholder ? $c->collagePlaceholderPosition : -1;
@@ -499,7 +503,7 @@ class Collage
                     if (!$preview) {
                         throw new \InvalidArgumentException('In-memory GdImage frames are only supported for renderCollagePreview().');
                     }
-                    // Accept in-memory GdImage frames so AI collage previews/assembly avoid writing temp files.
+                    // Accept in-memory GdImage frames so previews avoid writing temp files.
                     $editImages[] = $srcImagePaths[$srcIndex];
                     continue;
                 }
@@ -507,7 +511,7 @@ class Collage
                     throw new \Exception('The file ' . $srcImagePaths[$srcIndex] . ' does not exist.');
                 }
                 $path = $srcImagePaths[$srcIndex];
-                if (!$preview) {
+                if ($usesCopies) {
                     $editfilename = substr($path, 0, -4) . '-edit.jpg';
                     if (!copy($path, $editfilename)) {
                         throw new \Exception('Failed to copy image for editing.');
@@ -521,7 +525,7 @@ class Collage
         $imageHandler->framePath = Helper::getPrefixedFile($c->collageFrame, $c->collageLayout);
         $imageHandler->frameExtend = false;
 
-        if (!$preview) {
+        if ($usesCopies) {
             foreach ($editImages as $i => $path) {
                 if ($i === $placeholderIndex) {
                     continue;
@@ -588,6 +592,11 @@ class Collage
 
         if (empty($pictureOptions)) {
             throw new \Exception('Failed to get picture options.');
+        }
+
+        if ($stripSlots !== null) {
+            self::drawStripDesign($my_collage, $editImages, $c, $filter, $imageHandler);
+            $pictureOptions = [];
         }
 
         foreach ($pictureOptions as $i => $singlePictureOptions) {
@@ -710,7 +719,7 @@ class Collage
             }
         }
 
-        if (!$preview) {
+        if ($usesCopies) {
             for ($i = 0; $i < $c->collageLimit; $i++) {
                 if ($i !== $placeholderIndex && is_string($editImages[$i])) {
                     unlink($editImages[$i]);
@@ -719,6 +728,59 @@ class Collage
         }
 
         return [$my_collage, $textLayer];
+    }
+
+    /**
+     * Draws the photos and the template of a strip design. The photos are neither changed nor copied.
+     *
+     * @param array<int, string|GdImage> $photos
+     */
+    private static function drawStripDesign(GdImage $canvas, array $photos, CollageConfig $c, ?ImageFilterEnum $filter, Image $imageHandler): void
+    {
+        $layout = $c->stripLayout ?? [];
+        $drawTemplate = static function () use ($canvas, $layout, $imageHandler): void {
+            if ($layout['template'] === null) {
+                return;
+            }
+            $template = $imageHandler->createFromImage($layout['template']);
+            if (!$template instanceof GdImage) {
+                throw new \Exception('Failed to load the picture of the strip design.');
+            }
+            imagecopy($canvas, $template, 0, 0, 0, 0, imagesx($canvas), imagesy($canvas));
+        };
+
+        if ($layout['template_first']) {
+            $drawTemplate();
+        }
+        $loaded = $photo = null;
+        $pictures = [];
+        // Sorted by photo number, so only one photo is open at a time.
+        foreach ($layout['slots'] as $slot) {
+            if ($slot['index'] !== $loaded) {
+                $loaded = $slot['index'];
+                $photo = null;
+                $pictures = [];
+                $source = $photos[$loaded - 1];
+                $photo = $source instanceof GdImage ? $source : $imageHandler->createFromImage($source);
+            }
+            if (!$photo instanceof GdImage) {
+                throw new \Exception('Failed to create image resource.');
+            }
+            // Twin strips show the same picture in both halves.
+            $key = json_encode(array_diff_key($slot, ['x' => 0, 'y' => 0]), JSON_THROW_ON_ERROR);
+            $pictures[$key] ??= Image::renderSlot(
+                $photo,
+                $slot,
+                $c->pictureFlip,
+                $c->pictureRotation,
+                $slot['filter'] === null ? $filter : ImageFilterEnum::from($slot['filter'])
+            );
+            imagecopy($canvas, $pictures[$key], $slot['x'], $slot['y'], 0, 0, $slot['w'], $slot['h']);
+        }
+        unset($photo, $source, $pictures);
+        if (!$layout['template_first']) {
+            $drawTemplate();
+        }
     }
 
     private static function renderCollageCaption(array $config, CollageConfig $c, Image $imageHandler, ?string $collageConfigFilePath, array $layoutConfigArray, string $centerText, ?GdImage $image = null): ?GdImage

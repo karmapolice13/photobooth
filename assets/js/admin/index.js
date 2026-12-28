@@ -1,4 +1,4 @@
-/* globals photoboothTools */
+/* globals photoboothTools openToast */
 $(function () {
     initDirtyTracking();
     initStartpageTextPositionConstraint();
@@ -15,8 +15,61 @@ $(function () {
         $wrapper.find('.adminCheckbox-true').toggleClass('hidden', !this.checked);
         $wrapper.find('.adminCheckbox-false').toggleClass('hidden', this.checked);
     });
-    initCollageLayoutOptions();
+    initCollageLayoutOptions().finally(() => document.dispatchEvent(new Event('adminFormReady')));
 });
+
+// The browser opens, closes, and stacks the help texts (popover). This keeps them inside the window.
+(function () {
+    const GAP = 8;
+    let openText = null;
+
+    const findButton = (text) => document.querySelector(`[aria-controls="${text.id}"]`);
+
+    const place = function () {
+        const button = findButton(openText).getBoundingClientRect();
+        const { clientWidth, clientHeight } = document.documentElement;
+        if (button.bottom < 0 || button.top > clientHeight) {
+            openText.hidePopover();
+            return;
+        }
+        const { offsetWidth, offsetHeight } = openText;
+        const below = button.bottom;
+        const top = below + offsetHeight + GAP <= clientHeight ? below : button.top - offsetHeight;
+        const clamp = (value, size, space) => Math.max(GAP, Math.min(value, space - size - GAP));
+        openText.style.left = clamp(button.right - offsetWidth, offsetWidth, clientWidth) + 'px';
+        openText.style.top = clamp(top, offsetHeight, clientHeight) + 'px';
+    };
+
+    const follow = function (event) {
+        if (openText && event.target !== openText) {
+            place();
+        }
+    };
+
+    // These events do not bubble
+    document.addEventListener(
+        'toggle',
+        function (event) {
+            const text = event.target;
+            if (!text.matches?.('.adminHelp-text')) {
+                return;
+            }
+            const isOpen = text.matches(':popover-open');
+            findButton(text).setAttribute('aria-expanded', String(isOpen));
+            if (isOpen) {
+                openText = text;
+                place();
+                text.classList.add('isPlaced');
+            } else {
+                text.classList.remove('isPlaced');
+                openText = openText === text ? null : openText;
+            }
+        },
+        true
+    );
+    document.addEventListener('scroll', follow, true);
+    window.addEventListener('resize', follow);
+})();
 
 function initStartpageTextPositionConstraint() {
     const $logoEnabled = $('input[type="checkbox"][name="logo[enabled]"]');
@@ -315,6 +368,11 @@ const shellCommand = function ($mode, $filename = '') {
         })
         .done(function (result) {
             photoboothTools.console.log($mode, 'result: ', result);
+            if (result?.success === true) {
+                openToast(photoboothTools.getTranslation($mode + '_started'), 'isSuccess', 10000);
+            } else {
+                openToast(photoboothTools.getTranslation('command_failed'), 'isError', 8000);
+            }
         })
         .fail(function (xhr, status, errorThrown) {
             if (photoboothTools.isCsrfErrorResponse(xhr)) {
@@ -322,6 +380,7 @@ const shellCommand = function ($mode, $filename = '') {
                 return;
             }
             photoboothTools.console.log($mode, 'result: ', errorThrown);
+            openToast(photoboothTools.getTranslation('command_failed'), 'isError', 8000);
         });
 };
 
@@ -387,7 +446,7 @@ function ensureRevertButton($card) {
         return;
     }
     const btn = $(
-        '<button type="button" class="adminSettingCard-revert h-7 w-7 absolute right-2 top-2 text-xs font-semibold text-amber-700 border border-amber-400 rounded-full bg-amber-50 hover:bg-amber-100" title="Revert">' +
+        '<button type="button" class="adminSettingCard-revert h-7 w-7 absolute -left-3 -top-3 text-xs font-semibold text-amber-700 border border-amber-400 rounded-full bg-amber-50 hover:bg-amber-100" title="Revert">' +
             '<i class="fa fa-undo"></i>' +
             '</button>'
     );

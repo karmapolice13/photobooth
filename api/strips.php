@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var array<string, mixed> $config */
+
+require_once '../lib/boot.php';
+
+use Photobooth\Exception\StripDesignException;
+use Photobooth\Service\LoggerService;
+use Photobooth\Service\StripDesignEditorService;
+use Photobooth\Utility\PrintSheetUtility;
+
+/*
+ * The Strip Designs page of the admin panel. StripDesignEditorService does the work and checks everything.
+ *
+ * GET  list, get (id)
+ * POST import (file "template"), suggest (picture, id), cut (picture, boxes, mode, radius, tolerance, id),
+ *      preview (data, sheet), save (data, token), duplicate (id, name), enable (id, enabled, token), delete (id, token)
+ *
+ * "data" and "boxes" are JSON. Without a token, "save" adds a new design. Errors have "error" for the log and
+ * "reason" for the page: a constant of StripDesignException, or login, csrf, method, request, upload_limit,
+ * upload_failed, or server. "preview" answers with a JPG.
+ */
+
+header('Cache-Control: no-store');
+
+$respond = static function (array $data, int $status = 200): never {
+    http_response_code($status);
+    header('Content-Type: application/json');
+    echo json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit();
+};
+$fail = static fn (int $status, string $reason, string $message): never => $respond(['error' => $message, 'reason' => $reason], $status);
+
+// The same rule as in admin/admin_boot.php, but the page needs an answer instead of the login page.
+if ($config['login']['enabled'] && ($_SESSION['auth'] ?? false) !== true) {
+    $fail(401, 'login', 'Login required');
+}
+
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if ($method === 'GET') {
+    $input = $_GET;
+    $actions = ['list', 'get'];
+} elseif ($method === 'POST') {
+    // PHP drops everything if the request is larger than post_max_size, also the token.
+    if ($_POST === [] && $_FILES === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        $fail(413, 'upload_limit', 'The request is larger than PHP allows.');
+    }
+    $token = $_POST['csrf'] ?? null;
+    if (!is_string($token) || !hash_equals((string) ($_SESSION['csrf'] ?? ''), $token)) {
+        $fail(403, 'csrf', 'Invalid CSRF token');
+    }
+    $input = $_POST;
+    $actions = ['import', 'suggest', 'cut', 'preview', 'save', 'duplicate', 'enable', 'delete'];
+} else {
+    header('Allow: GET, POST');
+    $fail(405, 'method', 'Method not allowed.');
+}
+// Drawing a preview takes a while, and other requests must not wait for it.
+session_write_close();
+
+$text = static function (string $field) use ($input): string {
+    $value = $input[$field] ?? '';
+
+    return is_string($value) ? $value : '';
+};
+$json = static function (string $field) use ($text, $fail): array {
+    $value = json_decode($text($field), true, 8);
+    if (!is_array($value)) {
+        $fail(400, 'request', $field . ' is not valid JSON.');
+    }
+
+    return $value;
+};
+
+$action = $text('action');
+if (!in_array($action, $actions, true)) {
+    $fail(400, 'request', 'Unknown action.');
+}
+
+try {
+    $editor = StripDesignEditorService::getInstance();
+    switch ($action) {
+        case 'list':
+            $respond(['designs' => $editor->list()]);
+            // no break
+        case 'get':
+            $respond(['design' => $editor->get($text('id'))]);
+            // no break
+        case 'import':
+            $upload = $_FILES['template'] ?? null;
+            $error = is_array($upload) && is_int($upload['error'] ?? null) ? $upload['error'] : UPLOAD_ERR_NO_FILE;
+            if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
+                $fail(413, 'upload_limit', 'The file is larger than PHP allows.');
+            }
+            if ($error !== UPLOAD_ERR_OK || !is_string($upload['tmp_name'] ?? null) || !is_uploaded_file($upload['tmp_name'])) {
+                LoggerService::getInstance()->getLogger('main')->error('Upload of a strip template failed.', ['code' => $error]);
+                $fail(400, 'upload_failed', 'The file did not arrive.');
+            }
+            $respond(['picture' => $editor->importTemplate($upload['tmp_name'])]);
+            // no break
+        case 'suggest':
+            $respond($editor->suggestSlots($text('picture'), $text('id')));
+            // no break
+        case 'cut':
+            $respond(['picture' => $editor->cutOut(
+                $text('picture'),
+                $json('boxes'),
+                $text('mode') === 'color',
+                (int) $text('radius'),
+                $text('tolerance') === '' ? 12 : (int) $text('tolerance'),
+                $text('id')
+            )]);
+            // no break
+        case 'preview':
+            $image = $editor->renderPreview($json('data'));
+            if ($text('sheet') === '1') {
+                $image = PrintSheetUtility::create($image);
+            }
+            header('Content-Type: image/jpeg');
+            imagejpeg($image, null, $text('sheet') === '1' ? 100 : 90);
+            exit();
+        case 'save':
+            $respond(['design' => $editor->save($json('data'), $text('token') === '' ? null : $text('token'))]);
+            // no break
+        case 'duplicate':
+            $respond(['design' => $editor->duplicate($text('id'), $text('name'))]);
+            // no break
+        case 'enable':
+            $respond(['design' => $editor->setEnabled($text('id'), $text('enabled') === '1', $text('token'))]);
+            // no break
+        case 'delete':
+            $editor->delete($text('id'), $text('token'));
+            $respond(['deleted' => true]);
+    }
+} catch (StripDesignException $e) {
+    $status = match ($e->reason) {
+        StripDesignException::NOT_FOUND => 404,
+        StripDesignException::STALE, StripDesignException::EXISTS => 409,
+        StripDesignException::STORAGE => 500,
+        default => 422,
+    };
+    if ($status === 500) {
+        LoggerService::getInstance()->getLogger('main')->error('A strip design could not be saved.', ['error' => (string) ($e->getPrevious() ?? $e)]);
+    }
+    $fail($status, $e->reason, $e->getMessage());
+} catch (\Throwable $e) {
+    LoggerService::getInstance()->getLogger('main')->error('Strip designs request failed.', ['action' => $action, 'error' => (string) $e]);
+    $fail(500, 'server', 'Internal server error.');
+}
