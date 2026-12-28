@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 2,
+    "id": "summer-b",
+    "name": "Surf",
+    "enabled": false,
+    "group": "summer-b",
+    "season": {
+        "from": "03-01",
+        "to": "05-31"
+    },
+    "shotCount": 4,
+    "sheetMode": "single-strip",
+    "renderLayer": "overlay",
+    "canvas": {
+        "width": 600,
+        "height": 1800
+    },
+    "templateImage": "template.png",
+    "slots": [
+        {
+            "index": 1,
+            "x": 36,
+            "y": 48,
+            "w": 416,
+            "h": 312,
+            "fit": "cover"
+        },
+        {
+            "index": 2,
+            "x": 36,
+            "y": 372,
+            "w": 416,
+            "h": 312,
+            "fit": "cover"
+        },
+        {
+            "index": 3,
+            "x": 36,
+            "y": 696,
+            "w": 416,
+            "h": 312,
+            "fit": "cover"
+        },
+        {
+            "index": 4,
+            "x": 36,
+            "y": 1020,
+            "w": 416,
+            "h": 312,
+            "fit": "cover"
+        }
+    ]
+}

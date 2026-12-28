@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 2,
+    "id": "halloween-a",
+    "name": "Happy Halloween",
+    "enabled": false,
+    "group": "halloween-a",
+    "season": {
+        "from": "10-01",
+        "to": "11-02"
+    },
+    "shotCount": 4,
+    "sheetMode": "single-strip",
+    "renderLayer": "overlay",
+    "canvas": {
+        "width": 600,
+        "height": 1800
+    },
+    "templateImage": "template.png",
+    "slots": [
+        {
+            "index": 1,
+            "x": 88,
+            "y": 262,
+            "w": 424,
+            "h": 318,
+            "fit": "cover"
+        },
+        {
+            "index": 2,
+            "x": 88,
+            "y": 590,
+            "w": 424,
+            "h": 318,
+            "fit": "cover"
+        },
+        {
+            "index": 3,
+            "x": 88,
+            "y": 918,
+            "w": 424,
+            "h": 318,
+            "fit": "cover"
+        },
+        {
+            "index": 4,
+            "x": 88,
+            "y": 1246,
+            "w": 424,
+            "h": 318,
+            "fit": "cover"
+        }
+    ]
+}

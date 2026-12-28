@@ -1,0 +1,45 @@
+{
+    "schemaVersion": 2,
+    "id": "halloween-c-3",
+    "name": "Star Web",
+    "enabled": false,
+    "group": "halloween-c",
+    "season": {
+        "from": "10-01",
+        "to": "11-02"
+    },
+    "shotCount": 3,
+    "sheetMode": "single-strip",
+    "renderLayer": "overlay",
+    "canvas": {
+        "width": 600,
+        "height": 1800
+    },
+    "templateImage": "template.png",
+    "slots": [
+        {
+            "index": 1,
+            "x": 124,
+            "y": 310,
+            "w": 440,
+            "h": 358,
+            "fit": "cover"
+        },
+        {
+            "index": 2,
+            "x": 124,
+            "y": 680,
+            "w": 440,
+            "h": 358,
+            "fit": "cover"
+        },
+        {
+            "index": 3,
+            "x": 124,
+            "y": 1050,
+            "w": 440,
+            "h": 358,
+            "fit": "cover"
+        }
+    ]
+}

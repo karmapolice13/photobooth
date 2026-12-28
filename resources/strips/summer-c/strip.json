@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 2,
+    "id": "summer-c",
+    "name": "Beach",
+    "enabled": false,
+    "group": "summer-c",
+    "season": {
+        "from": "03-01",
+        "to": "05-31"
+    },
+    "shotCount": 4,
+    "sheetMode": "single-strip",
+    "renderLayer": "overlay",
+    "canvas": {
+        "width": 600,
+        "height": 1800
+    },
+    "templateImage": "template.png",
+    "slots": [
+        {
+            "index": 1,
+            "x": 80,
+            "y": 48,
+            "w": 440,
+            "h": 322,
+            "fit": "cover"
+        },
+        {
+            "index": 2,
+            "x": 80,
+            "y": 382,
+            "w": 440,
+            "h": 322,
+            "fit": "cover"
+        },
+        {
+            "index": 3,
+            "x": 80,
+            "y": 716,
+            "w": 440,
+            "h": 322,
+            "fit": "cover"
+        },
+        {
+            "index": 4,
+            "x": 80,
+            "y": 1050,
+            "w": 440,
+            "h": 322,
+            "fit": "cover"
+        }
+    ]
+}
