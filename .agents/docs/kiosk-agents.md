@@ -38,7 +38,7 @@ One owner per file. Send changes for another agent's file to its owner.
 | `camera-recovery` | `assets/js/preview.js`, camera modules, `src/Configuration/Section/PreviewConfiguration.php` |
 | `ui-theme-screens` | `assets/sass/`, `template/` except `template/collage/`, `index.php`, `src/Utility/ThemeUtility.php`, `assets/js/admin/`, `assets/js/screensaver.js`, `assets/js/staffpanel.js`, `assets/js/adminshortcut.js`, `initialize` in `assets/js/tools.js`, `resources/img/site.webmanifest`, `lib/configsetup.inc.php`, `resources/lang/en.json` |
 | `print-imaging-hw` | `template/collage/`, `src/Image.php`, `src/Collage.php`, `src/Service/StripDesignService.php`, `src/Service/StripDesignEditorService.php`, `src/Utility/StripTemplateUtility.php`, `src/Exception/StripDesignException.php`, `src/Utility/PrintSheetUtility.php`, `src/Service/PrintManagerService.php`, `src/Configuration/Section/PrintConfiguration.php`, `api/print.php`, `api/printDB.php`, `resources/windows/`, `src/Service/ApplicationService.php`, `api/checkVersion.php` |
-| `admin-customizer` | `admin/strips/`, `api/strips.php`, `assets/js/admin/strips.js`, `assets/js/admin/stripsMath.js`, `assets/sass/admin-strips.scss`, `resources/strips/`, `assets/strips/` |
+| `admin-customizer` | The owner's pages with their scripts and styles: `admin/strips/`, `admin/screens/`, `admin/summary/`, `admin/download/`, `assets/js/admin/` and `assets/sass/admin-*.scss` for these pages. Their endpoints `api/strips.php`, `api/screens.php`, `api/summary.php`, and `api/paper.php`, with `src/Service/SeasonLookService.php`, `src/Service/DailySummaryService.php`, `src/Service/PaperCounterService.php`, and `src/Utility/DesignPackage.php`. `resources/strips/` and `assets/strips/` |
 | `release-ci` | `.github/workflows/`, `package.json`, `gulpfile.mjs`, lint config, shared test harness and smoke tests, `README.md`, `docs/` except the files below |
 | `feature-benchmark` | `docs/feature-benchmark.md` |
 | `perf-speed-audit` | `docs/performance-audit.md` |
@@ -65,7 +65,7 @@ One owner per file. Send changes for another agent's file to its owner.
 - Delete a queued blob only after the server confirms it is stored.
 - Never retry prints automatically.
 - Strip designs are `private/strips/<id>/strip.json`, as defined in the booth workflow. `StripDesignService` is the only code that reads, checks, and translates them. The page sends a design ID, never a layout or a number of photos that the server trusts.
-- `ui-theme-screens` owns the other pages of Booth Setup: `admin/download/`, `admin/summary/`, their scripts, and their styles. `queue-resilience` owns the endpoints behind them.
+- `ui-theme-screens` owns the settings form, the shared look of all admin pages, and `assets/sass/season-*.scss`. `queue-resilience` owns the QR download behind `admin/download/`: `api/downloadStorage.php`, `api/downloadStatus.php`, and the `Download*` services.
 - The QR download with mobile data follows its contract in the booth workflow. The server owns state and link, and pages only show them.
 - FTP uploads and remote deletions go through `OutboxService`. Do not contact that server in a request that a guest waits for.
 - `photoboothPreview.pausePreview()` hides the camera and keeps it open for 3 minutes. `stopPreview()` closes it. Ask `hasPicture()` right before each shot, because an open camera can still be asleep.
@@ -81,8 +81,7 @@ One owner per file. Send changes for another agent's file to its owner.
 - **Wave 0:** the main session writes and locks `docs/workflow.md`. `feature-benchmark` and `perf-speed-audit` run read-only in parallel. The user confirms the scope before any code changes.
 - **Wave 1:** `queue-resilience` and `camera-recovery` in parallel. Both must report `Status: Ready` with exact API contracts: function names, parameters, return values, events, and error states.
 - **Wave 2:** `ui-theme-screens` first. `print-imaging-hw` starts once DOM IDs and hooks are locked, so screen changes cannot break the 1200 x 1800 px print.
-- **Wave 3:** `release-ci` checks the combined diff: builds, tests, Windows launcher docs, and merge readiness. It sends defects back to the owner and gives a go or no-go with the commands run and their exit codes.
-
-After each wave, `copy-schema-audit` checks texts, settings, and docs, and the owners fix what it finds.
+- **Wave 2.5:** `copy-schema-audit` checks texts, settings, manifest fields, and docs. The owners fix what it finds, and the main session checks that it is solved.
+- **Wave 3:** `admin-customizer` builds the owner's pages. `copy-schema-audit` and `perf-speed-audit` run again. Then `release-ci` checks the combined diff: builds, tests, Windows launcher docs, and merge readiness. It sends defects back to the owner and gives a go or no-go with the commands run and their exit codes.
 
 Start runtime changes only after the user approves that step. Never push to `main` or `dev`.

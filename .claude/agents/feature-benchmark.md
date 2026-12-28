@@ -40,7 +40,7 @@ Sulyap Talâ is replacing LumaBooth (dslrBooth) on its Windows Mini PC with this
 3. Recommend upgrades in a **Now / Next / Later** matrix weighted by:
    - **Impact** on real event reliability and guest experience
    - **Effort** in the existing PHP and jQuery app
-   - **Owner agent** (`queue-resilience`, `camera-recovery`, `ui-theme-screens`, `print-imaging-hw`, or `release-ci`)
+   - **Owner agent** (`queue-resilience`, `camera-recovery`, `ui-theme-screens`, `print-imaging-hw`, `admin-customizer`, or `release-ci`)
 4. List features to **skip** for now with a brief reason. Features the fork already has, such as server-side DSLR capture and AI themes, are not skip items.
 
 ## Constraints

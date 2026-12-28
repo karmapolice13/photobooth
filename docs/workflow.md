@@ -201,7 +201,7 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 
 ## Contract: QR download with mobile data
 
-**Planned for 1.3.0.** The [plan](roadmap-phases.md#qr-download-with-mobile-data) has the reasons.
+**Built for 1.3.0.** The [plan](roadmap-phases.md#qr-download-with-mobile-data) has the reasons.
 
 ### Order
 
@@ -237,7 +237,7 @@ A failure never stops the strip, the print, or the next guest. Waiting uploads s
 
 ## Contract: seasons
 
-**Planned for 1.3.0.** The [plan](roadmap-phases.md#seasonal-designs) has the designs.
+**Built for 1.3.0.** The [plan](roadmap-phases.md#seasonal-designs) has the designs.
 
 - **Shipped designs** are in `resources/strips/<id>/`, in the format of the [strip design contract](#contract-strip-design). An update may replace them. They are never written to `private/strips/`.
 - **On or off:** shipped designs are off until staff turn them on in **Strip Designs**. This choice and changed dates are kept in `private/strips/seasonal.json`, so they survive updates. To change a shipped design, staff make a copy, and the copy is theirs.
@@ -247,7 +247,7 @@ A failure never stops the strip, the print, or the next guest. Waiting uploads s
 
 ## Contract: date on the strip
 
-**Planned for 1.3.0.** The [plan](roadmap-phases.md#date-on-the-strip) has the reasons.
+**Built for 1.3.0.** The [plan](roadmap-phases.md#date-on-the-strip) has the reasons.
 
 A design may have `dates`, a list with 1 entry for a `single-strip` and up to 2 for a `two-up-sheet`. Without it, no date is drawn.
 
@@ -270,7 +270,7 @@ A design may have `dates`, a list with 1 entry for a `single-strip` and up to 2 
 
 ## Contract: paper counter and daily summary
 
-**Planned for 1.3.0.** The [plan](roadmap-phases.md#paper-counter) has the reasons.
+**Built for 1.3.0.** The [plan](roadmap-phases.md#paper-counter) has the reasons.
 
 ### Paper counter
 
@@ -291,7 +291,7 @@ A design may have `dates`, a list with 1 entry for a `single-strip` and up to 2 
 
 ## Contract: design files
 
-**Planned for 1.3.0.** The [plan](roadmap-phases.md#designs-and-screens-as-files) has the reasons.
+**Strips are built for 1.3.0, screens are planned for it.** The [plan](roadmap-phases.md#designs-and-screens-as-files) has the reasons.
 
 ### Rules for both kinds
 

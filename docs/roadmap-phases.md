@@ -6,8 +6,8 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 | --- | --- | --- |
 | 1 | Guest flow, timing, and print controls | Merged into `dev` |
 | 1b | Desktop folder with icons, and strip designs for guests to choose | Merged into `dev` |
-| 2 | Strip designs page, help buttons, and admin fixes (1.2.0) | Being built |
-| 2b | QR download with mobile data, paper counter, daily summary, date on the strip, seasonal designs and screens, and animations (1.3.0) | Approved, starts after 1.2.0 |
+| 2 | Strip designs page, help buttons, and admin fixes (1.2.0) | Released on 2026-12-28 |
+| 2b | QR download with mobile data, paper counter, daily summary, date on the strip, seasonal designs and screens, and animations (1.3.0) | Being built |
 | 2c | Continue after a crash, photo cleanup, and GIF from the strip photos (1.4.0) | Approved, starts after 1.3.0 |
 | 2, later | Start screen options, screen customizer, local event gallery | Planned, needs approval before building |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
@@ -196,7 +196,7 @@ Each item is its own step and needs approval first, except the GIF from the stri
 
 ### Strip designs page
 
-- **Status:** requested by the owner on 2026-12-28, built for 1.2.0.
+- **Status:** released in 1.2.0.
 - **What:** import seasonal templates from Canva as PNG or JPG, for one strip or a whole 4x6 inch sheet. Place the photo boxes, set which photo goes where, and adjust each photo. The [workflow](workflow.md#strip-designs-page) has the details.
 - **Exists already:** the collage generator (`admin/generator`) edits one single layout. It cannot manage several designs or check a PNG.
 - **Until then:** a design can be added by hand as a folder in `private/strips/`.
