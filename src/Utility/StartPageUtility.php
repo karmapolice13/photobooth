@@ -53,7 +53,8 @@ final class StartPageUtility
     {
         $isShown = static fn (string $switch): bool => $switch === 'camera' ? SeasonLookService::isCameraBehind($config) : self::isOn($config, $switch);
 
-        return implode(' ', array_filter(array_keys(self::SWITCHES), $isShown));
+        // The texts of the get ready page come with the page, too.
+        return trim(implode(' ', array_filter(array_keys(self::SWITCHES), $isShown)) . ' ' . ReadyPageUtility::getVersion($config));
     }
 
     /**

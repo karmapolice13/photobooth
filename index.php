@@ -7,6 +7,7 @@ use Photobooth\Service\AssetService;
 use Photobooth\Service\ProcessService;
 use Photobooth\Service\SeasonLookService;
 use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\ReadyPageUtility;
 use Photobooth\Utility\StartPageUtility;
 use Photobooth\Utility\ThemeUtility;
 
@@ -85,6 +86,9 @@ include file_exists($privateStageStart) ? $privateStageStart : $stageStart;
 if (!$config['ui']['selfie_mode']) {
     if ($config['collage']['enabled']) {
         include PathUtility::getAbsolutePath('template/components/stage.designs.php');
+        if (ReadyPageUtility::isOn($config)) {
+            include PathUtility::getAbsolutePath('template/components/stage.ready.php');
+        }
     }
     include PathUtility::getAbsolutePath('template/components/stage.loader.php');
     include PathUtility::getAbsolutePath('template/components/stage.results.php');

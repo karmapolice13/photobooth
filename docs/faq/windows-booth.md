@@ -219,6 +219,18 @@ Chrome, in one line:
 
 In Windows, turn off sleep, notifications, and **USB selective suspend**. Set the update hours outside the event.
 
+### Get ready page
+
+After guests choose a strip, they see themselves and the message "Get your props ready!". The photos start after 15 seconds, or at once with **Start now**. **Back** returns to the strips. Later photos, photos that are taken again, and single photos do not have this page.
+
+Change it in the admin panel under **Strips and collages**:
+
+- **Get ready page before the first photo** turns it on or off.
+- **Start the photos by themselves after:** 5 to 60 seconds. At 0, the booth waits for the tap. Without a tap, it goes back to the start page after 60 seconds and takes no photo.
+- **Title**, **message**, and **text on the button** are yours. Up to 40, 200, and 24 characters fit, and the message can have 8 lines. A long text is shown smaller. An empty field uses the normal text.
+
+The seconds begin when the camera picture is visible, or after 5 seconds without one. They stop while staff enter their PIN. A booth on the start page shows new texts within half a minute.
+
 ### If the booth stops in the middle of a strip
 
 After a crash, a power cut, or a reload, the start page asks: "Continue your strip? 2 of 4 photos are taken."
@@ -330,6 +342,7 @@ Run it on the real booth with the internet unplugged.
 - [ ] Switch it on again. The booth continues, or it does after **Try again**.
 - [ ] Open the Windows Camera app first, then the booth. The booth says that the camera is in use.
 - [ ] Leave the booth alone for 45 minutes, then take a photo
+- [ ] The get ready page shows the guests without a delay, and its seconds can be read from where guests stand. The picture stays when the countdown begins.
 - [ ] Take 50 photos in a dark room and in bright light. The booth never pauses without a reason.
 - [ ] Only if you want the camera picture behind the start page: turn it on under **Booth Screens** and leave the booth for some hours. The Canon stays awake and does not get too hot.
 

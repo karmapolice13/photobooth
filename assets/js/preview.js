@@ -437,18 +437,39 @@ const photoboothPreview = (function () {
         collageFrame.hide();
     };
 
+    // A camera that was kept open is needed again.
+    const useKeptCamera = () => {
+        if (keepTimer === null) {
+            return;
+        }
+        stopKeeping();
+        const { width, height } = getSize();
+        if (openedSize.width !== width || openedSize.height !== height) {
+            // Also discards a reconnecting camera that would get the old size.
+            requestId += 1;
+            opening = false;
+            releaseStream();
+        }
+    };
+
+    /*
+     * Opens a plain webcam without showing it here. The stream goes on into the next countdown, so call
+     * stopVideo() if none follows. With a command, another program may have to start first. Returns true if a
+     * picture can be expected.
+     */
+    api.prepare = function () {
+        if (config.preview.mode !== PreviewMode.DEVICE.valueOf() || (config.commands.preview && !isLive())) {
+            return false;
+        }
+        useKeptCamera();
+        api.initializeMedia();
+
+        return true;
+    };
+
     api.getAndDisplayMedia = function (mode) {
         displayMode = mode;
-        if (keepTimer !== null) {
-            stopKeeping();
-            const { width, height } = getSize();
-            if (openedSize.width !== width || openedSize.height !== height) {
-                // Also discards a reconnecting camera that would get the old size.
-                requestId += 1;
-                opening = false;
-                releaseStream();
-            }
-        }
+        useKeptCamera();
         if (isLive()) {
             api.changeVideoMode(mode);
         } else {

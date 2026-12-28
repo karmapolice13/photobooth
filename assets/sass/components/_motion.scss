@@ -130,6 +130,10 @@
       animation: motion-fade var(--motion-screen) ease-out backwards;
     }
 
+    .stage--ready.stage--active .ready__content {
+      animation: var(--motion-start);
+    }
+
     .strip-card {
       // Grows under the finger. The next screen does not wait for it.
       transition: scale var(--motion-short) var(--motion-arrive);

@@ -10,6 +10,7 @@ use Photobooth\Service\LanguageService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\ReadyPageUtility;
 use Photobooth\Utility\StartpageTextPosition;
 use Photobooth\Utility\QrLinkUtility;
 
@@ -1130,6 +1131,50 @@ return [
             'range_max' => 15,
             'range_step' => 1,
             'unit' => 'minutes',
+        ],
+        'collage_ready_page' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'collage[ready_page]',
+            'value' => $config['collage']['ready_page'],
+        ],
+        'collage_ready_seconds' => [
+            'view' => 'basic',
+            'type' => 'range',
+            'name' => 'collage[ready_seconds]',
+            'placeholder' => $defaultConfig['collage']['ready_seconds'],
+            'value' => $config['collage']['ready_seconds'],
+            'range_min' => 0,
+            'range_max' => 60,
+            'range_step' => 5,
+            'unit' => 'seconds',
+        ],
+        'collage_ready_title' => [
+            'view' => 'basic',
+            'type' => 'input',
+            'name' => 'collage[ready_title]',
+            'placeholder' => ReadyPageUtility::getDefault('ready_title'),
+            'value' => htmlentities($config['collage']['ready_title']),
+            'attributes' => ['maxlength' => ReadyPageUtility::LIMITS['ready_title']],
+        ],
+        'collage_ready_text' => [
+            'view' => 'basic',
+            'type' => 'textarea',
+            'name' => 'collage[ready_text]',
+            // The text area adds its attributes as they are, and escapes its value itself.
+            'value' => $config['collage']['ready_text'],
+            'attributes' => [
+                'maxlength' => ReadyPageUtility::LIMITS['ready_text'],
+                'placeholder' => htmlspecialchars(ReadyPageUtility::getDefault('ready_text')),
+            ],
+        ],
+        'collage_ready_button' => [
+            'view' => 'basic',
+            'type' => 'input',
+            'name' => 'collage[ready_button]',
+            'placeholder' => ReadyPageUtility::getDefault('ready_button'),
+            'value' => htmlentities($config['collage']['ready_button']),
+            'attributes' => ['maxlength' => ReadyPageUtility::LIMITS['ready_button']],
         ],
         'collage_layout' => [
             'view' => 'basic',

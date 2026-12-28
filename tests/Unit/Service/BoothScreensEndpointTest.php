@@ -300,6 +300,7 @@ final class BoothScreensEndpointTest extends TestCase
 
         self::assertSame([200, true], [$this->choose('start_strip', 'on')[0], $this->readConfig()['collage']['enabled'] ?? true]);
         $this->cookie = '';
-        self::assertSame('strip photo', $this->send('stripMenu.php')[1]['start']);
+        // Followed by the version of the get ready page
+        self::assertStringStartsWith('strip photo ', $this->send('stripMenu.php')[1]['start']);
     }
 }
