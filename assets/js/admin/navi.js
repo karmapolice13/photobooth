@@ -1,3 +1,5 @@
+/* eslint n/no-unsupported-features/node-builtins: "off" */
+
 $(function () {
     document.querySelectorAll('.adminMenu-toggle').forEach(function (button) {
         const list = document.getElementById(button.getAttribute('aria-controls'));
