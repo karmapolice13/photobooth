@@ -296,7 +296,7 @@ A design may have `dates`, a list with 1 entry for a `single-strip` and up to 2 
 ### Rules for both kinds
 
 - One design is one ZIP file with a JSON file and its pictures, all at the top level. Names in the ZIP are only `a-z`, `0-9`, `-`, `_`, and `.`. Anything else in it is refused, and nothing is unpacked before all checks pass.
-- Pictures from an upload are PNG or JPG and are saved again by the server. SVG, CSS, HTML, and scripts are never accepted. Only looks that come with the app may use SVG.
+- Pictures from a design file are PNG or JPG and are saved again as PNG by the server. A single picture in the right size stays as it is, so artwork does not change. SVG, CSS, HTML, and scripts are never accepted. Only looks that come with the app may use SVG.
 - An upload never overwrites a design without a question. If the ID exists, staff choose between replacing it and adding it under a new name. Designs that come with the app are never replaced. An upload of a changed one is added as an own design.
 - A download has no guest photos, no settings of the booth, and no names of folders or people.
 - Admin login and CSRF token as on the other pages.
