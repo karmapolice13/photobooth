@@ -16,6 +16,12 @@ Yes. See the dedicated steps in [Pi Camera setup](pi-camera.md).
 
 ---
 
+## How do I use the booth at a wedding or a party?
+
+Prepare it on the page **Events** of the admin panel. See [Events](events.md).
+
+---
+
 ## I've found a bug, how can I report?
 
 Please take a look at the issue page [here](https://github.com/PhotoboothProject/photobooth/issues), if your bug isn't mentioned already you can create a new issue. Please give informations detailed as possible to reproduce and analyse the problem.
