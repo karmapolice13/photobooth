@@ -9,6 +9,7 @@ use Photobooth\Enum\ImageFilterEnum;
 use Photobooth\Exception\DesignPackageException;
 use Photobooth\Exception\StripDesignException;
 use Photobooth\Factory\CollageConfigFactory;
+use Photobooth\Utility\CanvaFrameUtility;
 use Photobooth\Utility\DesignPackage;
 use Photobooth\Utility\FileLock;
 use Photobooth\Utility\FileUtility;
@@ -35,8 +36,9 @@ use Symfony\Component\Filesystem\Filesystem;
  * @phpstan-import-type Slot from StripDesignService
  * @phpstan-import-type Design from StripDesignService
  * @phpstan-import-type Inspection from StripDesignService
- * @phpstan-type SuggestedSlot array{index: int, x: int, y: int, w: int, h: int, fit: string}
- * @phpstan-type Picture array{name: string, url: string, original: string, originalUrl: string, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, shotCount: int, slots: list<SuggestedSlot>}
+ * @phpstan-import-type SuggestedSlot from StripTemplateUtility
+ * @phpstan-import-type Suggestion from StripTemplateUtility
+ * @phpstan-type Picture array{name: string, url: string, original: string, originalUrl: string, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, shotCount: int, slots: list<SuggestedSlot>, source: ?string, problem: ?string, front: string, cutLine: array{top: int, bottom: int, isStraight: bool, isCentered: bool}|null}
  * @phpstan-type Entry array{id: string, name: string, enabled: bool, used: bool, isSeasonal: bool, isToday: bool, season: ?Season, reason: ?string, token: string, data: array<string, mixed>|null, templateUrl: ?string, original: ?string, originalUrl: ?string}
  * @phpstan-type Upload array{data: array<string, mixed>, existing: array{id: string, name: string, token: string, enabled: bool, isSeasonal: bool}|null, newName: string, isCovered: bool}
  */
@@ -76,7 +78,7 @@ class StripDesignEditorService
      *
      * "used" is true if guests can choose the design today. If it is on and not used, or broken, "reason" says why,
      * or "isToday" is false because of its dates.
-     * "data" is the content for save(), always version 2 with all fields. It is null if the design is broken.
+     * "data" is the content for save(), always version 3 with all fields. It is null if the design is broken.
      *
      * @return list<Entry>
      */
@@ -127,10 +129,11 @@ class StripDesignEditorService
      *
      * The ZIP has nothing that belongs to this booth: the design is off, and a seasonal one has its original dates.
      *
+     * @param bool $isForOlderVersion Leaves out everything that booths before 1.4.0 do not know. It changes no picture.
      * @return array{name: string, type: string, content: string} Name for the download, media type, and content
      * @throws StripDesignException invalid, not_found, picture_missing
      */
-    public function export(string $id, bool $isPictureOnly): array
+    public function export(string $id, bool $isPictureOnly, bool $isForOlderVersion = false): array
     {
         $inspection = $this->designs->inspect(true)[$id] ?? null;
         self::assert($inspection !== null, StripDesignException::NOT_FOUND, 'This design does not exist anymore.');
@@ -154,6 +157,9 @@ class StripDesignEditorService
         if ($content !== null) {
             // Pictures that were added by hand can have names that a design file does not allow.
             $data['templateImage'] = 'template.' . $extension;
+        }
+        if ($isForOlderVersion) {
+            $data = self::withoutNewFields($data);
         }
 
         return [
@@ -180,7 +186,7 @@ class StripDesignEditorService
      */
     public function readPackage(string $file): array
     {
-        $package = DesignPackage::open($file, self::FILE, 2);
+        $package = DesignPackage::open($file, self::FILE, 3);
         $data = $package->data;
         if (($data['schemaVersion'] ?? null) === 1) {
             $data = array_replace($data, ['schemaVersion' => 2, 'sheetMode' => StripDesignService::SINGLE_STRIP, 'renderLayer' => StripDesignService::OVERLAY]);
@@ -237,16 +243,36 @@ class StripDesignEditorService
     }
 
     /**
-     * Boxes for the photos around the see-through areas of a picture. shotCount is 0 if there are none.
+     * Boxes for the photos around the see-through areas of a picture, or around the empty photo frames of Canva.
+     * shotCount is 0 if there are none.
      *
      * @param string $picture Name of an imported, cut, or saved picture
      * @param string $id Design with the picture, or empty for a new one
-     * @return array{shotCount: int, slots: list<SuggestedSlot>}
+     * @return Suggestion See StripTemplateUtility::suggestSlots()
      * @throws StripDesignException picture_missing, picture_damaged
      */
     public function suggestSlots(string $picture, string $id = ''): array
     {
-        return StripTemplateUtility::suggestSlots($this->openPicture($picture, $id)[0]);
+        return self::explain(StripTemplateUtility::suggestSlots($this->openPicture($picture, $id)[0]), $picture);
+    }
+
+    /**
+     * Makes the empty photo frames of Canva see-through, with their round corners and soft edges, and saves the result
+     * as a new picture. The given picture stays as it is.
+     *
+     * @param string $picture As for cutOut()
+     * @return Picture "front" is "kept" if artwork in front of a frame stays there, or "lost" if it was cut off
+     * @throws StripDesignException no_area, picture_missing, picture_damaged, storage
+     */
+    public function cutFrames(string $picture, string $id = ''): array
+    {
+        [$source, $path] = $this->openPicture($picture, $id);
+        $image = StripTemplateUtility::prepareForCutting($source);
+        unset($source);
+        $suggestion = StripTemplateUtility::cutFrames($image);
+        self::assert($suggestion !== null, StripDesignException::NO_AREA, 'The picture has no empty photo frames that can be told apart.');
+
+        return $this->addCutPicture($image, $picture, $path, $suggestion);
     }
 
     /**
@@ -284,6 +310,16 @@ class StripDesignEditorService
             }
         }
 
+        return $this->addCutPicture($image, $picture, $path);
+    }
+
+    /**
+     * @param string $picture The picture that was cut
+     * @param Suggestion|null $suggestion Boxes, or null to look for the holes
+     * @return Picture
+     */
+    private function addCutPicture(\GdImage $image, string $picture, string $path, ?array $suggestion = null): array
+    {
         // The picture that everything was cut from is kept, so staff can start again.
         $original = self::getOriginalHash($picture);
         if ($original === null) {
@@ -296,7 +332,7 @@ class StripDesignEditorService
         }
         $name = $this->addPicture(static fn (string $temporary): bool => StripTemplateUtility::savePng($image, $temporary), 'cut-' . $original . '-', 'png');
 
-        return $this->describePicture($name, $this->directory . DIRECTORY_SEPARATOR . self::PICTURES, $image);
+        return $this->describePicture($name, $this->directory . DIRECTORY_SEPARATOR . self::PICTURES, $image, $suggestion);
     }
 
     /**
@@ -312,7 +348,7 @@ class StripDesignEditorService
     {
         self::assert(is_array($data), StripDesignException::INVALID, 'The design must be an object.');
         $id = is_string($data['id'] ?? null) ? $data['id'] : '';
-        $data = ['id' => 'preview', 'name' => 'Preview'] + $data + ['schemaVersion' => 2];
+        $data = ['id' => 'preview', 'name' => 'Preview'] + $data + ['schemaVersion' => 3];
         $design = $this->designs->validate($data, 'preview', $this->findFolderOf($data, $id));
 
         $config = ConfigurationService::getInstance()->getConfiguration();
@@ -331,9 +367,9 @@ class StripDesignEditorService
     }
 
     /**
-     * Adds or replaces a design. Older files become version 2.
+     * Adds or replaces a design. Files with version 1 become version 2, or 3 if the design needs it.
      *
-     * @param mixed $data Content of a strip.json with version 2. Without an ID, a new design gets one from its name.
+     * @param mixed $data Content of a strip.json with version 2 or 3. Without an ID, a new design gets one from its name.
      * @param string|null $token "token" of the design as it was opened, or null for a new design
      * @param bool $isOldKept True to keep the old version for 30 days, like a deleted design
      * @return Entry
@@ -342,8 +378,8 @@ class StripDesignEditorService
     public function save(mixed $data, ?string $token = null, bool $isOldKept = false): array
     {
         self::assert(is_array($data), StripDesignException::INVALID, 'The design must be an object.');
-        $data += ['schemaVersion' => 2];
-        self::assert($data['schemaVersion'] === 2, StripDesignException::INVALID, 'schemaVersion must be 2.');
+        $data += ['schemaVersion' => 3];
+        self::assert(in_array($data['schemaVersion'], [2, 3], true), StripDesignException::INVALID, 'schemaVersion must be 2 or 3.');
         if ($token === null || $isOldKept) {
             $this->removeOldFiles();
         }
@@ -591,12 +627,13 @@ class StripDesignEditorService
     }
 
     /**
+     * @param Suggestion|null $suggestion Boxes, or null to look for them
      * @return Picture
      */
-    private function describePicture(string $name, string $folder, \GdImage $image): array
+    private function describePicture(string $name, string $folder, \GdImage $image, ?array $suggestion = null): array
     {
         $original = $this->findOriginal($name, $folder);
-        $suggestion = StripTemplateUtility::suggestSlots($image);
+        $suggestion ??= self::explain(StripTemplateUtility::suggestSlots($image), $name);
         $sheetMode = imagesx($image) === StripDesignService::CANVAS[StripDesignService::TWO_UP_SHEET]['width'] ? StripDesignService::TWO_UP_SHEET : StripDesignService::SINGLE_STRIP;
 
         return [
@@ -605,9 +642,24 @@ class StripDesignEditorService
             'original' => $original,
             'originalUrl' => $this->getUrl($folder, $original),
             'sheetMode' => $sheetMode,
-            'renderLayer' => $suggestion['slots'] === [] ? StripDesignService::UNDERLAY : StripDesignService::OVERLAY,
+            'renderLayer' => $suggestion['source'] === 'holes' ? StripDesignService::OVERLAY : StripDesignService::UNDERLAY,
             'canvas' => StripDesignService::CANVAS[$sheetMode],
-        ] + $suggestion;
+        ] + $suggestion + ['cutLine' => CanvaFrameUtility::findCutLine($image)];
+    }
+
+    /**
+     * A JPG mixes the colors at the edges, so frames are hard to find in it.
+     *
+     * @param Suggestion $suggestion
+     * @return Suggestion
+     */
+    private static function explain(array $suggestion, string $picture): array
+    {
+        if ($suggestion['problem'] === CanvaFrameUtility::SHAPE && !str_ends_with(strtolower($picture), '.png')) {
+            $suggestion['problem'] = 'jpg';
+        }
+
+        return $suggestion;
     }
 
     private function getUrl(string $folder, string $picture): string
@@ -976,7 +1028,7 @@ class StripDesignEditorService
     }
 
     /**
-     * Readable for staff who open the file. Slot settings that change nothing are left out.
+     * Readable for staff who open the file. Settings that change nothing are left out.
      *
      * @param array<string, mixed> $data
      */
@@ -991,16 +1043,40 @@ class StripDesignEditorService
      */
     private static function withoutDefaults(array $data): array
     {
-        if (($data['schemaVersion'] ?? null) === 2 && is_array($data['slots'] ?? null)) {
+        if (in_array($data['schemaVersion'] ?? null, [2, 3], true) && is_array($data['slots'] ?? null)) {
+            $defaults = StripDesignService::SLOT_DEFAULTS + StripDesignService::SLOT_LINKS;
             $data['slots'] = array_map(
                 static fn (mixed $slot): mixed => is_array($slot)
-                    ? array_filter($slot, static fn (mixed $value, int|string $field): bool => !array_key_exists($field, StripDesignService::SLOT_DEFAULTS) || $value != StripDesignService::SLOT_DEFAULTS[$field], ARRAY_FILTER_USE_BOTH)
+                    ? array_filter($slot, static fn (mixed $value, int|string $field): bool => !array_key_exists($field, $defaults) || $value != $defaults[$field], ARRAY_FILTER_USE_BOTH)
                     : $slot,
                 $data['slots']
             );
+            foreach (['cutGuide' => StripDesignService::CUT_GUIDE, 'printCalibration' => StripDesignService::PRINT_CALIBRATION] as $field => $default) {
+                if (($data[$field] ?? null) == $default) {
+                    unset($data[$field]);
+                }
+            }
+            if ($data['schemaVersion'] === 3 && self::withoutNewFields($data)['slots'] === $data['slots'] && !isset($data['cutGuide']) && !isset($data['printCalibration'])) {
+                // An older booth can still read it.
+                $data['schemaVersion'] = 2;
+            }
         }
 
         return $data;
+    }
+
+    /**
+     * The same design in version 2
+     *
+     * @param array<string, mixed> $data Checked content with version 3
+     * @return array<string, mixed>
+     */
+    private static function withoutNewFields(array $data): array
+    {
+        $data['schemaVersion'] = 2;
+        $data['slots'] = array_map(static fn (array $slot): array => array_diff_key($slot, StripDesignService::SLOT_LINKS), $data['slots']);
+
+        return array_diff_key($data, ['cutGuide' => 0, 'printCalibration' => 0]);
     }
 
     /**

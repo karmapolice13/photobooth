@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Page for the printer check</title>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const config = {
+            ui: { notification_timeout: 0.05 },
+            print: { page_size: 'paper' },
+            icons: {},
+            remotebuzzer: {},
+            reload: {},
+            dev: { loglevel: 0 }
+        };
+        const environment = { publicFolders: { api: 'api' } };
+        const csrf = { key: 'csrf', token: 'token' };
+    </script>
+    <script src="../../assets/js/tools.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const canvas = Object.assign(document.createElement('canvas'), { width: 1200, height: 1800 });
+            canvas.getContext('2d').fillRect(0, 0, 1200, 1800);
+            const url = canvas.toDataURL();
+            const print = async (sheet) => {
+                let page = null;
+                await photoboothTools.printSheet({ url, copies: 1, ...sheet }, (opened) => (page = opened));
+                check(page !== null, 'The page should be printed once');
+                check(document.querySelectorAll('.print-sheet').length === 1, 'Only one page is left');
+
+                return {
+                    frame: document.querySelector('.print-sheet'),
+                    css: page.document.querySelector('style').textContent,
+                    pictures: [...page.document.images]
+                };
+            };
+
+            try {
+                // The frame stands for the paper of the driver, in CSS pixels. A frame has whole pixels only.
+                for (const [name, width, height] of [
+                    ['4x6 inch', 384, 576],
+                    ['4.04x6.04 inch', 387.84, 579.84],
+                    ['4.13x6.14 inch', 396.48, 589.44]
+                ]) {
+                    const { frame, css, pictures } = await print({ copies: 3 });
+                    check(css.includes('size: portrait') && css.includes('margin: 0'), 'The driver chooses the size');
+                    frame.style.width = width + 'px';
+                    frame.style.height = height + 'px';
+                    check(pictures.length === 3, 'One picture for each copy');
+                    pictures.forEach((picture, number) => {
+                        const box = picture.getBoundingClientRect();
+                        check(
+                            Math.abs(box.width - width) < 0.6 && Math.abs(box.height - height) < 0.6,
+                            `${name} is not full: ${box.width} x ${box.height}`
+                        );
+                        const { breakBefore } = frame.contentWindow.getComputedStyle(picture);
+                        check(breakBefore === (number ? 'page' : 'auto'), 'Each copy after the first starts a page');
+                    });
+                }
+
+                config.print.page_size = '4x6';
+                const { css, pictures } = await print();
+                check(css.includes('size: 4in 6in'), 'The page as before 1.4.0');
+                const box = pictures[0].getBoundingClientRect();
+                check(box.width === 384 && box.height === 576, 'Exactly 4x6 inch');
+                check((await print({ pageSize: 'paper' })).css.includes('size: portrait'), 'A test sheet can choose');
+                delete config.print;
+                check((await print()).css.includes('size: portrait'), 'Settings may be missing');
+                result.textContent = 'PASS';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+            }
+        });
+    </script>
+</html>

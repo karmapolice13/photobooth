@@ -10,6 +10,7 @@ use Photobooth\Service\LanguageService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\PrintSheetUtility;
 use Photobooth\Utility\StartpageTextPosition;
 use Photobooth\Utility\QrLinkUtility;
 
@@ -1912,6 +1913,56 @@ return [
                 '4x6' => $languageService->translate('print:format_4x6'),
             ],
             'value' => $config['print']['format'],
+        ],
+        'print_offset_x' => [
+            'view' => 'advanced',
+            'type' => 'range',
+            'placeholder' => $defaultConfig['print']['offset_x'],
+            'name' => 'print[offset_x]',
+            'value' => $config['print']['offset_x'],
+            'range_min' => -PrintSheetUtility::MAX_OFFSET,
+            'range_max' => PrintSheetUtility::MAX_OFFSET,
+            'range_step' => 1,
+            'unit' => 'px',
+        ],
+        'print_offset_y' => [
+            'view' => 'advanced',
+            'type' => 'range',
+            'placeholder' => $defaultConfig['print']['offset_y'],
+            'name' => 'print[offset_y]',
+            'value' => $config['print']['offset_y'],
+            'range_min' => -PrintSheetUtility::MAX_OFFSET,
+            'range_max' => PrintSheetUtility::MAX_OFFSET,
+            'range_step' => 1,
+            'unit' => 'px',
+        ],
+        'print_bleed_scale' => [
+            'view' => 'advanced',
+            'type' => 'range',
+            'placeholder' => $defaultConfig['print']['bleed_scale'],
+            'name' => 'print[bleed_scale]',
+            'value' => $config['print']['bleed_scale'],
+            'range_min' => PrintSheetUtility::MIN_SCALE,
+            'range_max' => PrintSheetUtility::MAX_SCALE,
+            'range_step' => 0.1,
+            'unit' => 'percent',
+        ],
+        'print_edge_fill' => [
+            'view' => 'advanced',
+            'type' => 'checkbox',
+            'name' => 'print[edge_fill]',
+            'value' => $config['print']['edge_fill'],
+        ],
+        'print_page_size' => [
+            'view' => 'advanced',
+            'type' => 'select',
+            'name' => 'print[page_size]',
+            'placeholder' => $defaultConfig['print']['page_size'],
+            'options' => [
+                'paper' => $languageService->translate('print:page_size_paper'),
+                '4x6' => $languageService->translate('print:page_size_4x6'),
+            ],
+            'value' => $config['print']['page_size'],
         ],
         'printer' => [
             'view' => 'basic',

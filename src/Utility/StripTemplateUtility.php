@@ -11,6 +11,8 @@ use Photobooth\Service\StripDesignService;
  * Opens, checks, and cuts the artwork of strip designs. It is never redrawn or recolored.
  *
  * @phpstan-type Box array{x: int, y: int, w: int, h: int}
+ * @phpstan-type SuggestedSlot array{index: int, x: int, y: int, w: int, h: int, fit: string, id?: string, linkedSlotId?: string}
+ * @phpstan-type Suggestion array{shotCount: int, slots: list<SuggestedSlot>, source: ?string, problem: ?string, front: string}
  * @phpstan-type Area array{x: int, y: int, w: int, h: int, pixels: int, runs: list<array{int, int, int}>}
  */
 final class StripTemplateUtility
@@ -95,16 +97,18 @@ final class StripTemplateUtility
     }
 
     /**
-     * Boxes around the see-through areas. Both halves of a sheet are numbered on their own, so the
-     * same number is the same place in both strips.
+     * Boxes around the see-through areas, or around the empty photo frames of Canva if there are none. Both halves of
+     * a sheet are numbered on their own, so the same number is the same place in both strips.
      *
-     * @return array{shotCount: int, slots: list<array{index: int, x: int, y: int, w: int, h: int, fit: string}>} shotCount is 0 if there is no such area
+     * "source" says what was found: "holes", "frames", or null. "problem" is a constant of CanvaFrameUtility if nothing
+     * was found. "front" is one, too, and says if artwork is in front of the frames.
+     *
+     * @return Suggestion shotCount is 0 if there is no such area
      */
     public static function suggestSlots(\GdImage $image): array
     {
         imagepalettetotruecolor($image);
-        $slots = [];
-        $shotCount = 0;
+        $halves = [];
         for ($left = 0; $left < imagesx($image); $left += StripDesignService::CUT_X) {
             $half = ['x' => $left, 'y' => 0, 'w' => StripDesignService::CUT_X, 'h' => imagesy($image)];
             $boxes = [];
@@ -116,22 +120,105 @@ final class StripTemplateUtility
             }
             usort($boxes, static fn (array $a, array $b): int => $b['pixels'] <=> $a['pixels']);
             $boxes = self::sortByPosition(array_slice($boxes, 0, StripDesignService::MAX_SHOTS));
-            foreach ($boxes as $number => $box) {
-                $x = max($half['x'], $box['x'] - self::HOLE_MARGIN);
-                $y = max(0, $box['y'] - self::HOLE_MARGIN);
-                $slots[] = [
-                    'index' => $number + 1,
-                    'x' => $x,
-                    'y' => $y,
-                    'w' => min($half['x'] + $half['w'], $box['x'] + $box['w'] + self::HOLE_MARGIN) - $x,
-                    'h' => min($half['h'], $box['y'] + $box['h'] + self::HOLE_MARGIN) - $y,
-                    'fit' => 'cover',
-                ];
-            }
-            $shotCount = max($shotCount, count($boxes));
+            $halves[] = self::addMargin($boxes, $half);
+        }
+        if (array_filter($halves) !== []) {
+            return self::createSuggestion($halves, 'holes');
         }
 
-        return ['shotCount' => $shotCount, 'slots' => $slots];
+        ['frames' => $frames, 'problem' => $problem, 'front' => $front] = CanvaFrameUtility::find($image);
+
+        return self::createSuggestion(self::splitFrames($frames), $frames === [] ? null : 'frames', $problem, $front);
+    }
+
+    /**
+     * Makes the empty photo frames of Canva see-through, see CanvaFrameUtility.
+     *
+     * @return Suggestion|null Boxes for the holes, or null if there are no such frames
+     */
+    public static function cutFrames(\GdImage $image): ?array
+    {
+        ['frames' => $frames, 'front' => $front] = CanvaFrameUtility::find($image);
+        if ($frames === []) {
+            return null;
+        }
+        CanvaFrameUtility::cut($image, $frames);
+        $halves = [];
+        foreach (self::splitFrames($frames) as $number => $boxes) {
+            $halves[] = self::addMargin($boxes, ['x' => $number * StripDesignService::CUT_X, 'y' => 0, 'w' => StripDesignService::CUT_X, 'h' => imagesy($image)]);
+        }
+
+        return self::createSuggestion($halves, 'holes', null, $front);
+    }
+
+    /**
+     * @param list<array{x: int, y: int, w: int, h: int, ...}> $frames
+     * @return list<list<Box>> Left and right half
+     */
+    private static function splitFrames(array $frames): array
+    {
+        $halves = [[], []];
+        foreach ($frames as $frame) {
+            $halves[$frame['x'] < StripDesignService::CUT_X ? 0 : 1][] = ['x' => $frame['x'], 'y' => $frame['y'], 'w' => $frame['w'], 'h' => $frame['h']];
+        }
+
+        return $halves;
+    }
+
+    /**
+     * Boxes that go a bit under the artwork, but never over the cut
+     *
+     * @param list<array{x: int, y: int, w: int, h: int, ...}> $boxes
+     * @param Box $half
+     * @return list<Box>
+     */
+    private static function addMargin(array $boxes, array $half): array
+    {
+        return array_map(static function (array $box) use ($half): array {
+            $x = max($half['x'], $box['x'] - self::HOLE_MARGIN);
+            $y = max(0, $box['y'] - self::HOLE_MARGIN);
+
+            return [
+                'x' => $x,
+                'y' => $y,
+                'w' => min($half['x'] + $half['w'], $box['x'] + $box['w'] + self::HOLE_MARGIN) - $x,
+                'h' => min($half['h'], $box['y'] + $box['h'] + self::HOLE_MARGIN) - $y,
+            ];
+        }, $boxes);
+    }
+
+    /**
+     * If both halves have the same places, their boxes are linked. They may be a bit apart, and they keep their own
+     * position.
+     *
+     * @param list<list<Box>> $halves
+     * @return Suggestion
+     */
+    private static function createSuggestion(array $halves, ?string $source, ?string $problem = null, string $front = CanvaFrameUtility::FRONT_NONE): array
+    {
+        $isLinked = count($halves) === 2 && $halves[0] !== [] && count($halves[0]) === count($halves[1]);
+        foreach ($isLinked ? $halves[0] : [] as $number => $left) {
+            $right = $halves[1][$number];
+            $both = min($left['y'] + $left['h'], $right['y'] + $right['h']) - max($left['y'], $right['y']);
+            $isLinked = $isLinked && $both * 2 > max($left['h'], $right['h']);
+        }
+        $slots = [];
+        foreach ($halves as $half => $boxes) {
+            foreach ($boxes as $number => $box) {
+                $slots[] = ['index' => $number + 1] + $box + ['fit' => 'cover'] + ($isLinked ? [
+                    'id' => ['left-', 'right-'][$half] . $number + 1,
+                    'linkedSlotId' => ['right-', 'left-'][$half] . $number + 1,
+                ] : []);
+            }
+        }
+
+        return [
+            'shotCount' => $halves === [] ? 0 : max(array_map(count(...), $halves)),
+            'slots' => $slots,
+            'source' => $source,
+            'problem' => $source === null ? $problem : null,
+            'front' => $front,
+        ];
     }
 
     /**
@@ -303,7 +390,7 @@ final class StripTemplateUtility
      * @param \Closure(int): bool $matches
      * @return list<Area>
      */
-    private static function findAreas(\GdImage $image, array $box, \Closure $matches): array
+    public static function findAreas(\GdImage $image, array $box, \Closure $matches): array
     {
         /** @var array<int, Area> $areas */
         $areas = [];
@@ -377,10 +464,11 @@ final class StripTemplateUtility
     /**
      * From top to bottom, and from left to right for boxes next to each other.
      *
-     * @param list<Area> $boxes
-     * @return list<Area>
+     * @template T of array{x: int, y: int, h: int, ...}
+     * @param list<T> $boxes
+     * @return list<T>
      */
-    private static function sortByPosition(array $boxes): array
+    public static function sortByPosition(array $boxes): array
     {
         usort($boxes, static fn (array $a, array $b): int => $a['y'] <=> $b['y']);
         $rows = [];
