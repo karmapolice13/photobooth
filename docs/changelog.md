@@ -13,6 +13,8 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 **Features**
 
+- Continue after a crash: if the booth stops in the middle of a strip, the start page asks "Continue your strip?" and guests go on with the next photo. The photos, the design, and the print limit of the guest stay. It works for 5 minutes after the last photo, or 0 to 15 as you choose in **Strips and collages**. Photos that a power cut damaged are taken again. See [If the booth stops in the middle of a strip](faq/windows-booth.md#if-the-booth-stops-in-the-middle-of-a-strip).
+
 ## 1.3.0 (28.12.2026)
 
 **Features**

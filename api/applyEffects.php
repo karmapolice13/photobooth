@@ -17,6 +17,7 @@ use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\StripDesignService;
+use Photobooth\Service\UnfinishedStripService;
 use Photobooth\Utility\FileLock;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\JpegUtility;
@@ -337,6 +338,11 @@ try {
             $processedFiles[] = $vars['tmpFile'];
         }
 
+    }
+
+    if ($vars['isCollage']) {
+        // Before its photos are deleted, so a finished strip is never offered again.
+        (new UnfinishedStripService($config))->forget($requestedFile);
     }
 
     // Only now, so a collage can be made again if one of its photos could not be saved

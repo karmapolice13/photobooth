@@ -92,6 +92,8 @@ const photoBooth = (function () {
         // Files of the current collage by their place in it
         collagePhotos = [],
         currentCollageFile = '',
+        // Numbers of the photos that were taken before a crash
+        keptNumbers = [],
         imgFilter = config.filters.defaults,
         isProcessingEffects = false,
         // The finished picture is printed by itself only once, also after a filter or a deletion.
@@ -129,6 +131,15 @@ const photoBooth = (function () {
 
     const collagePhotoUrl = (file) =>
         environment.publicFolders.tmp + '/' + file + '?v=' + (collagePhotoVersions[file] ?? 0);
+
+    // The next photo to take. After a crash, one in the middle can be missing.
+    const getNextNumber = (number) => {
+        do {
+            number += 1;
+        } while (keptNumbers.includes(number));
+
+        return number;
+    };
 
     const saveCollagePhoto = (result) => {
         currentCollageFile = result.file;
@@ -308,6 +319,198 @@ const photoBooth = (function () {
     };
 
     $(document).on('pointerdown touchstart keydown', () => api.collageReview.restart?.());
+
+    /*
+     * The strip that was not finished before a crash or a reload. The server keeps it and says how many photos
+     * it has. The question is part of the start page, so staff still reach their lock.
+     */
+    api.unfinishedStrip = {
+        SECONDS: 30,
+        element: null,
+        timer: null,
+        restart: null,
+        // While the booth asks its server, nothing can be tapped or run out.
+        isWaiting: false,
+        isOpen: function () {
+            return this.element !== null;
+        },
+        request: (action, data = {}) =>
+            photoboothTools.ajaxWithCsrf({
+                method: 'POST',
+                url: environment.publicFolders.api + '/unfinishedStrip.php',
+                dataType: 'json',
+                timeout: 30000,
+                data: { action, ...data }
+            }),
+        ask: async function () {
+            const isBooth = typeof onStandaloneGalleryView === 'undefined' && startPage.length && loader.length;
+            if (!isBooth || !config.collage.enabled || !(config.collage.resume_minutes > 0)) {
+                return;
+            }
+            let strip;
+            try {
+                [{ strip }] = await Promise.all([this.request('status'), photoboothTools.ready]);
+            } catch {
+                photoboothTools.console.log('ERROR: The booth does not know if a strip is unfinished.');
+
+                return;
+            }
+            // A guest who was faster has begun a new strip.
+            if (strip && startPage.hasClass('stage--active') && !api.takingPic && !photoboothTools.isNavigating) {
+                this.show(strip);
+            }
+        },
+        show: function ({ file, taken, shots, seconds }) {
+            const translate = (key) => photoboothTools.getTranslation(key);
+            const shownAt = performance.now();
+            const offerEnd = shownAt + seconds * 1000;
+            const createButton = (label, icon, severity, onClick) => {
+                const button = photoboothTools.button.create(label, icon, severity, 'dialog-');
+                button.type = 'button';
+                button.addEventListener('click', () => {
+                    // It appears where the start button was, so a tap for that button must not count.
+                    if (performance.now() - shownAt >= 600 && !photoboothTools.isNavigating) {
+                        onClick();
+                    }
+                });
+
+                return button;
+            };
+            const timer = $('<p class="unfinished-strip__timer">');
+            photoboothTools.hasUnfinishedStrip = true;
+            this.element = $('<section class="unfinished-strip" aria-labelledby="unfinishedStripTitle">').append(
+                $('<h2 class="unfinished-strip__title" id="unfinishedStripTitle">').text(
+                    translate('strip_resume_title')
+                ),
+                $('<p class="unfinished-strip__count">').text(
+                    translate(taken === 1 ? 'strip_resume_count_one' : 'strip_resume_count')
+                        .replace('%taken', taken)
+                        .replace('%shots', shots)
+                ),
+                $('<div class="dialog-buttonbar">').append(
+                    createButton('strip_resume_continue', 'fa fa-play', 'default', () => this.continue(file)),
+                    createButton('strip_resume_discard', config.icons.refresh, 'secondary', () => this.discard(file))
+                ),
+                timer
+            );
+            startPage.find('.stage-start__actions').append(this.element);
+            api.screensaver.resetTimer();
+            rotaryController.focusSet(this.element);
+
+            this.restart = () => {
+                clearInterval(this.timer);
+                let end = performance.now() + this.SECONDS * 1000;
+                const update = () => {
+                    const now = performance.now();
+                    if (typeof staffPanel !== 'undefined' && staffPanel.isOpen()) {
+                        // Guests cannot answer now.
+                        end = now + this.SECONDS * 1000;
+                    }
+                    const remaining = Math.ceil((Math.min(end, offerEnd) - now) / 1000);
+                    if (remaining <= 0) {
+                        this.discard(file);
+                    } else {
+                        timer.text(translate('strip_resume_timer') + ' ' + remaining);
+                    }
+                };
+                this.timer = setInterval(update, 250);
+                update();
+            };
+            this.restart();
+        },
+        setWaiting: function (isWaiting) {
+            this.isWaiting = isWaiting;
+            this.element.find('button').prop('disabled', isWaiting);
+            clearInterval(this.timer);
+            if (!isWaiting) {
+                this.restart();
+            }
+        },
+        hide: function () {
+            clearInterval(this.timer);
+            this.element.remove();
+            this.element = null;
+            this.restart = null;
+            this.isWaiting = false;
+        },
+        continue: async function (file) {
+            this.setWaiting(true);
+            let strip;
+            try {
+                ({ strip } = await this.request('continue', { file }));
+            } catch {
+                photoboothTools.console.log('ERROR: The strip could not be continued.');
+                // The photos are still there, so guests can try again.
+                this.setWaiting(false);
+
+                return;
+            }
+            this.hide();
+            if (!strip) {
+                photoboothTools.hasUnfinishedStrip = false;
+                rotaryController.focusSet(startPage);
+
+                return;
+            }
+            const start = () => this.start(strip);
+            if (api.stripMenu.isUpdating) {
+                // The new list would take the design of this strip away.
+                api.stripMenu.waitingJob = start;
+            } else {
+                start();
+            }
+        },
+        start: function ({ file, shots, photos, design, layout }) {
+            // The design may not be in the menu any more, for example after midnight.
+            api.stripDesign = design;
+            api.isStripDesignChosen = true;
+            api.collageLimit = shots;
+            api.collageLayout = layout;
+            api.photoStyle = PhotoStyle.COLLAGE;
+            collagePhotos = [];
+            keptNumbers = photos;
+            photos.forEach((number) => {
+                const photo = file.replace(/\.jpg$/, '') + '-' + number + '.jpg';
+                collagePhotos[number] = photo;
+                collagePhotoVersions[photo] = Date.now();
+            });
+            currentCollageFile = file;
+            api.nextCollageNumber = getNextNumber(-1);
+            if (api.nextCollageNumber < shots) {
+                api.thrill(PhotoStyle.COLLAGE);
+
+                return;
+            }
+            // As after the last photo
+            api.takingPic = true;
+            remoteBuzzerClient.inProgress(PhotoStyle.COLLAGE);
+            api.screensaver.hide();
+            videoBackground.hide();
+            photoboothPreview.pausePreview();
+            startPage.removeClass('stage--active');
+            loader.css('--stage-background', 'var(--background-countdown-color)').addClass('stage--active');
+            api.collageReview.show({ file });
+        },
+        discard: async function (file) {
+            this.setWaiting(true);
+            try {
+                await this.request('discard', { file });
+            } catch {
+                // The server deletes them before the first photo of the next strip.
+                photoboothTools.console.log('ERROR: The photos of the unfinished strip could not be deleted.');
+            }
+            photoboothTools.hasUnfinishedStrip = false;
+            await photoboothTools.endPrintSession();
+            this.hide();
+            rotaryController.focusSet(startPage);
+        }
+    };
+
+    $(document).on('pointerdown touchstart keydown', () => {
+        if (!api.unfinishedStrip.isWaiting) {
+            api.unfinishedStrip.restart?.();
+        }
+    });
 
     // The photos of the running collage. A retake replaces only its own place.
     api.filmstrip = {
@@ -1140,6 +1343,7 @@ const photoBooth = (function () {
         initPhotoSwipeFromDOM('#galimages');
 
         api.screensaver.resetTimer();
+        api.unfinishedStrip.ask();
 
         const params = new URLSearchParams(window.location.search);
         if (params.has('screensaverPreview')) {
@@ -1505,6 +1709,13 @@ const photoBooth = (function () {
             return;
         }
 
+        // Only a tap answers the question, never a key or a remote buzzer.
+        if (api.unfinishedStrip.isOpen()) {
+            remoteBuzzerClient.inProgress(false);
+
+            return;
+        }
+
         if (api.stripMenu.intercept(photoStyle, retry)) {
             return;
         }
@@ -1596,6 +1807,7 @@ const photoBooth = (function () {
             if (api.photoStyle === PhotoStyle.COLLAGE) {
                 if (!currentCollageFile) {
                     collagePhotos = [];
+                    keptNumbers = [];
                 }
                 api.filmstrip.show(api.nextCollageNumber);
             }
@@ -1767,6 +1979,8 @@ const photoBooth = (function () {
                 data.collageNumber = api.nextCollageNumber;
                 data.collageLimit = api.collageLimit;
                 data.stripDesign = api.stripDesign;
+                data.collageLayout = api.collageLayout;
+                photoboothTools.hasUnfinishedStrip = config.collage.resume_minutes > 0;
             }
 
             loader.css('--stage-background', 'var(--background-countdown-color)');
@@ -1815,12 +2029,11 @@ const photoBooth = (function () {
                         // The design may have changed since this page was loaded.
                         api.collageLimit = parseInt(result.limit, 10);
                     }
+                    const isLastShot = getNextNumber(result.current) >= api.collageLimit;
                     const needsReview =
-                        config.collage.review &&
                         result.success === PhotoStyle.COLLAGE &&
-                        (api.collageReview.retaking || result.current + 1 >= api.collageLimit);
-                    const isLastContinuousShot =
-                        config.collage.continuous && !needsReview && result.current + 1 >= api.collageLimit;
+                        (api.collageReview.retaking || (config.collage.review && isLastShot));
+                    const isLastContinuousShot = config.collage.continuous && !needsReview && isLastShot;
                     const shutter = config.ui.shutter_animation ? api.shutter.play() : Promise.resolve();
                     // Finished pictures are processed behind the animation.
                     if (result.error || (result.success === PhotoStyle.COLLAGE && !isLastContinuousShot)) {
@@ -1854,7 +2067,7 @@ const photoBooth = (function () {
                         api.collageReview.show(result);
                     } else if (result.success === PhotoStyle.COLLAGE) {
                         saveCollagePhoto(result);
-                        api.nextCollageNumber = result.current + 1;
+                        api.nextCollageNumber = getNextNumber(result.current);
 
                         loaderButtonBar.empty();
                         loaderMessage.empty();
@@ -1877,7 +2090,7 @@ const photoBooth = (function () {
 
                         api.filmstrip.show(api.nextCollageNumber, result.current);
 
-                        if (result.current + 1 < api.collageLimit) {
+                        if (!isLastShot) {
                             photoboothTools.console.logDev('core: initialize Media.');
                             photoboothPreview.initializeMedia();
                             api.takingPic = false;
@@ -1897,7 +2110,7 @@ const photoBooth = (function () {
                             }, continuousCollageTime);
                         } else {
                             // collage with interruption
-                            if (result.current + 1 < api.collageLimit) {
+                            if (!isLastShot) {
                                 const takePictureButton = $(
                                     '<button type="button" class="button button--primary collageNext rotaryfocus" id="btnCollageNext">'
                                 );
@@ -2231,6 +2444,7 @@ const photoBooth = (function () {
                     if (data.error) {
                         api.errorPic(data);
                     } else {
+                        photoboothTools.hasUnfinishedStrip = false;
                         api.renderPic(data.file, data.images);
                     }
                 } catch (error) {

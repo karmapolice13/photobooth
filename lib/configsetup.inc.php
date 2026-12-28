@@ -1114,6 +1114,17 @@ return [
             'range_step' => 10,
             'unit' => 'seconds',
         ],
+        'collage_resume_minutes' => [
+            'view' => 'basic',
+            'type' => 'range',
+            'name' => 'collage[resume_minutes]',
+            'placeholder' => $defaultConfig['collage']['resume_minutes'],
+            'value' => $config['collage']['resume_minutes'],
+            'range_min' => 0,
+            'range_max' => 15,
+            'range_step' => 1,
+            'unit' => 'minutes',
+        ],
         'collage_layout' => [
             'view' => 'basic',
             'type' => 'select',

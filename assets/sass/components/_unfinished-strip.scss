@@ -1,0 +1,45 @@
+/**
+ * Question after a crash, in the place of the start buttons. It looks like a dialog in every look of the
+ * screens, but it leaves the lock for staff free.
+ */
+.stage-start__actions:has(> .unfinished-strip) > :not(.unfinished-strip) {
+  display: none;
+}
+
+.unfinished-strip {
+  width: min(34rem, 100%);
+  margin: 0 auto;
+  padding: clamp(1rem, 3.5vmin, 1.75rem);
+  border-radius: var(--dialog-border-radius);
+  color: var(--dialog-color);
+  background: var(--dialog-background);
+  box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.18);
+  text-align: center;
+
+  &__title {
+    margin: 0;
+    font-size: clamp(1.75rem, 5.5vmin, 2.5rem);
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
+  &__count {
+    margin: 0.35em 0 0.9em;
+    font-size: clamp(1.25rem, 3.4vmin, 1.625rem);
+  }
+
+  &__timer {
+    margin: 0.75em 0 0;
+    font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dialog-buttonbar {
+    padding: 0;
+
+    > * {
+      flex: 1 1 12rem;
+      min-height: 3.5rem;
+    }
+  }
+}

@@ -90,6 +90,18 @@ final class CollageConfiguration
                         })
                         ->end()
                     ->end()
+                // Minutes after the last photo in which a strip can be continued after a crash. 0 turns it off.
+                ->integerNode('resume_minutes')
+                    ->defaultValue(5)
+                    ->min(0)
+                    ->max(15)
+                    ->beforeNormalization()
+                        ->ifString()
+                        ->then(function (string $value): int {
+                            return intval($value);
+                        })
+                        ->end()
+                    ->end()
                 ->enumNode('orientation')
                     ->values(['landscape', 'portrait'])
                     ->defaultValue('landscape')
