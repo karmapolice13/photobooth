@@ -18,6 +18,7 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 **Features**
 
 - Add your own strip designs as folders in `private/strips/`, each with its own artwork and 1 to 6 photos. The booth checks them, counts the photos, and leaves out broken designs. See [Strip designs](faq/custom-collage.md#strip-designs).
+- With more than one strip design, **Tap to start** and **Retake** ask guests for a design and, for designs of the same group, for the number of photos.
 - Calmer guest screens in one booth font: a large **Tap to start** button under the logo, messages on a dark label at the edge of the live picture, **Looks good** and **Start over** on the photo review, and a result page with a large **Print** button. The result page has a plain background instead of the blurred photo, and buttons that are turned off leave no gap. Other languages show the new labels in English until they are translated.
 - Show the countdown as a ring in the corner, and the photos of a collage as a filmstrip along the lower edge.
 - Set a longer countdown before the first photo of a collage. Until it is set, all photos use the same countdown.

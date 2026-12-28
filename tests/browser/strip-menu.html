@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Strip menu check</title>
+    <link rel="stylesheet" href="../../node_modules/normalize.css/normalize.css" />
+    <link rel="stylesheet" href="../../resources/css/framework.css" />
+    <style>
+        :root {
+            --primary-color: #4c371c;
+            --button-font-color: #faf6ec;
+            --secondary-font-color: #4c371c;
+            --box-color: #faf6ec;
+            --background-countdown-color: #efe8d3;
+        }
+        #result {
+            position: fixed;
+            bottom: 0;
+        }
+    </style>
+    <div class="stage" data-stage="start">
+        <button type="button" class="takeCollage">Start</button>
+        <button type="button" class="takePic">Photo</button>
+        <div id="screensaver-overlay"></div>
+    </div>
+    <div class="stage stage--designs rotarygroup" data-stage="designs">
+        <div class="stage-inner strip-menu">
+            <h2 class="strip-menu__title" id="stripMenuTitle" tabindex="-1"></h2>
+            <div class="strip-menu__view"></div>
+            <div class="strip-menu__message"></div>
+            <button type="button" class="capture-cancel rotaryfocus" id="btnStripMenuCancel">X</button>
+        </div>
+    </div>
+    <div class="stage" data-stage="loader">
+        <div class="stage-message"></div>
+        <div class="buttonbar"></div>
+    </div>
+    <div class="stage" data-stage="result"><button type="button" class="newcollage">Retake</button></div>
+    <div id="collageSelectorModal" class="hidden"></div>
+    <div id="filternav" class="sidenav"></div>
+    <canvas id="video--sensor"></canvas>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script>
+        const overlay = '../fixtures/strips/test-3/overlay.png';
+        const design = (id, shotCount, group = null, overlayUrl = overlay) => ({
+            id,
+            name: 'Design ' + id,
+            group,
+            shotCount,
+            canvas: { width: 600, height: 1800 },
+            slots: Array.from({ length: shotCount }, (item, index) => ({
+                index: index + 1,
+                x: 40,
+                y: 40 + index * 290,
+                w: 520,
+                h: 250,
+                fit: 'cover'
+            })),
+            overlayUrl
+        });
+        const config = {
+            strip_designs: [],
+            preview: { mode: 'none' },
+            commands: {},
+            picture: { enabled: false, key: 65, time_to_live: 1, retry_on_error: 0, cntdwn_time: 1 },
+            collage: {
+                enabled: true,
+                key: 66,
+                allow_selection: true,
+                limit: 4,
+                layout: '1x4-02',
+                cntdwn_time: 60,
+                continuous: true,
+                continuous_time: 0,
+                review: true,
+                review_time: 60,
+                idle_timeout: 0
+            },
+            custom: {},
+            video: {},
+            ui: {},
+            login: {},
+            screensaver: { enabled: true, timeout_minutes: 0.01, mode: 'image', image_source: 'x.png' },
+            filters: { defaults: 'plain' },
+            get_request: {},
+            icons: {},
+            print: {},
+            qr: {},
+            gallery: {},
+            sound: {},
+            dev: {},
+            reload: {},
+            remotebuzzer: { usebuttons: true, userotary: true }
+        };
+        const environment = { publicFolders: { api: '/unreachable/api', tmp: '../../resources/img/demo' } };
+        const csrf = { key: 'csrf', token: 'test' };
+        const photoboothPreview = {
+            startVideo() {},
+            stopVideo() {},
+            stopPreview() {},
+            pausePreview() {},
+            initializeMedia() {},
+            hasPicture: () => true
+        };
+        function initPhotoSwipeFromDOM() {}
+    </script>
+    <script src="../../assets/js/tools.js"></script>
+    <script src="../../assets/js/remotebuzzer-client.js"></script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const all = (selector) => [...document.querySelectorAll(selector)];
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const isActive = (stage) =>
+                document.querySelector(`[data-stage="${stage}"]`).classList.contains('stage--active');
+            const texts = () => all('.strip-card__text').map(({ textContent }) => textContent);
+            const start = document.querySelector('.takeCollage');
+            const press = (key, target = document) =>
+                target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+            const release = (keyCode) => {
+                const event = new KeyboardEvent('keyup', { bubbles: true });
+                Object.defineProperty(event, 'keyCode', { value: keyCode });
+                document.dispatchEvent(event);
+            };
+            const left = [];
+            const sent = [];
+            const strips = () => sent.filter((command) => command === 'collage').length;
+
+            // As after loading the page
+            const load = (designs) => {
+                photoBooth.shot.stop();
+                photoBooth.countdown.destroy();
+                photoBooth.stripMenu.close();
+                photoBooth.shot.leaving = false;
+                photoBooth.takingPic = false;
+                photoBooth.nextCollageNumber = 0;
+                photoBooth.stripDesigns.splice(0, Infinity, ...designs);
+                photoBooth.selectStripDesign();
+                photoBooth.reset();
+                document.querySelector('[data-stage="start"]').classList.add('stage--active');
+                left.length = 0;
+                sent.length = 0;
+            };
+            const checkCapture = (id, count, message) => {
+                check(isActive('loader') && !isActive('designs') && !photoBooth.stripMenu.isOpen, message);
+                check(photoBooth.stripDesign === id, message + ': design ' + photoBooth.stripDesign);
+                check(all('.filmstrip__slot').length === count, message + ': places');
+                check(strips() === 1, message + ': one strip, not ' + strips());
+            };
+            const seven = Array.from({ length: 7 }, (item, index) => design('s' + index, 4));
+            const group = [design('g4', 4, 'g'), design('single', 3), design('g3', 3, 'g')];
+
+            try {
+                photoboothTools.navigate = (url, options) => left.push(options);
+                photoboothTools.getTranslation = (key) =>
+                    ({ strip_design_photos: '%s photos', strip_design_or: 'or' })[key] ?? key;
+                remoteBuzzerClient.inProgress = (action) => sent.push(action);
+                photoBooth.cheese.destroy = () => {};
+
+                // No design: the older selection of layouts
+                load([]);
+                start.click();
+                check(!photoBooth.stripMenu.isOpen, 'No menu without designs');
+                check(!document.getElementById('collageSelectorModal').classList.contains('hidden'), 'Layouts stay');
+                document.getElementById('collageSelectorModal').classList.add('hidden');
+
+                load([design('one', 3)]);
+                start.click();
+                checkCapture('one', 3, 'One design starts at once');
+
+                // Two designs, a missing picture, and a double tap
+                load([design('a', 3), design('b', 4, null, 'missing.png')]);
+                photoBooth.selectStripDesign('b');
+                photoBooth.isStripDesignChosen = false;
+                start.click();
+                check(isActive('designs') && !isActive('start') && strips() === 0, 'Two designs open the menu');
+                check(photoBooth.stripDesign === '', 'The last choice is gone');
+                check(texts().join('|') === 'Design a 3 photos|Design b 4 photos', texts().join('|'));
+                check(document.activeElement.id === 'stripMenuTitle', 'No card has the focus');
+                all('.strip-card')[0].click();
+                check(photoBooth.stripMenu.isOpen, 'The second tap of a double tap chooses nothing');
+                await wait(450);
+                check(all('.strip-card__preview image').length === 1, 'A missing picture is left out');
+                check(all('[data-design="b"] .strip-card__photo').length === 4, 'Its card still shows the places');
+                check(all('.strip-card__preview > :last-child')[0].tagName === 'image', 'The artwork is on top');
+
+                // Keys, buttons, and other starts do not choose
+                release(66);
+                release(65);
+                photoBooth.thrill('photo');
+                await photoBooth.thrill('collage');
+                check(photoBooth.stripMenu.isOpen && strips() === 0, 'Only guests choose');
+                check(sent.length > 0 && sent.every((action) => action === false), 'The buzzer is ready again');
+                // The attract picture belongs to the start page
+                await wait(900);
+                check(isActive('designs') && !document.querySelector('.screensaver-overlay--active'), 'No screensaver');
+                const card = all('.strip-card')[1];
+                card.click();
+                card.click();
+                checkCapture('b', 4, 'A double tap on a card starts one strip');
+                // The first photo starts again after a question or when the camera is back.
+                sent.length = 0;
+                photoBooth.shot.stop();
+                photoBooth.shot.resume();
+                checkCapture('b', 4, 'The same strip keeps its design');
+
+                // Every start opens the menu.
+                for (const [name, begin] of Object.entries({
+                    key: () => release(66),
+                    buzzer: () => photoBooth.thrill('collage'),
+                    'rotary button': () => {
+                        rotaryController.focusSet('[data-stage="start"]');
+                        start.classList.add('focused');
+                        rotaryController.click();
+                    }
+                })) {
+                    load([design('a', 3), design('b', 4)]);
+                    begin();
+                    check(photoBooth.stripMenu.isOpen && strips() === 0, 'The menu opens with: ' + name);
+                }
+                await wait(450);
+                check(document.querySelector('.focused').dataset.design === 'a', 'The rotary encoder starts on a card');
+                rotaryController.focusNext();
+                rotaryController.click();
+                checkCapture('b', 4, 'The rotary encoder chooses');
+
+                // Groups
+                load(group);
+                start.click();
+                check(texts().join('|') === 'Design g3 3 or 4 photos|Design single 3 photos', texts().join('|'));
+                await wait(450);
+                all('.strip-card')[0].click();
+                check(all('.strip-card').map((item) => item.dataset.design).join() === 'g3,g4', 'Asks for the photos');
+                all('.strip-card')[1].click();
+                check(photoBooth.stripMenu.isOpen && strips() === 0, 'A double tap on a group chooses nothing');
+                press('Escape');
+                check(texts().length === 2 && texts()[1].includes('single') && !left.length, 'Escape goes back');
+                await wait(450);
+                all('.strip-card')[0].click();
+                document.querySelector('.strip-menu__back').click();
+                check(texts()[1].includes('single'), 'The button goes back');
+                await wait(450);
+                all('.strip-card')[0].click();
+                await wait(450);
+                all('.strip-card')[1].click();
+                checkCapture('g4', 4, 'The number of photos chooses the design');
+                load([group[0], group[2]]);
+                start.click();
+                check(texts().length === 2 && !document.querySelector('.strip-menu__back'), 'One group needs one step');
+
+                // Seven designs scroll, six do not.
+                for (const count of [6, 7]) {
+                    load(seven.slice(0, count));
+                    start.click();
+                    await wait(100);
+                    const list = document.querySelector('.strip-menu__cards');
+                    const next = document.querySelector('.strip-menu__scroll--next');
+                    check(list.scrollWidth > list.clientWidth === count > 6, count + ' designs');
+                    check((next.offsetWidth >= 44) === count > 6, 'The hint shows more designs');
+                    all('.strip-card').forEach((item) => {
+                        const { width, height, bottom } = item.getBoundingClientRect();
+                        check(width >= 44 && height >= 44 && bottom <= innerHeight, 'Cards fit on the screen');
+                    });
+                }
+                // X comes before the first card.
+                rotaryController.focusPrev();
+                for (let index = 0; index < 7; index++) {
+                    rotaryController.focusNext();
+                }
+                check(document.activeElement === all('.strip-card')[6], 'The rotary encoder reaches every card');
+                await wait(100);
+                check(all('.strip-card')[6].getBoundingClientRect().right <= innerWidth, 'The focus scrolls');
+
+                // Leaving
+                await wait(300);
+                document.getElementById('btnStripMenuCancel').click();
+                check(left.length === 1 && left[0].endPrintSession, 'X goes back to the start');
+                photoboothTools.isNavigating = true;
+                all('.strip-card')[0].click();
+                check(strips() === 0 && photoBooth.stripDesign === '', 'Nothing starts while leaving');
+                photoboothTools.isNavigating = false;
+
+                config.collage.idle_timeout = 2;
+                load([design('a', 3), design('b', 4)]);
+                start.click();
+                await wait(1200);
+                check(document.querySelector('.strip-menu__message').textContent !== '', 'The last seconds are shown');
+                press('Tab', document.querySelector('.strip-card'));
+                await wait(1200);
+                check(left.length === 0, 'A key starts the time again');
+                await wait(1300);
+                check(left.length === 1 && left[0].endPrintSession, 'Nobody chooses: back to the start');
+                config.collage.idle_timeout = 0;
+
+                // Retake: the timer of the last result (1 second) must not end the next strip.
+                load([design('a', 3), design('b', 4)]);
+                photoBooth.selectStripDesign('a');
+                photoBooth.isStripDesignChosen = false;
+                document.querySelector('[data-stage="start"]').classList.remove('stage--active');
+                document.querySelector('[data-stage="result"]').classList.add('stage--active');
+                photoBooth.resetTimeOut();
+                document.querySelector('.newcollage').click();
+                check(photoBooth.stripMenu.isOpen && !isActive('result'), 'Retake opens the menu');
+                check(!photoBooth.isTimeOutPending(), 'The timer of the result is off');
+                await wait(1200);
+                document.body.click();
+                all('.strip-card')[1].click();
+                await wait(1200);
+                check(left.length === 0, 'The next strip goes on');
+                checkCapture('b', 4, 'Retake with another design');
+
+                // A strip that failed before its first photo was saved
+                photoBooth.errorPic({ error: 'test' });
+                check(photoBooth.stripDesign === '' && !photoBooth.isStripDesignChosen, 'A failed start drops the choice');
+                result.textContent = 'PASS: Guests choose a strip design before each strip, however it starts';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

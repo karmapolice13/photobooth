@@ -24,7 +24,7 @@ IDLE ──tap──> SELECT ──design chosen──> CAPTURE ──last photo
 | State | Status | Leaves with | Automatic exit |
 | --- | --- | --- | --- |
 | Idle | Built | Tap to start | Attract picture after `screensaver.timeout_minutes` (3) |
-| Select | Next | A design, or X | `collage.idle_timeout` (120 s) |
+| Select | Built | A design, or X | `collage.idle_timeout` (120 s) |
 | Capture | Built | Last photo, or X | `collage.idle_timeout` while the camera is missing or a question is open |
 | Review | Built | Looks good, Start over, or one photo | Continues after `collage.review_time` (20 s) |
 | Process | Built | Strip is ready, or an error | None, the server always answers or the request fails |
@@ -43,14 +43,15 @@ Values in brackets are the defaults.
 
 ## 2. Strip design and number of photos
 
-**The server part is built, the menu is next**
+**Built**
 
 - **Tap to start** opens cards. Each has a preview, a name, and the number of photos.
-- Designs with the same `group` share one card. After the tap, guests choose the number of photos, for example 3 or 4.
+- Designs with the same `group` share one card. After the tap, guests choose the number of photos, for example 3 or 4. If all designs are in one group, this question comes first.
 - **Only one design is on:** this state is skipped, and capture starts at once.
 - **No design is on, or none is valid:** the booth uses `collage.layout`, today `1x4-02` with 4 photos. A broken design is left out and logged. It never stops the booth.
 - **X** and `collage.idle_timeout` return to the start.
 - **Retake** on the result page opens this state again.
+- **Keys and remote buttons** open the cards too, but cannot choose. While the cards are open, only a tap, the Enter key on a card, or the rotary encoder chooses a design.
 - The choice belongs to this strip only. The next guest starts without it.
 - The server decides which designs exist and how many photos they need. It never trusts a layout or a number from the page.
 

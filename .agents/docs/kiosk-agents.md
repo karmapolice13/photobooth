@@ -51,7 +51,7 @@ One owner per file. Send changes for another agent's file to its owner.
 | --- | --- |
 | `queue-resilience` | `sendOutbox`, capture IDs and retries (`captureId`, `retryTakePic`, `callTakePicApi`), `reloadPage`, `navigate`, reconnecting screen |
 | `camera-recovery` | `api.camera`, `stopPreviewAndCaptureFromVideo`, calls to `photoboothPreview` |
-| `ui-theme-screens` | Markup, labels, and button order of the countdown, review, and result screens, and `overlay`, `button`, `modal`, `confirm`, `askCopies`, `askPin` |
+| `ui-theme-screens` | Markup, labels, and button order of the countdown, review, and result screens, `api.stripMenu`, and `overlay`, `button`, `modal`, `confirm`, `askCopies`, `askPin` |
 | `print-imaging-hw` | `printSheet`, `printImage` |
 
 - Each agent writes regression tests for its own behavior changes. `release-ci` runs them in CI.

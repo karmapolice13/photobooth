@@ -235,8 +235,21 @@ Then check it:
 - Open **Collage test** from the test menu to see the strip with sample photos. With several designs, add `?design=classic-4` to the address.
 - Reload the booth. New strips use the design. A strip that guests have already started keeps the old one.
 
+With more than one design, **Tap to start** and **Retake** open a menu with one card per design. Each card shows the artwork with numbered sample areas, the name, and the number of photos. The menu goes back to the start with **X**, or by itself after `collage.idle_timeout`.
+
+To offer the same look with different numbers of photos, give these designs the same `group` and another `shotCount`, for example `classic-3` and `classic-4`:
+
+```json
+  "group": "classic",
+```
+
+They share one card, such as **3 or 4 photos**, and guests then choose the number. The card shows the name and artwork of the design with the fewest photos. If all your designs are in one group, guests only choose the number.
+
 Good to know:
 
+- Up to 6 cards fit on a landscape screen. With more, guests swipe or tap the arrow.
+- Long names are cut after two lines.
+- A key or remote button also opens the menu, but guests have to choose on the screen, with a keyboard, or with the rotary encoder. A booth with only a buzzer needs a touchscreen for more than one design.
 - With exactly one design, every strip uses it instead of the collage layout. Without a valid design, the booth uses the collage layout from the admin panel.
 - A design with a mistake is left out, and the reason is in the log of the debug panel. To turn a design off, add `"enabled": false`.
 - The collage settings for frame, background, placeholder, polaroid effect, and text do not change a design. Filters and flipping still apply. Rotation applies in steps of 90 degrees.
