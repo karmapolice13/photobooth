@@ -100,6 +100,12 @@
     font-weight: 700;
   }
 
+  &__content &__reason {
+    padding: 0.625rem 0.875rem;
+    border: 1px solid color-mix(in srgb, transparent, var(--dialog-color) 35%);
+    border-radius: 0.75rem;
+  }
+
   // Buttons outside the bottom bar
   section > .dialog-button {
     width: 100%;

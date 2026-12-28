@@ -101,6 +101,29 @@ The cut setting belongs to the printer entry in Windows, so it applies to every 
 
 The browser does not report an empty or switched off printer. The booth counts the print anyway, so check the Windows print queue.
 
+## QR download with mobile data
+
+Guests scan one code on the result page and open their strip with their own mobile data. They do not join your Wi-Fi. The booth uploads each finished strip to a private storage, a Cloudflare R2 bucket in your own account. Photos and prints never wait for it.
+
+1. Turn on the admin login under **Login**. Without it, everyone in your Wi-Fi could change the storage.
+2. In the admin panel, open **QR Download** below **QR Code** and follow the steps there. You need about 15 minutes, an e-mail address, and maybe a payment card. 10 GB are free, which is enough for thousands of strips.
+3. Paste the account ID, the name of the bucket, and both keys. Choose **Save**, then **Test connection**.
+4. Take a strip and scan the code with a phone whose Wi-Fi is off.
+
+| The page shows | Meaning |
+|---|---|
+| Ready in a moment | The strip is being uploaded. The code already works a few seconds later. |
+| Your photos will be online later | There is no internet, for example. Guests take a picture of the code, and it works after the upload. |
+| Online until January 4 | The strip can be downloaded until this day. |
+
+- **Keys:** they are stored in `C:\Apache24\photobooth-private` and never shown again. They are not in the backup, so keep them in a safe place or create a new token after moving to another computer.
+- **Deleting:** a rule in Cloudflare deletes the strips after the same number of days. The booth can usually not see this rule, so check it in Cloudflare.
+- **Waiting uploads:** the setup page and the staff panel say how many wait and why. They continue by themselves while the booth is open, also after a restart.
+- **Clock:** the links need the right date and time. Turn on **Set time automatically** in Windows.
+- **To stop:** use the switch on the setup page. **Forget keys** deletes them from the booth. Delete the token in Cloudflare too.
+
+Names of buttons at Cloudflare can change. The code was not tested with real phones or a real Cloudflare account yet.
+
 ## QR codes without internet
 
 Guests join a Wi-Fi that needs no internet, then open their photo from the Mini PC.
@@ -184,6 +207,9 @@ Run it on the real booth with the internet unplugged.
 - [ ] An iPhone and an Android phone join the Wi-Fi with the first code
 - [ ] Both open and save the photo with the second code, with mobile data on
 - [ ] The admin panel asks a phone for a password
+- [ ] With the QR download on, an iPhone and an Android phone with mobile data only scan the code from the place where guests stand
+- [ ] Both open the page and save the strip
+- [ ] Unplug the internet and take a strip. The page says that the photos come later. Plug it in again, and the same code works.
 - [ ] After a restart of the router and the Mini PC, the code still works
 
 ### Update

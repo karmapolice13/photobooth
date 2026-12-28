@@ -48,6 +48,9 @@ if (isset($sidebarHeadline)) {
                         if ($section === 'collage') {
                             echo getNavLink('strips:title', PathUtility::getPublicPath('admin/strips'));
                         }
+                        if ($section === 'qr') {
+                            echo getNavLink('qr_download:title', PathUtility::getPublicPath('admin/download'));
+                        }
                     }
 ?>
             </ul>

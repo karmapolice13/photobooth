@@ -7,6 +7,9 @@ use Photobooth\Utility\QrLinkUtility;
 
 require_once '../lib/boot.php';
 
+// Drawing a long code takes a moment, and printing must not wait for it.
+session_write_close();
+
 $filename = (isset($_GET['filename']) && $_GET['filename']) != '' ? $_GET['filename'] : false;
 if ($filename) {
     $filename = basename((string)$filename);

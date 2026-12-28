@@ -5,6 +5,7 @@ use Photobooth\Enum\RemoteStorageTypeEnum;
 use Photobooth\Enum\TimezoneEnum;
 use Photobooth\Service\ApplicationService;
 use Photobooth\Service\ConfigurationService;
+use Photobooth\Service\DownloadService;
 use Photobooth\Service\LanguageService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
@@ -2288,14 +2289,23 @@ return [
             'data-theme-field' => 'true',
             'value' => $config['qr']['enabled'],
         ],
+        'qr_download' => [
+            'view' => 'basic',
+            'type' => 'button',
+            'placeholder' => 'qr_download:open',
+            'name' => 'QRDOWNLOAD',
+            'value' => 'qr-download',
+        ],
         'qr_status' => [
             'view' => 'basic',
             'type' => 'info',
             'name' => 'qr_status',
-            'value' => sprintf(
-                $languageService->translate(QrLinkUtility::getStatus($config, $networkAddresses)),
-                QrLinkUtility::forPhoto($config, '')
-            ),
+            'value' => DownloadService::getInstance()->getSummary()['ready']
+                ? $languageService->translate('qr:status_online')
+                : sprintf(
+                    $languageService->translate(QrLinkUtility::getStatus($config, $networkAddresses)),
+                    QrLinkUtility::forPhoto($config, '')
+                ),
         ],
         'qr_address' => [
             'view' => 'basic',

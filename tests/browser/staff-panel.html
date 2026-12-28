@@ -46,6 +46,7 @@
         const rotaryController = { focusSet() {} };
 
         let waiting = 2;
+        let problem = { reason: 'offline', dropped: 3 };
         let locked = false;
         $.ajax = ({ url, data }) => {
             const answer = $.Deferred();
@@ -61,7 +62,7 @@
             } else {
                 answer.resolve({
                     success: true,
-                    outbox: { enabled: true, pending: waiting },
+                    outbox: { enabled: true, pending: waiting, ...problem },
                     photos: [{ name: 'new.jpg', thumb: 'data:,', time: 1767225600 }]
                 });
             }
@@ -100,7 +101,7 @@
             };
 
             try {
-                photoboothTools.getTranslation = (key) => key;
+                photoboothTools.getTranslation = (key) => (key === 'staff_outbox_dropped' ? 'dropped %s' : key);
                 const visited = [];
                 photoboothTools.navigate = (url) => visited.push(url);
 
@@ -126,8 +127,14 @@
                 select.dispatchEvent(new Event('change'));
                 check(calls.includes('restart') && calls.some((call) => call.startsWith('camera a')), 'Camera buttons work');
 
+                const outbox = panel().querySelector('.staff-panel__outbox');
+                const reasons = [...outbox.querySelectorAll('.staff-panel__reason')];
+                check(!reasons[0].hidden && reasons[0].textContent.endsWith('reason_offline'), 'Why uploads wait');
+                check(!reasons[1].hidden && reasons[1].textContent.includes('3'), 'How many uploads were given up');
+                problem = { reason: 'offline', dropped: 0 };
                 button('staff_outbox_retry').click();
                 await wait();
+                check(reasons.every((reason) => reason.hidden), 'Nothing waits, so there is no reason');
                 check(calls.indexOf('retry') < calls.indexOf('outbox'), 'Items are made due, then sent');
                 check(calls.at(-1) === 'status', 'The new state is loaded after sending');
                 check(button('staff_outbox_retry').disabled, 'There is nothing left to send');
