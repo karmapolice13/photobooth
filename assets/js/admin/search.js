@@ -122,7 +122,14 @@ const ADMIN_SEARCH_WORDS = [
     ],
     ['gif moving picture animation', ['page/download']],
     ['crash power cut continue unfinished resume', ['collage:collage_resume_minutes']],
-    ['usb stick drive backup', ['synctodrive:synctodrive_enabled', 'synctodrive:synctodrive_target']],
+    [
+        'event events wedding debut baptism christening birthday party celebration host hosts guest limit',
+        ['page/events']
+    ],
+    [
+        'usb stick drive backup copy',
+        ['page/events', 'synctodrive:synctodrive_enabled', 'synctodrive:synctodrive_target']
+    ],
     ['advanced expert basic hidden more', ['general:adminpanel_view']]
 ];
 

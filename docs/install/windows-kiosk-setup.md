@@ -373,6 +373,7 @@ If there is no lock, check that **Staff panel** is on under **Login** in the adm
 |---|---|
 | Leave the full screen | Press **Alt+F4** on a keyboard. If nothing happens, tap the screen once and try again. |
 | Change settings | **Alt+F4**, then **Booth Setup** |
+| Prepare, start, or end a wedding or party | **Booth Setup → Events**, see [Events](../faq/events.md) |
 | Go back to guests | Close all Chrome windows, then **Photo Booth** |
 | Restart the server | Terminal (Admin): `Restart-Service Apache2.4` |
 | Stuck prints | **Settings → Printers & scanners → HiTi → Open print queue**, then cancel them |
