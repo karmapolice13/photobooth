@@ -127,7 +127,7 @@ A photo that is being sent at the moment of a power cut is lost. An IndexedDB co
 
 ## Contract: strip design
 
-**Version 1 is built. Version 2 is being built** and adds sheets, templates without holes, and settings for each photo. Files with version 1 stay valid.
+**Built.** Version 2 adds sheets, templates without holes, and settings for each photo. Files with version 1 stay valid.
 
 Each design has its own folder, `private/strips/<id>/`, with `strip.json` and its pictures. Updates keep `private/`, and the updater backs it up.
 
@@ -169,7 +169,7 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 | `slots[].x`, `y`, `w`, `h` | Whole pixels, inside the canvas, at least 50 px wide and high. On a sheet, a slot must not cross the cut at x = 600. |
 | `slots[].fit` | `cover` fills the slot and crops the edges. `contain` shows the whole photo with a white border. |
 | `slots[].zoom` | Optional, 1 to 4, default 1. Enlarges the photo inside its slot. |
-| `slots[].panX`, `panY` | Optional, -100 to 100, default 0. Moves the photo by this share of the part that is cut off, so it never leaves a gap. -100 shows the left or upper edge, 100 the right or lower edge. |
+| `slots[].panX`, `panY` | Optional, -100 to 100, default 0. Moves the photo by this share of the part that is cut off, so it never leaves a gap. -100 shows the left or upper edge, 100 the right or lower edge of the photo, after flipping and before turning. |
 | `slots[].rotation` | Optional, -180 to 180 degrees clockwise, default 0. Turns the photo inside its slot. With `cover`, it is enlarged until no corner is empty. |
 | `slots[].flip` | Optional: `none`, `horizontal`, `vertical`, or `both`. Applied after the camera setting `picture.flip`. |
 | `slots[].filter` | Optional, one of the filters of the app. This slot keeps it, even if guests choose another filter. |
@@ -182,13 +182,13 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 - Drawing order: white canvas, then photos and template as `renderLayer` says. Nothing is ever drawn into the template file.
 - The filmstrip shows `shotCount` places, not the number of slots. The filmstrip, the review, and the print all use this file. No size or count is repeated in code.
 - `src/Collage.php` draws the strip. A design is translated into its layout format. There is no second renderer.
-- A design changes only its own folder. `@page` rules, the print sheet, and the camera code stay as they are. A `two-up-sheet` already has the size of the print sheet, so `PrintSheetUtility` prints it unchanged.
+- A design changes only its own folder. `@page` rules, the print sheet, and the camera code stay as they are. A `two-up-sheet` already has the size of the print sheet, so `PrintSheetUtility` prints it unchanged, on the printer that is set for strips, because it needs the cut.
 
 ## Strip designs page
 
 **Being built,** agent `admin-customizer`. A page in **Booth Setup** to import templates and place the photos.
 
-- **Import:** PNG or JPG in the shape of a strip (1:3) or a sheet (2:3). Larger pictures are scaled down, smaller ones are refused. The page suggests `single-strip` or `two-up-sheet` from the shape, and `overlay` or `underlay` from the transparency. Pictures of another shape, such as a poster that shows strips, are refused with a clear reason.
+- **Import:** PNG or JPG in the shape of a strip (1:3) or a sheet (2:3). Up to 40 MB and 40 megapixels. Larger sizes are scaled down, smaller ones are refused. The sides may differ from the exact shape by 2%, and the picture is then stretched to fit. The page suggests `single-strip` or `two-up-sheet` from the shape, and `overlay` or `underlay` from the transparency. Pictures of another shape, such as a poster that shows strips, are refused with a clear reason.
 - **Place photos:** drag and resize boxes on the template by touch or mouse, or type X, Y, W, and H. Snap, reset, and a suggestion from the see-through areas.
 - **Twin strips:** a switch keeps both halves of a sheet the same: position, photo number, and photo settings. Turned off, each half is edited on its own.
 - **Order:** each box shows its photo number, and staff can change or swap them.
@@ -196,5 +196,5 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 - **Cut out photo areas:** an optional helper for a template without holes. It makes the boxes, or a plain-colored area inside them, see-through and saves the result as a new file. The imported picture stays as it is.
 - **Preview:** drawn by the real renderer with sample photos, plus a test print.
 - **Save:** checked by the same server code that reads the file. The admin login and CSRF token are required.
-- **Manage:** turn on or off, rename, duplicate, and delete after a question. The built-in strip stays as the fallback and cannot be deleted.
+- **Manage:** turn on or off, rename, duplicate, and delete after a question. A deleted design stays in `private/strips/.deleted` for 30 days. The built-in strip stays as the fallback and cannot be deleted.
 - **Artwork:** an imported picture is never redrawn or recolored.

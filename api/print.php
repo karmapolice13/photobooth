@@ -10,6 +10,7 @@ use Photobooth\Processor\PrintProcessor;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Service\StaffAccessService;
+use Photobooth\Service\StripDesignService;
 use Photobooth\Utility\FileLock;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\PrintSheetUtility;
@@ -152,7 +153,8 @@ if (!file_exists($vars['printFile'])) {
             [$imageHandler, $vars, $config, $source] = $preProcessing($imageHandler, $vars, $config, $source);
         }
 
-        $isStrip = PrintSheetUtility::isStrip($source);
+        // A sheet with two different strips is printed as it is, but it needs the cut as well.
+        $isStrip = PrintSheetUtility::isStrip($source) || StripDesignService::getInstance()->isTwoUpSheet($vars['fileName']);
 
         // rotate image if needed
         if (imagesx($source) > imagesy($source) || $config['print']['no_rotate'] === true) {

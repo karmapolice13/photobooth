@@ -43,7 +43,7 @@
     <script src="../../assets/js/screensaver.js"></script>
     <script>
         const overlay = '../fixtures/strips/test-3/overlay.png';
-        const design = (id, shotCount, group = null, overlayUrl = overlay) => ({
+        const design = (id, shotCount, group = null, templateUrl = overlay) => ({
             id,
             name: 'Design ' + id,
             group,
@@ -57,7 +57,16 @@
                 h: 250,
                 fit: 'cover'
             })),
-            overlayUrl
+            templateUrl
+        });
+        // Both halves show the same photos, and optional fields are missing.
+        const sheet = (id, shotCount, renderLayer) => ({
+            ...design(id, shotCount),
+            name: 'A long name of a sheet in two lines ' + id,
+            sheetMode: 'two-up-sheet',
+            renderLayer,
+            canvas: { width: 1200, height: 1800 },
+            slots: [40, 640].flatMap((x) => design(id, shotCount).slots.map((slot) => ({ ...slot, x })))
         });
         const config = {
             strip_designs: [],
@@ -131,6 +140,13 @@
             };
             const left = [];
             const sent = [];
+            // The visible part, without what is cut off
+            const getStripBox = (item) => {
+                const { x, width, height } = item.viewBox.baseVal;
+                const { a, d, e, f } = item.getScreenCTM();
+
+                return { top: f, height: height * d, left: e + x * a, right: e + (x + width) * a, width: width * a };
+            };
             const strips = () => sent.filter((command) => command === 'collage').length;
 
             // As after loading the page
@@ -189,7 +205,7 @@
                 await wait(450);
                 check(all('.strip-card__preview image').length === 1, 'A missing picture is left out');
                 check(all('[data-design="b"] .strip-card__photo').length === 4, 'Its card still shows the places');
-                check(all('.strip-card__preview > :last-child')[0].tagName === 'image', 'The artwork is on top');
+                check(all('.strip-card__strip > :last-child')[0].tagName === 'image', 'The artwork is on top');
 
                 // Keys, buttons, and other starts do not choose
                 release(66);
@@ -277,6 +293,55 @@
                 check(document.activeElement === all('.strip-card')[6], 'The rotary encoder reaches every card');
                 await wait(100);
                 check(all('.strip-card')[6].getBoundingClientRect().right <= innerWidth, 'The focus scrolls');
+
+                // Strips and sheets
+                for (const [count, designs] of Object.entries({
+                    2: [sheet('over', 2, 'overlay'), design('strip', 3)],
+                    4: [design('strip', 3), sheet('under', 2, 'underlay'), design('b', 4), sheet('over', 1, 'overlay')],
+                    6: ['a', 'b', 'c'].flatMap((id) => [design(id, 4), sheet(id + '2', 2, 'underlay')])
+                })) {
+                    load(designs);
+                    start.click();
+                    await wait(100);
+                    const list = document.querySelector('.strip-menu__cards');
+                    check(list.scrollWidth <= list.clientWidth, count + ' strips and sheets fit');
+                    const boxes = all('.strip-card__strip').map(getStripBox);
+                    check(boxes.length > designs.length, 'A sheet shows two strips');
+                    for (const side of ['top', 'height', 'width']) {
+                        const sizes = boxes.map((box) => box[side]);
+                        check(Math.max(...sizes) - Math.min(...sizes) < 1, count + ' previews have the same ' + side);
+                    }
+                    const second = document.querySelector('.strip-card__strip + .strip-card__strip');
+                    check(
+                        getStripBox(second).left > getStripBox(second.previousSibling).right + 2,
+                        'There is a gap between the strips of a sheet'
+                    );
+                    for (const name of ['name', 'count']) {
+                        const tops = all('.strip-card__' + name).map((item) => item.getBoundingClientRect().top);
+                        check(Math.max(...tops) - Math.min(...tops) < 1, 'Every ' + name + ' is in one line');
+                    }
+                }
+                load([sheet('over', 1, 'overlay'), sheet('under', 2, 'underlay')]);
+                start.click();
+                const order = (id) =>
+                    [...document.querySelector(`[data-design="${id}"] .strip-card__strip`).children]
+                        .map((item) => item.tagName)
+                        .join();
+                check(order('over') === 'rect,rect,text,rect,text,image', 'The template is on top: ' + order('over'));
+                check(
+                    order('under') === 'rect,image,rect,text,rect,text,rect,text,rect,text',
+                    'The photos are on top: ' + order('under')
+                );
+                check(texts().every((text, index) => text.endsWith(['strip_design_photo', '2 photos'][index])), texts());
+                await wait(450);
+                all('.strip-card')[1].click();
+                checkCapture('under', 2, 'A sheet counts photos, not places');
+
+                // Seven sheets scroll.
+                load(Array.from({ length: 7 }, (item, index) => sheet('s' + index, 4, 'underlay')));
+                start.click();
+                await wait(500);
+                check(document.querySelector('.strip-menu__scroll--next').offsetWidth >= 44, 'Sheets scroll');
 
                 // Leaving
                 await wait(300);

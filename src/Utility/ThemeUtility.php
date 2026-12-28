@@ -15,12 +15,16 @@ class ThemeUtility
     }
 
     /**
-     * True for layouts that end up as 2x6 inch photo strips, one or two of them on a sheet.
+     * True if guests get 2x6 inch photo strips, one or two of them on a sheet. Every strip design
+     * does, and it replaces the layout.
      *
      * @param array<string,mixed> $config
      */
-    public static function isStripLayout(array $config): bool
+    public static function isStripLayout(array $config, bool $hasStripDesigns = false): bool
     {
+        if ($hasStripDesigns) {
+            return true;
+        }
         $layout = $config['collage']['layout'] ?? '';
         $layout = $layout instanceof \BackedEnum ? (string) $layout->value : (string) $layout;
 

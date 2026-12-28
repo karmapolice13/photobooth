@@ -56,6 +56,28 @@ final class PrintSheetUtilityTest extends TestCase
         self::assertSame(self::BLUE, imagecolorat($sheet, 300, 1700));
     }
 
+    public function testSheetWithTwoStripsStaysAsItIs(): void
+    {
+        $picture = self::picture(1200, 1800);
+        imagefilledrectangle($picture, 600, 0, 1199, 1799, 0x123456);
+        imagesetpixel($picture, 1199, 1799, 0xFEDCBA);
+        $turned = imagerotate($picture, 90, 0);
+        self::assertInstanceOf(\GdImage::class, $turned);
+
+        // api/print.php turns every upright picture before it is placed on the sheet.
+        foreach ([$picture, $turned] as $source) {
+            $sheet = PrintSheetUtility::create($source);
+            self::assertSame([1200, 1800], [imagesx($sheet), imagesy($sheet)]);
+            $different = 0;
+            for ($y = 0; $y < 1800; $y++) {
+                for ($x = 0; $x < 1200; $x++) {
+                    $different += imagecolorat($sheet, $x, $y) === imagecolorat($picture, $x, $y) ? 0 : 1;
+                }
+            }
+            self::assertSame(0, $different);
+        }
+    }
+
     /**
      * @param int<1, max> $width
      * @param int<1, max> $height

@@ -205,34 +205,54 @@ The following prefixes can be used when naming layout-specific frame or backgrou
 
 ## Strip designs
 
-A strip design is a 2x6 inch strip with your own artwork, for example from Canva, and its own number of photos. Until the admin panel has a page for this, add each design by hand:
+A strip design is your own artwork, for example from Canva, with places for 1 to 6 photos. It is either a 2x6 inch strip, which is printed twice on each sheet, or a whole 4x6 inch sheet with two strips side by side, which may look different. Until the admin panel has a page for this, add each design by hand:
 
-1. Create the folder `private/strips/<id>/`, for example `private/strips/classic-4/`. Use only `a-z`, `0-9`, and `-`. On the Windows booth, `private` is in `C:\Apache24\htdocs`.
-2. Save the artwork there as `overlay.png`: 600 x 1800 px and transparent where the photos show.
+1. Create the folder `private/strips/<id>/`, for example `private/strips/holidays/`. Use only `a-z`, `0-9`, and `-`. On the Windows booth, `private` is in `C:\Apache24\htdocs`.
+2. Save the artwork there as `template.png`: 600 x 1800 px for a strip, or 1200 x 1800 px for a sheet.
 3. Create `strip.json` in the same folder. The `id` must be the same as the folder name:
 
 ```json
 {
-  "schemaVersion": 1,
-  "id": "classic-4",
-  "name": "Classic",
-  "shotCount": 4,
-  "canvas": { "width": 600, "height": 1800 },
-  "overlayPng": "overlay.png",
+  "schemaVersion": 2,
+  "id": "holidays",
+  "name": "Happy Holidays",
+  "shotCount": 2,
+  "sheetMode": "two-up-sheet",
+  "renderLayer": "underlay",
+  "canvas": { "width": 1200, "height": 1800 },
+  "templateImage": "template.png",
   "slots": [
-    { "index": 1, "x": 39, "y": 72, "w": 522, "h": 360, "fit": "cover" },
-    { "index": 2, "x": 39, "y": 504, "w": 522, "h": 360, "fit": "cover" },
-    { "index": 3, "x": 39, "y": 936, "w": 522, "h": 360, "fit": "cover" },
-    { "index": 4, "x": 39, "y": 1368, "w": 522, "h": 360, "fit": "cover" }
+    { "index": 1, "x": 60, "y": 60, "w": 480, "h": 700, "fit": "cover" },
+    { "index": 2, "x": 60, "y": 800, "w": 480, "h": 700, "fit": "cover" },
+    { "index": 1, "x": 660, "y": 60, "w": 480, "h": 700, "fit": "cover" },
+    { "index": 2, "x": 660, "y": 800, "w": 480, "h": 700, "fit": "cover", "filter": "grayscale" }
   ]
 }
 ```
 
-`index` is the number of the photo, and `x` and `y` are the top left corner of its place in pixels. `cover` fills the place and crops the edges. `contain` shows the whole photo on white. [Booth workflow](../workflow.md#contract-strip-design) lists all fields and limits.
+| Field | Use |
+| --- | --- |
+| `sheetMode` and `canvas` | `single-strip` with 600 x 1800, or `two-up-sheet` with 1200 x 1800 |
+| `renderLayer` | `overlay` puts the artwork on top of the photos. It must be a PNG that is transparent where the photos show. `underlay` puts the photos on top of the artwork. It can be a PNG or JPG without holes. |
+| `index` | Number of the photo. Use the same number in both halves of a sheet to show the photo on both strips. |
+| `x`, `y`, `w`, `h` | Top left corner and size of the place in pixels. On a sheet, no place may cross the middle, where the printer cuts. |
+| `fit` | `cover` fills the place and crops the edges. `contain` shows the whole photo on white. |
+
+Each place can also have these settings:
+
+| Field | Use |
+| --- | --- |
+| `zoom` | 1 to 4. Enlarges the photo inside its place. |
+| `panX`, `panY` | -100 to 100. Shows more of the left or upper (-100) or of the right or lower edge (100). It has no effect in a direction where nothing is cut off. |
+| `rotation` | -180 to 180 degrees clockwise. `panX` and `panY` follow the photo, not the place. |
+| `flip` | `horizontal`, `vertical`, or `both` |
+| `filter` | A filter of the app, for example `grayscale`, `sepia-dark`, or `plain`. This place keeps it when guests choose another filter. |
+
+[Booth workflow](../workflow.md#contract-strip-design) lists all fields and limits. Designs with `"schemaVersion": 1` still work and look as before.
 
 Then check it:
 
-- Open **Collage test** from the test menu to see the strip with sample photos. With several designs, add `?design=classic-4` to the address.
+- Open **Collage test** from the test menu to see the strip with sample photos. With several designs, add `?design=holidays` to the address.
 - Reload the booth. New strips use the design. A strip that guests have already started keeps the old one.
 
 With more than one design, **Tap to start** and **Retake** open a menu with one card per design. Each card shows the artwork with numbered sample areas, the name, and the number of photos. The menu goes back to the start with **X**, or by itself after `collage.idle_timeout`.
@@ -253,4 +273,6 @@ Good to know:
 - With exactly one design, every strip uses it instead of the collage layout. Without a valid design, the booth uses the collage layout from the admin panel.
 - A design with a mistake is left out, and the reason is in the log of the debug panel. To turn a design off, add `"enabled": false`.
 - The collage settings for frame, background, placeholder, polaroid effect, and text do not change a design. Filters and flipping still apply. Rotation applies in steps of 90 degrees.
+- For a sheet with two strips, the settings under **Print** for frame, QR code, and text apply once to the whole sheet, not to each strip.
+- Blur, pixelate, and similar filters work on the photo in its printed size. In designs with version 1, they work on the large photo and look weaker.
 - Updates keep `private`.

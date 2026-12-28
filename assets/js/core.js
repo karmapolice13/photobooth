@@ -478,6 +478,16 @@ const photoBooth = (function () {
         }
     };
 
+    // Space between the two strips of a sheet, in pixels of the template
+    const SHEET_GAP = 40;
+
+    const createSvg = (name, attributes) => {
+        const element = document.createElementNS('http://www.w3.org/2000/svg', name);
+        Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+
+        return element;
+    };
+
     /*
      * The menu of the strip designs, shown before the first photo when there is more than one.
      * Designs of the same group share a card, which then asks for the number of photos.
@@ -496,8 +506,8 @@ const photoBooth = (function () {
         preload: function () {
             if (api.stripDesigns.length > 1 && designsPage.length) {
                 this.pictures = api.stripDesigns
-                    .filter(({ overlayUrl }) => overlayUrl)
-                    .map(({ overlayUrl }) => Object.assign(new Image(), { src: overlayUrl }));
+                    .filter(({ templateUrl }) => templateUrl)
+                    .map(({ templateUrl }) => Object.assign(new Image(), { src: templateUrl }));
             }
         },
         /*
@@ -640,7 +650,14 @@ const photoBooth = (function () {
                 buttons[0].toggleClass('strip-menu__scroll--visible', scrollLeft > 4);
                 buttons[1].toggleClass('strip-menu__scroll--visible', scrollLeft + clientWidth < scrollWidth - 4);
             };
-            scroller.css('--strip-menu-cards', cards.length).toggleClass('strip-menu__cards--more', cards.length > 6);
+            const wide = this.getColumns(cards, 1, 6, 10);
+            const tall = this.getColumns(cards, 2, 3, 4.5);
+            scroller.css({
+                '--strip-menu-wide-columns': wide.columns,
+                '--strip-menu-wide-units': wide.units,
+                '--strip-menu-tall-columns': tall.columns,
+                '--strip-menu-tall-units': tall.units
+            });
             this.title.text(photoboothTools.getTranslation(title));
             this.view.empty().append($('<div class="strip-menu__row">').append(scroller, buttons));
             this.shownAt = performance.now();
@@ -652,6 +669,31 @@ const photoBooth = (function () {
             this.sizeObserver.observe(scroller.get(0));
             scroller.on('scroll', update);
         },
+        // Width of the preview in strips: 1 for a strip, a bit more than 2 for a sheet
+        getUnits: function (design) {
+            const { width, height } = this.getPreviewSize(design);
+
+            return (3 * width) / height;
+        },
+        /*
+         * What is visible without scrolling: columns, and the width of their previews in strips.
+         * If not everything fits, part of the next card looks out at the edge.
+         */
+        getColumns: (cards, rows, maxColumns, maxUnits) => {
+            const widths = [];
+            cards.forEach((card, index) => {
+                const column = Math.floor(index / rows);
+                const width = Number(card.get(0).style.getPropertyValue('--strip-card-units'));
+                widths[column] = Math.max(widths[column] ?? 0, width);
+            });
+            const units = widths.reduce((sum, width) => sum + width, 0);
+            let visible = widths.length > maxColumns ? (maxColumns + 0.4) / widths.length : 1;
+            if (units * visible > maxUnits + 0.5) {
+                visible = (maxUnits * 0.85) / units;
+            }
+
+            return { columns: widths.length * visible, units: units * visible };
+        },
         createCard: function (design, name, count, onClick) {
             const text = $('<span class="strip-card__text">');
             if (name) {
@@ -661,6 +703,7 @@ const photoBooth = (function () {
 
             return $('<button type="button" class="strip-card rotaryfocus">')
                 .attr('data-design', design.id)
+                .css('--strip-card-units', this.getUnits(design))
                 .append(this.createPreview(design), text)
                 .on('focus', ({ currentTarget }) => {
                     // Keys and the rotary encoder show the whole card. It must not move under a finger.
@@ -670,36 +713,64 @@ const photoBooth = (function () {
                 })
                 .on('click', onClick);
         },
-        // Sample areas in the places of the photos, and the unchanged artwork on top
-        createPreview: ({ canvas, slots, overlayUrl }) => {
-            const create = (name, attributes) => {
-                const element = document.createElementNS('http://www.w3.org/2000/svg', name);
-                Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
-
-                return element;
-            };
-            const svg = create('svg', {
+        /*
+         * Sample areas in the places of the photos, and the unchanged artwork above or below them.
+         * A sheet shows its halves with a gap, because guests get two strips.
+         */
+        createPreview: function (design) {
+            const { width, height } = this.getPreviewSize(design);
+            const strips = this.getStrips(design);
+            const svg = createSvg('svg', {
                 class: 'strip-card__preview',
-                viewBox: `0 0 ${canvas.width} ${canvas.height}`,
+                viewBox: `0 0 ${width} ${height}`,
                 preserveAspectRatio: 'xMidYMin',
                 'aria-hidden': 'true'
             });
-            svg.append(create('rect', { class: 'strip-card__paper', width: canvas.width, height: canvas.height }));
-            slots.forEach(({ index, x, y, w, h }) => {
-                const number = create('text', { x: x + w / 2, y: y + h / 2 });
-                number.textContent = index;
-                svg.append(create('rect', { class: 'strip-card__photo', x, y, width: w, height: h }), number);
-            });
-            if (overlayUrl) {
-                const picture = create('image', { href: overlayUrl, width: canvas.width, height: canvas.height });
-                picture.addEventListener('error', () => {
-                    photoboothTools.console.log('Picture of a strip design is missing: ' + overlayUrl);
-                    picture.remove();
+            for (let index = 0; index < strips; index++) {
+                const stripWidth = design.canvas.width / strips;
+                const strip = createSvg('svg', {
+                    class: 'strip-card__strip',
+                    x: index * (stripWidth + SHEET_GAP),
+                    width: stripWidth,
+                    height,
+                    viewBox: `${index * stripWidth} 0 ${stripWidth} ${height}`
                 });
-                svg.append(picture);
+                this.drawDesign(strip, design);
+                svg.append(strip);
             }
 
             return svg;
+        },
+        getStrips: ({ sheetMode }) => (sheetMode === 'two-up-sheet' ? 2 : 1),
+        getPreviewSize: function (design) {
+            const { width, height } = design.canvas;
+
+            return { width: width + (this.getStrips(design) - 1) * SHEET_GAP, height };
+        },
+        drawDesign: (strip, { canvas, slots, renderLayer, templateUrl }) => {
+            const { width, height } = canvas;
+            strip.append(createSvg('rect', { class: 'strip-card__paper', width, height }));
+            (slots ?? []).forEach(({ index, x, y, w, h }) => {
+                const number = createSvg('text', {
+                    x: x + w / 2,
+                    y: y + h / 2,
+                    'font-size': Math.min(72, w * 0.6, h * 0.6)
+                });
+                number.textContent = index;
+                strip.append(createSvg('rect', { class: 'strip-card__photo', x, y, width: w, height: h }), number);
+            });
+            if (templateUrl) {
+                const picture = createSvg('image', { href: templateUrl, width, height });
+                picture.addEventListener('error', () => {
+                    photoboothTools.console.log('Picture of a strip design is missing: ' + templateUrl);
+                    picture.remove();
+                });
+                if (renderLayer === 'underlay') {
+                    strip.firstChild.after(picture);
+                } else {
+                    strip.append(picture);
+                }
+            }
         }
     };
 

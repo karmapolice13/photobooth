@@ -726,6 +726,146 @@ class Image
     }
 
     /**
+     * The picture for one slot of a strip design, in the size of the slot. The photo stays unchanged.
+     *
+     * The camera settings come first, then flip, zoom, pan, and rotation of the slot. All of them only
+     * decide which part of the photo is needed, so it is resampled once (twice if it is turned by other
+     * angles than 90 degrees). The filter works on the small picture, which is fast and looks the same
+     * for photos of any size.
+     *
+     * @param array{w: int, h: int, fit: string, zoom: int|float, panX: int|float, panY: int|float, rotation: int|float, flip: string, ...} $slot
+     * @param int $cameraRotation 0, 90, 180, or -90 degrees counterclockwise, as in imagerotate()
+     */
+    public static function renderSlot(GdImage $photo, array $slot, string $cameraFlip = 'off', int $cameraRotation = 0, ?ImageFilterEnum $filter = null): GdImage
+    {
+        $slotWidth = max(1, $slot['w']);
+        $slotHeight = max(1, $slot['h']);
+        $isOnItsSide = abs($cameraRotation) === 90;
+        $photoWidth = $isOnItsSide ? imagesy($photo) : imagesx($photo);
+        $photoHeight = $isOnItsSide ? imagesx($photo) : imagesy($photo);
+        $rotation = $slot['rotation'];
+        $isStraight = fmod($rotation, 90) === 0.0;
+        $cos = $isStraight ? (float) abs(round(cos(deg2rad($rotation)))) : abs(cos(deg2rad($rotation)));
+        $sin = $isStraight ? (float) abs(round(sin(deg2rad($rotation)))) : abs(sin(deg2rad($rotation)));
+
+        // Smallest part of the turned photo that covers the slot. The margin hides the edge, which is soft after turning.
+        $margin = $isStraight ? 0 : 6;
+        $neededWidth = $slotWidth * $cos + $slotHeight * $sin + $margin;
+        $neededHeight = $slotWidth * $sin + $slotHeight * $cos + $margin;
+        $scale = $slot['zoom'] * ($slot['fit'] === 'contain'
+            ? min($slotWidth / ($photoWidth * $cos + $photoHeight * $sin), $slotHeight / ($photoWidth * $sin + $photoHeight * $cos))
+            : max($neededWidth / $photoWidth, $neededHeight / $photoHeight));
+
+        // Part of the photo that is seen, and its size in the slot
+        [$x, $partWidth, $width] = self::cropAxis($photoWidth, $neededWidth, $scale, $slot['panX']);
+        [$y, $partHeight, $height] = self::cropAxis($photoHeight, $neededHeight, $scale, $slot['panY']);
+
+        // The same part before the photo was flipped and turned
+        $flipX = $slot['flip'] === 'horizontal' || $slot['flip'] === 'both';
+        $flipY = $slot['flip'] === 'vertical' || $slot['flip'] === 'both';
+        $x = $flipX ? $photoWidth - $x - $partWidth : $x;
+        $y = $flipY ? $photoHeight - $y - $partHeight : $y;
+        [$x, $y] = match ($cameraRotation) {
+            90 => [$photoHeight - $y - $partHeight, $x],
+            -90 => [$y, $photoWidth - $x - $partWidth],
+            180 => [$photoWidth - $x - $partWidth, $photoHeight - $y - $partHeight],
+            default => [$x, $y],
+        };
+        if ($isOnItsSide) {
+            [$partWidth, $partHeight, $width, $height] = [$partHeight, $partWidth, $height, $width];
+        }
+        $cameraFlipX = $cameraFlip === 'flip-horizontal' || $cameraFlip === 'flip-both';
+        $cameraFlipY = $cameraFlip === 'flip-vertical' || $cameraFlip === 'flip-both';
+        $x = $cameraFlipX ? imagesx($photo) - $x - $partWidth : $x;
+        $y = $cameraFlipY ? imagesy($photo) - $y - $partHeight : $y;
+
+        $picture = self::createWhite($width, $height);
+        if (!imagecopyresampled($picture, $photo, 0, 0, $x, $y, $width, $height, $partWidth, $partHeight)) {
+            throw new \Exception('Failed to resize the photo.');
+        }
+
+        self::flip($picture, $cameraFlipX, $cameraFlipY);
+        if ($cameraRotation !== 0) {
+            $picture = self::rotate($picture, $cameraRotation);
+        }
+        self::flip($picture, $flipX, $flipY);
+        if ($filter !== null && $filter !== ImageFilterEnum::PLAIN) {
+            ImageUtility::applyFilter($filter, $picture);
+        }
+        if ($rotation != 0) {
+            $picture = self::rotate($picture, -$rotation);
+        }
+        if (imagesx($picture) === $slotWidth && imagesy($picture) === $slotHeight) {
+            return $picture;
+        }
+
+        $result = self::createWhite($slotWidth, $slotHeight);
+        $offsetX = intdiv($slotWidth - imagesx($picture), 2);
+        $offsetY = intdiv($slotHeight - imagesy($picture), 2);
+        imagecopy(
+            $result,
+            $picture,
+            max(0, $offsetX),
+            max(0, $offsetY),
+            max(0, -$offsetX),
+            max(0, -$offsetY),
+            min($slotWidth, imagesx($picture)),
+            min($slotHeight, imagesy($picture))
+        );
+
+        return $result;
+    }
+
+    /**
+     * @return array{int, int<1, max>, int<1, max>} Start and length in the photo, and length in the slot
+     */
+    private static function cropAxis(int $photo, float $needed, float $scale, int|float $pan): array
+    {
+        // Tiny differences of the calculation must not cost a pixel.
+        $tolerance = 0.000001;
+        if ($photo * $scale <= $needed + $tolerance) {
+            return [0, max(1, $photo), max(1, (int) round($photo * $scale))];
+        }
+        $part = max(1, (int) floor($needed / $scale + $tolerance));
+
+        return [(int) floor(($photo - $part) / 2 * (1 + $pan / 100) + $tolerance), $part, max(1, (int) ceil($needed - $tolerance))];
+    }
+
+    /**
+     * @param int<1, max> $width
+     * @param int<1, max> $height
+     */
+    private static function createWhite(int $width, int $height): GdImage
+    {
+        $image = imagecreatetruecolor($width, $height);
+        if (!$image instanceof GdImage) {
+            throw new \Exception('Cannot create new image.');
+        }
+        imagefill($image, 0, 0, 0xFFFFFF);
+
+        return $image;
+    }
+
+    private static function flip(GdImage $image, bool $horizontal, bool $vertical): void
+    {
+        if ($horizontal || $vertical) {
+            imageflip($image, $horizontal && $vertical ? IMG_FLIP_BOTH : ($horizontal ? IMG_FLIP_HORIZONTAL : IMG_FLIP_VERTICAL));
+        }
+    }
+
+    /** Counterclockwise. The corners get white. */
+    private static function rotate(GdImage $image, int|float $degrees): GdImage
+    {
+        imagesetinterpolation($image, IMG_BICUBIC);
+        $rotated = imagerotate($image, $degrees, 0xFFFFFF);
+        if (!$rotated instanceof GdImage) {
+            throw new \Exception('Cannot rotate image.');
+        }
+
+        return $rotated;
+    }
+
+    /**
      * Resize and crop an image by center.
      */
     public function resizeCropImage(GdImage $source_file, int $maxWidth, ?int $maxHeight = null): GdImage

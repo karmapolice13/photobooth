@@ -1,0 +1,721 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Photobooth\Service;
+
+use Photobooth\Collage;
+use Photobooth\Enum\ImageFilterEnum;
+use Photobooth\Exception\StripDesignException;
+use Photobooth\Factory\CollageConfigFactory;
+use Photobooth\Utility\FileLock;
+use Photobooth\Utility\FileUtility;
+use Photobooth\Utility\ImageUtility;
+use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\SlugUtility;
+use Photobooth\Utility\StripTemplateUtility;
+use Symfony\Component\Filesystem\Filesystem;
+
+/**
+ * Changes the strip designs in private/strips. StripDesignService checks everything that is written.
+ *
+ * Imported and cut pictures wait in private/strips/.pictures until a design is saved with them. Their
+ * names contain a hash of their content, so a picture never changes under the same name.
+ *
+ * IDs and picture names may come from a request. They are only used after they were found in a folder.
+ *
+ * All methods throw a StripDesignException. Its "reason" is one of its constants.
+ *
+ * @phpstan-import-type Slot from StripDesignService
+ * @phpstan-import-type Design from StripDesignService
+ * @phpstan-import-type Inspection from StripDesignService
+ * @phpstan-type SuggestedSlot array{index: int, x: int, y: int, w: int, h: int, fit: string}
+ * @phpstan-type Picture array{name: string, url: string, original: string, originalUrl: string, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, shotCount: int, slots: list<SuggestedSlot>}
+ * @phpstan-type Entry array{id: string, name: string, enabled: bool, used: bool, reason: ?string, token: string, data: array<string, mixed>|null, templateUrl: ?string, original: ?string, originalUrl: ?string}
+ */
+class StripDesignEditorService
+{
+    private const PICTURES = '.pictures';
+    private const DELETED = '.deleted';
+    private const LOCK = 'strip-designs';
+    private const PICTURE_NAME = '/^(?:template-([0-9a-f]{16})|cut-([0-9a-f]{16})-[0-9a-f]{16})\.(?:png|jpg)$/D';
+    /** Names that Windows keeps for devices */
+    private const RESERVED_IDS = '/^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$/D';
+    private const DAY = 86400;
+    private const PICTURE_DAYS = 7;
+    private const DELETED_DAYS = 30;
+
+    private readonly string $directory;
+    private readonly StripDesignService $designs;
+
+    public function __construct(?StripDesignService $designs = null)
+    {
+        $this->directory = PathUtility::getAbsolutePath(StripDesignService::DIRECTORY);
+        $this->designs = $designs ?? StripDesignService::getInstance();
+    }
+
+    public static function getInstance(): self
+    {
+        if (!isset($GLOBALS[self::class])) {
+            $GLOBALS[self::class] = new self();
+        }
+
+        return $GLOBALS[self::class];
+    }
+
+    /**
+     * All designs, also those that are turned off or broken, sorted by ID.
+     *
+     * "used" is true if guests can choose the design. If it is on and not used, or broken, "reason" says why.
+     * "data" is the content for save(), always version 2 with all fields. It is null if the design is broken.
+     *
+     * @return list<Entry>
+     */
+    public function list(): array
+    {
+        $entries = [];
+        foreach ($this->designs->inspect(true) as $id => $inspection) {
+            $entries[] = $this->describe((string) $id, $inspection);
+        }
+
+        return $entries;
+    }
+
+    /**
+     * @return Entry
+     * @throws StripDesignException not_found
+     */
+    public function get(string $id): array
+    {
+        // Another design can be the reason why this one is not used.
+        $inspection = $this->designs->inspect(true)[$id] ?? null;
+        self::assert($inspection !== null, StripDesignException::NOT_FOUND, 'This design does not exist anymore.');
+
+        return $this->describe($id, $inspection);
+    }
+
+    /**
+     * Keeps a copy of an uploaded PNG or JPG in the size of a strip or a sheet, and suggests how to use it.
+     *
+     * @param string $file Path of the upload. The caller made sure that it is one.
+     * @return Picture "name" is the templateImage for save(), cutOut(), suggestSlots(), and renderPreview()
+     * @throws StripDesignException picture_type, picture_damaged, picture_too_large, picture_too_small, picture_shape, storage
+     */
+    public function importTemplate(string $file): array
+    {
+        ['image' => $image, 'isUnchanged' => $isUnchanged, 'extension' => $extension] = StripTemplateUtility::open($file);
+        $name = $this->addPicture(
+            static fn (string $temporary): bool => $isUnchanged ? @copy($file, $temporary) : StripTemplateUtility::savePng($image, $temporary),
+            'template-',
+            $isUnchanged ? $extension : 'png'
+        );
+
+        return $this->describePicture($name, $this->directory . DIRECTORY_SEPARATOR . self::PICTURES, $image);
+    }
+
+    /**
+     * Boxes for the photos around the see-through areas of a picture. shotCount is 0 if there are none.
+     *
+     * @param string $picture Name of an imported, cut, or saved picture
+     * @param string $id Design with the picture, or empty for a new one
+     * @return array{shotCount: int, slots: list<SuggestedSlot>}
+     * @throws StripDesignException picture_missing, picture_damaged
+     */
+    public function suggestSlots(string $picture, string $id = ''): array
+    {
+        return StripTemplateUtility::suggestSlots($this->openPicture($picture, $id)[0]);
+    }
+
+    /**
+     * Makes photo areas see-through and saves the result as a new picture. The given picture stays as it is.
+     *
+     * @param string $picture Name of an imported, cut, or saved picture. Use "original" to start again.
+     * @param mixed $boxes List of x, y, w, and h in pixels of the canvas, for example the slots
+     * @param bool $isColor False for whole boxes. True for the largest connected area in the main color of each box.
+     * @param int $radius Corner radius of whole boxes in pixels, 0 to 900
+     * @param int $tolerance Allowed difference to the main color, 0 to 100 percent
+     * @param string $id Design with the picture, or empty for a new one
+     * @return Picture
+     * @throws StripDesignException invalid, no_area, picture_missing, picture_damaged, storage
+     */
+    public function cutOut(string $picture, mixed $boxes, bool $isColor = false, int $radius = 0, int $tolerance = 12, string $id = ''): array
+    {
+        [$source, $path] = $this->openPicture($picture, $id);
+        self::assert(is_array($boxes) && array_is_list($boxes) && $boxes !== [] && count($boxes) <= StripDesignService::MAX_SLOTS, StripDesignException::INVALID, 'Between 1 and ' . StripDesignService::MAX_SLOTS . ' boxes are needed.');
+        self::assert($radius >= 0 && $radius <= 900, StripDesignException::INVALID, 'The radius must be 0 to 900 px.');
+        self::assert($tolerance >= 0 && $tolerance <= 100, StripDesignException::INVALID, 'The tolerance must be 0 to 100 percent.');
+        $areas = [];
+        foreach ($boxes as $number => $box) {
+            self::assert(is_array($box), StripDesignException::INVALID, 'Box ' . $number + 1 . ' must be an object.');
+            StripDesignService::checkBox($box, ['width' => imagesx($source), 'height' => imagesy($source)], 'Box ' . $number + 1);
+            $areas[] = ['x' => (int) $box['x'], 'y' => (int) $box['y'], 'w' => (int) $box['w'], 'h' => (int) $box['h']];
+        }
+
+        $image = StripTemplateUtility::prepareForCutting($source);
+        unset($source);
+        foreach ($areas as $number => $box) {
+            if ($isColor) {
+                self::assert(StripTemplateUtility::cutColor($image, $box, $tolerance), StripDesignException::NO_AREA, 'Box ' . $number + 1 . ' has no area in one color.');
+            } else {
+                StripTemplateUtility::cutBox($image, $box, $radius);
+            }
+        }
+
+        // The picture that everything was cut from is kept, so staff can start again.
+        $original = self::getOriginalHash($picture);
+        if ($original === null) {
+            $name = $this->addPicture(static fn (string $temporary): bool => @copy($path, $temporary), 'template-', str_ends_with(strtolower($path), '.png') ? 'png' : 'jpg');
+            $original = (string) self::getOriginalHash($name);
+        } else {
+            foreach ($this->getRelatedPictures($picture, dirname($path)) as $related) {
+                $this->copyPicture(dirname($path) . DIRECTORY_SEPARATOR . $related, $this->getPictureDirectory());
+            }
+        }
+        $name = $this->addPicture(static fn (string $temporary): bool => StripTemplateUtility::savePng($image, $temporary), 'cut-' . $original . '-', 'png');
+
+        return $this->describePicture($name, $this->directory . DIRECTORY_SEPARATOR . self::PICTURES, $image);
+    }
+
+    /**
+     * The finished strip or sheet with sample photos, drawn by the renderer of the booth.
+     * PrintSheetUtility::create() makes the print sheet from it.
+     *
+     * @param mixed $data Content of a strip.json, saved or not. ID and name may be missing.
+     * @param list<\GdImage|string>|null $photos Pictures or their server paths, one per photo. Null for the sample photos.
+     * @param ImageFilterEnum|null $filter Filter that guests choose
+     * @throws StripDesignException invalid, picture_missing
+     */
+    public function renderPreview(mixed $data, ?array $photos = null, ?ImageFilterEnum $filter = null): \GdImage
+    {
+        self::assert(is_array($data), StripDesignException::INVALID, 'The design must be an object.');
+        $id = is_string($data['id'] ?? null) ? $data['id'] : '';
+        $data = ['id' => 'preview', 'name' => 'Preview'] + $data + ['schemaVersion' => 2];
+        $design = $this->designs->validate($data, 'preview', $this->findFolderOf($data, $id));
+
+        $config = ConfigurationService::getInstance()->getConfiguration();
+        $config['collage'] = StripDesignService::applyTo($config['collage'], $design);
+        $rendered = Collage::renderCollagePreview(
+            $config,
+            $photos ?? ImageUtility::getDemoImages($design['shotCount'], random: false, includeGuestPhotos: false),
+            $filter,
+            CollageConfigFactory::fromConfig($config)
+        );
+        if ($rendered === false) {
+            throw new \RuntimeException('Failed to draw the preview.');
+        }
+
+        return $rendered[0];
+    }
+
+    /**
+     * Adds or replaces a design. Older files become version 2.
+     *
+     * @param mixed $data Content of a strip.json with version 2. Without an ID, a new design gets one from its name.
+     * @param string|null $token "token" of the design as it was opened, or null for a new design
+     * @return Entry
+     * @throws StripDesignException invalid, picture_missing, exists, not_found, stale, storage
+     */
+    public function save(mixed $data, ?string $token = null): array
+    {
+        self::assert(is_array($data), StripDesignException::INVALID, 'The design must be an object.');
+        $data += ['schemaVersion' => 2];
+        self::assert($data['schemaVersion'] === 2, StripDesignException::INVALID, 'schemaVersion must be 2.');
+        if ($token === null) {
+            $this->removeOldFiles();
+        }
+
+        return $this->locked(function () use ($data, $token): array {
+            $id = $data['id'] ?? '';
+            if ($token === null && $id === '') {
+                $id = $data['id'] = $this->createId($data['name'] ?? '');
+            }
+            self::assert(is_string($id) && preg_match('/^[a-z0-9-]{1,40}$/D', $id) === 1, StripDesignException::INVALID, 'id must have 1 to 40 characters: a-z, 0-9, and -.');
+            if ($token === null) {
+                self::assert(preg_match(self::RESERVED_IDS, $id) !== 1, StripDesignException::INVALID, 'Windows does not allow this ID.');
+                self::assert(!file_exists($this->directory . DIRECTORY_SEPARATOR . $id), StripDesignException::EXISTS, 'There is already a design with this ID.');
+            } else {
+                $this->checkToken($id, $token);
+            }
+
+            $source = $this->findFolderOf($data, $token === null ? '' : $id);
+            $design = $this->designs->validate($data, $id, $source);
+            $json = self::encode(StripDesignService::toData($design, $data['enabled'] ?? true));
+            $pictures = $design['template'] === null ? [] : $this->getRelatedPictures(basename($design['template']), $source);
+            if ($token === null) {
+                $this->createFolder($id, $json, $source, $pictures);
+            } else {
+                $this->replaceContent($id, $json, $source, $pictures);
+            }
+
+            return $this->get($id);
+        });
+    }
+
+    /**
+     * A copy with its own ID. It is turned off, because guests could not tell the two apart.
+     *
+     * @param string $name Name of the copy, or empty for the old name with a number
+     * @return Entry
+     * @throws StripDesignException invalid, not_found, storage
+     */
+    public function duplicate(string $id, string $name = ''): array
+    {
+        return $this->locked(function () use ($id, $name): array {
+            $inspection = $this->designs->inspect(true)[$id] ?? null;
+            self::assert($inspection !== null, StripDesignException::NOT_FOUND, 'This design does not exist anymore.');
+            $design = $inspection['design'];
+            self::assert($design !== null, StripDesignException::INVALID, 'A broken design cannot be copied. ' . $inspection['reason']);
+
+            $source = $this->directory . DIRECTORY_SEPARATOR . $id;
+            $design['name'] = $name === '' ? $this->createCopyName($design['name']) : $name;
+            $design['id'] = $this->createId($design['name']);
+            $data = StripDesignService::toData($design, false);
+            $this->designs->validate($data, $design['id'], $source);
+            $pictures = $design['template'] === null ? [] : $this->getRelatedPictures(basename($design['template']), $source);
+            $this->createFolder($design['id'], self::encode($data), $source, $pictures);
+
+            return $this->get($design['id']);
+        });
+    }
+
+    /**
+     * Turns a design on or off. Only a design without mistakes can be turned on.
+     *
+     * @return Entry
+     * @throws StripDesignException invalid, not_found, stale, storage
+     */
+    public function setEnabled(string $id, bool $isEnabled, string $token): array
+    {
+        return $this->locked(function () use ($id, $isEnabled, $token): array {
+            $inspection = $this->checkToken($id, $token);
+            $data = $inspection['data'];
+            self::assert(is_array($data) && !array_is_list($data), StripDesignException::INVALID, 'strip.json is not a valid JSON object.');
+            self::assert(!$isEnabled || $inspection['design'] !== null, StripDesignException::INVALID, (string) $inspection['reason']);
+            // The rest of the file stays as it was, also in version 1.
+            $data['enabled'] = $isEnabled;
+            $this->replaceFile($this->directory . DIRECTORY_SEPARATOR . $id . DIRECTORY_SEPARATOR . 'strip.json', self::encode($data));
+
+            return $this->get($id);
+        });
+    }
+
+    /**
+     * Removes a design. Its folder is kept in private/strips/.deleted for 30 days.
+     *
+     * @throws StripDesignException not_found, stale, storage
+     */
+    public function delete(string $id, string $token): void
+    {
+        $this->removeOldFiles();
+        $this->locked(function () use ($id, $token): void {
+            $this->checkToken($id, $token);
+            $target = $this->directory . DIRECTORY_SEPARATOR . self::DELETED;
+            FileUtility::createDirectory($target);
+            self::move($this->directory . DIRECTORY_SEPARATOR . $id, $target . DIRECTORY_SEPARATOR . time() . '-' . bin2hex(random_bytes(3)) . '-' . $id);
+        });
+    }
+
+    /**
+     * @param Inspection $inspection
+     * @return Entry
+     */
+    private function describe(string $id, array $inspection): array
+    {
+        $design = $inspection['design'];
+        $name = is_array($inspection['data']) && is_string($inspection['data']['name'] ?? null) ? $inspection['data']['name'] : $id;
+        $folder = $this->directory . DIRECTORY_SEPARATOR . $id;
+        $template = $design === null || $design['template'] === null ? null : basename($design['template']);
+        $original = $template === null ? null : $this->findOriginal($template, $folder);
+
+        return [
+            'id' => $id,
+            'name' => mb_substr(mb_scrub($name), 0, 40),
+            'enabled' => $inspection['enabled'],
+            'used' => $inspection['enabled'] && $design !== null && $inspection['reason'] === null,
+            'reason' => $inspection['reason'],
+            'token' => $inspection['token'],
+            'data' => $design === null ? null : StripDesignService::toData($design, $inspection['enabled']),
+            'templateUrl' => $template === null ? null : $this->getUrl($folder, $template),
+            'original' => $original,
+            'originalUrl' => $original === null ? null : $this->getUrl($folder, $original),
+        ];
+    }
+
+    /**
+     * @return Picture
+     */
+    private function describePicture(string $name, string $folder, \GdImage $image): array
+    {
+        $original = $this->findOriginal($name, $folder);
+        $suggestion = StripTemplateUtility::suggestSlots($image);
+        $sheetMode = imagesx($image) === StripDesignService::CANVAS[StripDesignService::TWO_UP_SHEET]['width'] ? StripDesignService::TWO_UP_SHEET : StripDesignService::SINGLE_STRIP;
+
+        return [
+            'name' => $name,
+            'url' => $this->getUrl($folder, $name),
+            'original' => $original,
+            'originalUrl' => $this->getUrl($folder, $original),
+            'sheetMode' => $sheetMode,
+            'renderLayer' => $suggestion['slots'] === [] ? StripDesignService::UNDERLAY : StripDesignService::OVERLAY,
+            'canvas' => StripDesignService::CANVAS[$sheetMode],
+        ] + $suggestion;
+    }
+
+    private function getUrl(string $folder, string $picture): string
+    {
+        $file = $folder . DIRECTORY_SEPARATOR . $picture;
+
+        return PathUtility::getPublicPath(StripDesignService::DIRECTORY . '/' . basename($folder) . '/' . rawurlencode($picture))
+            // The name of an own picture already changes with its content.
+            . (self::getOriginalHash($picture) === null ? '?v=' . @filemtime($file) . '-' . @filesize($file) : '');
+    }
+
+    /** Part of the names of a picture and everything that was cut from it, or null for pictures added by hand */
+    private static function getOriginalHash(string $picture): ?string
+    {
+        return preg_match(self::PICTURE_NAME, $picture, $match) === 1 ? $match[1] . ($match[2] ?? '') : null;
+    }
+
+    private function findOriginal(string $picture, string $folder): string
+    {
+        return $this->getRelatedPictures($picture, $folder)[1] ?? $picture;
+    }
+
+    /**
+     * @return list<string> The picture, and the one that it was cut from if it is there
+     */
+    private function getRelatedPictures(string $picture, string $folder): array
+    {
+        $hash = self::getOriginalHash($picture);
+        $result = [$picture];
+        foreach ($hash === null ? [] : self::scan($folder) as $name) {
+            if ($name === 'template-' . $hash . '.png' || $name === 'template-' . $hash . '.jpg') {
+                $result[] = $name;
+                break;
+            }
+        }
+
+        return array_values(array_unique($result));
+    }
+
+    private function getPictureDirectory(): string
+    {
+        $directory = $this->directory . DIRECTORY_SEPARATOR . self::PICTURES;
+        FileUtility::createDirectory($directory);
+
+        return $directory;
+    }
+
+    /**
+     * @param \Closure(string): bool $write Writes the file with the given path
+     */
+    private function addPicture(\Closure $write, string $prefix, string $extension): string
+    {
+        $this->removeOldFiles();
+        $directory = $this->getPictureDirectory();
+        $temporary = $directory . DIRECTORY_SEPARATOR . bin2hex(random_bytes(8)) . '.tmp';
+        try {
+            self::assert($write($temporary), StripDesignException::STORAGE, 'The picture cannot be saved.');
+            $size = @filesize($temporary);
+            self::assert($size !== false && $size > 0 && $size <= StripDesignService::MAX_PICTURE_BYTES, StripDesignException::PICTURE_TOO_LARGE, 'The picture is larger than ' . intdiv(StripDesignService::MAX_PICTURE_BYTES, 1048576) . ' MB.');
+            $name = $prefix . substr((string) hash_file('sha256', $temporary), 0, 16) . '.' . $extension;
+            $target = $directory . DIRECTORY_SEPARATOR . $name;
+            if (@filesize($target) === $size) {
+                // The same picture again
+                touch($target);
+            } else {
+                self::move($temporary, $target);
+            }
+        } finally {
+            @unlink($temporary);
+        }
+
+        return $name;
+    }
+
+    /**
+     * @return array{\GdImage, string} Picture and path
+     */
+    private function openPicture(string $picture, string $id): array
+    {
+        $path = $this->findPicture($picture, $id) . DIRECTORY_SEPARATOR . $picture;
+        $size = @getimagesize($path);
+        $isKnownSize = $size !== false && in_array(['width' => $size[0], 'height' => $size[1]], StripDesignService::CANVAS, true);
+        $content = $isKnownSize ? @file_get_contents($path) : false;
+        $image = $content === false ? false : @imagecreatefromstring($content);
+        self::assert($image !== false, StripDesignException::PICTURE_DAMAGED, 'The picture is damaged.');
+
+        return [$image, $path];
+    }
+
+    /**
+     * Looks for a picture in the folder of the design, then among the imported ones.
+     *
+     * @return string Folder
+     */
+    private function findPicture(string $picture, string $id): string
+    {
+        $folders = [$this->directory . DIRECTORY_SEPARATOR . self::PICTURES];
+        if ($id !== '' && in_array($id, self::scan($this->directory), true) && preg_match('/^[a-z0-9-]{1,40}$/D', $id) === 1) {
+            array_unshift($folders, $this->directory . DIRECTORY_SEPARATOR . $id);
+        }
+        foreach ($folders as $folder) {
+            $file = $folder . DIRECTORY_SEPARATOR . $picture;
+            if (preg_match('/\.(?:png|jpe?g)$/Di', $picture) === 1 && in_array($picture, self::scan($folder), true) && is_file($file) && !is_link($file)) {
+                if (basename($folder) === self::PICTURES) {
+                    // Still needed
+                    @touch($file);
+                }
+
+                return $folder;
+            }
+        }
+
+        throw new StripDesignException(StripDesignException::PICTURE_MISSING, 'The picture is not there anymore. Import it again.');
+    }
+
+    /**
+     * @param array<mixed> $data
+     */
+    private function findFolderOf(array $data, string $id): string
+    {
+        $picture = $data['templateImage'] ?? $data['overlayPng'] ?? null;
+
+        // validate() explains what is wrong with other values.
+        return is_string($picture) && preg_match('/\.(?:png|jpe?g)$/Di', $picture) === 1
+            ? $this->findPicture($picture, $id)
+            : $this->directory;
+    }
+
+    /**
+     * @return Inspection
+     */
+    private function checkToken(string $id, string $token): array
+    {
+        $inspection = $this->designs->inspect(true)[$id] ?? null;
+        self::assert($inspection !== null && preg_match('/^[a-z0-9-]{1,40}$/D', $id) === 1, StripDesignException::NOT_FOUND, 'This design does not exist anymore.');
+        self::assert(!is_link($this->directory . DIRECTORY_SEPARATOR . $id), StripDesignException::INVALID, 'The folder must not be a link.');
+        self::assert(hash_equals($inspection['token'], $token), StripDesignException::STALE, 'This design was changed since it was opened.');
+
+        return $inspection;
+    }
+
+    /**
+     * @param list<string> $pictures
+     */
+    private function createFolder(string $id, string $json, string $source, array $pictures): void
+    {
+        // Guests see the design only when it is complete.
+        $folder = $this->directory . DIRECTORY_SEPARATOR . '.new-' . bin2hex(random_bytes(6));
+        FileUtility::createDirectory($folder);
+        try {
+            foreach ($pictures as $picture) {
+                $this->copyPicture($source . DIRECTORY_SEPARATOR . $picture, $folder);
+            }
+            $this->replaceFile($folder . DIRECTORY_SEPARATOR . 'strip.json', $json);
+            self::move($folder, $this->directory . DIRECTORY_SEPARATOR . $id);
+        } catch (\Throwable $e) {
+            (new Filesystem())->remove($folder);
+            throw $e;
+        }
+    }
+
+    /**
+     * @param list<string> $pictures
+     */
+    private function replaceContent(string $id, string $json, string $source, array $pictures): void
+    {
+        $folder = $this->directory . DIRECTORY_SEPARATOR . $id;
+        $before = $this->designs->inspect(true)[$id]['design']['template'] ?? null;
+        foreach ($pictures as $picture) {
+            $this->copyPicture($source . DIRECTORY_SEPARATOR . $picture, $folder);
+        }
+        $this->replaceFile($folder . DIRECTORY_SEPARATOR . 'strip.json', $json);
+
+        // Open pages and strips that begin right now may still ask for the old pictures, so they stay for a day.
+        foreach ($before === null ? [] : array_diff($this->getRelatedPictures(basename($before), $folder), $pictures) as $picture) {
+            if (self::getOriginalHash($picture) !== null) {
+                @touch($folder . DIRECTORY_SEPARATOR . $picture);
+            }
+        }
+        foreach (array_diff(self::scan($folder), $pictures) as $name) {
+            if (self::getOriginalHash($name) !== null || str_ends_with($name, '.tmp')) {
+                self::removeIfOlder($folder . DIRECTORY_SEPARATOR . $name, self::DAY);
+            }
+        }
+    }
+
+    private function copyPicture(string $source, string $folder): void
+    {
+        $target = $folder . DIRECTORY_SEPARATOR . basename($source);
+        if (dirname($source) === $folder) {
+            return;
+        }
+        $hash = @hash_file('sha256', $source);
+        if ($hash !== false && is_file($target) && hash_file('sha256', $target) === $hash) {
+            return;
+        }
+        $temporary = $folder . DIRECTORY_SEPARATOR . bin2hex(random_bytes(8)) . '.tmp';
+        try {
+            self::assert($hash !== false && @copy($source, $temporary) && hash_file('sha256', $temporary) === $hash, StripDesignException::STORAGE, 'The picture cannot be copied.');
+            self::move($temporary, $target);
+        } finally {
+            @unlink($temporary);
+        }
+    }
+
+    private function replaceFile(string $path, string $content): void
+    {
+        $temporary = dirname($path) . DIRECTORY_SEPARATOR . bin2hex(random_bytes(8)) . '.tmp';
+        try {
+            $handle = @fopen($temporary, 'xb');
+            $isWritten = $handle !== false && fwrite($handle, $content) === strlen($content) && fflush($handle) && fsync($handle);
+            if ($handle !== false) {
+                fclose($handle);
+            }
+            self::assert($isWritten, StripDesignException::STORAGE, 'The design cannot be saved.');
+            self::move($temporary, $path);
+        } finally {
+            @unlink($temporary);
+        }
+    }
+
+    /**
+     * On Windows, renaming fails for a moment while another program reads the old file.
+     */
+    private static function move(string $from, string $to): void
+    {
+        for ($i = 0; $i < 20; $i++) {
+            if (@rename($from, $to)) {
+                clearstatcache();
+
+                return;
+            }
+            usleep(50000);
+        }
+        throw new StripDesignException(StripDesignException::STORAGE, 'The design is in use by another program. Try again.');
+    }
+
+    private function removeOldFiles(): void
+    {
+        $pictures = $this->directory . DIRECTORY_SEPARATOR . self::PICTURES;
+        foreach (self::scan($pictures) as $name) {
+            if (self::getOriginalHash($name) !== null || str_ends_with($name, '.tmp')) {
+                self::removeIfOlder($pictures . DIRECTORY_SEPARATOR . $name, self::PICTURE_DAYS * self::DAY);
+            }
+        }
+        $deleted = $this->directory . DIRECTORY_SEPARATOR . self::DELETED;
+        foreach (self::scan($deleted) as $name) {
+            if (preg_match('/^(\d+)-[0-9a-f]{6}-/', $name, $match) === 1 && (int) $match[1] < time() - self::DELETED_DAYS * self::DAY) {
+                try {
+                    (new Filesystem())->remove($deleted . DIRECTORY_SEPARATOR . $name);
+                } catch (\Exception) {
+                    // Tried again next time
+                }
+            }
+        }
+        foreach (self::scan($this->directory) as $name) {
+            if (str_starts_with($name, '.new-') && (int) @filemtime($this->directory . DIRECTORY_SEPARATOR . $name) < time() - self::DAY) {
+                try {
+                    (new Filesystem())->remove($this->directory . DIRECTORY_SEPARATOR . $name);
+                } catch (\Exception) {
+                    // Tried again next time
+                }
+            }
+        }
+    }
+
+    private static function removeIfOlder(string $file, int $seconds): void
+    {
+        $modified = @filemtime($file);
+        if ($modified !== false && $modified < time() - $seconds) {
+            @unlink($file);
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function scan(string $directory): array
+    {
+        $names = is_dir($directory) ? @scandir($directory) : [];
+
+        return array_values(array_diff($names ?: [], ['.', '..']));
+    }
+
+    private function createId(mixed $name): string
+    {
+        $slug = is_string($name) ? str_replace('_', '-', SlugUtility::create(mb_scrub($name))) : '';
+        $slug = trim(substr((string) preg_replace('/[^a-z0-9-]/', '', $slug), 0, 34), '-');
+        $slug = $slug === '' || $slug === 'n-a' ? 'design' : $slug;
+        $id = $slug;
+        for ($i = 2; file_exists($this->directory . DIRECTORY_SEPARATOR . $id) || preg_match(self::RESERVED_IDS, $id) === 1; $i++) {
+            $id = $slug . '-' . $i;
+        }
+
+        return $id;
+    }
+
+    private function createCopyName(string $name): string
+    {
+        $names = array_map(static fn (array $inspection): mixed => $inspection['data']['name'] ?? null, array_filter($this->designs->inspect(), static fn (array $inspection): bool => is_array($inspection['data'])));
+        $hasNumber = preg_match('/^(.+) (\d{1,3})$/D', $name, $match) === 1;
+        for ($i = $hasNumber ? (int) $match[2] + 1 : 2; ; $i++) {
+            $copy = mb_substr($hasNumber ? $match[1] : $name, 0, 39 - strlen((string) $i)) . ' ' . $i;
+            if (!in_array($copy, $names, true)) {
+                return $copy;
+            }
+        }
+    }
+
+    /**
+     * Readable for staff who open the file. Slot settings that change nothing are left out.
+     *
+     * @param array<string, mixed> $data
+     */
+    private static function encode(array $data): string
+    {
+        if (($data['schemaVersion'] ?? null) === 2 && is_array($data['slots'] ?? null)) {
+            $data['slots'] = array_map(
+                static fn (mixed $slot): mixed => is_array($slot)
+                    ? array_filter($slot, static fn (mixed $value, int|string $field): bool => !array_key_exists($field, StripDesignService::SLOT_DEFAULTS) || $value != StripDesignService::SLOT_DEFAULTS[$field], ARRAY_FILTER_USE_BOTH)
+                    : $slot,
+                $data['slots']
+            );
+        }
+
+        return json_encode($data, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+    }
+
+    /**
+     * @template T
+     * @param \Closure(): T $job
+     * @return T
+     */
+    private function locked(\Closure $job): mixed
+    {
+        try {
+            FileUtility::createDirectory($this->directory);
+            $lock = FileLock::acquire(self::LOCK);
+        } catch (\Exception $e) {
+            throw new StripDesignException(StripDesignException::STORAGE, 'The folder private/strips cannot be used.', $e);
+        }
+        try {
+            clearstatcache();
+
+            return $job();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * @phpstan-assert true $condition
+     */
+    private static function assert(bool $condition, string $reason, string $message): void
+    {
+        if (!$condition) {
+            throw new StripDesignException($reason, $message);
+        }
+    }
+}

@@ -3,6 +3,7 @@
 namespace Photobooth\Tests\Unit\Template;
 
 use Photobooth\Configuration\PhotoboothConfiguration;
+use Photobooth\Service\StripDesignService;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Processor;
 
@@ -51,6 +52,20 @@ final class GuestScreensTest extends TestCase
         self::assertStringNotContainsString('Retake', $html);
         self::assertStringNotContainsString('No strip?', $html);
         self::assertStringContainsString('Nothing printed? Please ask our staff.', $html);
+    }
+
+    public function testStripDesignsReplaceTheLayout(): void
+    {
+        $designs = $this->createStub(StripDesignService::class);
+        $designs->method('getDesigns')->willReturn(['holidays' => []]);
+        $GLOBALS[StripDesignService::class] = $designs;
+        try {
+            $html = $this->renderResult(['collage' => ['enabled' => true, 'layout' => '2+2-1', 'allow_selection' => true]]);
+        } finally {
+            unset($GLOBALS[StripDesignService::class]);
+        }
+
+        self::assertStringContainsString('No strip? Please ask our staff.', $html);
     }
 
     public function testStartShowsOneBigButtonForOneMode(): void

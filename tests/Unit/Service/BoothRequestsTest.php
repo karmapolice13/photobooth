@@ -53,7 +53,8 @@ final class BoothRequestsTest extends TestCase
         fclose($socket);
         $this->baseUrl = 'http://' . $address . '/api/';
         $server = proc_open(
-            [PHP_BINARY, '-S', $address, $router],
+            // Tests change the settings, and OPcache would keep the old ones for two seconds.
+            [PHP_BINARY, '-d', 'opcache.enable=0', '-S', $address, $router],
             [['file', '/dev/null', 'r'], ['file', '/dev/null', 'w'], ['file', '/dev/null', 'w']],
             $pipes,
             $repository,
@@ -326,6 +327,66 @@ final class BoothRequestsTest extends TestCase
         self::assertSame([600, 400], array_slice((array) getimagesize($this->root . '/data/images/' . $base . '-0.jpg'), 0, 2));
     }
 
+    public function testASheetWithTwoStripsGoesThroughTheWholeBooth(): void
+    {
+        $this->useStripDesigns('sheet-4');
+        $first = $this->takeStripPhoto(0, '', 'sheet-4', 8);
+        self::assertSame(4, $first['limit'] ?? null, json_encode($first) ?: '');
+        $file = $first['file'];
+        $base = substr($file, 0, -4);
+        foreach ([1, 2, 3] as $number) {
+            self::assertArrayNotHasKey('error', $this->takeStripPhoto($number, $file, 'sheet-4'));
+        }
+        self::assertArrayHasKey('error', $this->takeStripPhoto(4, $file, 'sheet-4'), 'There are 8 places, but 4 photos');
+        foreach ([0xFF0000, 0x00FF00, 0x0000FF, 0xFFFF00] as $number => $color) {
+            $this->savePhoto($base . '-' . $number . '.jpg', $color);
+        }
+
+        $this->configure(['picture' => ['keep_original' => true], 'print' => ['method' => 'browser']]);
+        $request = ['applyEffects.php', ['file' => $file, 'style' => 'collage', 'filter' => 'grayscale', 'stripDesign' => 'sheet-4']];
+        self::assertSame($file, $this->send([$request])[0]['data']['file'] ?? null);
+        self::assertSame([], glob($this->root . '/data/tmp/*-edit.jpg'));
+        $request[1]['filter'] = 'plain';
+        $result = $this->send([$request])[0]['data'];
+        self::assertSame([$file], $result['images'] ?? null, json_encode($result) ?: '');
+        self::assertSame([1200, 1800], array_slice((array) getimagesize($this->root . '/data/images/' . $file), 0, 2));
+        $thumb = getimagesize($this->root . '/data/thumbs/' . $file);
+        self::assertNotFalse($thumb);
+        self::assertEqualsWithDelta(1.5, $thumb[1] / $thumb[0], 0.01);
+
+        $print = $this->printOnce(['filename' => $file]);
+        self::assertSame('ok', $print['status'] ?? null, json_encode($print) ?: '');
+        $sheet = imagecreatefromjpeg($this->root . '/data/print/' . basename($print['sheet']['url']));
+        self::assertNotFalse($sheet);
+        self::assertSame([1200, 1800], [imagesx($sheet), imagesy($sheet)]);
+        self::assertSame([300, 300], imageresolution($sheet));
+        $picture = imagecreatefromjpeg($this->root . '/data/images/' . $file);
+        self::assertNotFalse($picture);
+        // Not doubled, not turned, and without a border
+        foreach ([[5, 5, 0xB02020], [595, 1790, 0xB02020], [605, 5, 0x2040A0], [1195, 1795, 0x2040A0], [300, 200, 0xFF0000], [900, 200, 0xFF0000], [300, 1400, 0xFFFF00]] as [$x, $y, $color]) {
+            foreach ([$picture, $sheet] as $image) {
+                $actual = imagecolorat($image, $x, $y);
+                foreach ([16, 8, 0] as $shift) {
+                    self::assertEqualsWithDelta($color >> $shift & 0xFF, $actual >> $shift & 0xFF, 4, $x . ' x ' . $y);
+                }
+            }
+        }
+
+        // Saved on its own printer entry, because the driver of this entry cuts.
+        $log = $this->root . '/printed.txt';
+        $this->configure([
+            'print' => ['method' => 'command', 'max_multi' => 1, 'printer' => 'photos', 'printer_strips' => 'strips'],
+            'commands' => ['print' => 'echo {printer} >> ' . $log . '; : %s'],
+        ]);
+        $this->saveStrip();
+        copy($this->root . '/data/images/' . $file, $this->root . '/data/images/other.jpg');
+        copy($this->root . '/data/images/' . $file, $this->root . '/data/images/' . $base . '_ai_moon.jpg');
+        foreach ([$file, 'strip.jpg', 'other.jpg', $base . '_ai_moon.jpg'] as $name) {
+            self::assertSame('ok', $this->printOnce(['filename' => $name])['status'] ?? null, $name);
+        }
+        self::assertSame(['strips', 'strips', 'photos', 'strips'], array_map(static fn (string $line): string => trim($line, "'\" "), file($log, FILE_IGNORE_NEW_LINES) ?: []));
+    }
+
     public function testWithoutAnIdOneDesignIsUsedAndSeveralAreNot(): void
     {
         $this->useStripDesigns('test-3');
@@ -357,7 +418,7 @@ final class BoothRequestsTest extends TestCase
         self::assertSame(1, preg_match('/^const config = (.*?);const environment = /s', $script, $match));
         $config = json_decode($match[1] ?? '', true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(['test-3', 'test-4'], array_column($config['strip_designs'], 'id'));
-        self::assertStringNotContainsString($this->root . '/private', json_encode(array_diff_key($config['strip_designs'][0], ['overlayUrl' => 0]), JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString($this->root . '/private', json_encode(array_diff_key($config['strip_designs'][0], ['templateUrl' => 0]), JSON_THROW_ON_ERROR));
     }
 
     public function testSelfiesWithTheSameNameAreKeptApart(): void

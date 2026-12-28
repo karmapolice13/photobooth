@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "id": "sheet-4",
+  "name": "Sheet 4",
+  "shotCount": 4,
+  "sheetMode": "two-up-sheet",
+  "renderLayer": "underlay",
+  "canvas": { "width": 1200, "height": 1800 },
+  "templateImage": "template.png",
+  "slots": [
+    { "index": 1, "x": 60, "y": 60, "w": 480, "h": 360, "fit": "cover" },
+    { "index": 2, "x": 60, "y": 460, "w": 480, "h": 360, "fit": "cover" },
+    { "index": 3, "x": 60, "y": 860, "w": 480, "h": 360, "fit": "cover" },
+    { "index": 4, "x": 60, "y": 1260, "w": 480, "h": 360, "fit": "cover" },
+    { "index": 1, "x": 660, "y": 60, "w": 480, "h": 360, "fit": "cover" },
+    { "index": 2, "x": 660, "y": 460, "w": 480, "h": 360, "fit": "cover" },
+    { "index": 3, "x": 660, "y": 860, "w": 480, "h": 360, "fit": "cover" },
+    { "index": 4, "x": 660, "y": 1260, "w": 480, "h": 360, "fit": "cover" }
+  ]
+}

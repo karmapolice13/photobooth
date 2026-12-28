@@ -62,4 +62,29 @@ final class JpegUtilityTest extends TestCase
     {
         self::assertFalse(JpegUtility::isPlain($this->file . '-missing'));
     }
+
+    /** @return iterable<string, array{string, int}> */
+    public static function orientations(): iterable
+    {
+        $motorola = "MM\0*\0\0\0\x08\0\x02\x01\x0F\0\x02\0\0\0\x01A\0\0\0\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0";
+        $intel = "II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x03\0\0\0\0\0\0\0";
+        $app0 = self::segment(0xE0, "JFIF\0\1\1\0\0\1\0\1\0\0");
+
+        yield 'saved by GD' => [self::jpeg(), 1];
+        yield 'big-endian' => ["\xFF\xD8" . self::segment(0xE1, "Exif\0\0" . $motorola), 6];
+        yield 'little-endian after another segment' => ["\xFF\xD8" . $app0 . self::segment(0xE1, "Exif\0\0" . $intel), 3];
+        yield 'unknown value' => ["\xFF\xD8" . self::segment(0xE1, "Exif\0\0" . str_replace("\x03\0\0\0\0\0\0\0", "\x09\0\0\0\0\0\0\0", $intel)), 1];
+        yield 'cut off' => ["\xFF\xD8" . self::segment(0xE1, "Exif\0\0" . substr($intel, 0, 12)), 1];
+        yield 'directory far away' => ["\xFF\xD8" . self::segment(0xE1, "Exif\0\0II*\0\xFF\xFF\xFF\xFF"), 1];
+        yield 'length 0' => ["\xFF\xD8\xFF\xE1\0\0", 1];
+        yield 'PNG' => ["\x89PNG\r\n", 1];
+        yield 'empty' => ['', 1];
+    }
+
+    #[DataProvider('orientations')]
+    public function testReadsHowThePictureHasToBeTurned(string $content, int $expected): void
+    {
+        file_put_contents($this->file, $content);
+        self::assertSame($expected, JpegUtility::getOrientation($this->file));
+    }
 }

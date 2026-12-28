@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Photobooth\Service\LanguageService;
+use Photobooth\Service\StripDesignService;
 use Photobooth\Utility\ComponentUtility;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\QrLinkUtility;
@@ -16,7 +17,7 @@ $aiEnablePicture = !array_key_exists('enable_picture', $config['ai'] ?? []) || !
 $aiEnableCollage = !empty($config['ai']['enable_collage']);
 $aiUiVisible = !empty($config['ai']['enabled']) && ($aiEnablePicture || $aiEnableCollage);
 $languageService = LanguageService::getInstance();
-$isStrip = $config['collage']['enabled'] && ThemeUtility::isStripLayout($config);
+$isStrip = $config['collage']['enabled'] && ThemeUtility::isStripLayout($config, StripDesignService::getInstance()->getDesigns() !== []);
 $hasOneMode = count(array_filter(['picture', 'custom', 'collage', 'video'], static fn (string $mode): bool => (bool) $config[$mode]['enabled'])) === 1;
 $esc = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 

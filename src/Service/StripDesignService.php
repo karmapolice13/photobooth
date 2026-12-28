@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Photobooth\Service;
 
 use Photobooth\Enum\FolderEnum;
+use Photobooth\Enum\ImageFilterEnum;
+use Photobooth\Exception\StripDesignException;
 use Photobooth\Utility\FileUtility;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\ProtectedJsonFile;
@@ -13,26 +15,44 @@ use Psr\Log\LoggerInterface;
 /**
  * Reads, checks, and translates the strip designs in private/strips/<id>/strip.json.
  *
- * docs/workflow.md defines the file. src/Collage.php draws the strip.
+ * docs/workflow.md defines the file. src/Collage.php draws the strip. StripDesignEditorService changes designs.
  *
- * @phpstan-type Slot array{index: int, x: int, y: int, w: int, h: int, fit: string}
- * @phpstan-type Design array{id: string, name: string, group: ?string, shotCount: int, slots: list<Slot>, overlay: ?string, overlayHash: ?string, version: string}
+ * Files with version 1 are translated to the same form, but keep their way of drawing, so they look as before.
+ *
+ * @phpstan-type Slot array{index: int, x: int, y: int, w: int, h: int, fit: string, zoom: int|float, panX: int|float, panY: int|float, rotation: int|float, flip: string, filter: ?string}
+ * @phpstan-type Design array{schemaVersion: int, id: string, name: string, group: ?string, shotCount: int, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, slots: list<Slot>, template: ?string, templateHash: ?string, version: string}
+ * @phpstan-type Inspection array{enabled: bool, token: string, data: mixed, design: ?Design, reason: ?string}
  */
 class StripDesignService
 {
-    public const WIDTH = 600;
-    public const HEIGHT = 1800;
+    public const DIRECTORY = 'private/strips';
+    public const SINGLE_STRIP = 'single-strip';
+    public const TWO_UP_SHEET = 'two-up-sheet';
+    public const OVERLAY = 'overlay';
+    public const UNDERLAY = 'underlay';
+    /** Width and height in pixels at 300 DPI */
+    public const CANVAS = [
+        self::SINGLE_STRIP => ['width' => 600, 'height' => 1800],
+        self::TWO_UP_SHEET => ['width' => 1200, 'height' => 1800],
+    ];
+    /** The printer cuts a sheet here. */
+    public const CUT_X = 600;
+    public const MAX_SHOTS = 6;
+    public const MAX_SLOTS = 12;
+    public const MIN_SLOT_SIZE = 50;
+    public const MAX_PICTURE_BYTES = 10485760;
+    /** What a slot does if its file does not say more */
+    public const SLOT_DEFAULTS = ['zoom' => 1, 'panX' => 0, 'panY' => 0, 'rotation' => 0, 'flip' => 'none', 'filter' => null];
 
-    private const DIRECTORY = 'private/strips';
-    private const MAX_SHOTS = 6;
-    private const MIN_SLOT_SIZE = 50;
     private const MAX_JSON_BYTES = 65536;
-    private const MAX_OVERLAY_BYTES = 10485760;
+    private const MAX_CHECKED = 200;
     private const MAX_AGE_SECONDS = 30 * 86400;
 
     private readonly string $directory;
     private readonly string $usedDirectory;
     private readonly LoggerInterface $logger;
+    /** @var array<string, true>|null */
+    private ?array $checked = null;
 
     public function __construct(?LoggerInterface $logger = null)
     {
@@ -57,29 +77,14 @@ class StripDesignService
      */
     public function getDesigns(): array
     {
-        $names = is_dir($this->directory) ? @scandir($this->directory) : [];
         $designs = [];
-        $groups = [];
-        foreach ($names ?: [] as $name) {
-            if (str_starts_with($name, '.') || !is_dir($this->directory . DIRECTORY_SEPARATOR . $name)) {
-                continue;
-            }
-            try {
-                $design = $this->read($name);
-                if ($design === null) {
-                    $this->logger->debug('Strip design is turned off.', ['id' => $name]);
-                    continue;
-                }
-                if ($design['group'] !== null) {
-                    $other = $groups[$design['group']][$design['shotCount']] ?? null;
-                    if ($other !== null) {
-                        throw new \InvalidArgumentException('"' . $other . '" has the same group and shotCount.');
-                    }
-                    $groups[$design['group']][$design['shotCount']] = $name;
-                }
-                $designs[$design['id']] = $design;
-            } catch (\Throwable $e) {
-                $this->logger->error('Strip design left out: ' . $name . ': ' . $e->getMessage());
+        foreach ($this->inspect() as $name => $inspection) {
+            if ($inspection['reason'] !== null) {
+                $this->logger->error('Strip design left out: ' . $name . ': ' . $inspection['reason']);
+            } elseif ($inspection['design'] !== null) {
+                $designs[$inspection['design']['id']] = $inspection['design'];
+            } else {
+                $this->logger->debug('Strip design is turned off.', ['id' => $name]);
             }
         }
 
@@ -87,9 +92,42 @@ class StripDesignService
     }
 
     /**
+     * All folders with a design, also those that are turned off or broken.
+     *
+     * "design" is null if the file cannot be used. "reason" says why guests do not see a design that is on.
+     * A design that is turned off is only checked if $checkAll is true.
+     *
+     * @return array<string, Inspection>
+     */
+    public function inspect(bool $checkAll = false): array
+    {
+        $names = is_dir($this->directory) ? @scandir($this->directory) : [];
+        $result = [];
+        $groups = [];
+        foreach ($names ?: [] as $name) {
+            if (str_starts_with($name, '.') || !is_dir($this->directory . DIRECTORY_SEPARATOR . $name)) {
+                continue;
+            }
+            $inspection = $this->inspectFolder($name, $checkAll);
+            $design = $inspection['design'];
+            if ($inspection['enabled'] && $design !== null && $design['group'] !== null) {
+                $other = $groups[$design['group']][$design['shotCount']] ?? null;
+                if ($other !== null) {
+                    $inspection['reason'] = '"' . $other . '" has the same group and shotCount.';
+                } else {
+                    $groups[$design['group']][$design['shotCount']] = $name;
+                }
+            }
+            $result[$name] = $inspection;
+        }
+
+        return $result;
+    }
+
+    /**
      * What the page needs to show the designs, without server paths.
      *
-     * @return list<array{id: string, name: string, group: ?string, shotCount: int, canvas: array{width: int, height: int}, slots: list<Slot>, overlayUrl: ?string}>
+     * @return list<array{id: string, name: string, group: ?string, shotCount: int, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, slots: list<Slot>, templateUrl: ?string}>
      */
     public function getMenu(): array
     {
@@ -98,11 +136,13 @@ class StripDesignService
             'name' => $design['name'],
             'group' => $design['group'],
             'shotCount' => $design['shotCount'],
-            'canvas' => ['width' => self::WIDTH, 'height' => self::HEIGHT],
+            'sheetMode' => $design['sheetMode'],
+            'renderLayer' => $design['renderLayer'],
+            'canvas' => $design['canvas'],
             'slots' => $design['slots'],
-            'overlayUrl' => $design['overlay'] === null ? null : PathUtility::getPublicPath(
-                self::DIRECTORY . '/' . $design['id'] . '/' . rawurlencode(basename($design['overlay']))
-            ) . '?v=' . substr((string) $design['overlayHash'], 0, 12),
+            'templateUrl' => $design['template'] === null ? null : PathUtility::getPublicPath(
+                self::DIRECTORY . '/' . $design['id'] . '/' . rawurlencode(basename($design['template']))
+            ) . '?v=' . substr((string) $design['templateHash'], 0, 12),
         ], array_values($this->getDesigns()));
     }
 
@@ -164,6 +204,17 @@ class StripDesignService
     }
 
     /**
+     * True if the finished picture is a whole sheet with two strips, so the printer has to cut it.
+     */
+    public function isTwoUpSheet(string $photo): bool
+    {
+        // AI pictures are named after their strip.
+        $photo = (string) preg_replace('/_ai_[a-z0-9-]+(?=\.\w+$)/D', '', $photo);
+
+        return ($this->recall($photo)['sheetMode'] ?? null) === self::TWO_UP_SHEET;
+    }
+
+    /**
      * Settings of the collage section for this design. CollageConfigFactory replaces
      * the other settings that would change the look of the design.
      *
@@ -184,30 +235,61 @@ class StripDesignService
     }
 
     /**
-     * The design in the format of the layout files. "fit" is only known to strip designs.
+     * The design in the format of the layout files. "fit", "slots", "photos", and "template" are only
+     * known to strip designs.
      *
      * @param Design $design
      * @return array<string, mixed>
      */
     public static function toLayout(array $design): array
     {
-        $layout = [
-            'width' => self::WIDTH,
-            'height' => self::HEIGHT,
+        $layout = $design['canvas'] + [
             'background_color' => '#ffffff',
-            // Collage.php puts photo 1 into the first entry.
             'layout' => array_map(
                 static fn (array $slot): array => array_map(strval(...), [$slot['x'], $slot['y'], $slot['w'], $slot['h'], 0]),
                 $design['slots']
             ),
-            'fit' => array_column($design['slots'], 'fit'),
         ];
-        if ($design['overlay'] !== null) {
+        if ($design['schemaVersion'] > 1) {
+            return $layout + [
+                'photos' => $design['shotCount'],
+                'slots' => $design['slots'],
+                'template' => $design['template'],
+                'template_first' => $design['renderLayer'] === self::UNDERLAY,
+            ];
+        }
+
+        // Version 1 has one slot per photo. Collage.php puts photo 1 into the first entry.
+        $layout['fit'] = array_column($design['slots'], 'fit');
+        if ($design['template'] !== null) {
             $layout['apply_frame'] = 'once';
-            $layout['frame'] = $design['overlay'];
+            $layout['frame'] = $design['template'];
         }
 
         return $layout;
+    }
+
+    /**
+     * The design as the content of a strip.json with version 2 and all fields.
+     *
+     * @param Design $design
+     * @return array<string, mixed>
+     */
+    public static function toData(array $design, bool $enabled): array
+    {
+        return [
+            'schemaVersion' => 2,
+            'id' => $design['id'],
+            'name' => $design['name'],
+            'enabled' => $enabled,
+        ] + ($design['group'] === null ? [] : ['group' => $design['group']]) + [
+            'shotCount' => $design['shotCount'],
+            'sheetMode' => $design['sheetMode'],
+            'renderLayer' => $design['renderLayer'],
+            'canvas' => $design['canvas'],
+        ] + ($design['template'] === null ? [] : ['templateImage' => basename($design['template'])]) + [
+            'slots' => $design['slots'],
+        ];
     }
 
     /**
@@ -215,13 +297,22 @@ class StripDesignService
      *
      * @param string $directory Folder with the picture of the design
      * @return Design Slots are sorted by photo number
-     * @throws \InvalidArgumentException with the reason
+     * @throws StripDesignException with the reason
      */
     public function validate(mixed $data, string $id, string $directory): array
     {
         self::assert(is_array($data) && !array_is_list($data), 'strip.json is not a valid JSON object.');
-        self::checkFields($data, ['schemaVersion', 'id', 'name', 'shotCount', 'canvas', 'slots'], ['enabled', 'group', 'overlayPng'], '');
-        self::assert($data['schemaVersion'] === 1, 'schemaVersion must be 1.');
+        self::assert(array_key_exists('schemaVersion', $data), 'schemaVersion is missing.');
+        $schemaVersion = $data['schemaVersion'];
+        self::assert($schemaVersion === 1 || $schemaVersion === 2, 'schemaVersion must be 1 or 2.');
+        $isFirstVersion = $schemaVersion === 1;
+        $pictureField = $isFirstVersion ? 'overlayPng' : 'templateImage';
+        self::checkFields(
+            $data,
+            ['schemaVersion', 'id', 'name', 'shotCount', 'canvas', 'slots', ...($isFirstVersion ? [] : ['sheetMode', 'renderLayer'])],
+            ['enabled', 'group', $pictureField],
+            ''
+        );
         self::assert(is_string($data['id']) && preg_match('/^[a-z0-9-]{1,40}$/D', $data['id']) === 1, 'id must have 1 to 40 characters: a-z, 0-9, and -.');
         self::assert($data['id'] === $id, 'id must be the same as the folder name.');
         self::assert(is_bool($data['enabled'] ?? true), 'enabled must be true or false.');
@@ -234,69 +325,138 @@ class StripDesignService
 
         $shotCount = $data['shotCount'];
         self::assert(is_int($shotCount) && $shotCount >= 1 && $shotCount <= self::MAX_SHOTS, 'shotCount must be 1 to ' . self::MAX_SHOTS . '.');
+        $sheetMode = $isFirstVersion ? self::SINGLE_STRIP : $data['sheetMode'];
+        self::assert(is_string($sheetMode) && isset(self::CANVAS[$sheetMode]), 'sheetMode must be single-strip or two-up-sheet.');
+        $renderLayer = $isFirstVersion ? self::OVERLAY : $data['renderLayer'];
+        self::assert($renderLayer === self::OVERLAY || $renderLayer === self::UNDERLAY, 'renderLayer must be overlay or underlay.');
+
+        $canvas = self::CANVAS[$sheetMode];
         self::assert(is_array($data['canvas']), 'canvas must have width and height.');
         self::checkFields($data['canvas'], ['width', 'height'], [], 'canvas.');
         self::assert(
-            $data['canvas']['width'] === self::WIDTH && $data['canvas']['height'] === self::HEIGHT,
-            'canvas must be ' . self::WIDTH . ' x ' . self::HEIGHT . '.'
+            $data['canvas']['width'] === $canvas['width'] && $data['canvas']['height'] === $canvas['height'],
+            'canvas must be ' . $canvas['width'] . ' x ' . $canvas['height'] . '.'
         );
 
-        self::assert(is_array($data['slots']) && array_is_list($data['slots']) && count($data['slots']) === $shotCount, 'slots must have as many entries as shotCount.');
-        $slots = [];
-        foreach ($data['slots'] as $slot) {
-            self::assert(is_array($slot), 'Each slot must be an object.');
-            self::checkFields($slot, ['index', 'x', 'y', 'w', 'h', 'fit'], [], 'slots.');
-            ['index' => $index, 'x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 'fit' => $fit] = $slot;
-            self::assert(is_int($index) && $index >= 1 && $index <= $shotCount && !isset($slots[$index]), 'slots.index must contain each number from 1 to shotCount once.');
-            self::assert(is_int($x) && is_int($y) && is_int($w) && is_int($h), 'Slot ' . $index . ' needs whole pixels.');
-            self::assert($w >= self::MIN_SLOT_SIZE && $h >= self::MIN_SLOT_SIZE, 'Slot ' . $index . ' must be at least ' . self::MIN_SLOT_SIZE . ' px wide and high.');
-            // Compared without adding, so huge numbers cannot overflow.
-            self::assert(
-                $x >= 0 && $y >= 0 && $w <= self::WIDTH && $h <= self::HEIGHT && $x <= self::WIDTH - $w && $y <= self::HEIGHT - $h,
-                'Slot ' . $index . ' must be inside the canvas.'
-            );
-            self::assert($fit === 'cover' || $fit === 'contain', 'Slot ' . $index . ' needs the fit cover or contain.');
-            $slots[$index] = ['index' => $index, 'x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 'fit' => $fit];
-        }
-        ksort($slots);
-        $slots = array_values($slots);
-
-        $overlay = $overlayHash = null;
-        if (array_key_exists('overlayPng', $data)) {
-            [$overlay, $overlayHash] = self::checkOverlay($data['overlayPng'], $directory, $slots);
+        $slots = self::checkSlots($data['slots'], $shotCount, $canvas, $isFirstVersion);
+        $template = $templateHash = null;
+        if (array_key_exists($pictureField, $data)) {
+            [$template, $templateHash] = $this->checkTemplate($data[$pictureField], $pictureField, $directory, $canvas, $renderLayer === self::OVERLAY ? $slots : null);
+        } else {
+            self::assert($renderLayer === self::OVERLAY, 'templateImage is missing. An underlay needs it.');
         }
 
-        $design = [
+        // Finished strips know this number, so it must not change for designs with version 1.
+        $content = $isFirstVersion
+            ? [array_map(static fn (array $slot): array => array_slice($slot, 0, 6), $slots), $templateHash]
+            : [$slots, $templateHash, $shotCount, $sheetMode, $renderLayer];
+
+        return [
+            'schemaVersion' => $schemaVersion,
             'id' => $id,
             'name' => $data['name'],
             'group' => $data['group'] ?? null,
             'shotCount' => $shotCount,
+            'sheetMode' => $sheetMode,
+            'renderLayer' => $renderLayer,
+            'canvas' => $canvas,
             'slots' => $slots,
-        ];
-
-        return $design + [
-            'overlay' => $overlay,
-            'overlayHash' => $overlayHash,
-            'version' => substr(hash('sha256', json_encode([$slots, $overlayHash], JSON_THROW_ON_ERROR)), 0, 16),
+            'template' => $template,
+            'templateHash' => $templateHash,
+            'version' => substr(hash('sha256', json_encode($content, JSON_THROW_ON_ERROR)), 0, 16),
         ];
     }
 
     /**
-     * @return Design|null Null if the design is turned off
+     * @param array{width: int, height: int} $canvas
+     * @return list<Slot>
      */
-    private function read(string $id): ?array
+    private static function checkSlots(mixed $entries, int $shotCount, array $canvas, bool $isFirstVersion): array
     {
-        self::assert(preg_match('/^[a-z0-9-]{1,40}$/D', $id) === 1, 'The folder name must have 1 to 40 characters: a-z, 0-9, and -.');
-        $directory = $this->directory . DIRECTORY_SEPARATOR . $id;
-        self::assert(realpath($directory) === realpath($this->directory) . DIRECTORY_SEPARATOR . $id, 'The folder must not be a link.');
-        $content = self::readFile($directory, 'strip.json', self::MAX_JSON_BYTES);
-        // Windows Notepad may add a byte order mark.
-        $data = json_decode(str_starts_with($content, "\xEF\xBB\xBF") ? substr($content, 3) : $content, true, 8);
-        if (is_array($data) && ($data['enabled'] ?? null) === false) {
-            return null;
+        self::assert(is_array($entries) && array_is_list($entries), 'slots must be a list.');
+        if ($isFirstVersion) {
+            self::assert(count($entries) === $shotCount, 'slots must have as many entries as shotCount.');
+        } else {
+            self::assert($entries !== [] && count($entries) <= self::MAX_SLOTS, 'slots must have 1 to ' . self::MAX_SLOTS . ' entries.');
+        }
+        $slots = [];
+        foreach ($entries as $slot) {
+            self::assert(is_array($slot), 'Each slot must be an object.');
+            self::checkFields($slot, ['index', 'x', 'y', 'w', 'h', 'fit'], $isFirstVersion ? [] : array_keys(self::SLOT_DEFAULTS), 'slots.');
+            $slot += self::SLOT_DEFAULTS;
+            ['index' => $index, 'x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 'fit' => $fit] = $slot;
+            self::assert(is_int($index) && $index >= 1 && $index <= $shotCount, 'slots.index must be a number from 1 to shotCount.');
+            self::checkBox($slot, $canvas, 'Slot ' . $index);
+            self::assert($canvas['width'] <= self::CUT_X || $x >= self::CUT_X || $x + $w <= self::CUT_X, 'Slot ' . $index . ' must not cross the cut at x = ' . self::CUT_X . '.');
+            self::assert($fit === 'cover' || $fit === 'contain', 'Slot ' . $index . ' needs the fit cover or contain.');
+            foreach (['zoom' => [1, 4], 'panX' => [-100, 100], 'panY' => [-100, 100], 'rotation' => [-180, 180]] as $field => [$min, $max]) {
+                $value = $slot[$field];
+                self::assert((is_int($value) || is_float($value)) && $value >= $min && $value <= $max, 'Slot ' . $index . ' needs a ' . $field . ' from ' . $min . ' to ' . $max . '.');
+            }
+            self::assert(in_array($slot['flip'], ['none', 'horizontal', 'vertical', 'both'], true), 'Slot ' . $index . ' needs the flip none, horizontal, vertical, or both.');
+            self::assert($slot['filter'] === null || (is_string($slot['filter']) && ImageFilterEnum::tryFrom($slot['filter']) !== null), 'Slot ' . $index . ' has an unknown filter.');
+            $slots[] = [
+                'index' => $index, 'x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 'fit' => $fit,
+                'zoom' => $slot['zoom'], 'panX' => $slot['panX'], 'panY' => $slot['panY'], 'rotation' => $slot['rotation'],
+                'flip' => $slot['flip'], 'filter' => $slot['filter'],
+            ];
+        }
+        $used = array_unique(array_column($slots, 'index'));
+        self::assert(count($used) === $shotCount, 'slots.index must contain each number from 1 to shotCount' . ($isFirstVersion ? ' once.' : ' at least once.'));
+        // Slots with the same photo keep their order.
+        usort($slots, static fn (array $a, array $b): int => $a['index'] <=> $b['index']);
+
+        return $slots;
+    }
+
+    /**
+     * @param array<mixed> $box
+     * @param array{width: int, height: int} $canvas
+     * @throws StripDesignException
+     */
+    public static function checkBox(array $box, array $canvas, string $name): void
+    {
+        [$x, $y, $w, $h] = [$box['x'] ?? null, $box['y'] ?? null, $box['w'] ?? null, $box['h'] ?? null];
+        self::assert(is_int($x) && is_int($y) && is_int($w) && is_int($h), $name . ' needs whole pixels.');
+        self::assert($w >= self::MIN_SLOT_SIZE && $h >= self::MIN_SLOT_SIZE, $name . ' must be at least ' . self::MIN_SLOT_SIZE . ' px wide and high.');
+        // Compared without adding, so huge numbers cannot overflow.
+        self::assert(
+            $x >= 0 && $y >= 0 && $w <= $canvas['width'] && $h <= $canvas['height'] && $x <= $canvas['width'] - $w && $y <= $canvas['height'] - $h,
+            $name . ' must be inside the canvas.'
+        );
+    }
+
+    /**
+     * @return Inspection
+     */
+    private function inspectFolder(string $id, bool $checkAll): array
+    {
+        $content = $data = $design = $reason = null;
+        $enabled = true;
+        try {
+            self::assert(preg_match('/^[a-z0-9-]{1,40}$/D', $id) === 1, 'The folder name must have 1 to 40 characters: a-z, 0-9, and -.');
+            $directory = $this->directory . DIRECTORY_SEPARATOR . $id;
+            self::assert(realpath($directory) === realpath($this->directory) . DIRECTORY_SEPARATOR . $id, 'The folder must not be a link.');
+            $content = self::readFile($directory, 'strip.json', self::MAX_JSON_BYTES);
+            // Windows Notepad may add a byte order mark.
+            $data = json_decode(str_starts_with($content, "\xEF\xBB\xBF") ? substr($content, 3) : $content, true, 8);
+            $enabled = !is_array($data) || ($data['enabled'] ?? null) !== false;
+            if ($enabled || $checkAll) {
+                $design = $this->validate($data, $id, $directory);
+            }
+        } catch (\Throwable $e) {
+            $reason = $e->getMessage();
         }
 
-        return $this->validate($data, $id, $directory);
+        return ['enabled' => $enabled, 'token' => self::getToken($content), 'data' => $data, 'design' => $design, 'reason' => $reason];
+    }
+
+    /**
+     * Changes with every change of strip.json. A page sends it back, so it cannot replace what it never saw.
+     */
+    public static function getToken(?string $content): string
+    {
+        return $content === null ? 'none' : substr(hash('sha256', $content), 0, 32);
     }
 
     /**
@@ -317,26 +477,65 @@ class StripDesignService
     }
 
     /**
-     * @param list<Slot> $slots
+     * @param array{width: int, height: int} $canvas
+     * @param list<Slot>|null $slots Slots that must be see-through
      * @return array{string, string} Path and hash
      */
-    private static function checkOverlay(mixed $name, string $directory, array $slots): array
+    private function checkTemplate(mixed $name, string $field, string $directory, array $canvas, ?array $slots): array
     {
+        $isPngOnly = $slots !== null;
         self::assert(
-            is_string($name) && preg_match('/^[\p{L}\p{N}_][\p{L}\p{M}\p{N}._ ()-]{0,99}\.png$/Diu', $name) === 1,
-            'overlayPng must be the name of a PNG file in the same folder.'
+            is_string($name) && preg_match('/^[\p{L}\p{N}_][\p{L}\p{M}\p{N}._ ()-]{0,99}\.' . ($isPngOnly ? 'png' : '(?:png|jpe?g)') . '$/Diu', $name) === 1,
+            $field . ' must be the name of a ' . ($isPngOnly ? 'PNG' : 'PNG or JPG') . ' file in the same folder.'
         );
-        $content = self::readFile($directory, $name, self::MAX_OVERLAY_BYTES);
-        $size = @getimagesizefromstring($content);
-        self::assert($size !== false && $size[2] === IMAGETYPE_PNG, $name . ' is not a PNG picture.');
-        self::assert($size[0] === self::WIDTH && $size[1] === self::HEIGHT, $name . ' must be ' . self::WIDTH . ' x ' . self::HEIGHT . ' px.');
-        $image = @imagecreatefromstring($content);
-        self::assert($image instanceof \GdImage, $name . ' is damaged.');
-        foreach ($slots as $slot) {
-            self::assert(self::showsPhoto($image, $slot), $name . ' is not transparent where photo ' . $slot['index'] . ' shows.');
+        $content = self::readFile($directory, $name, self::MAX_PICTURE_BYTES);
+        $hash = hash('sha256', $content);
+        $path = $directory . DIRECTORY_SEPARATOR . $name;
+        // Unpacking a sheet takes long, and each page and each strip asks for all designs.
+        $key = hash('sha256', json_encode([$hash, $name, $canvas, array_map(static fn (array $slot): array => array_slice($slot, 0, 5), $slots ?? [])], JSON_THROW_ON_ERROR));
+        if ($this->isChecked($key)) {
+            return [$path, $hash];
         }
 
-        return [$directory . DIRECTORY_SEPARATOR . $name, hash('sha256', $content)];
+        $size = @getimagesizefromstring($content);
+        $type = str_ends_with(strtolower($name), '.png') ? IMAGETYPE_PNG : IMAGETYPE_JPEG;
+        self::assert($size !== false && $size[2] === $type, $name . ' is not a ' . ($type === IMAGETYPE_PNG ? 'PNG' : 'JPG') . ' picture.');
+        self::assert($size[0] === $canvas['width'] && $size[1] === $canvas['height'], $name . ' must be ' . $canvas['width'] . ' x ' . $canvas['height'] . ' px.');
+        $image = @imagecreatefromstring($content);
+        self::assert($image instanceof \GdImage, $name . ' is damaged.');
+        foreach ($slots ?? [] as $slot) {
+            self::assert(self::showsPhoto($image, $slot), $name . ' is not transparent where photo ' . $slot['index'] . ' shows.');
+        }
+        $this->rememberChecked($key);
+
+        return [$path, $hash];
+    }
+
+    private function isChecked(string $key): bool
+    {
+        try {
+            $this->checked ??= $this->getCheckedFile()->read();
+        } catch (\RuntimeException) {
+            $this->checked = [];
+        }
+
+        return isset($this->checked[$key]);
+    }
+
+    private function rememberChecked(string $key): void
+    {
+        try {
+            FileUtility::createDirectory($this->usedDirectory);
+            $this->checked = $this->getCheckedFile()->update(static fn (array $checked): array => array_slice([$key => true] + $checked, 0, self::MAX_CHECKED));
+        } catch (\Exception $e) {
+            // Checked again next time
+            $this->logger->debug('Could not remember a checked picture.', ['error' => $e->getMessage()]);
+        }
+    }
+
+    private function getCheckedFile(): ProtectedJsonFile
+    {
+        return new ProtectedJsonFile($this->usedDirectory . DIRECTORY_SEPARATOR . 'checked.php');
     }
 
     /**
@@ -384,7 +583,7 @@ class StripDesignService
     private static function assert(bool $condition, string $message): void
     {
         if (!$condition) {
-            throw new \InvalidArgumentException($message);
+            throw new StripDesignException(StripDesignException::INVALID, $message);
         }
     }
 
@@ -401,15 +600,68 @@ class StripDesignService
         if (!array_key_exists('design', $record)) {
             return null;
         }
-        $design = $record['design'];
-        if ($design !== null && $design['overlayHash'] !== null) {
-            $design['overlay'] = $this->getOverlayCopy($design['overlayHash']);
-            if (!is_file($design['overlay'])) {
+        if ($record['design'] === null) {
+            return ['design' => null];
+        }
+        $design = is_array($record['design']) ? self::fromRecord($record['design']) : null;
+        if ($design !== null && $design['templateHash'] !== null) {
+            $design['template'] = $this->getTemplateCopy($design['templateHash'], (string) $design['template']);
+            if (!is_file($design['template'])) {
                 return null;
             }
         }
 
-        return ['design' => $design];
+        return $design === null ? null : ['design' => $design];
+    }
+
+    /**
+     * Records from before version 2 have "overlay" and "overlayHash", and slots with six fields.
+     *
+     * @param array<string, mixed> $record
+     * @return Design|null Null if another version of the booth wrote something unknown
+     */
+    private static function fromRecord(array $record): ?array
+    {
+        if (array_key_exists('overlayHash', $record)) {
+            $record += [
+                'schemaVersion' => 1,
+                'sheetMode' => self::SINGLE_STRIP,
+                'renderLayer' => self::OVERLAY,
+                'canvas' => self::CANVAS[self::SINGLE_STRIP],
+                'template' => $record['overlay'] ?? null,
+                'templateHash' => $record['overlayHash'],
+            ];
+            unset($record['overlay'], $record['overlayHash']);
+        }
+        try {
+            self::assert(in_array($record['schemaVersion'] ?? null, [1, 2], true) && is_int($record['shotCount'] ?? null) && isset(self::CANVAS[$record['sheetMode'] ?? '']), 'Unknown record.');
+            self::assert(is_string($record['id'] ?? null) && is_string($record['name'] ?? null) && is_string($record['version'] ?? null), 'Unknown record.');
+            $hash = $record['templateHash'] ?? null;
+            self::assert($hash === null || (is_string($hash) && preg_match('/^[0-9a-f]{64}$/D', $hash) === 1), 'Unknown record.');
+            $canvas = self::CANVAS[$record['sheetMode']];
+
+            return [
+                'schemaVersion' => $record['schemaVersion'],
+                'id' => $record['id'],
+                'name' => $record['name'],
+                'group' => is_string($record['group'] ?? null) ? $record['group'] : null,
+                'shotCount' => $record['shotCount'],
+                'sheetMode' => $record['sheetMode'],
+                'renderLayer' => ($record['renderLayer'] ?? '') === self::UNDERLAY ? self::UNDERLAY : self::OVERLAY,
+                'canvas' => $canvas,
+                'slots' => self::checkSlots(
+                    $record['schemaVersion'] === 1 ? array_map(static fn (array $slot): array => array_slice($slot, 0, 6), $record['slots'] ?? []) : $record['slots'] ?? null,
+                    $record['shotCount'],
+                    $canvas,
+                    $record['schemaVersion'] === 1
+                ),
+                'template' => $hash === null ? null : (string) ($record['template'] ?? ''),
+                'templateHash' => $hash,
+                'version' => $record['version'],
+            ];
+        } catch (\InvalidArgumentException|\TypeError) {
+            return null;
+        }
     }
 
     /**
@@ -420,27 +672,27 @@ class StripDesignService
     {
         FileUtility::createDirectory($this->usedDirectory);
         $this->removeExpired();
-        if ($design !== null && $design['overlay'] !== null) {
-            $copy = $this->getOverlayCopy((string) $design['overlayHash']);
+        if ($design !== null && $design['template'] !== null) {
+            $copy = $this->getTemplateCopy((string) $design['templateHash'], $design['template']);
             if (!is_file($copy)) {
-                $temporary = $copy . '.' . bin2hex(random_bytes(4)) . '.png';
-                if (!@copy($design['overlay'], $temporary) || hash_file('sha256', $temporary) !== $design['overlayHash'] || !@rename($temporary, $copy)) {
+                $temporary = $copy . '.' . bin2hex(random_bytes(4)) . '.tmp';
+                if (!@copy($design['template'], $temporary) || hash_file('sha256', $temporary) !== $design['templateHash'] || !@rename($temporary, $copy)) {
                     @unlink($temporary);
                     throw new \RuntimeException('Failed to copy the picture of ' . $design['id'] . '.');
                 }
             }
             // Strips from now on need it as long as their record.
             touch($copy);
-            $design['overlay'] = $copy;
+            $design['template'] = $copy;
         }
         $this->getRecordFile($photo)->update(static fn (): array => ['design' => $design]);
 
         return $design;
     }
 
-    private function getOverlayCopy(string $hash): string
+    private function getTemplateCopy(string $hash, string $template): string
     {
-        return $this->usedDirectory . DIRECTORY_SEPARATOR . $hash . '.png';
+        return $this->usedDirectory . DIRECTORY_SEPARATOR . $hash . (str_ends_with(strtolower($template), '.png') ? '.png' : '.jpg');
     }
 
     private function getRecordFile(string $photo): ProtectedJsonFile
@@ -451,7 +703,7 @@ class StripDesignService
     private function removeExpired(): void
     {
         // Pictures stay a day longer than the records that need them.
-        foreach (['*.php' => self::MAX_AGE_SECONDS, '*.png' => self::MAX_AGE_SECONDS + 86400] as $pattern => $maxAge) {
+        foreach (['*.php' => self::MAX_AGE_SECONDS, '*.png' => self::MAX_AGE_SECONDS + 86400, '*.jpg' => self::MAX_AGE_SECONDS + 86400, '*.tmp' => 86400] as $pattern => $maxAge) {
             foreach (glob($this->usedDirectory . DIRECTORY_SEPARATOR . $pattern) ?: [] as $file) {
                 $modified = @filemtime($file);
                 if ($modified !== false && $modified < time() - $maxAge) {
