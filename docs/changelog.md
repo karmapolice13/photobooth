@@ -33,6 +33,8 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - **Print automatically** now also works with filters. Each finished picture is printed once, without the filter that guests may choose afterwards.
 - Limit the prints of each guest. A session ends with **Done**, after canceling, or when the booth goes back to the start by itself, but not with a reload or **Retake**. Reprints from the staff panel do not count.
 - The print settings show how many prints were made. A reset sets the counter to 0, unlocks printing, and keeps the print list as `data/printed-<date>.csv`.
+- Paper counter (server part, the page follows): staff enter how many sheets are loaded, and every counted print subtracts its copies. A print that fails gives its sheets back. The counter warns at a chosen number and never stops a print. It is off until the first number is entered.
+- Daily summary (server part, the page follows): finished strips, printed sheets, retakes, and the chosen designs of each day, with a CSV for Excel. It holds only numbers and names of designs, stays when photos are deleted, and is kept in `data/counts`, so updates and **Backup Booth** include it.
 - The server refuses more copies than allowed, and guests are only offered copies that the limits still allow. Parallel prints are counted correctly.
 - A print that fails before it reaches the printer no longer counts, and guests are asked to call the staff.
 - Fixed the print limit on Windows, which locked printing after the first print.

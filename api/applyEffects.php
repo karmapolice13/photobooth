@@ -10,6 +10,7 @@ use Photobooth\Enum\FolderEnum;
 use Photobooth\Enum\ImageFilterEnum;
 use Photobooth\Processor\ImageProcessor;
 use Photobooth\Service\CaptureResultService;
+use Photobooth\Service\DailySummaryService;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\DownloadService;
 use Photobooth\Service\ImageMetadataCacheService;
@@ -364,6 +365,10 @@ if (is_array($imageHandler->errorLog) && !empty($imageHandler->errorLog)) {
 // Only the finished strip gets a link for guests. Its single photos stay on the booth.
 if ($vars['isCollage']) {
     DownloadService::getInstance()->register($vars['fileName']);
+    // Once for each strip, also if a filter is chosen later or it has to be made again.
+    if (!$captureResults->isDone('strip', $requestedFile) && (new DailySummaryService())->addStrip($stripDesign)) {
+        $captureResults->markDone('strip', $requestedFile);
+    }
 }
 
 $data = [
