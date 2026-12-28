@@ -82,6 +82,10 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
                     <dd id="qr-pending"></dd>
                 </div>
                 <div>
+                    <dt><?= $t('online') ?></dt>
+                    <dd id="qr-online"></dd>
+                </div>
+                <div>
                     <dt><?= $t('rule') ?></dt>
                     <dd id="qr-rule"></dd>
                 </div>

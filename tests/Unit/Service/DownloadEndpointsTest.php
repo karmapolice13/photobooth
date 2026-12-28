@@ -187,6 +187,10 @@ final class DownloadEndpointsTest extends TestCase
 
         self::assertSame(['pending' => 0], $this->request('outbox.php', [])['data']);
         self::assertSame('synced', $this->request('downloadStatus.php?file=strip.jpg')['data']['state']);
+        self::assertSame(
+            ['count' => 1, 'next' => $this->request('downloadStatus.php?file=strip.jpg')['data']['ends']],
+            $this->request('downloadStorage.php')['data']['storage']['online']
+        );
         $files = $this->getStoredFiles();
         self::assertCount(2, $files, 'No single photos');
         self::assertFileEquals($this->root . '/web/data/images/strip.jpg', $files[1]);
@@ -208,6 +212,55 @@ final class DownloadEndpointsTest extends TestCase
         self::assertTrue($this->request('downloadStorage.php', ['action' => 'enable', 'enabled' => '1'])['data']['storage']['ready']);
         self::assertFalse($this->request('downloadStorage.php', ['action' => 'forget'])['data']['storage']['key_stored']);
         self::assertStringContainsString('image/png', $this->request('qrcode.php?filename=other.jpg', null, true)['text'], 'The code for the local Wi-Fi still works');
+    }
+
+    public function testResetDeletesThePhotosHereAndOnline(): void
+    {
+        $this->request('test-login');
+        $this->request('downloadStorage.php', self::SETTINGS);
+        $this->request('downloadStorage.php', ['action' => 'test']);
+        $this->makeStrip();
+        $this->request('outbox.php', []);
+        self::assertCount(2, $this->getStoredFiles());
+
+        // The keys are gone, for example after moving to another computer.
+        $keys = $this->root . '/photobooth-private/download-storage.php';
+        rename($keys, $keys . '.away');
+        $reset = $this->request('admin.php', ['type' => 'reset', 'reset' => ['remove_media' => 'true']]);
+        self::assertSame([200, 'success'], [$reset['status'], $reset['data']['status'] ?? null], $reset['text']);
+        self::assertSame([], glob($this->root . '/web/data/images/*.jpg'));
+        self::assertSame(['pending' => 1], $this->request('outbox.php', [])['data']);
+
+        rename($keys . '.away', $keys);
+        $this->request('downloadStorage.php');
+        self::assertSame('canceled', $this->request('downloadStatus.php?file=strip.jpg')['data']['state']);
+        foreach (glob($this->root . '/web/var/outbox/job-*.php') ?: [] as $job) {
+            // Now instead of in half a minute
+            file_put_contents($job, preg_replace('/"next":\s*\d+/', '"next":0', (string) file_get_contents($job)));
+        }
+        self::assertSame(['pending' => 0], $this->request('outbox.php', [])['data']);
+        self::assertSame([], $this->getStoredFiles());
+    }
+
+    public function testResetThatLeavesAStripOnlineSaysSo(): void
+    {
+        $this->request('test-login');
+        $this->request('downloadStorage.php', self::SETTINGS);
+        $this->request('downloadStorage.php', ['action' => 'test']);
+        $this->makeStrip();
+        $this->request('outbox.php', []);
+        $outbox = $this->root . '/web/var/outbox';
+        (new Filesystem())->remove($outbox);
+        file_put_contents($outbox, 'Nothing can be saved here.');
+        $reset = ['type' => 'reset', 'reset' => ['remove_media' => 'true']];
+        $answer = $this->request('admin.php', $reset);
+        self::assertSame([500, 'error'], [$answer['status'], $answer['data']['status'] ?? null], $answer['text']);
+        self::assertSame([], glob($this->root . '/web/data/images/*.jpg'));
+
+        unlink($outbox);
+        self::assertSame('success', $this->request('admin.php', $reset)['data']['status'] ?? null);
+        self::assertSame(['pending' => 0], $this->request('outbox.php', [])['data']);
+        self::assertSame([], $this->getStoredFiles());
     }
 
     public function testOnlyTheOwnerChangesTheStorage(): void

@@ -27,6 +27,8 @@ class OutboxService
 
     private const FIRST_DELAY = 30;
     private const MAX_DELAY = 300;
+    /** After so many online deletions, the list is read again, so the strip of a guest does not wait for all of them. */
+    private const DELETIONS_AT_ONCE = 5;
 
     private readonly string $directory;
     private readonly NamedLogger $logger;
@@ -55,9 +57,12 @@ class OutboxService
         return $this->add(['type' => self::TYPE_ONLINE_UPLOAD, 'file' => $file, 'folder' => $folder, 'revision' => $revision]);
     }
 
-    public function addOnlineDeletion(string $file, string $folder, string $storage): bool
+    /**
+     * @param int $after Time of the storage before which nothing is deleted
+     */
+    public function addOnlineDeletion(string $file, string $folder, string $storage, int $after = 0): bool
     {
-        return $this->add(['type' => self::TYPE_ONLINE_DELETE, 'file' => $file, 'folder' => $folder, 'storage' => $storage]);
+        return $this->add(['type' => self::TYPE_ONLINE_DELETE, 'file' => $file, 'folder' => $folder, 'storage' => $storage, 'after' => $after]);
     }
 
     /**
@@ -157,7 +162,9 @@ class OutboxService
         try {
             $end = time() + $maxSeconds;
             $dead = [];
+            $isExpiryDone = false;
             do {
+                $deletions = 0;
                 $jobs = array_filter($this->getDueJobs(), static fn (array $job): bool => !in_array(self::isOnline($job), $dead, true));
                 foreach ($jobs as $id => $job) {
                     if (in_array(self::isOnline($job), $dead, true)) {
@@ -174,6 +181,15 @@ class OutboxService
                         // Do not wait for the same dead connection again. Its other jobs stay due.
                         $dead[] = self::isOnline($job);
                     }
+                    if ($job['type'] === self::TYPE_ONLINE_DELETE && ++$deletions === self::DELETIONS_AT_ONCE) {
+                        break;
+                    }
+                }
+                // Last, because guests wait for their uploads and nobody waits for this.
+                if ($jobs === [] && !$isExpiryDone && !in_array(true, $dead, true)) {
+                    $isExpiryDone = true;
+                    $this->downloads()->queueExpired(array_column(array_filter($this->getJobs(), self::isOnline(...)), 'folder'));
+                    $jobs = $this->getDueJobs();
                 }
             } while ($jobs !== []);
         } finally {
@@ -233,8 +249,10 @@ class OutboxService
         $now = time();
         // A longer wait than possible means that the clock was changed.
         $jobs = array_filter($jobs, static fn (array $job): bool => $job['next'] <= $now || $job['next'] > $now + self::MAX_DELAY);
-        // Jobs that failed before go last, so one bad file cannot hold up the others.
-        uasort($jobs, static fn (array $a, array $b): int => $a['next'] <=> $b['next']);
+        // Online deletions go last, because guests wait for the uploads. Then jobs that failed before, so one bad file
+        // cannot hold up the others.
+        $order = static fn (array $job): array => [$job['type'] === self::TYPE_ONLINE_DELETE, $job['next']];
+        uasort($jobs, static fn (array $a, array $b): int => $order($a) <=> $order($b));
 
         return $jobs;
     }
@@ -268,6 +286,8 @@ class OutboxService
         if (self::isOnline($job)) {
             $this->downloads()->markDelayed($job, $e instanceof DownloadStorageException ? $e->reason : DownloadStorageException::FILE);
         }
+        // Only this strip has to wait, so the others go on.
+        $isServerUsable = $e instanceof DownloadStorageException && $e->isOnlyThisStrip;
         // Keep account names that look like an address out of the log.
         $error = (string) preg_replace('/[^\s<>()\[\]"\':,;]+@[^\s<>()\[\]"\':,;]+/', '…', strip_tags(mb_scrub($e->getMessage())));
         $job['attempts']++;
@@ -284,11 +304,17 @@ class OutboxService
             $this->write($id, $job);
         }
 
-        return false;
+        return $isServerUsable;
     }
 
+    /**
+     * For a reset of the photos. Strips that are online get a deletion, which stays here until it is sent.
+     *
+     * @throws \RuntimeException When something is left. It can be called again.
+     */
     public function clearUploads(): void
     {
+        $this->downloads()->cancelAll();
         foreach ($this->getJobs() as $id => $job) {
             if ($job['type'] === self::TYPE_UPLOAD) {
                 $this->remove($id);
