@@ -8,6 +8,7 @@ use Photobooth\Enum\FolderEnum;
 use Photobooth\Exception\DownloadStorageException;
 use Photobooth\Logger\NamedLogger;
 use Photobooth\Utility\DownloadPage;
+use Photobooth\Utility\EventList;
 use Photobooth\Utility\FileLock;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\PrivateJsonFile;
@@ -76,7 +77,7 @@ class DownloadService
             $lock = FileLock::acquire('downloads');
             $record = $this->readRecord($file);
             $isSame = $record !== null && $this->isUsable($record, $now) && $record['state'] !== 'canceled';
-            if (!$isSame && !$this->settings()->isReady($now)) {
+            if (!$isSame && !$this->isReadyFor($file)) {
                 return;
             }
             if (!$isSame) {
@@ -109,6 +110,33 @@ class DownloadService
         } catch (\Throwable $e) {
             $this->logger->error('A strip gets no online download.', ['file' => $file, 'error' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * True when new strips of the shop get a link.
+     */
+    public function isReady(): bool
+    {
+        return $this->settings()->isReady($this->now());
+    }
+
+    /**
+     * True when the keys are there and work, also if the shop has the download off. An event has a switch of its own.
+     */
+    public function isTested(): bool
+    {
+        return $this->settings()->isTested($this->now());
+    }
+
+    /**
+     * What counts is the event of the photo, also if it has ended since.
+     */
+    private function isReadyFor(string $file): bool
+    {
+        $id = EventList::getIdOfFile($file);
+        $event = $id === null ? null : EventService::getInstance()->get($id);
+
+        return $event === null ? $this->isReady() : $event['download'] && $this->isTested();
     }
 
     /**
@@ -238,7 +266,7 @@ class DownloadService
     }
 
     /**
-     * The owner deletes all photos. Tries every strip before it reports a problem.
+     * The owner deletes all photos of the shop. Tries every strip before it reports a problem. Strips of events stay.
      *
      * @throws \RuntimeException When a strip is left. Its record stays, so it can be tried again.
      */
@@ -254,7 +282,7 @@ class DownloadService
                 continue;
             }
             try {
-                if (is_string($file)) {
+                if (is_string($file) && EventList::getIdOfFile($file) === null) {
                     $this->cancel($file);
                 }
             } catch (\RuntimeException $e) {

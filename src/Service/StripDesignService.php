@@ -107,12 +107,17 @@ class StripDesignService
     }
 
     /**
-     * All designs that guests may use today. Broken ones are logged and left out.
+     * All designs that guests may use today. Broken ones are logged and left out. While an event runs, these are its
+     * designs in their order, also if they are out of season or turned off for the shop.
      *
      * @return array<string, Design>
      */
     public function getDesigns(): array
     {
+        $event = EventService::getInstance()->getRunning();
+        if ($event !== null) {
+            return $this->getDesignsOf($event['designs']);
+        }
         $designs = [];
         foreach ($this->inspect() as $name => $inspection) {
             if ($inspection['reason'] !== null) {
@@ -125,6 +130,54 @@ class StripDesignService
         }
 
         return $designs;
+    }
+
+    /**
+     * @param list<string> $ids
+     * @return array<string, Design>
+     */
+    private function getDesignsOf(array $ids): array
+    {
+        $designs = [];
+        $groups = [];
+        foreach ($ids as $id) {
+            $inspection = $this->inspectOne($id);
+            $design = $inspection['design'] ?? null;
+            if ($design === null) {
+                $this->logger->error('Strip design of the event left out: ' . $id . ': ' . ($inspection['reason'] ?? 'It is missing.'));
+                continue;
+            }
+            if ($design['group'] !== null) {
+                if (isset($groups[$design['group']][$design['shotCount']])) {
+                    // Staff chose both, so guests see both, each with its own card.
+                    $design['group'] = null;
+                } else {
+                    $groups[$design['group']][$design['shotCount']] = true;
+                }
+            }
+            $designs[$design['id']] = $design;
+        }
+
+        return $designs;
+    }
+
+    /**
+     * One design as in inspect(true), without a look at the other designs. Null if it is not there.
+     *
+     * @return Inspection|null
+     */
+    public function inspectOne(string $id): ?array
+    {
+        if (preg_match('/^[a-z0-9-]{1,40}$/D', $id) !== 1) {
+            return null;
+        }
+        if (is_dir($this->directory . DIRECTORY_SEPARATOR . $id)) {
+            return $this->inspectFolder($id, $this->directory, true, null);
+        }
+
+        return is_dir($this->seasonalDirectory . DIRECTORY_SEPARATOR . $id)
+            ? $this->inspectFolder($id, $this->seasonalDirectory, true, $this->getChoices()[$id] ?? [])
+            : null;
     }
 
     /**
@@ -282,16 +335,18 @@ class StripDesignService
     public function resolve(mixed $requestedId): ?array
     {
         $designs = $this->getDesigns();
+        $isEvent = EventService::getInstance()->getRunning() !== null;
         if (is_string($requestedId) && $requestedId !== '') {
             if (isset($designs[$requestedId])) {
                 return $designs[$requestedId];
             }
-            $inspection = $this->inspect()[$requestedId] ?? null;
+            $inspection = $isEvent ? null : $this->inspect()[$requestedId] ?? null;
             if ($inspection !== null && $inspection['design'] !== null && $inspection['enabled'] && $inspection['reason'] === null) {
                 return $inspection['design'];
             }
         }
-        $design = count($designs) === 1 ? array_values($designs)[0] : null;
+        // collage.layout does not belong to an event, so a page from before its start gets its first design.
+        $design = $isEvent || count($designs) === 1 ? array_values($designs)[0] ?? null : null;
         if ($requestedId !== null && $requestedId !== '') {
             $this->logger->warning('Unknown strip design requested.', [
                 'requested' => is_string($requestedId) ? substr($requestedId, 0, 40) : get_debug_type($requestedId),
@@ -339,6 +394,15 @@ class StripDesignService
     public function recall(string $photo): ?array
     {
         return $this->readRecord($photo)['design'] ?? null;
+    }
+
+    /**
+     * True if the booth made this picture as a strip or a collage, with or without a design. The record stays as long
+     * as the picture.
+     */
+    public function hasRecord(string $photo): bool
+    {
+        return is_file($this->getRecordPath($photo));
     }
 
     /**
@@ -1083,7 +1147,12 @@ class StripDesignService
 
     private function getRecordFile(string $photo): ProtectedJsonFile
     {
-        return new ProtectedJsonFile($this->usedDirectory . DIRECTORY_SEPARATOR . hash('sha256', $photo) . '.php');
+        return new ProtectedJsonFile($this->getRecordPath($photo));
+    }
+
+    private function getRecordPath(string $photo): string
+    {
+        return $this->usedDirectory . DIRECTORY_SEPARATOR . hash('sha256', $photo) . '.php';
     }
 
     /**

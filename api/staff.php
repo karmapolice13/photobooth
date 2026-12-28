@@ -7,6 +7,7 @@ require_once '../lib/boot.php';
 use Photobooth\Enum\FolderEnum;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\DownloadService;
+use Photobooth\Service\EventService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\StaffAccessService;
@@ -45,9 +46,14 @@ try {
         throw new \DomainException('Invalid action.', 400);
     }
 
+    // Only for staff, because of the name. "problem" is set if an event was started and the shop setup counts instead.
+    $events = EventService::getInstance();
+    $event = $events->getRunning();
+    $result['event'] = $event === null ? null : ['id' => $event['id'], 'name' => $event['name'], 'date' => $event['date'], 'since' => $event['since']];
+    $result['event_problem'] = $events->getRunningProblem();
     $online = DownloadService::getInstance()->getSummary();
     $result['outbox'] = [
-        'enabled' => $config['ftp']['enabled'] || $online['ready'] || $online['pending'] > 0,
+        'enabled' => $config['ftp']['enabled'] || $online['ready'] || ($event['download'] ?? false) || $online['pending'] > 0,
         'pending' => $outbox->countPending(),
         // Why the last upload for the QR download did not work, and how many came too late this month
         'reason' => $online['error']['reason'] ?? null,

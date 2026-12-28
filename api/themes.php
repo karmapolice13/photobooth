@@ -171,7 +171,7 @@ if ($action === 'save') {
 
     $captionSettings = is_string($body['caption_settings'] ?? null) ? json_decode($body['caption_settings'], true) : null;
     $captionSettings = is_array($captionSettings) ? $captionSettings : [];
-    $current = ConfigurationService::getInstance()->getConfiguration();
+    $current = ConfigurationService::getInstance()->getShopConfiguration();
     if (is_array($data['textonpicture'] ?? null)) {
         $data['textonpicture']['relative_position'] = ThemeService::getRelativePictureTextPosition($current['textonpicture'], $data['textonpicture'], $captionSettings);
     }

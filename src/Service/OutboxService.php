@@ -7,6 +7,7 @@ namespace Photobooth\Service;
 use Photobooth\Enum\FolderEnum;
 use Photobooth\Exception\DownloadStorageException;
 use Photobooth\Logger\NamedLogger;
+use Photobooth\Utility\EventList;
 use Photobooth\Utility\ProtectedJsonFile;
 
 /**
@@ -333,7 +334,7 @@ class OutboxService
     }
 
     /**
-     * For a reset of the photos. Strips that are online get a deletion, which stays here until it is sent.
+     * For a reset of the photos of the shop. Those of events stay. Strips that are online get a deletion, which stays here until it is sent.
      *
      * @throws \RuntimeException When something is left. It can be called again.
      */
@@ -341,6 +342,9 @@ class OutboxService
     {
         $this->downloads()->cancelAll();
         foreach ($this->getJobs() as $id => $job) {
+            if (EventList::getIdOfFile((string) $job['file']) !== null) {
+                continue;
+            }
             if ($job['type'] === self::TYPE_UPLOAD) {
                 $this->remove($id);
             } elseif ($job['type'] === self::TYPE_ONLINE_UPLOAD) {

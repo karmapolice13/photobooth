@@ -20,6 +20,7 @@ use Photobooth\Service\LanguageService;
 use Photobooth\Utility\ArrayUtility;
 use Photobooth\Utility\AdminKeypad;
 use Photobooth\Utility\AdminSettingsCheck;
+use Photobooth\Utility\EventList;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\MotionUtility;
 use Photobooth\Utility\PathUtility;
@@ -118,7 +119,9 @@ if ($action === 'reset') {
         $finder = (new Finder())
             ->files()
             ->in($imageFolders)
-            ->name(['*.jpg', '*.mp4', '*.gif']);
+            ->name(['*.jpg', '*.mp4', '*.gif'])
+            // Only the Events page deletes photos of events, because it asks before.
+            ->notName(EventList::FILE_PATTERN);
         foreach ($finder as $file) {
             $logger->info($file->getRealPath() . ' deleted.');
             $filesystem->remove($file->getRealPath());
@@ -126,7 +129,7 @@ if ($action === 'reset') {
         $filesystem->remove(glob(FolderEnum::TEST->absolute() . DIRECTORY_SEPARATOR . '*-text.png') ?: []);
 
         // delete db.txt under lock and remove lock file
-        $database = DatabaseManagerService::getInstance();
+        $database = DatabaseManagerService::forShop();
         if ($database->clearDB()) {
             $logger->debug($database->databaseFile . ' deleted.');
         }
@@ -144,7 +147,7 @@ if ($action === 'reset') {
     // Remove print database
     if ($resetOptions['remove_print_db']) {
         $logger->info('Remove print database.');
-        PrintManagerService::getInstance()->resetPrint();
+        PrintManagerService::forShop()->resetPrint();
     }
 
     // Remove personal config
@@ -286,6 +289,11 @@ if ($action === 'reset') {
 
     if (isset($newConfig['database']['file']) && empty($newConfig['database']['file'])) {
         $newConfig['database']['file'] = 'db';
+    }
+
+    if (EventList::getIdOfList((string) $newConfig['database']['file']) !== null) {
+        // This is how the lists of events are named.
+        $refuseSetting('database[file]', 'settings_check:value');
     }
 
     if ($newConfig['get_request']['countdown'] || $newConfig['get_request']['processed']) {

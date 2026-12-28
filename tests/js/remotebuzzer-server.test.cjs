@@ -1,5 +1,7 @@
 const assert = require('node:assert/strict');
+const { execSync } = require('node:child_process');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
@@ -79,4 +81,24 @@ test('unrelated endpoints keep their existing response without clients', () => {
     assert.equal(server.request('/unknown').status, 404);
     assert.equal(server.request('/commands/start-move2usb').status, 200);
     assert.equal(server.events.length, 0);
+});
+
+test('move to USB leaves the photos and the list of events', { skip: process.platform !== 'linux' }, (t) => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'pb-move-'));
+    t.after(() => fs.rmSync(folder, { recursive: true }));
+    fs.mkdirSync(path.join(folder, 'images'));
+    const names = ['images/shop.jpg', 'images/clip.mp4', 'images/event-0123abcd_a.jpg', 'images/event-0123abcd_b.mp4'];
+    for (const name of [...names, 'db.txt', 'event-0123abcd.txt']) {
+        fs.writeFileSync(path.join(folder, name), 'x');
+    }
+    const actions = source.slice(source.indexOf('const deleteFiles ='), source.indexOf('/* Execution starts here */'));
+    const context = vm.createContext({ fs, path, process, execSync, log() {}, copySuccess: true });
+    vm.runInContext(actions + '\nthis.deleteFiles = deleteFiles; this.deleteDatabase = deleteDatabase;', context);
+
+    context.deleteFiles({ dataAbsPath: folder });
+    context.deleteDatabase({ dataAbsPath: folder, dbName: 'event-0123abcd' });
+    assert.deepEqual(fs.readdirSync(path.join(folder, 'images')), ['event-0123abcd_a.jpg', 'event-0123abcd_b.mp4']);
+    assert.ok(fs.existsSync(path.join(folder, 'event-0123abcd.txt')));
+    context.deleteDatabase({ dataAbsPath: folder, dbName: 'db' });
+    assert.ok(!fs.existsSync(path.join(folder, 'db.txt')));
 });
