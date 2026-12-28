@@ -142,6 +142,19 @@ final class StripDesignsEndpointTest extends TestCase
     }
 
     /**
+     * From version 8.6 on, PHP answers by itself when a request is larger than post_max_size.
+     *
+     * @param array{int, array<string, mixed>, string} $answer
+     */
+    private static function assertTooLargeForPhp(array $answer): void
+    {
+        self::assertSame(413, $answer[0], $answer[2]);
+        if (PHP_VERSION_ID < 80600 || $answer[1] !== []) {
+            self::assertRefused(413, 'upload_limit', $answer);
+        }
+    }
+
+    /**
      * @return array<string, mixed> Picture
      */
     private function import(string $file = self::SHEET . '/template.png'): array
@@ -215,11 +228,7 @@ final class StripDesignsEndpointTest extends TestCase
             self::assertRefused($status, $reason, $this->post('import', ['template' => $file]), $file->getFilename());
         }
         $answer = $this->post('import', ['template' => new \CURLFile($this->root . '/huge.png')]);
-        self::assertSame(413, $answer[0], $answer[2]);
-        // From version 8.6 on, PHP answers by itself when a request is larger than post_max_size.
-        if (PHP_VERSION_ID < 80600 || $answer[1] !== []) {
-            self::assertRefused(413, 'upload_limit', $answer, 'huge.png');
-        }
+        self::assertTooLargeForPhp($answer);
         self::assertRefused(400, 'upload_failed', $this->post('import'));
         // A path in a field is not an upload.
         self::assertRefused(400, 'upload_failed', $this->post('import', ['template' => $this->root . '/small.png']));
@@ -401,7 +410,7 @@ final class StripDesignsEndpointTest extends TestCase
         file_put_contents($file, str_repeat('x', 1100000));
         self::assertRefused(413, 'upload_limit', $this->post('package', ['template' => new \CURLFile($file)]));
         file_put_contents($file, str_repeat('x', 2200000));
-        self::assertRefused(413, 'upload_limit', $this->post('package', ['template' => new \CURLFile($file)]));
+        self::assertTooLargeForPhp($this->post('package', ['template' => new \CURLFile($file)]));
         self::assertRefused(400, 'upload_failed', $this->post('package'));
     }
 }
