@@ -31,11 +31,7 @@ You do not need WSL or Docker. The browser uses the camera and the printer, so a
 
 GitHub builds a ready-made ZIP. Do not use the green **Code → Download ZIP** button, because that file is not built.
 
-1. Open <https://github.com/karmapolice13/photobooth/actions/workflows/package.yml>. If GitHub asks, enable workflows.
-2. Click **Run workflow**, choose the branch `claude/festive-galileo-601v3q`, and confirm.
-3. Wait for the green tick, open the run, and download **photobooth** under **Artifacts**.
-
-You now have `photobooth.zip` in **Downloads**. It contains a second ZIP. Leave it as it is.
+Open the [newest release](https://github.com/karmapolice13/photobooth/releases/latest) and save `photobooth-….zip` in **Downloads**.
 
 ### 1.2 Download the web server
 
@@ -58,8 +54,7 @@ $downloads = "$HOME\Downloads"
 Expand-Archive -Path "$downloads\httpd-2.4*.zip" -DestinationPath "C:\"
 Expand-Archive -Path "$downloads\php-8.4*.zip" -DestinationPath "C:\php"
 Remove-Item "C:\Apache24\htdocs\index.html" -ErrorAction SilentlyContinue
-Expand-Archive -Path "$downloads\photobooth.zip" -DestinationPath "$downloads\booth-build"
-Expand-Archive -Path "$downloads\booth-build\photobooth-*.zip" -DestinationPath "C:\Apache24\htdocs"
+Expand-Archive -Path "$downloads\photobooth-*.zip" -DestinationPath "C:\Apache24\htdocs"
 Test-Path "C:\Apache24\bin\httpd.exe", "C:\php\php8apache2_4.dll", "C:\Apache24\htdocs\index.php"
 ```
 
