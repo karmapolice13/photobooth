@@ -281,8 +281,11 @@ class ScreenDesignService
     public function readPackage(string $file): array
     {
         $this->removeOldFiles();
-        // Up to nine pictures are unpacked and saved again.
-        @set_time_limit(180);
+        // Up to nine pictures are unpacked and saved again. 0 has no limit already.
+        $timeLimit = (int) ini_get('max_execution_time');
+        if ($timeLimit > 0 && $timeLimit < 180) {
+            @set_time_limit(180);
+        }
         $package = DesignPackage::open($file, self::FILE, 1);
         $screen = self::check($package->data, null);
         $layers = array_column($screen['layers'], 'picture');
