@@ -133,6 +133,20 @@
     flex: 1 1 12rem;
   }
 
+  &--menu {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+
+    > .fa {
+      margin-top: 0.1875rem;
+      color: var(--brand-1);
+    }
+
+    p:first-child {
+      font-weight: 700;
+    }
+  }
+
   &--warning {
     background: #fff6dd;
     border-color: #d9a514;
@@ -211,10 +225,36 @@
     min-width: 0;
     padding: 1rem;
 
-    h2 {
+    h2,
+    h4 {
+      color: var(--brand-1);
+      font-weight: 700;
       font-size: 1.125rem;
       overflow-wrap: anywhere;
     }
+  }
+
+  &__dates {
+    display: flex;
+    gap: 0.5rem;
+
+    .fa {
+      margin-top: 0.2rem;
+      color: var(--quiet);
+    }
+  }
+
+  &__switches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    padding-top: 0.25rem;
+  }
+
+  /* The versions with 3 and 4 photos side by side */
+  &--seasonal &__preview {
+    gap: 0.625rem;
+    width: 12rem;
   }
 
   &__state {
@@ -234,6 +274,10 @@
       color: var(--quiet);
     }
 
+    &.is-waiting {
+      color: #1e40af;
+    }
+
     &.is-wrong {
       color: #9a3412;
     }
@@ -248,7 +292,7 @@
     padding-top: 0.5rem;
 
     .strips-switch {
-      flex: 1;
+      flex: 1 0 auto;
       padding: 0.25rem 0;
     }
 
@@ -257,6 +301,90 @@
       padding-inline: 0.625rem;
       font-size: 0.875rem;
     }
+  }
+}
+
+.strips-seasonal {
+  > h2 {
+    font-size: 1.375rem;
+  }
+
+  > p {
+    max-width: 60rem;
+  }
+}
+
+.strips-season {
+  margin-top: 1rem;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+
+    .strips-switch {
+      font-weight: 700;
+    }
+  }
+
+  &__words {
+    flex: 1 1 16rem;
+
+    h3 {
+      color: var(--brand-1);
+      font-weight: 700;
+      font-size: 1.125rem;
+    }
+  }
+}
+
+.strips-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  &__choice {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    min-height: 2.25rem;
+
+    input {
+      width: 1.375rem;
+      height: 1.375rem;
+      accent-color: var(--brand-1);
+    }
+  }
+
+  &__days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    padding-left: 2.125rem;
+  }
+
+  &__day {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+
+    select {
+      min-height: 2.75rem;
+      padding: 0 0.625rem;
+      background: #fff;
+      border: 1px solid #8b8778;
+      border-radius: 0.5rem;
+    }
+  }
+
+  &__summary {
+    font-weight: 700;
   }
 }
 
@@ -855,6 +983,11 @@
     cursor: pointer;
     appearance: none;
     transition: background 0.15s;
+
+    /* Only some designs of a season are on */
+    &:indeterminate {
+      background: #b98a2f;
+    }
 
     &::after {
       position: absolute;

@@ -500,6 +500,58 @@ const photoBooth = (function () {
         message: designsPage.find('.strip-menu__message'),
         // The pictures stay in memory, so the menu opens complete.
         pictures: [],
+        // Designs can have dates, so the list counts until midnight at the booth. The server knows when that is.
+        validUntil: Date.now() + (config.strip_designs_seconds ?? Infinity) * 1000,
+        isUpdating: false,
+        waitingJob: null,
+        /*
+         * Gets the designs of today if the page stayed open over midnight, and then runs the job. Returns
+         * false if the list is still valid. Without an answer the old list is used, so guests can always start.
+         */
+        update: function (job = null) {
+            if (Date.now() < this.validUntil) {
+                return false;
+            }
+            this.waitingJob = job ?? this.waitingJob;
+            if (this.isUpdating) {
+                return true;
+            }
+            this.isUpdating = true;
+            fetch(environment.publicFolders.api + '/stripMenu.php', {
+                cache: 'no-store',
+                signal: AbortSignal.timeout(3000)
+            })
+                .then((response) => {
+                    if (!response.ok) {
+                        throw new Error('HTTP ' + response.status);
+                    }
+
+                    return response.json();
+                })
+                .then(({ designs, seconds }) => {
+                    this.validUntil = Date.now() + seconds * 1000;
+                    api.stripDesigns = designs;
+                    api.selectStripDesign();
+                    this.preload();
+                    photoboothTools.console.log('Strip designs of today: ' + designs.length);
+                })
+                .catch((error) => {
+                    this.validUntil = Date.now() + 30 * 1000;
+                    photoboothTools.console.log('ERROR: Strip designs of today are missing: ' + error);
+                })
+                .finally(() => {
+                    const waitingJob = this.waitingJob;
+                    this.isUpdating = false;
+                    this.waitingJob = null;
+                    waitingJob?.();
+                });
+
+            return true;
+        },
+        // Before the first photo, so a strip that has begun keeps its design
+        isBeforeStrip: function () {
+            return !this.isOpen && !api.takingPic && !currentCollageFile && !api.nextCollageNumber;
+        },
         preload: function () {
             if (api.stripDesigns.length > 1 && designsPage.length) {
                 this.pictures = api.stripDesigns
@@ -511,9 +563,15 @@ const photoBooth = (function () {
          * Every start of a photo or strip asks here first, also keys and remote buzzers. While the
          * menu is open, nothing else starts, because only guests can choose their design.
          */
-        intercept: function (photoStyle) {
+        intercept: function (photoStyle, retry) {
             if (!this.isOpen) {
                 const isNewStrip = photoStyle === PhotoStyle.COLLAGE && !currentCollageFile && !api.nextCollageNumber;
+                const isChosenInMenu = api.isStripDesignChosen && api.stripDesigns.length > 1;
+                if (isNewStrip && !isChosenInMenu && this.update(() => api.thrill(photoStyle, retry))) {
+                    remoteBuzzerClient.inProgress(false);
+
+                    return true;
+                }
                 if (!isNewStrip || api.isStripDesignChosen || api.stripDesigns.length < 2 || designsPage.length === 0) {
                     return false;
                 }
@@ -899,6 +957,8 @@ const photoBooth = (function () {
         api.sendOutbox();
         startPage.addClass('stage--active');
         api.stripMenu.preload();
+        // Normally this is done long before the next guest comes.
+        setInterval(() => api.stripMenu.isBeforeStrip() && api.stripMenu.update(), 30 * 1000);
         if (usesBackgroundPreview) {
             photoboothPreview.startVideo(CameraDisplayMode.BACKGROUND);
             photoboothTools.console.logDev('Preview: core: start video (BACKGROUND) from api.init.');
@@ -1305,7 +1365,7 @@ const photoBooth = (function () {
             return;
         }
 
-        if (api.stripMenu.intercept(photoStyle)) {
+        if (api.stripMenu.intercept(photoStyle, retry)) {
             return;
         }
 
@@ -2582,6 +2642,9 @@ const photoBooth = (function () {
 
     $('.takeCollage, .newcollage').on('click', function (e) {
         e.preventDefault();
+        if (api.stripMenu.isBeforeStrip() && api.stripMenu.update(() => $(this).trigger('click'))) {
+            return;
+        }
         if (
             config.collage.enabled &&
             config.collage.allow_selection &&

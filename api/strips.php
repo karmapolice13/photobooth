@@ -16,9 +16,10 @@ use Photobooth\Utility\PrintSheetUtility;
  *
  * GET  list, get (id)
  * POST import (file "template"), suggest (picture, id), cut (picture, boxes, mode, radius, tolerance, id),
- *      preview (data, sheet), save (data, token), duplicate (id, name), enable (id, enabled, token), delete (id, token)
+ *      preview (data, sheet), save (data, token), duplicate (id, name), enable (id, enabled, token), season (id, season, token),
+ *      seasonal (ids, and enabled or season), delete (id, token)
  *
- * "data" and "boxes" are JSON. Without a token, "save" adds a new design. Errors have "error" for the log and
+ * "data", "boxes", "ids", and "season" are JSON. An empty "season" stands for all year. Without a token, "save" adds a new design. Errors have "error" for the log and
  * "reason" for the page: a constant of StripDesignException, or login, csrf, method, request, upload_limit,
  * upload_failed, or server. "preview" answers with a JPG.
  */
@@ -52,7 +53,7 @@ if ($method === 'GET') {
         $fail(403, 'csrf', 'Invalid CSRF token');
     }
     $input = $_POST;
-    $actions = ['import', 'suggest', 'cut', 'preview', 'save', 'duplicate', 'enable', 'delete'];
+    $actions = ['import', 'suggest', 'cut', 'preview', 'save', 'duplicate', 'enable', 'season', 'seasonal', 'delete'];
 } else {
     header('Allow: GET, POST');
     $fail(405, 'method', 'Method not allowed.');
@@ -129,6 +130,15 @@ try {
             // no break
         case 'enable':
             $respond(['design' => $editor->setEnabled($text('id'), $text('enabled') === '1', $text('token'))]);
+            // no break
+        case 'season':
+            $respond(['design' => $editor->setSeason($text('id'), $text('season') === '' ? null : $json('season'), $text('token'))]);
+            // no break
+        case 'seasonal':
+            $editor->changeSeasonal($json('ids'), isset($input['season'])
+                ? ['season' => $text('season') === '' ? null : $json('season')]
+                : ['enabled' => $text('enabled') === '1']);
+            $respond(['changed' => true]);
             // no break
         case 'delete':
             $editor->delete($text('id'), $text('token'));

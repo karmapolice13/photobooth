@@ -39,6 +39,7 @@ $limits = array_filter([
 $collageConfig = CollageConfigFactory::fromConfig($config);
 $settings = [
     'samples' => $samples,
+    'language' => $config['ui']['language'],
     'cameraFlip' => $collageConfig->pictureFlip,
     'cameraRotation' => $collageConfig->pictureRotation,
     'maxBytes' => min($limits),
@@ -76,8 +77,19 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                 <button type="button" class="strips-button" data-action="continue-draft"><?= $t('draft_continue') ?></button>
                 <button type="button" class="strips-button strips-button--plain" data-action="discard-draft"><?= $t('draft_discard') ?></button>
             </div>
-            <div class="strips-note" id="strips-state" role="status"></div>
+            <div class="strips-note strips-note--menu">
+                <i class="fa fa-circle-info"></i>
+                <div>
+                    <p id="strips-state" role="status"></p>
+                    <p class="strips-hint"><?= $t('menu_rule') ?> <?= $t('reload_booth') ?></p>
+                </div>
+            </div>
             <div class="strips-cards" id="strips-cards"></div>
+            <section class="strips-seasonal" id="strips-seasonal" hidden>
+                <h2><?= $t('seasonal') ?></h2>
+                <p><?= $t('seasonal_text') ?></p>
+                <div id="strips-seasons"></div>
+            </section>
             <section class="strips-drop" id="strips-drop">
                 <i class="fa fa-images"></i>
                 <h2 data-when="empty"><?= $t('empty_title') ?></h2>

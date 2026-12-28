@@ -237,7 +237,8 @@ $(function () {
             [/is not transparent where photo (\d+) shows/, 'error_not_clear'],
             [/^"(.+)" has the same group and shotCount/, 'error_same_group'],
             [/(strip\.json|\S+\.(?:png|jpe?g)) is missing/i, 'error_file_missing'],
-            [/^name must have/, 'error_name']
+            [/^name must have/, 'error_name'],
+            [/^season/, 'error_season']
         ].find(([pattern]) => pattern.test(message));
         if (!known) {
             return text('error_invalid', message);
@@ -422,8 +423,261 @@ $(function () {
         }
     };
 
+    // ---------------------------------------------------------------- dates
+
+    // The order on the page. An ID like "christmas-a-3" begins with the season.
+    const SEASONS = ['christmas', 'halloween', 'summer'];
+    const getLocale = () => {
+        // The day before the month, as in the other texts
+        const language = settings.language === 'en' ? 'en-GB' : settings.language;
+        try {
+            return Intl.DateTimeFormat.supportedLocalesOf([language])[0] ?? 'en-GB';
+        } catch {
+            return 'en-GB';
+        }
+    };
+    const createDateFormat = (options) => new Intl.DateTimeFormat(getLocale(), { timeZone: 'UTC', ...options });
+    const dayFormat = createDateFormat({ day: 'numeric', month: 'long' });
+    const monthFormat = createDateFormat({ month: 'long' });
+    // 2000 has a February 29.
+    const toDate = (month, day) => new Date(Date.UTC(2000, month - 1, day));
+    const getDayText = (value) => dayFormat.format(toDate(...value.split('-').map(Number))).replaceAll(' ', '\u00a0');
+    const getSeasonText = (season) =>
+        season ? text('dates_range', getDayText(season.from), getDayText(season.to)) : text('dates_all_year');
+
+    /** Asks for the days. Resolves with undefined after Cancel, and null for all year. */
+    const askSeason = async (name, season) => {
+        const createSelect = (label, options, value) => {
+            const select = create('select');
+            select.setAttribute('aria-label', label);
+            select.append(...options.map(([option, content]) => new Option(content, option)));
+            select.value = value;
+
+            return select;
+        };
+        const months = [...Array(12).keys()].map((index) => [index + 1, monthFormat.format(toDate(index + 1, 1))]);
+        const createDay = (key, value) => {
+            const [month, day] = value.split('-').map(Number);
+            const monthSelect = createSelect(text(key) + ': ' + text('dates_month'), months, month);
+            const daySelect = createSelect(text(key) + ': ' + text('dates_day'), [], '');
+            const fillDays = (wanted) => {
+                const count = new Date(Date.UTC(2000, Number(monthSelect.value), 0)).getUTCDate();
+                daySelect.replaceChildren(...[...Array(count).keys()].map((index) => new Option(index + 1, index + 1)));
+                daySelect.value = Math.min(count, wanted);
+            };
+            fillDays(day);
+            monthSelect.addEventListener('change', () => fillDays(Number(daySelect.value)));
+            const row = create('div', 'strips-dates__day');
+            row.append(create('span', '', text(key)), daySelect, monthSelect);
+
+            return {
+                row,
+                read: () => [monthSelect, daySelect].map((select) => select.value.padStart(2, '0')).join('-')
+            };
+        };
+        const createChoice = (value, label, isChosen) => {
+            const choice = create('label', 'strips-dates__choice');
+            const input = create('input');
+            Object.assign(input, { type: 'radio', name: 'strips-dates', value, checked: isChosen });
+            choice.append(input, create('span', '', label));
+
+            return { choice, input };
+        };
+        const allYear = createChoice('year', text('dates_all_year'), !season);
+        const someDays = createChoice('days', text('dates_some'), Boolean(season));
+        const from = createDay('dates_from', season?.from ?? '12-01');
+        const to = createDay('dates_to', season?.to ?? '12-31');
+        const days = create('div', 'strips-dates__days');
+        const summary = create('p', 'strips-dates__summary');
+        summary.setAttribute('role', 'status');
+        days.append(from.row, to.row);
+        const read = () => (someDays.input.checked ? { from: from.read(), to: to.read() } : null);
+        const update = () => {
+            const value = read();
+            days.hidden = !value;
+            summary.textContent =
+                getSeasonText(value) + (value && value.from > value.to ? ' ' + text('dates_new_year') : '');
+        };
+        const content = create('div', 'strips-dates');
+        content.append(allYear.choice, someDays.choice, days, summary);
+        content.addEventListener('change', update);
+        update();
+        const answer = await ask({
+            title: text('dates_title', name),
+            content,
+            buttons: [
+                ['', text('cancel'), false],
+                ['save', text('save'), true]
+            ]
+        });
+
+        return answer === 'save' ? read() : undefined;
+    };
+
+    const createSwitch = (label, isOn, onChange) => {
+        const element = create('label', 'strips-switch');
+        const input = create('input');
+        input.type = 'checkbox';
+        input.setAttribute('role', 'switch');
+        input.checked = isOn;
+        input.addEventListener('change', () => onChange(input.checked));
+        element.append(input, create('span', '', label));
+
+        return { element, input };
+    };
+
+    /** One line about what guests see today, for one design or the versions of a seasonal one */
+    const createState = (entries) => {
+        const wrong = entries.find(({ data, enabled, used, isToday }) => !data || (enabled && isToday && !used));
+        let [icon, state, message] = ['fa-circle-minus', 'is-off', text('state_off')];
+        if (wrong) {
+            [icon, state, message] = [
+                'fa-triangle-exclamation',
+                'is-wrong',
+                text('state_wrong', explain(wrong.reason ?? ''))
+            ];
+        } else if (entries.some(({ used }) => used)) {
+            [icon, state, message] = ['fa-circle-check', 'is-used', text('state_used')];
+        } else if (entries.some(({ enabled }) => enabled)) {
+            const waiting = entries.find(({ enabled }) => enabled);
+            [icon, state, message] = ['fa-clock', 'is-waiting', text('state_waiting', getDayText(waiting.season.from))];
+        }
+        const status = create('p', 'strips-card__state ' + state);
+        status.append(createIcon(icon), create('span', '', message));
+
+        return status;
+    };
+    const createDates = (season) => {
+        const line = create('p', 'strips-card__dates');
+        line.append(createIcon('fa-calendar-days'), create('span', '', getSeasonText(season)));
+
+        return line;
+    };
+
+    const createPreview = ({ data, templateUrl }) => {
+        const scale = 220 / 1800;
+        const frame = create('span', 'strips-card__frame' + (data.sheetMode === SHEET ? ' is-sheet' : ''));
+        const picture = create('span');
+        drawPicture(picture, { ...data, url: templateUrl });
+        picture.style.transform = `scale(${scale})`;
+        frame.style.width = data.canvas.width * scale + 'px';
+        frame.style.height = data.canvas.height * scale + 'px';
+        frame.append(picture);
+
+        return frame;
+    };
+
+    // ---------------------------------------------------------------- seasonal designs
+
+    const changeSeasonal = (entries, changes, message) =>
+        change(() => request('seasonal', { ids: entries.map(({ id }) => id), ...changes }), message);
+    const changeSeasonalDates = async (name, entries) => {
+        const season = await askSeason(name, entries[0].season);
+        if (season !== undefined) {
+            changeSeasonal(entries, { season: season ?? '' }, 'dates_saved');
+        }
+    };
+    const switchSeasonal = (entries, isOn) =>
+        changeSeasonal(entries, { enabled: isOn ? '1' : '0' }, isOn ? 'turned_on' : 'turned_off');
+
+    /** The versions of one design with 3 and 4 photos */
+    const createSeasonalCard = (entries) => {
+        const { name } = entries[0];
+        const card = create('article', 'strips-card strips-card--seasonal');
+        card.dataset.id = entries[0].id;
+        const preview = create('div', 'strips-card__preview');
+        preview.append(...entries.filter(({ data }) => data).map(createPreview));
+        const body = create('div', 'strips-card__body');
+        body.append(create('h4', '', name), createDates(entries[0].season), createState(entries));
+        const switches = create('div', 'strips-card__switches');
+        entries.forEach((entry) => {
+            const { element, input } = createSwitch(
+                entry.data ? countText(entry.data.shotCount) : entry.id,
+                entry.enabled,
+                (isOn) => switchSeasonal([entry], isOn)
+            );
+            input.dataset.id = entry.id;
+            input.disabled = !entry.data && !entry.enabled;
+            switches.append(element);
+        });
+        const actions = create('div', 'strips-card__actions');
+        actions.append(
+            createButton(text('dates'), 'fa-calendar-days', () => changeSeasonalDates(name, entries)),
+            createButton(text('copy'), 'fa-clone', () =>
+                change(async () => {
+                    // The same name puts both copies on one card for guests.
+                    let copyName = '';
+                    for (const { id } of entries.filter(({ data }) => data)) {
+                        const { design } = await request('duplicate', { id, name: copyName });
+                        copyName = design.name;
+                    }
+                }, 'copied_seasonal')
+            )
+        );
+        body.append(switches, actions);
+        card.append(preview, body);
+
+        return card;
+    };
+
+    const createSeason = (season, entries) => {
+        const name = text('season_' + season);
+        const looks = new Map();
+        entries.forEach((entry) => {
+            const look = entry.data?.group ?? entry.id;
+            looks.set(look, [...(looks.get(look) ?? []), entry]);
+        });
+        const count = entries.filter(({ enabled }) => enabled).length;
+        const section = create('section', 'strips-season');
+        section.dataset.season = season;
+        const words = create('div', 'strips-season__words');
+        const hasOneSeason = entries.every((entry) => getSeasonText(entry.season) === getSeasonText(entries[0].season));
+        const today = text(entries.some(({ isToday }) => isToday) ? 'season_today' : 'season_not_today');
+        words.append(
+            create('h3', '', name),
+            create('p', '', `${hasOneSeason ? getSeasonText(entries[0].season) : text('dates_different')} · ${today}`)
+        );
+        const { element, input } = createSwitch(
+            text(count === entries.length ? 'season_on' : 'season_off', name),
+            count === entries.length,
+            (isOn) => switchSeasonal(entries, isOn)
+        );
+        if (count > 0 && count < entries.length) {
+            element.lastChild.textContent = text('season_some', String(count), String(entries.length));
+            input.indeterminate = true;
+        }
+        const header = create('header', 'strips-season__header');
+        header.append(
+            words,
+            createButton(text('dates_season'), 'fa-calendar-days', () => changeSeasonalDates(name, entries)),
+            element
+        );
+        const cards = create('div', 'strips-cards');
+        cards.append(
+            ...[...looks.values()].map((look) =>
+                createSeasonalCard(look.sort((a, b) => (a.data?.shotCount ?? 0) - (b.data?.shotCount ?? 0)))
+            )
+        );
+        section.append(header, cards);
+
+        return section;
+    };
+
+    const drawSeasonal = () => {
+        const seasonal = designs.filter(({ isSeasonal }) => isSeasonal);
+        const getSeason = ({ id }) => id.split('-')[0];
+        find('#strips-seasonal').hidden = seasonal.length === 0;
+        find('#strips-seasons').replaceChildren(
+            ...SEASONS.map((season) => [season, seasonal.filter((entry) => getSeason(entry) === season)])
+                .filter(([, entries]) => entries.length)
+                .map(([season, entries]) => createSeason(season, entries))
+        );
+    };
+
+    // ---------------------------------------------------------------- own designs
+
     const createCard = (design) => {
-        const { id, name, enabled, used, reason, token, data } = design;
+        const { id, name, enabled, token, data, season } = design;
         const card = create('article', 'strips-card');
         card.dataset.id = id;
         const preview = create('button', 'strips-card__preview');
@@ -431,15 +685,7 @@ $(function () {
         preview.setAttribute('aria-label', text('edit') + ': ' + name);
         const edit = () => openDesign(design);
         if (data) {
-            const scale = 220 / 1800;
-            const frame = create('span', 'strips-card__frame' + (data.sheetMode === SHEET ? ' is-sheet' : ''));
-            const picture = create('span');
-            drawPicture(picture, { ...data, url: design.templateUrl });
-            picture.style.transform = `scale(${scale})`;
-            frame.style.width = data.canvas.width * scale + 'px';
-            frame.style.height = data.canvas.height * scale + 'px';
-            frame.append(picture);
-            preview.append(frame);
+            preview.append(createPreview(design));
             preview.addEventListener('click', edit);
         } else {
             preview.append(createIcon('fa-file-circle-exclamation'));
@@ -454,34 +700,16 @@ $(function () {
                 body.append(create('p', 'strips-hint', text('in_group', data.group)));
             }
         }
-        let [icon, state, message] = ['fa-circle-check', 'is-used', text('state_used')];
-        if (!data || (enabled && !used)) {
-            [icon, state, message] = [
-                'fa-triangle-exclamation',
-                'is-wrong',
-                text('state_wrong', explain(reason ?? ''))
-            ];
-        } else if (!enabled) {
-            [icon, state, message] = ['fa-circle-minus', 'is-off', text('state_off')];
+        if (data) {
+            body.append(createDates(season));
         }
-        const status = create('p', 'strips-card__state ' + state);
-        status.append(createIcon(icon), create('span', '', message));
-        body.append(status);
+        body.append(createState([design]));
 
-        const toggle = create('label', 'strips-switch');
-        const input = create('input');
-        input.type = 'checkbox';
-        input.setAttribute('role', 'switch');
-        input.checked = enabled;
+        const { element: toggle, input } = createSwitch(text(enabled ? 'on' : 'off'), enabled, (isOn) =>
+            change(() => request('enable', { id, token, enabled: isOn ? '1' : '0' }), isOn ? 'turned_on' : 'turned_off')
+        );
         // A broken design can only be turned off.
         input.disabled = !data && !enabled;
-        input.addEventListener('change', () =>
-            change(
-                () => request('enable', { id, token, enabled: input.checked ? '1' : '0' }),
-                input.checked ? 'turned_on' : 'turned_off'
-            )
-        );
-        toggle.append(input, create('span', '', text(enabled ? 'on' : 'off')));
         const actions = create('div', 'strips-card__actions');
         actions.append(toggle);
         actions.append(
@@ -504,6 +732,14 @@ $(function () {
             actions.append(
                 createButton(text('copy'), 'fa-clone', () => change(() => request('duplicate', { id }), 'copied'))
             );
+            actions.append(
+                createButton(text('dates'), 'fa-calendar-days', async () => {
+                    const next = await askSeason(name, season);
+                    if (next !== undefined) {
+                        change(() => request('season', { id, token, season: next ?? '' }), 'dates_saved');
+                    }
+                })
+            );
         }
         body.append(actions);
         card.append(preview, body);
@@ -519,10 +755,11 @@ $(function () {
         } else if (used.length === 1) {
             state = text('booth_one', used[0].name);
         }
-        find('#strips-state').textContent = `${state} ${text('reload_booth')}`;
-        find('#strips-state').hidden = designs.length === 0;
-        find('#strips-cards').replaceChildren(...designs.map(createCard));
-        root.classList.toggle('is-empty', designs.length === 0);
+        const own = designs.filter(({ isSeasonal }) => !isSeasonal);
+        find('#strips-state').textContent = state;
+        find('#strips-cards').replaceChildren(...own.map(createCard));
+        root.classList.toggle('is-empty', own.length === 0);
+        drawSeasonal();
         const draft = readDraft();
         find('#strips-draft').hidden = !draft;
         if (draft) {
@@ -748,7 +985,7 @@ $(function () {
     const isDirty = () => editor !== null && editor.saved !== getContent();
 
     const getData = () => {
-        const { state, id, name, enabled, group } = editor;
+        const { state, id, name, enabled, group, season } = editor;
 
         return {
             schemaVersion: 2,
@@ -756,6 +993,8 @@ $(function () {
             name: name.trim(),
             enabled,
             ...(group.trim() === '' ? {} : { group: group.trim() }),
+            // Changed on the page with all designs, not here
+            ...(season ? { season } : {}),
             shotCount: math.countPhotos(state.slots),
             sheetMode: state.sheetMode,
             renderLayer: state.renderLayer,
@@ -780,6 +1019,7 @@ $(function () {
         name,
         enabled,
         group,
+        season = null,
         state,
         saved,
         suggested = null,
@@ -792,6 +1032,7 @@ $(function () {
             name,
             enabled,
             group,
+            season,
             state,
             saved: null,
             // For "Start again"
@@ -845,6 +1086,7 @@ $(function () {
             name,
             enabled,
             group: data.group ?? '',
+            season: data.season ?? null,
             state: {
                 picture: data.templateImage
                     ? { name: data.templateImage, url: templateUrl, original, originalUrl }
@@ -902,8 +1144,8 @@ $(function () {
         saved.textContent = text(dirty ? 'unsaved' : 'saved');
         saved.classList.toggle('is-dirty', dirty);
         if (dirty) {
-            const { id, token, name, enabled, group, state, saved: before, first } = editor;
-            writeDraft({ version: 1, id, token, name, enabled, group, state, saved: before, reset: first });
+            const { id, token, name, enabled, group, season, state, saved: before, first } = editor;
+            writeDraft({ version: 1, id, token, name, enabled, group, season, state, saved: before, reset: first });
             editor.hasDraft = true;
         } else if (editor.hasDraft) {
             // Another window may have its own draft, so only the own one is removed.
@@ -1250,7 +1492,8 @@ $(function () {
 
     const fillGroups = () => {
         const select = find('#strips-group');
-        const groups = [...new Set([...designs.map(({ data }) => data?.group), editor.group])].filter(Boolean).sort();
+        const own = designs.filter(({ isSeasonal }) => !isSeasonal);
+        const groups = [...new Set([...own.map(({ data }) => data?.group), editor.group])].filter(Boolean).sort();
         select.replaceChildren(
             new Option(text('group_none'), ''),
             ...groups.map((group) => new Option(group, 'group:' + group)),
@@ -1463,7 +1706,9 @@ $(function () {
         history.replaceState(null, '', '#' + design.id);
         refresh();
         const used = designs.filter((entry) => entry.used).length;
-        if (design.enabled && !design.used) {
+        if (design.enabled && !design.isToday) {
+            toast(text('saved_waiting', getDayText(design.season.from)), 'isSuccess', 5000);
+        } else if (design.enabled && !design.used) {
             await ask({ title: text('saved_unused_title'), content: explain(design.reason ?? '') });
         } else if (isNew) {
             await ask({
@@ -1519,6 +1764,7 @@ $(function () {
         }
         if (answer === 'mine') {
             editor.token = latest.design.token;
+            editor.season = latest.design.season;
 
             return save();
         }
@@ -1857,7 +2103,7 @@ $(function () {
     (async () => {
         const id = decodeURIComponent(location.hash.slice(1));
         await run(loadList);
-        const design = designs.find((entry) => entry.id === id && entry.data);
+        const design = designs.find((entry) => entry.id === id && entry.data && !entry.isSeasonal);
         if (design && !readDraft()) {
             openEditor(describeDesign(design));
         } else {

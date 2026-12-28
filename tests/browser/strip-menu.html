@@ -253,7 +253,12 @@
                 check(texts().join('|') === 'Design g3 3 or 4 photos|Design single 3 photos', texts().join('|'));
                 await wait(450);
                 all('.strip-card')[0].click();
-                check(all('.strip-card').map((item) => item.dataset.design).join() === 'g3,g4', 'Asks for the photos');
+                check(
+                    all('.strip-card')
+                        .map((item) => item.dataset.design)
+                        .join() === 'g3,g4',
+                    'Asks for the photos'
+                );
                 all('.strip-card')[1].click();
                 check(photoBooth.stripMenu.isOpen && strips() === 0, 'A double tap on a group chooses nothing');
                 press('Escape');
@@ -279,7 +284,7 @@
                     const list = document.querySelector('.strip-menu__cards');
                     const next = document.querySelector('.strip-menu__scroll--next');
                     check(list.scrollWidth > list.clientWidth === count > 6, count + ' designs');
-                    check((next.offsetWidth >= 44) === count > 6, 'The hint shows more designs');
+                    check(next.offsetWidth >= 44 === count > 6, 'The hint shows more designs');
                     all('.strip-card').forEach((item) => {
                         const { width, height, bottom } = item.getBoundingClientRect();
                         check(width >= 44 && height >= 44 && bottom <= innerHeight, 'Cards fit on the screen');
@@ -332,7 +337,10 @@
                     order('under') === 'rect,image,rect,text,rect,text,rect,text,rect,text',
                     'The photos are on top: ' + order('under')
                 );
-                check(texts().every((text, index) => text.endsWith(['strip_design_photo', '2 photos'][index])), texts());
+                check(
+                    texts().every((text, index) => text.endsWith(['strip_design_photo', '2 photos'][index])),
+                    texts()
+                );
                 await wait(450);
                 all('.strip-card')[1].click();
                 checkCapture('under', 2, 'A sheet counts photos, not places');
@@ -383,7 +391,60 @@
 
                 // A strip that failed before its first photo was saved
                 photoBooth.errorPic({ error: 'test' });
-                check(photoBooth.stripDesign === '' && !photoBooth.isStripDesignChosen, 'A failed start drops the choice');
+                check(
+                    photoBooth.stripDesign === '' && !photoBooth.isStripDesignChosen,
+                    'A failed start drops the choice'
+                );
+
+                // The page stayed open over midnight, and today has other designs.
+                const realFetch = window.fetch;
+                let answers = 0;
+                let today = { designs: [design('new', 3), design('newer', 4)], seconds: 3600 };
+                window.fetch = async (url) => {
+                    check(url.endsWith('/stripMenu.php'), 'Only the designs are asked for: ' + url);
+                    answers++;
+                    await wait(50);
+                    if (!today) {
+                        throw new Error('offline');
+                    }
+
+                    return new Response(JSON.stringify(today));
+                };
+                load([design('a', 3), design('b', 4)]);
+                check(!photoBooth.stripMenu.update(), 'Before midnight nothing is asked');
+                photoBooth.stripMenu.validUntil = Date.now() - 1;
+                start.click();
+                start.click();
+                check(!photoBooth.stripMenu.isOpen && strips() === 0, 'The old designs are not shown');
+                await wait(200);
+                check(answers === 1, 'One request, not ' + answers);
+                check(photoBooth.stripMenu.isOpen, 'The menu opens after the answer');
+                check(texts().join('|') === 'Design new 3 photos|Design newer 4 photos', texts().join('|'));
+                await wait(450);
+                // Midnight while guests choose: they keep what they see.
+                photoBooth.stripMenu.validUntil = Date.now() - 1;
+                check(!photoBooth.stripMenu.isBeforeStrip(), 'An open menu stays');
+                all('.strip-card')[1].click();
+                checkCapture('newer', 4, 'The choice right before midnight counts');
+                check(answers === 1, 'No request between the choice and the first photo');
+
+                // The buzzer starts with the designs of today, too.
+                today = { designs: [design('single', 1)], seconds: 3600 };
+                load([design('a', 3), design('b', 4)]);
+                photoBooth.stripMenu.validUntil = Date.now() - 1;
+                photoBooth.thrill('collage');
+                await wait(200);
+                checkCapture('single', 1, 'With one design left, the strip starts at once');
+
+                // Without the server, guests still start with the old designs.
+                today = null;
+                load([design('a', 3), design('b', 4)]);
+                photoBooth.stripMenu.validUntil = Date.now() - 1;
+                start.click();
+                await wait(200);
+                check(photoBooth.stripMenu.isOpen && texts().length === 2, 'The old menu opens without an answer');
+                check(photoBooth.stripMenu.validUntil > Date.now(), 'It asks again later');
+                window.fetch = realFetch;
                 result.textContent = 'PASS: Guests choose a strip design before each strip, however it starts';
             } catch (error) {
                 result.textContent = 'FAIL: ' + error.message;

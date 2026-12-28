@@ -227,6 +227,32 @@ If the server stops, the login ends, or the browser is closed, your unsaved work
 
 A deleted design stays in `private/strips/.deleted` for 30 days. To bring it back, move its folder to `private/strips/` and remove the numbers and letters before its ID from the name.
 
+### Seasonal designs
+
+The app comes with nine designs, each with 3 or 4 photos: three for Christmas, three for Halloween, and three for summer. They are under **Seasonal** on the **Strip Designs** page, and all are off at first.
+
+1. Turn on the switch of a season, or only the switches of the designs that you like. **3 photos** and **4 photos** are separate switches, and guests see both on one card.
+2. Reload the booth.
+
+Guests then see these designs only on their days, every year:
+
+| Season | Days |
+| --- | --- |
+| Christmas | 16 November to 6 January |
+| Halloween | 1 October to 2 November |
+| Summer | 1 March to 31 May |
+
+Good to know:
+
+- You can leave all seasons on. Each one appears and goes away by itself at midnight, in the time zone under **Timezone** in the settings. The booth does not need a restart for that.
+- Your own designs stay in the menu next to the seasonal ones. The line at the top of the page says how many designs guests see today. The menu appears from two designs on.
+- To change the days, choose **Dates** on a design or **Dates for all** on a season. **All year** offers it every day. Your own designs have **Dates**, too.
+- Seasonal designs cannot be edited or deleted. **Copy** makes own designs from them, one for 3 and one for 4 photos, which are off at first.
+- Updates bring new versions of the seasonal designs, but keep your switches and dates in `private/strips/seasonal.json`. If this file is missing or damaged, all seasonal designs are off.
+- If an own design has the same ID as a seasonal one, the booth uses yours.
+
+The artwork of the seasonal designs is in `assets/strips/` in the source code, as SVG files. `node assets/strips/render.cjs` draws the pictures in `resources/strips/` again.
+
 ### By hand
 
 You can also add a design as a folder:
@@ -261,6 +287,12 @@ You can also add a design as a folder:
 | `index` | Number of the photo. Use the same number in both halves of a sheet to show the photo on both strips. |
 | `x`, `y`, `w`, `h` | Top left corner and size of the place in pixels. On a sheet, no place may cross the middle, where the printer cuts. |
 | `fit` | `cover` fills the place and crops the edges. `contain` shows the whole photo on white. |
+
+To offer a design only on some days of each year, add `season` with the first and last day as month and day. Both days count, and it can go past New Year:
+
+```json
+  "season": { "from": "11-16", "to": "01-06" },
+```
 
 Each place can also have these settings:
 

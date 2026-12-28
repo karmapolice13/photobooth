@@ -276,6 +276,36 @@ final class StripDesignsEndpointTest extends TestCase
         self::assertCount(1, $this->send('strips.php?action=list')[1]['designs']);
     }
 
+    public function testSeasonalDesignsAndDates(): void
+    {
+        foreach (['christmas-a', 'christmas-a-3'] as $id) {
+            (new Filesystem())->mirror(dirname(__DIR__, 3) . '/resources/strips/' . $id, $this->root . '/resources/strips/' . $id);
+        }
+        $ids = ['christmas-a', 'christmas-a-3'];
+        self::assertRefused(401, 'login', $this->post('seasonal', ['ids' => $ids, 'enabled' => '1']));
+        // The page of the guests needs no login.
+        [$status, $answer] = $this->send('stripMenu.php');
+        self::assertSame([200, []], [$status, $answer['designs']]);
+        self::assertGreaterThan(0, $answer['seconds']);
+        self::assertLessThanOrEqual(25 * 3600, $answer['seconds']);
+
+        $this->send('test-login');
+        self::assertRefused(403, 'csrf', $this->send('strips.php', ['action' => 'seasonal', 'ids' => $ids, 'enabled' => '1']));
+        self::assertSame(200, $this->post('seasonal', ['ids' => $ids, 'season' => ''])[0]);
+        self::assertSame([], $this->send('stripMenu.php')[1]['designs']);
+        self::assertSame(200, $this->post('seasonal', ['ids' => $ids, 'enabled' => '1'])[0]);
+        self::assertSame($ids, array_column($this->send('stripMenu.php')[1]['designs'], 'id'));
+        self::assertSame(405, $this->send('stripMenu.php', ['a' => 'b'])[0]);
+        self::assertRefused(422, 'invalid', $this->post('seasonal', ['ids' => $ids, 'season' => ['from' => '02-30', 'to' => '03-01']]));
+        self::assertRefused(404, 'not_found', $this->post('seasonal', ['ids' => ['x'], 'enabled' => '1']));
+
+        $copy = $this->post('duplicate', ['id' => 'christmas-a'])[1]['design'];
+        $dated = $this->post('season', ['id' => $copy['id'], 'season' => ['from' => '02-29', 'to' => '03-01'], 'token' => $copy['token']])[1]['design'];
+        self::assertSame(['from' => '02-29', 'to' => '03-01'], $dated['season']);
+        self::assertRefused(409, 'stale', $this->post('season', ['id' => $copy['id'], 'season' => '', 'token' => $copy['token']]));
+        self::assertNull($this->post('season', ['id' => $copy['id'], 'season' => '', 'token' => $dated['token']])[1]['design']['season']);
+    }
+
     public function testHolesAreCutAndFound(): void
     {
         $this->send('test-login');

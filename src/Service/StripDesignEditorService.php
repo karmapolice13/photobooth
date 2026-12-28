@@ -19,6 +19,9 @@ use Symfony\Component\Filesystem\Filesystem;
 /**
  * Changes the strip designs in private/strips. StripDesignService checks everything that is written.
  *
+ * The seasonal designs of the app are only switched on or off, dated, and copied. Their choices are kept in
+ * private/strips/seasonal.json, and their files are never changed.
+ *
  * Imported and cut pictures wait in private/strips/.pictures until a design is saved with them. Their
  * names contain a hash of their content, so a picture never changes under the same name.
  *
@@ -26,12 +29,13 @@ use Symfony\Component\Filesystem\Filesystem;
  *
  * All methods throw a StripDesignException. Its "reason" is one of its constants.
  *
+ * @phpstan-import-type Season from StripDesignService
  * @phpstan-import-type Slot from StripDesignService
  * @phpstan-import-type Design from StripDesignService
  * @phpstan-import-type Inspection from StripDesignService
  * @phpstan-type SuggestedSlot array{index: int, x: int, y: int, w: int, h: int, fit: string}
  * @phpstan-type Picture array{name: string, url: string, original: string, originalUrl: string, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, shotCount: int, slots: list<SuggestedSlot>}
- * @phpstan-type Entry array{id: string, name: string, enabled: bool, used: bool, reason: ?string, token: string, data: array<string, mixed>|null, templateUrl: ?string, original: ?string, originalUrl: ?string}
+ * @phpstan-type Entry array{id: string, name: string, enabled: bool, used: bool, isSeasonal: bool, isToday: bool, season: ?Season, reason: ?string, token: string, data: array<string, mixed>|null, templateUrl: ?string, original: ?string, originalUrl: ?string}
  */
 class StripDesignEditorService
 {
@@ -64,9 +68,10 @@ class StripDesignEditorService
     }
 
     /**
-     * All designs, also those that are turned off or broken, sorted by ID.
+     * All designs, also those that are turned off or broken, sorted by ID. The own ones come first.
      *
-     * "used" is true if guests can choose the design. If it is on and not used, or broken, "reason" says why.
+     * "used" is true if guests can choose the design today. If it is on and not used, or broken, "reason" says why,
+     * or "isToday" is false because of its dates.
      * "data" is the content for save(), always version 2 with all fields. It is null if the design is broken.
      *
      * @return list<Entry>
@@ -232,7 +237,7 @@ class StripDesignEditorService
             self::assert(is_string($id) && preg_match('/^[a-z0-9-]{1,40}$/D', $id) === 1, StripDesignException::INVALID, 'id must have 1 to 40 characters: a-z, 0-9, and -.');
             if ($token === null) {
                 self::assert(preg_match(self::RESERVED_IDS, $id) !== 1, StripDesignException::INVALID, 'Windows does not allow this ID.');
-                self::assert(!file_exists($this->directory . DIRECTORY_SEPARATOR . $id), StripDesignException::EXISTS, 'There is already a design with this ID.');
+                self::assert(!file_exists($this->directory . DIRECTORY_SEPARATOR . $id) && !$this->isSeasonalId($id), StripDesignException::EXISTS, 'There is already a design with this ID.');
             } else {
                 $this->checkToken($id, $token);
             }
@@ -254,6 +259,9 @@ class StripDesignEditorService
     /**
      * A copy with its own ID. It is turned off, because guests could not tell the two apart.
      *
+     * A copy of a seasonal design gets a group with its own name. So copies of its versions with 3 and 4 photos
+     * belong together if they get the same name, and the originals can stay on.
+     *
      * @param string $name Name of the copy, or empty for the old name with a number
      * @return Entry
      * @throws StripDesignException invalid, not_found, storage
@@ -266,9 +274,10 @@ class StripDesignEditorService
             $design = $inspection['design'];
             self::assert($design !== null, StripDesignException::INVALID, 'A broken design cannot be copied. ' . $inspection['reason']);
 
-            $source = $this->directory . DIRECTORY_SEPARATOR . $id;
+            $source = $this->getFolder($id, $inspection['isSeasonal']);
             $design['name'] = $name === '' ? $this->createCopyName($design['name']) : $name;
             $design['id'] = $this->createId($design['name']);
+            $design['group'] = $inspection['isSeasonal'] ? $design['name'] : $design['group'];
             $data = StripDesignService::toData($design, false);
             $this->designs->validate($data, $design['id'], $source);
             $pictures = $design['template'] === null ? [] : $this->getRelatedPictures(basename($design['template']), $source);
@@ -288,14 +297,59 @@ class StripDesignEditorService
     {
         return $this->locked(function () use ($id, $isEnabled, $token): array {
             $inspection = $this->checkToken($id, $token);
-            $data = $inspection['data'];
-            self::assert(is_array($data) && !array_is_list($data), StripDesignException::INVALID, 'strip.json is not a valid JSON object.');
             self::assert(!$isEnabled || $inspection['design'] !== null, StripDesignException::INVALID, (string) $inspection['reason']);
-            // The rest of the file stays as it was, also in version 1.
-            $data['enabled'] = $isEnabled;
-            $this->replaceFile($this->directory . DIRECTORY_SEPARATOR . $id . DIRECTORY_SEPARATOR . 'strip.json', self::encode($data));
+            $this->change($id, $inspection['data'], ['enabled' => $isEnabled]);
 
             return $this->get($id);
+        });
+    }
+
+    /**
+     * Sets the days on which guests can choose an own design, every year.
+     *
+     * @param mixed $season "from" and "to" in the form MM-DD, or null for all year
+     * @return Entry
+     * @throws StripDesignException invalid, not_found, stale, storage
+     */
+    public function setSeason(string $id, mixed $season, string $token): array
+    {
+        $season = $season === null ? null : StripDesignService::checkSeason($season);
+
+        return $this->locked(function () use ($id, $season, $token): array {
+            $this->change($id, $this->checkToken($id, $token)['data'], ['season' => $season]);
+
+            return $this->get($id);
+        });
+    }
+
+    /**
+     * Turns seasonal designs on or off together, or sets their dates. Broken ones are not turned on.
+     *
+     * Without tokens, because all pages may change these few choices, and the last one counts.
+     *
+     * @param mixed $ids List of IDs of seasonal designs
+     * @param array{enabled?: bool, season?: mixed} $changes "season" as in setSeason()
+     * @throws StripDesignException invalid, not_found, storage
+     */
+    public function changeSeasonal(mixed $ids, array $changes): void
+    {
+        self::assert(is_array($ids) && array_is_list($ids) && $ids !== [], StripDesignException::INVALID, 'A list of designs is needed.');
+        if (isset($changes['season'])) {
+            $changes['season'] = StripDesignService::checkSeason($changes['season']);
+        }
+        $this->locked(function () use ($ids, $changes): void {
+            $inspections = $this->designs->inspect(true);
+            // Choices for designs of another version of the app are kept.
+            $choices = $this->designs->getChoices();
+            foreach ($ids as $id) {
+                $inspection = is_string($id) ? $inspections[$id] ?? null : null;
+                self::assert($inspection !== null && $inspection['isSeasonal'], StripDesignException::NOT_FOUND, 'This design does not exist anymore.');
+                if (($changes['enabled'] ?? false) === false || $inspection['design'] !== null) {
+                    $choices[$id] = array_replace($choices[$id] ?? ['enabled' => false], $changes);
+                }
+            }
+            ksort($choices);
+            $this->replaceFile($this->directory . DIRECTORY_SEPARATOR . StripDesignService::CHOICES, self::encode($choices));
         });
     }
 
@@ -323,7 +377,7 @@ class StripDesignEditorService
     {
         $design = $inspection['design'];
         $name = is_array($inspection['data']) && is_string($inspection['data']['name'] ?? null) ? $inspection['data']['name'] : $id;
-        $folder = $this->directory . DIRECTORY_SEPARATOR . $id;
+        $folder = $this->getFolder($id, $inspection['isSeasonal']);
         $template = $design === null || $design['template'] === null ? null : basename($design['template']);
         $original = $template === null ? null : $this->findOriginal($template, $folder);
 
@@ -331,7 +385,10 @@ class StripDesignEditorService
             'id' => $id,
             'name' => mb_substr(mb_scrub($name), 0, 40),
             'enabled' => $inspection['enabled'],
-            'used' => $inspection['enabled'] && $design !== null && $inspection['reason'] === null,
+            'used' => $inspection['enabled'] && $inspection['isToday'] && $design !== null && $inspection['reason'] === null,
+            'isSeasonal' => $inspection['isSeasonal'],
+            'isToday' => $inspection['isToday'],
+            'season' => $design['season'] ?? null,
             'reason' => $inspection['reason'],
             'token' => $inspection['token'],
             'data' => $design === null ? null : StripDesignService::toData($design, $inspection['enabled']),
@@ -365,7 +422,9 @@ class StripDesignEditorService
     {
         $file = $folder . DIRECTORY_SEPARATOR . $picture;
 
-        return PathUtility::getPublicPath(StripDesignService::DIRECTORY . '/' . basename($folder) . '/' . rawurlencode($picture))
+        $parent = dirname($folder) === dirname($this->getFolder('x', true)) ? StripDesignService::SEASONAL_DIRECTORY : StripDesignService::DIRECTORY;
+
+        return PathUtility::getPublicPath($parent . '/' . basename($folder) . '/' . rawurlencode($picture))
             // The name of an own picture already changes with its content.
             . (self::getOriginalHash($picture) === null ? '?v=' . @filemtime($file) . '-' . @filesize($file) : '');
     }
@@ -494,6 +553,7 @@ class StripDesignEditorService
     {
         $inspection = $this->designs->inspect(true)[$id] ?? null;
         self::assert($inspection !== null && preg_match('/^[a-z0-9-]{1,40}$/D', $id) === 1, StripDesignException::NOT_FOUND, 'This design does not exist anymore.');
+        self::assert(!$inspection['isSeasonal'], StripDesignException::INVALID, 'A design of the app cannot be changed. Make a copy.');
         self::assert(!is_link($this->directory . DIRECTORY_SEPARATOR . $id), StripDesignException::INVALID, 'The folder must not be a link.');
         self::assert(hash_equals($inspection['token'], $token), StripDesignException::STALE, 'This design was changed since it was opened.');
 
@@ -643,13 +703,38 @@ class StripDesignEditorService
         return array_values(array_diff($names ?: [], ['.', '..']));
     }
 
+    private function getFolder(string $id, bool $isSeasonal): string
+    {
+        return ($isSeasonal ? PathUtility::getAbsolutePath(StripDesignService::SEASONAL_DIRECTORY) : $this->directory) . DIRECTORY_SEPARATOR . $id;
+    }
+
+    private function isSeasonalId(string $id): bool
+    {
+        return is_dir($this->getFolder($id, true));
+    }
+
+    /**
+     * Changes these fields of an own design and nothing else, also in version 1.
+     *
+     * @param array{enabled?: bool, season?: ?Season} $changes
+     */
+    private function change(string $id, mixed $data, array $changes): void
+    {
+        self::assert(is_array($data) && !array_is_list($data), StripDesignException::INVALID, 'strip.json is not a valid JSON object.');
+        $data = array_replace($data, $changes);
+        if (array_key_exists('season', $changes) && $changes['season'] === null) {
+            unset($data['season']);
+        }
+        $this->replaceFile($this->getFolder($id, false) . DIRECTORY_SEPARATOR . 'strip.json', self::encode($data));
+    }
+
     private function createId(mixed $name): string
     {
         $slug = is_string($name) ? str_replace('_', '-', SlugUtility::create(mb_scrub($name))) : '';
         $slug = trim(substr((string) preg_replace('/[^a-z0-9-]/', '', $slug), 0, 34), '-');
         $slug = $slug === '' || $slug === 'n-a' ? 'design' : $slug;
         $id = $slug;
-        for ($i = 2; file_exists($this->directory . DIRECTORY_SEPARATOR . $id) || preg_match(self::RESERVED_IDS, $id) === 1; $i++) {
+        for ($i = 2; file_exists($this->directory . DIRECTORY_SEPARATOR . $id) || $this->isSeasonalId($id) || preg_match(self::RESERVED_IDS, $id) === 1; $i++) {
             $id = $slug . '-' . $i;
         }
 
