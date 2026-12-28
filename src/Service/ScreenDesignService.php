@@ -134,6 +134,26 @@ class ScreenDesignService
     }
 
     /**
+     * A look of the app as list() describes own screens, for small pictures. Null if its files are missing.
+     *
+     * @return array{data: array<string, mixed>, urls: array<string, string>}|null
+     */
+    public function getAppView(string $look): ?array
+    {
+        try {
+            $screen = $this->read($this->getFolder($look, true), $look)['screen'];
+        } catch (\Throwable) {
+            return null;
+        }
+        $urls = [];
+        foreach (array_keys(self::getExportNames($screen)) as $picture) {
+            $urls[$picture] = AssetService::getInstance()->getUrl(self::APP_DIRECTORY . '/' . $look . '/' . $picture);
+        }
+
+        return ['data' => self::toData($screen), 'urls' => $urls];
+    }
+
+    /**
      * The styles of an own screen for the pages of the guests, or null if there is nothing to show.
      *
      * @param string $look "own:<id>:<token>", as SeasonLookService::describe() writes it into the page

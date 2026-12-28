@@ -57,6 +57,17 @@ const ADMIN_SEARCH_WORDS = [
         'season seasonal christmas halloween summer holiday theme look screen screens background wallpaper animation snow canva own',
         ['page/screens', 'userinterface:booth_screens', 'general:theme_manager']
     ],
+    [
+        'start startpage page button buttons switch single photo gallery lock hide show camera background behind',
+        [
+            'page/screens',
+            'collage:collage_enabled',
+            'pictures:picture_enabled',
+            'gallery:gallery_enabled',
+            'frontpage:ui_start_lock',
+            'preview:preview_asBackground'
+        ]
+    ],
     ['sales report total money count statistics excel', ['page/summary', 'print:daily_summary', 'print:print_count']],
     ['retake again repeat redo', ['collage:collage_review', 'collage:collage_review_time']],
     [

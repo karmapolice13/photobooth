@@ -43,6 +43,7 @@ final class UiConfiguration
                 ->booleanNode('show_fork')->defaultValue(false)->end()
                 ->booleanNode('skip_welcome')->defaultValue(false)->end()
                 ->booleanNode('admin_shortcut')->defaultValue(true)->end()
+                ->booleanNode('start_lock')->defaultValue(true)->end()
                 ->enumNode('admin_shortcut_position')
                     ->values(['top-left', 'top-right', 'bottom-left', 'bottom-right'])
                     ->defaultValue('bottom-right')

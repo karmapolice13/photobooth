@@ -406,6 +406,12 @@ return [
             'name' => 'ui[skip_welcome]',
             'value' => $config['ui']['skip_welcome'],
         ],
+        'ui_start_lock' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'ui[start_lock]',
+            'value' => $config['ui']['start_lock'],
+        ],
         'ui_admin_shortcut' => [
             'view' => 'expert',
             'type' => 'checkbox',

@@ -6,22 +6,26 @@ declare(strict_types=1);
 
 require_once '../lib/boot.php';
 
+use Photobooth\Collage;
 use Photobooth\Exception\DesignPackageException;
 use Photobooth\Exception\ScreenDesignException;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\LoggerService;
+use Photobooth\Service\ProcessService;
 use Photobooth\Service\ScreenDesignService;
 use Photobooth\Service\SeasonLookService;
 use Photobooth\Utility\MotionUtility;
+use Photobooth\Utility\StartPageUtility;
 
 /*
- * The look of the guest screens and their animations, for the Booth Screens page (admin/screens).
+ * The look of the guest screens, their animations, and what the start page shows, for the Booth Screens page (admin/screens).
  *
  * GET
  * GET  action=download, id, and app ("1" for a look of the app): the design file (ZIP)
  * POST with csrf, name (one of SeasonLookService::SETTINGS), and value: saves one setting
  * POST with csrf, name (motion_<moment>), and value, both as in MotionUtility: saves one animation
  * POST with csrf, name=motion_set, and value (one of MotionUtility::SETS): saves the animations of a set
+ * POST with csrf, name (start_<switch>, one of StartPageUtility::SWITCHES), and value: saves what the start page shows
  * POST with csrf, action, and:
  *      picture  file, layer ("1" for a layer): {"picture": {"name", "url"}} for save
  *      package  file: {"package": ...} as ScreenDesignService::readPackage(), for save
@@ -29,17 +33,18 @@ use Photobooth\Utility\MotionUtility;
  *      copy     id, app, name (or empty)
  *      delete   id, token
  *
- * Animations have the values "on" and "off". An own screen has the value "own:<id>".
+ * Animations and the start page have the values "on" and "off". An own screen has the value "own:<id>".
  *
  * GET, a setting, save, copy, and delete answer with:
  * {"season": "auto", "looks": {"christmas": "christmas-b", ...}, "today": "christmas-b" | "own:party" | "off",
  *  "dates": {"christmas": [{"from": "11-16", "to": "01-06"}], ...}, "isCameraBehind": false,
- *  "animations": true, "motion": {"start": "fade", ...}, "own": [own screens as ScreenDesignService::list()], "saved": "party"}
+ *  "animations": true, "motion": {"start": "fade", ...}, "own": [own screens as ScreenDesignService::list()],
+ *  "start": {...} as StartPageUtility::describe(), "view": {"data", "urls"} of the look of the app today or null, "saved": "party"}
  * "saved" is the ID after save and copy.
  *
  * Errors have "error" for the log and "reason" for the page: a constant of ScreenDesignException,
  * StripDesignException (for pictures), or DesignPackageException, or login, csrf, method, value, changed,
- * upload_limit, upload_failed, or server. "detail" is the file, the field, or the contrast that is the problem.
+ * upload_limit, upload_failed, start_empty (guests could not start), or server. "detail" is the file, the field, or the contrast that is the problem.
  */
 
 header('Content-Type: application/json');
@@ -88,15 +93,33 @@ $getUpload = static function () use ($fail): string {
 
     return $upload['tmp_name'];
 };
-/** @param array<string, bool|string> $values */
-$saveSettings = static function (array $values) use (&$config, $fail): void {
+/** @param array<string, bool|int|string> $values */
+$saveSettings = static function (array $values, string $section = 'ui') use (&$config, $fail): void {
     $configuration = ConfigurationService::getInstance();
     $data = $configuration->getProcessedConfiguration();
-    $data['ui'] = array_replace($data['ui'], $values);
+    $data[$section] = array_replace($data[$section], $values);
     if (!$configuration->update($data, $configuration->getConfigurationRevision())) {
         $fail(409, 'changed', 'The settings changed at the same time.');
     }
-    $config['ui'] = array_replace($config['ui'], $values);
+    $config[$section] = array_replace($config[$section], $values);
+};
+$saveStartPage = static function (string $switch, bool $isOn) use (&$config, $saveSettings, $fail): void {
+    [$section, $name] = StartPageUtility::SWITCHES[$switch];
+    $values = [$name => $isOn];
+    // A booth that only takes videos can still change the rest.
+    if (!$isOn && in_array($switch, ['strip', 'photo'], true) && !StartPageUtility::canStart(array_replace_recursive($config, [$section => $values]))) {
+        $fail(422, 'start_empty', 'Guests need a strip or a single photo to start.');
+    }
+    if ($switch === 'strip' && $isOn) {
+        // As in api/admin.php, because the layout may have changed while strips were off
+        $limit = Collage::calculateLimit($config['collage']);
+        $values += ['limit' => $limit['limit'], 'placeholder' => $limit['placeholderEnabled']];
+    }
+    $saveSettings($values, $section);
+    if ($section !== 'ui') {
+        // The server of the remote buttons only reads the settings when it starts, which the start page does.
+        ProcessService::getInstance()->shutdown();
+    }
 };
 /** An own screen that is gone, or that belongs to another season now, leaves its place in the settings. */
 $releaseScreen = static function (string $id, bool $isDeleted, ?string $season) use (&$config, $saveSettings): void {
@@ -132,6 +155,8 @@ try {
         if ($motions === null && is_string($name) && MotionUtility::isValue($name, $value)) {
             $motions = [$name => $value];
         }
+        $switch = is_string($name) && str_starts_with($name, 'start_') ? substr($name, strlen('start_')) : '';
+        $isSwitch = isset(StartPageUtility::SWITCHES[$switch]) && in_array($value, ['on', 'off'], true);
         $isValue = is_string($name) && is_string($value) && SeasonLookService::isValue($name, $value);
         $id = ScreenDesignService::getOwnId($value);
         if ($isValue && $id !== null) {
@@ -139,10 +164,14 @@ try {
             $screen = $screens->find($id)['screen'] ?? null;
             $isValue = $screen !== null && ($name === 'season' || $name === 'season_' . $screen['season']);
         }
-        if (!$isValue && $motions === null) {
+        if (!$isValue && !$isSwitch && $motions === null) {
             $fail(400, 'value', 'Unknown look.');
         }
-        $saveSettings($motions ?? [$name => $name === 'animations' ? $value === 'on' : $value]);
+        if ($isSwitch) {
+            $saveStartPage($switch, $value === 'on');
+        } else {
+            $saveSettings($motions ?? [$name => $name === 'animations' ? $value === 'on' : $value]);
+        }
     } elseif ($action === 'picture') {
         echo json_encode(['picture' => $screens->importPicture($getUpload(), $text('layer') === '1')], JSON_THROW_ON_ERROR);
         exit();

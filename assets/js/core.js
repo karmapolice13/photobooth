@@ -572,6 +572,29 @@ const photoBooth = (function () {
     };
 
     /*
+     * Staff turned a button, the lock, or the camera picture of the start page on or off. The page then loads again,
+     * which also closes the camera and changes the keys. It never does so while someone uses the booth.
+     */
+    api.startPage = {
+        shown: document.body.dataset.startPage,
+        // Returns true if the page loads again
+        follow: function (next) {
+            const isWaiting =
+                startPage.hasClass('stage--active') &&
+                api.stripMenu.isBeforeStrip() &&
+                !(typeof staffPanel !== 'undefined' && staffPanel.isOpen()) &&
+                !document.querySelector('dialog[open], .gallery--open, .modal:not(.hidden)');
+            if (next === undefined || this.shown === undefined || next === this.shown || !isWaiting) {
+                return false;
+            }
+            photoboothTools.console.log('The start page changed from "' + this.shown + '" to "' + next + '".');
+            photoboothTools.reloadPage();
+
+            return true;
+        }
+    };
+
+    /*
      * The seasonal look of the screens. The page comes with the look of its day. It only changes while guests see
      * the start page: after midnight, and when staff choose another one on the Booth Screens page.
      */
@@ -589,7 +612,10 @@ const photoBooth = (function () {
                 signal: AbortSignal.timeout(3000)
             })
                 .then((response) => (response.ok ? response.json() : {}))
-                .then(({ season, animations, motion }) => {
+                .then(({ season, animations, motion, start }) => {
+                    if (api.startPage.follow(start)) {
+                        return;
+                    }
                     api.motion.use(animations, motion);
                     if (season !== undefined) {
                         this.use(season);

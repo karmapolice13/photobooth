@@ -13,6 +13,9 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 **Features**
 
+- Switches for the start page on the page **Booth Screens**: turn the photo strip, the single photo, the gallery, the lock for staff, and the camera picture behind the start page on or off. A small picture shows the result at once, and the booth follows within half a minute while the start page waits. The photo strip or the single photo always stays on, also in the settings. Without the lock, six taps on the hidden corner open the staff PIN. See [Start page](faq/windows-booth.md#start-page).
+- The start page shows two or more buttons to start as large buttons of the same size, named **Photo strip** and **Single photo**. With the camera picture behind the start page, the logo and the buttons leave the middle free, so guests see themselves.
+
 ## 1.3.0 (28.12.2026)
 
 **Features**

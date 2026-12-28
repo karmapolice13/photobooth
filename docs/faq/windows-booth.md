@@ -109,7 +109,7 @@ The booth can count the sheets in the printer and warn staff before the paper ru
 2. Tap **Count paper** and enter how many sheets are in the printer.
 3. Tap **Warn at** to choose when the booth warns. It starts with 20 sheets.
 
-- **The warning:** the lock on the start page gets a small dot. Guests see no number and no message. The number is only in the staff panel.
+- **The warning:** the lock on the start page gets a small dot. Guests see no number and no message. The number is only in the staff panel. If the lock is hidden, the dot appears alone in the corner that you tap six times.
 - **New paper loaded** replaces the number. **Correct the number** is for a wrong count, for example after a paper jam.
 - **It never stops a print**, also at 0. It counts what the booth sends to the printer, because it cannot ask the printer. A print from another program is not counted.
 - The dot is updated when the start page loads, which happens after every guest.
@@ -213,8 +213,19 @@ About the dates:
 What stays the same:
 
 - Pop-ups, the PIN page, and the staff panel keep their normal colors, and nothing is drawn on the camera picture or the QR code. The label of the countdown takes the color of the look.
-- Seasonal looks and your own screens are not shown while the camera picture is behind the start page (*Use preview from device cam as background*).
+- Seasonal looks and your own screens are not shown while the camera picture is behind the start page (see [Start page](#start-page)).
 - Your own logo gets a white card on the dark looks, so it stays readable.
+
+### Start page
+
+Under **Start page** on **Booth Screens**, five switches choose what guests see. The small picture shows the result at once, and the booth follows within half a minute while the start page waits. The switches are the same settings as in the admin panel.
+
+- **Photo strip** and **Single photo:** one of them always stays on. With only one, the button says *Tap to start*.
+- **Gallery:** the photos of all guests on the booth.
+- **Lock for staff:** without it, tap the corner that the page names six times within 5 seconds, then enter the staff PIN. The staff panel stays on.
+- **Camera picture behind the start page:** it is off. If you turn it on, the camera runs all day. The Canon can get hot or go to sleep, so use the power adapter and look at the booth from time to time.
+
+Video has no switch here, because it needs another program.
 
 ### Your own screens
 
@@ -281,6 +292,7 @@ Run it on the real booth with the internet unplugged.
 - [ ] Open the Windows Camera app first, then the booth. The booth says that the camera is in use.
 - [ ] Leave the booth alone for 45 minutes, then take a photo
 - [ ] Take 50 photos in a dark room and in bright light. The booth never pauses without a reason.
+- [ ] Only if you want the camera picture behind the start page: turn it on under **Booth Screens** and leave the booth for some hours. The Canon stays awake and does not get too hot.
 
 ### Print
 
@@ -318,6 +330,7 @@ Run it on the real booth with the internet unplugged.
 ### Computer
 
 - [ ] Text and buttons fit at the display scaling you use, for example 100%, 125%, and 150%
+- [ ] Under **Booth Screens**, turn on **Single photo** and turn off the lock. Within half a minute, the start page shows two buttons and no lock, and six taps on the hidden corner ask for the staff PIN. Turn both back.
 - [ ] Text is easy to read in the seasonal look you use, also in the light of the shop
 - [ ] Pull the power once. The server, the booth page, the camera, and the printer come back.
 - [ ] Take 50 strips in a row. The booth stays fast.

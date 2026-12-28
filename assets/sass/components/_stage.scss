@@ -435,6 +435,88 @@
   --button-padding-x: clamp(2rem, 7vmin, 4rem);
 }
 
+.stage--start .button--secondary {
+  --button-font-size: clamp(1.25rem, 3.2vmin, 1.75rem);
+  --button-icon-size: 1em;
+}
+
+// One row, or one below the other on upright screens. All have the width of the longest one.
+.start-buttons {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: clamp(0.75rem, 2.5vmin, 1.5rem);
+  max-width: 100%;
+
+  &:has(> :nth-child(3)) {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  @media (max-aspect-ratio: 1 / 1) {
+    &,
+    &:has(> :nth-child(3)) {
+      grid-auto-flow: row;
+      grid-template-columns: 1fr;
+    }
+  }
+}
+
+/*
+ * The camera picture is behind the start page. It fills the screen, and the middle stays free, so guests see
+ * themselves. The logo keeps its colors on a white card.
+ */
+.camera-behind:has(> .stage--start.stage--active) {
+  #preview-container {
+    height: 100%;
+    max-height: none;
+  }
+
+  #preview-wrapper {
+    width: 100%;
+  }
+
+  #preview--video {
+    object-fit: cover;
+  }
+
+  .stage--hero {
+    justify-content: space-between;
+    padding-top: max(env(safe-area-inset-top, 0px), clamp(1rem, 3vmin, 2rem));
+
+    .logo {
+      // Above the camera picture
+      position: relative;
+      inset: auto;
+      width: auto;
+    }
+  }
+
+  .logo {
+    padding: clamp(0.5rem, 1.5vmin, 1rem);
+    border-radius: 1rem;
+    background: #fff;
+    mix-blend-mode: normal;
+
+    img {
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      max-height: 22vmin;
+    }
+  }
+
+  .stage-start__text .names-inner {
+    padding: 0.5rem 1.5rem;
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--box-color) 85%, transparent);
+  }
+
+  .staff-lock {
+    background: color-mix(in srgb, var(--box-color) 60%, transparent);
+  }
+}
+
 .stage--start .names .start-text {
   font-family: var(--font-family-start-text, var(--font-family)), 'Dosis', sans-serif;
   color: var(--start-text-color, inherit);
