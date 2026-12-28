@@ -6,10 +6,11 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 | --- | --- | --- |
 | 1 | Guest flow, timing, and print controls | Merged into `dev` |
 | 1b | Desktop folder with icons, and strip designs for guests to choose | Merged into `dev` |
-| 2 | Strip designs page, help buttons, and admin fixes (1.2.0) | Being built |
-| 2b | QR download with mobile data, paper counter, daily summary, date on the strip, and seasonal designs and screens (1.3.0) | Approved, starts after 1.2.0 |
-| 2c | Continue after a crash, photo cleanup, and GIF from the strip photos (1.4.0) | Approved, starts after 1.3.0 |
-| 2, later | Start screen options, screen customizer, local event gallery | Planned, needs approval before building |
+| 2 | Strip designs page, help buttons, and admin fixes (1.2.0) | Released on 2026-12-28 |
+| 2b | QR download with mobile data, paper counter, daily summary, date on the strip, seasonal designs and screens, and animations (1.3.0) | Being built |
+| 2c | Continue after a crash, photo cleanup, GIF from the strip photos, and start screen switches (1.4.0) | Approved, starts after 1.3.0 |
+| 2d | Event mode and a USB copy for the host (1.5.0) | Approved, starts after 1.4.0 |
+| 2, later | Screen customizer, local event gallery | Planned, needs approval before building |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
 
 ## Rules for every phase
@@ -21,6 +22,10 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 - New options keep today's behavior until someone changes them.
 - Printing never repeats by itself.
 - Canon EOS 2000D, HiTi P525L, and the Mini PC count as tested only after a test on the real devices.
+
+## Events
+
+The owner plans to offer the booth for weddings, baptisms, and similar events, too. The [workflow](workflow.md#where-the-booth-is-used) lists what an event needs and what exists. The plan for 1.5.0 is in [Phase 2d](#phase-2d-events-150).
 
 ## Phase 1: guest flow and print controls
 
@@ -143,9 +148,33 @@ Guests scan one code with their own mobile data. They do not join the shop's Wi-
   - **Summer:** sun, surf, and beach. No words.
 - They are new artwork made for this project. On dark strips the owner allows the Sulyap Talâ logo in reversed colors (cream, with a gold or orange camera on black). Its shapes and lettering stay as they are, and it is never redrawn. The normal booth keeps the original colors.
 - They are off until staff turn them on. Staff can copy and change them, and an update never overwrites what staff changed.
-- Each design has a version for 3 and one for 4 photos. The owner sees the 3-photo versions before the release.
+- Each design has a version for 3 and one for 4 photos. The owner approved the 3-photo versions on 2026-12-28.
 - **Seasonal booth screens:** start page, strip menu, capture, review, and result page can wear the same season as the strips, on the same dates. Style is minimal: one motif and one accent color, with today's layout and buttons. Nothing covers the camera picture. Off until staff turn it on. Each season has three looks that match its strips. Staff choose the look, and whether it follows the dates or stays on, in the settings.
 - **Owner:** `print-imaging-hw` for dates and files, `admin-customizer` for the page.
+
+### Designs and screens as files
+
+Asked for by the owner on 2026-12-28, together with the approval of the nine seasonal screens.
+
+- Strip designs and booth screens are files, not code. Staff download them, change the pictures in a program such as Canva, and upload them again. Nobody needs a new version of the app for a new design.
+- **Strip Designs:** download a design as one file, or only its picture, and upload both. The seasonal ones can be downloaded, too.
+- **Booth Screens:** each look is a set of pictures, colors, and a logo. The nine seasonal looks use the same format as those of the owner. Staff download a look, upload it, or make a new one from pictures.
+- A file from another person is checked like any other upload. It can hold pictures and settings, never code.
+- **Owner:** `admin-customizer` for strips, `ui-theme-screens` for screens.
+
+### Animations and transitions
+
+- **Start page:** logo and button fade in, and the button pulses gently.
+- **Between screens:** a short fade.
+- **Strip menu:** the cards rise in one after another, and the chosen card grows slightly.
+- **Countdown:** each number pops in while the ring runs down.
+- **After each photo:** the photo glides into its place in the filmstrip.
+- **Result:** the finished strip slides out from the top.
+- **Seasonal screens:** slow snow for Christmas, twinkling stars for Halloween, and moving waves for Summer. Only on the start page.
+- **Limits:** a change of screens takes about 250 ms and never delays a tap, the countdown, or the capture. Nothing moves over the camera picture except the countdown and the filmstrip. Only `transform` and `opacity` are animated, and nothing keeps running on a hidden page. One setting turns all of it off, and so does the reduced motion setting of Windows.
+- The owner approves a video before the release.
+- **Owner:** `ui-theme-screens`.
+- **Animation menu:** staff choose the animation for each moment, or a set for all. Asked for by the owner on 2026-12-28. The [contract](workflow.md#contract-animation-menu) lists them.
 
 ## Phase 2c: recovery, privacy, and GIF (1.4.0)
 
@@ -161,19 +190,72 @@ Approved by the owner on 2026-12-28.
 
 - Deletes guest photos after a number of days that staff choose. Off by default.
 - Before it is turned on, the page says how many photos will be deleted. Backups, designs, settings, and counts stay.
+- Strips that still wait for their upload are kept until they are sent.
 - **Owner:** `queue-resilience`.
 
 ### GIF from the strip photos
 
 See below. It moves to this phase.
 
+### Start screen switches
+
+Approved by the owner on 2026-12-28. See "Start screen options" below. It moves to this phase.
+
+### Printer status (not approved)
+
+The staff panel shows when the printer is off or a print is stuck, if the HiTi driver reports it to Windows. To be checked on the real printer first.
+
+## Phase 2d: events (1.5.0)
+
+Approved by the owner on 2026-12-28. Building starts after 1.4.0.
+
+### Event mode
+
+- **What staff do:** save an event once, start it with one tap, and end it with one tap. The shop setup is back at once.
+- **An event has:** name, kind (wedding, baptism, birthday, other), date, strip designs, guest screen, animations, print limit for the event and for each guest, start page buttons, and QR download on or off.
+- **New page Events** in the admin panel: list, new, copy an old event, preview, start, end, summary, USB copy. The staff panel shows the running event, so nobody opens the shop with a wedding design.
+- **Shop settings are never overwritten.** The values of the event are laid over them while it runs. They are kept in `private/events/<id>/event.json`, so backups include them and updates keep them. Ending an event, or a damaged file, always gives the shop setup.
+- **Start and end only by hand.** The booth reminds staff when the date does not fit, but never changes by itself in front of guests. An event may go past midnight.
+- **Photos stay apart.** Each event has its own photo list. The gallery, the screensaver, and the last strips in the staff panel show only the running event, and in the shop no event. An unfinished strip is ended before a change.
+- **Counts:** strips and prints of each event as a whole, also past midnight. The daily summary goes on as before.
+- **Works without internet.** QR codes of an event upload later, also after it has ended.
+
+### USB copy for the host
+
+- **What:** put in a USB stick, choose the event and the stick, tap **Copy**. The stick then has a folder with the name and date of the event, with `Strips` and, if chosen, `Photos`.
+- **Safe:** it only copies. Before it starts, it checks the free space, and afterwards each file. If the stick is pulled out, the next copy goes on where it stopped. Nothing on the stick is deleted or overwritten.
+- **Not possible today:** the existing USB sync (`docs/faq/usb-sync.md`) needs Linux. This is a new, small part for Windows, without extra programs.
+- **While guests use the booth:** the copy waits for captures and prints, or staff do it after the event.
+- **Admin login** needed, because it gives out the photos of all guests.
+- **Afterwards:** the page offers to delete the photos of the event from the booth, with a question. The photo cleanup of 1.4.0 can do it later, too.
+
+### Order and owners
+
+1. Contract for `event.json`, photo lists, and changing between shop and event (main session).
+2. Photo lists, counts, and USB copy (`queue-resilience`). Settings of an event (`queue-resilience`, `print-imaging-hw` for the limits).
+3. Page **Events** (`admin-customizer`), guest screens and staff panel (`ui-theme-screens`).
+4. Texts and guides (`copy-schema-audit`), then the release (`release-ci`).
+
+### Tests on real devices
+
+- A full rehearsal on the Mini PC with the Canon and the HiTi, without internet: start an event, 20 strips, end it, and check that the shop looks as before.
+- USB sticks with FAT32 and exFAT, a full stick, and a stick that is pulled out.
+
+### Decided by the owner
+
+| Question | Decision |
+| --- | --- |
+| Does the host get only the strips, or the single photos, too? | Both, with a choice for each copy |
+| How long do photos of an event stay on the booth? | Until staff delete them. A reminder after 30 days. |
+| Do guests know that the host gets all photos? | A short line on the start page of the event that can be turned off, for example "The hosts receive a copy of all photos" |
+
 ## Phase 2: planned
 
-Each item is its own step and needs approval first, except the GIF from the strip photos.
+Each item is its own step and needs approval first, except the GIF from the strip photos and the start screen options.
 
 ### Strip designs page
 
-- **Status:** requested by the owner on 2026-12-28, built for 1.2.0.
+- **Status:** released in 1.2.0.
 - **What:** import seasonal templates from Canva as PNG or JPG, for one strip or a whole 4x6 inch sheet. Place the photo boxes, set which photo goes where, and adjust each photo. The [workflow](workflow.md#strip-designs-page) has the details.
 - **Exists already:** the collage generator (`admin/generator`) edits one single layout. It cannot manage several designs or check a PNG.
 - **Until then:** a design can be added by hand as a folder in `private/strips/`.
@@ -211,6 +293,7 @@ Each item is its own step and needs approval first, except the GIF from the stri
 
 ### Local event gallery
 
+- **Status:** not now. The owner may want it later for a private event, see [Events](#events).
 - **What:** guests on the booth's Wi-Fi open the photos of the event on their phone. Optional password, and an optional "Download all".
 - **Exists already:** a gallery on the booth, and single photos by QR code.
 - **Must have:** off by default. The password is checked on the server. Guests on the network cannot delete photos, print, or open the booth page.
@@ -219,10 +302,9 @@ Each item is its own step and needs approval first, except the GIF from the stri
 
 ### Suggested order
 
-1. Start screen options
-2. Screen customizer
-3. Local event gallery
-4. GIF or boomerang mode
+1. Screen customizer
+2. GIF or boomerang mode
+3. Local event gallery, when an event needs it
 
 ## Phase 3: deferred
 

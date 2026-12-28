@@ -70,22 +70,22 @@ include PathUtility::getAbsolutePath('admin/components/head.admin.php');
 include PathUtility::getAbsolutePath('admin/helper/index.php');
 
 $labelClass = 'w-full flex flex-col mb-1';
-$inputClass = 'w-full h-10 border border-solid border-gray-300 focus:border-brand-1 rounded-md px-3 mt-auto';
-$btnClass = 'w-full h-12 rounded-full bg-brand-1 text-white flex items-center justify-center relative ml-auto border-2 border-solid border-brand-1 hover:bg-white hover:text-brand-1 transition font-bold px-4';
+$inputClass = 'adminField';
+$btnClass = 'qr-button w-full';
 
 echo '<body>';
-echo '<div class="w-full h-screen grid place-items-center absolute bg-brand-2 px-6 py-12 overflow-x-hidden overflow-y-auto">';
-echo '<div class="w-full flex items-center justify-center flex-col">';
+echo '<div class="qr-setup">' . getAdminBar('');
+echo '<main class="qr-setup__main flex flex-col items-center">';
 
 if ($config['login']['enabled'] && !(isset($_SESSION['auth']) && $_SESSION['auth'] === true) && !(isset($_SESSION['rental']))) {
     if (isset($config['login']['keypad']) && $config['login']['keypad'] === true) {
         echo '
-            <div class="w-full max-w-md rounded-lg p-8 bg-white flex flex-col shadow-xl relative overflow-hidden">
+            <div class="qr-card w-full max-w-md p-8! relative overflow-hidden">
                 <form method="post">
-                    <div class="w-full flex flex-col items-center justify-center text-2xl font-bold text-brand-1 mb-2">Login</div>
+                    <h1 class="text-center mb-2">Login</h1>
                     <div class="w-full text-center text-gray-500 mb-8">' . $languageService->translate('login_pin_request') . '</div>
                     <div class="w-full text-center text-gray-500 mb-4">' . AdminKeypad::renderIndicator(AdminKeypad::pinLength($config['login']['pin'])) . '</div>
-                    <div id="keypad_message" class="text-center text-red-600 font-semibold mb-4 min-h-[1.5rem]"></div>
+                    <div id="keypad_message" class="text-center text-(--bad) font-semibold mb-4 min-h-[1.5rem]"></div>
                     <div class="w-full text-center text-gray-500">' . AdminKeypad::render() . '</div>
                     <div id="keypad_pin" class="hidden"></div>
                     <div class="keypadLoader w-full h-full absolute top-0 left-0 flex-col items-center justify-center bg-white/90 hidden">' . getLoader('sm') . '</div>
@@ -96,14 +96,13 @@ if ($config['login']['enabled'] && !(isset($_SESSION['auth']) && $_SESSION['auth
         include PathUtility::getAbsolutePath('login/loginMask.php');
     }
     if (!$config['login']['rental_keypad']) {
-        echo '<div class="w-full max-w-xl my-12 border-b border-solid border-white/20"></div>';
         include PathUtility::getAbsolutePath('login/menu.php');
     }
 } else {
     include PathUtility::getAbsolutePath('login/menu.php');
 }
 
-echo '</div>';
+echo '</main>';
 echo '</div>';
 
 if ((isset($_SESSION['auth']) && $_SESSION['auth'] === true) || isset($_SESSION['rental'])) {

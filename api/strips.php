@@ -6,21 +6,33 @@ declare(strict_types=1);
 
 require_once '../lib/boot.php';
 
+use Photobooth\Exception\DesignPackageException;
 use Photobooth\Exception\StripDesignException;
+use Photobooth\Service\DailySummaryService;
 use Photobooth\Service\LoggerService;
+use Photobooth\Service\PaperCounterService;
 use Photobooth\Service\StripDesignEditorService;
 use Photobooth\Utility\PrintSheetUtility;
 
 /*
  * The Strip Designs page of the admin panel. StripDesignEditorService does the work and checks everything.
  *
- * GET  list, get (id)
- * POST import (file "template"), suggest (picture, id), cut (picture, boxes, mode, radius, tolerance, id),
- *      preview (data, sheet), save (data, token), duplicate (id, name), enable (id, enabled, token), delete (id, token)
+ * GET  list, get (id), download (id, only: "picture", or empty for the design file)
+ * POST import (file "template"), package (file "template"), propose (id, picture), suggest (picture, id),
+ *      cut (picture, boxes, mode, radius, tolerance, id), preview (data, sheet), printed, save (data, token, keep),
+ *      duplicate (id, name), enable (id, enabled, token), season (id, season, token),
+ *      seasonal (ids, and enabled or season), delete (id, token)
  *
- * "data" and "boxes" are JSON. Without a token, "save" adds a new design. Errors have "error" for the log and
- * "reason" for the page: a constant of StripDesignException, or login, csrf, method, request, upload_limit,
- * upload_failed, or server. "preview" answers with a JPG.
+ * "data", "boxes", "ids", and "season" are JSON. An empty "season" stands for all year. Without a token, "save" adds
+ * a new design. With "keep", the old version of a replaced design is kept like a deleted one. "package" (a design file) and "propose" (another picture for a design) only answer with "data" for
+ * "save", so staff see it first.
+ *
+ * Errors have "error" for the log and "reason" for the page: a constant of StripDesignException or
+ * DesignPackageException, or login, csrf, method, request, upload_limit, upload_failed, or server. "detail" is the
+ * name of the file in the ZIP that is the problem.
+ *
+ * "download" answers with the file, and "preview" with a JPG. "printed" counts one test sheet that the page sent to
+ * the printer. "counted" is false if it could not be counted.
  */
 
 header('Cache-Control: no-store');
@@ -31,7 +43,7 @@ $respond = static function (array $data, int $status = 200): never {
     echo json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit();
 };
-$fail = static fn (int $status, string $reason, string $message): never => $respond(['error' => $message, 'reason' => $reason], $status);
+$fail = static fn (int $status, string $reason, string $message, string $detail = ''): never => $respond(['error' => $message, 'reason' => $reason] + ($detail === '' ? [] : ['detail' => $detail]), $status);
 
 // The same rule as in admin/admin_boot.php, but the page needs an answer instead of the login page.
 if ($config['login']['enabled'] && ($_SESSION['auth'] ?? false) !== true) {
@@ -41,7 +53,7 @@ if ($config['login']['enabled'] && ($_SESSION['auth'] ?? false) !== true) {
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($method === 'GET') {
     $input = $_GET;
-    $actions = ['list', 'get'];
+    $actions = ['list', 'get', 'download'];
 } elseif ($method === 'POST') {
     // PHP drops everything if the request is larger than post_max_size, also the token.
     if ($_POST === [] && $_FILES === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
@@ -52,7 +64,7 @@ if ($method === 'GET') {
         $fail(403, 'csrf', 'Invalid CSRF token');
     }
     $input = $_POST;
-    $actions = ['import', 'suggest', 'cut', 'preview', 'save', 'duplicate', 'enable', 'delete'];
+    $actions = ['import', 'package', 'propose', 'suggest', 'cut', 'preview', 'printed', 'save', 'duplicate', 'enable', 'season', 'seasonal', 'delete'];
 } else {
     header('Allow: GET, POST');
     $fail(405, 'method', 'Method not allowed.');
@@ -88,7 +100,19 @@ try {
         case 'get':
             $respond(['design' => $editor->get($text('id'))]);
             // no break
+        case 'download':
+            $file = $editor->export($text('id'), $text('only') === 'picture');
+            header('Content-Type: ' . $file['type']);
+            header('Content-Disposition: attachment; filename="' . $file['name'] . '"');
+            header('Content-Length: ' . strlen($file['content']));
+            header('X-Content-Type-Options: nosniff');
+            echo $file['content'];
+            exit();
+        case 'propose':
+            $respond($editor->proposePicture($text('id'), $text('picture')));
+            // no break
         case 'import':
+        case 'package':
             $upload = $_FILES['template'] ?? null;
             $error = is_array($upload) && is_int($upload['error'] ?? null) ? $upload['error'] : UPLOAD_ERR_NO_FILE;
             if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
@@ -98,7 +122,9 @@ try {
                 LoggerService::getInstance()->getLogger('main')->error('Upload of a strip template failed.', ['code' => $error]);
                 $fail(400, 'upload_failed', 'The file did not arrive.');
             }
-            $respond(['picture' => $editor->importTemplate($upload['tmp_name'])]);
+            $respond($action === 'package'
+                ? ['package' => $editor->readPackage($upload['tmp_name'])]
+                : ['picture' => $editor->importTemplate($upload['tmp_name'])]);
             // no break
         case 'suggest':
             $respond($editor->suggestSlots($text('picture'), $text('id')));
@@ -121,8 +147,13 @@ try {
             header('Content-Type: image/jpeg');
             imagejpeg($image, null, $text('sheet') === '1' ? 100 : 90);
             exit();
+        case 'printed':
+            // Paper only. It is no print of a guest, so the limits and the print list stay as they are.
+            (new PaperCounterService())->take(1);
+            $respond(['counted' => (new DailySummaryService())->addSheets(1) !== null]);
+            // no break
         case 'save':
-            $respond(['design' => $editor->save($json('data'), $text('token') === '' ? null : $text('token'))]);
+            $respond(['design' => $editor->save($json('data'), $text('token') === '' ? null : $text('token'), $text('keep') === '1')]);
             // no break
         case 'duplicate':
             $respond(['design' => $editor->duplicate($text('id'), $text('name'))]);
@@ -130,10 +161,21 @@ try {
         case 'enable':
             $respond(['design' => $editor->setEnabled($text('id'), $text('enabled') === '1', $text('token'))]);
             // no break
+        case 'season':
+            $respond(['design' => $editor->setSeason($text('id'), $text('season') === '' ? null : $json('season'), $text('token'))]);
+            // no break
+        case 'seasonal':
+            $editor->changeSeasonal($json('ids'), isset($input['season'])
+                ? ['season' => $text('season') === '' ? null : $json('season')]
+                : ['enabled' => $text('enabled') === '1']);
+            $respond(['changed' => true]);
+            // no break
         case 'delete':
             $editor->delete($text('id'), $text('token'));
             $respond(['deleted' => true]);
     }
+} catch (DesignPackageException $e) {
+    $fail(422, $e->reason, $e->getMessage(), $e->detail);
 } catch (StripDesignException $e) {
     $status = match ($e->reason) {
         StripDesignException::NOT_FOUND => 404,

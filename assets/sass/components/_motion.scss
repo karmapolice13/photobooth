@@ -1,0 +1,218 @@
+/**
+ * Animations and transitions of the guest screens. docs/roadmap-phases.md has the rules.
+ *
+ * - They run only with data-animations="on" at <html>, which is the setting "Animations", and never when the
+ *   system asks for less motion. Without them, every screen looks the same and nothing has to be undone.
+ * - Only transform and opacity change, so the graphics chip does the work.
+ * - Nothing waits for an animation. Everything can be tapped from its first moment.
+ * - Everything ends in the normal style of the element, so an animation that is cut off leaves nothing behind.
+ * - Staff choose the animation of each moment. ../motion/_choices.scss has the choices.
+ */
+@use '../motion/choices';
+
+@include choices.properties;
+@include choices.keyframes;
+
+@keyframes motion-ring {
+  to {
+    transform: rotate(-180deg);
+  }
+}
+
+// The slow motion of the seasonal looks. Their files choose the parts, times, and distances.
+@keyframes season-fall {
+  to {
+    transform: translateY(var(--distance));
+  }
+}
+
+@keyframes season-flow {
+  to {
+    transform: translateX(calc(-1 * var(--distance)));
+  }
+}
+
+@keyframes season-sway {
+  from {
+    transform: rotate(calc(-1 * var(--angle)));
+  }
+  to {
+    transform: rotate(var(--angle));
+  }
+}
+
+@keyframes season-drift {
+  from {
+    transform: translate(calc(-1 * var(--drift-x, 0vmin)), var(--drift-y));
+  }
+  to {
+    transform: translate(var(--drift-x, 0vmin), calc(-1 * var(--drift-y)));
+  }
+}
+
+@keyframes season-grow {
+  to {
+    transform: scale(1.03);
+  }
+}
+
+@keyframes season-twinkle {
+  to {
+    opacity: 0.25;
+  }
+}
+
+// The moving background that staff chose
+.motion-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--stage-start-color);
+  --scene-accent: var(--highlight-color);
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-animations='on'] {
+    // The colors of the page are there at once. Only the logo and the buttons fade in.
+    .stage--start.stage--active {
+      > .logo {
+        animation: var(--motion-start);
+      }
+
+      > .stage-inner {
+        animation: var(--motion-start);
+        animation-delay: 100ms;
+      }
+    }
+
+    // The logo, texts, and buttons are in front of the moving background, and its shapes stay away from a code.
+    &[data-motion-scene]:not([data-motion-scene='screen'], [data-motion-scene='none']) {
+      .stage--start {
+        --season-snow: hidden;
+
+        > .logo,
+        > .stage-inner {
+          z-index: 1;
+        }
+
+        &:has(.start-qr--top_left, .start-qr--bottom_left) .motion-scene i:nth-child(odd),
+        &:has(.start-qr--top_right, .start-qr--bottom_right) .motion-scene i:nth-child(even) {
+          display: none;
+        }
+      }
+    }
+
+    // Also behind the artwork and the words of a seasonal look. An own screen fills the page with its picture.
+    &[data-season]:not([data-season^='own:']) .motion-scene {
+      z-index: -2;
+    }
+
+    // Two moving backgrounds would compete. The seasonal look keeps its picture, but its snow makes way.
+    &[data-motion-scene]:not([data-motion-scene='screen']) .season-art span {
+      animation: none !important;
+    }
+
+    .screensaver-overlay--active,
+    .stage--designs.stage--active,
+    // Between two photos the filmstrip stays where it is.
+    .stage--loader.stage--active:not(.stage--next-photo),
+    .stage--loader .collage-review,
+    .stage--loader .collage-review ~ .buttonbar,
+    // The spinner while the strip is made. Messages over the camera picture do not move.
+    .stage--loader .stage-message:has(> i),
+    // Not the whole page, because the strip has its own way. The code for the download comes after both.
+    .stage--result.stage--active::before,
+    .stage--result.stage--active .stage-result__picture::before,
+    .stage--result.stage--active .stage-result__panel {
+      animation: motion-fade var(--motion-screen) ease-out backwards;
+    }
+
+    .strip-card {
+      // Grows under the finger. The next screen does not wait for it.
+      transition: scale var(--motion-short) var(--motion-arrive);
+      animation: var(--motion-cards);
+
+      @for $card from 2 through 5 {
+        &:nth-child(#{$card}) {
+          animation-delay: calc(#{$card - 1} * var(--motion-step));
+        }
+      }
+
+      &:nth-child(n + 6) {
+        animation-delay: calc(5 * var(--motion-step));
+      }
+
+      &:active {
+        scale: 1.03;
+      }
+    }
+
+    // core.js makes a new number and a new ring for every second.
+    .countdown-number span {
+      animation: var(--motion-countdown);
+    }
+
+    .countdown-half::before {
+      animation: motion-ring 500ms linear forwards;
+    }
+
+    .countdown-half--right::before {
+      animation-delay: 500ms;
+    }
+
+    // It begins as a copy of the large photo, and brings its own round corners.
+    .filmstrip__slot:has(.filmstrip__photo--arriving) {
+      z-index: 1;
+      overflow: visible;
+    }
+
+    .filmstrip__photo--arriving {
+      img {
+        border-radius: 0.4375rem;
+      }
+
+      animation: var(--motion-filmstrip);
+    }
+
+    .stage-result__image {
+      position: relative;
+    }
+
+    .is-waiting-for-strip {
+      visibility: hidden;
+    }
+
+    // Nobody sees the start page behind these, and at a booth without guests it rests.
+    &[data-motion='rest'] .stage--start,
+    .stage--screensaver,
+    body:has(dialog[open], .gallery--open, .modal:not(.hidden)) .stage--start {
+      .season-art span,
+      .motion-scene,
+      .motion-scene i,
+      .motion-scene svg,
+      .button--start,
+      .button--start::after {
+        // Also wins over the files of the looks
+        animation-play-state: paused !important;
+      }
+    }
+  }
+
+  @include choices.button("[data-animations='on']", '.stage--start.stage--active .button--start');
+  @include choices.scene("[data-animations='on']");
+  @include choices.strip("[data-animations='on']", '.stage--result.stage--active .stage-result__image');
+}
+
+// These were here before the setting, and follow it.
+[data-animations='off'] {
+  .sidenav,
+  .gallery {
+    &,
+    * {
+      transition: none;
+    }
+  }
+}

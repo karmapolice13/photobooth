@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "halloween-b",
+  "name": "Moonlight",
+  "season": "halloween",
+  "colors": {
+    "background": "#17130c",
+    "text": "#efe8d3",
+    "button": "#df7b3a",
+    "buttonText": "#17130c"
+  },
+  "logo": "cream-orange",
+  "pictures": {
+    "start": "start.png",
+    "menu": "menu.png",
+    "result": "result.png"
+  },
+  "layers": [
+    {
+      "picture": "layer-1.png",
+      "motion": "drift"
+    },
+    {
+      "picture": "layer-2.png",
+      "motion": "drift"
+    },
+    {
+      "picture": "layer-3.png",
+      "motion": "drift"
+    }
+  ]
+}

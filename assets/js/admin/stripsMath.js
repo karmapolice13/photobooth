@@ -20,6 +20,10 @@ const stripsMath = (function () {
         flip: 'none',
         filter: null
     };
+    // How small and how large boxes can be
+    const PHOTO_LIMITS = { minW: MIN_SIZE, minH: MIN_SIZE, maxH: HEIGHT };
+    const DATE_LIMITS = { minW: 100, minH: 24, maxH: 200 };
+    const DATE_DEFAULTS = { font: 'dosis', color: '#4c371c', align: 'center', format: 'long' };
     const FIELDS = ['index', 'x', 'y', 'w', 'h', ...Object.keys(PHOTO_DEFAULTS)];
 
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -29,10 +33,10 @@ const stripsMath = (function () {
     const shift = (slot, x) => ({ ...slot, x: slot.x + x });
 
     /** Whole pixels inside one half of the sheet, never across the cut */
-    const clampBox = (box, half = getHalf(box)) => {
+    const clampBox = (box, half = getHalf(box), { minW, minH, maxH } = PHOTO_LIMITS) => {
         const left = half * HALF;
-        const w = clamp(Math.round(box.w), MIN_SIZE, HALF);
-        const h = clamp(Math.round(box.h), MIN_SIZE, HEIGHT);
+        const w = clamp(Math.round(box.w), minW, HALF);
+        const h = clamp(Math.round(box.h), minH, maxH);
 
         return {
             ...box,
@@ -92,13 +96,18 @@ const stripsMath = (function () {
      * @param {object} box The box when the drag began
      * @param {number} dx,dy Way of the finger in pixels of the sheet
      * @param {object} options "others" are the other boxes, "threshold" is 0 without snapping, and
-     *     "canChangeHalf" lets the box jump over the cut
+     *     "canChangeHalf" lets the box jump over the cut. "limits" are DATE_LIMITS for a date.
      * @returns {{box: object, lines: {x: number[], y: number[]}}}
      */
-    const moveBox = (box, dx, dy, { others = [], threshold = 0, canChangeHalf = false } = {}) => {
+    const moveBox = (
+        box,
+        dx,
+        dy,
+        { others = [], threshold = 0, canChangeHalf = false, limits = PHOTO_LIMITS } = {}
+    ) => {
         const moved = { ...box, x: box.x + dx, y: box.y + dy };
         const half = canChangeHalf ? Number(moved.x + box.w / 2 >= HALF) : getHalf(box);
-        const free = clampBox(moved, half);
+        const free = clampBox(moved, half, limits);
         if (!threshold) {
             return { box: free, lines: { x: [], y: [] } };
         }
@@ -114,7 +123,8 @@ const stripsMath = (function () {
         };
         const result = clampBox(
             { ...free, x: free.x + snap('x', free.x, free.w), y: free.y + snap('y', free.y, free.h) },
-            half
+            half,
+            limits
         );
 
         return { box: result, lines: getLines(result, targets) };
@@ -123,10 +133,10 @@ const stripsMath = (function () {
     /**
      * @param {string} handle Edges that move, for example "nw" for the upper left corner
      */
-    const resizeBox = (box, handle, dx, dy, { others = [], threshold = 0 } = {}) => {
+    const resizeBox = (box, handle, dx, dy, { others = [], threshold = 0, limits = PHOTO_LIMITS } = {}) => {
         const half = getHalf(box);
         const targets = getTargets(others, half);
-        const resize = (axis, start, size, way, isFirst, isLast, min, max) => {
+        const resize = (axis, start, size, way, isFirst, isLast, min, max, [minSize, maxSize]) => {
             let [from, to] = [start, start + size];
             const move = (value) => {
                 const lines = [...targets[axis].edges, ...targets[axis].centers];
@@ -134,9 +144,9 @@ const stripsMath = (function () {
                 return Math.round(value + (threshold ? getSnap([value], lines, threshold) : 0));
             };
             if (isFirst) {
-                from = clamp(move(from + way), min, to - MIN_SIZE);
+                from = clamp(move(from + way), Math.max(min, to - maxSize), to - minSize);
             } else if (isLast) {
-                to = clamp(move(to + way), from + MIN_SIZE, max);
+                to = clamp(move(to + way), from + minSize, Math.min(max, from + maxSize));
             }
 
             return [from, to - from];
@@ -149,9 +159,13 @@ const stripsMath = (function () {
             handle.includes('w'),
             handle.includes('e'),
             half * HALF,
-            (half + 1) * HALF
+            (half + 1) * HALF,
+            [limits.minW, HALF]
         );
-        const [y, h] = resize('y', box.y, box.h, dy, handle.includes('n'), handle.includes('s'), 0, HEIGHT);
+        const [y, h] = resize('y', box.y, box.h, dy, handle.includes('n'), handle.includes('s'), 0, HEIGHT, [
+            limits.minH,
+            limits.maxH
+        ]);
         const result = { ...box, x, y, w, h };
 
         return { box: result, lines: threshold ? getLines(result, targets) : { x: [], y: [] } };
@@ -209,6 +223,84 @@ const stripsMath = (function () {
             ? { slots: closeGaps(left), isLossy: right.length > 0 }
             : { slots: closeGaps(right.map((slot) => shift(slot, -HALF))), isLossy: false };
     };
+
+    // ---------------------------------------------------------------- dates, one on each strip
+
+    const isSameDate = (a, b) => Object.keys({ ...a, ...b }).every((field) => a[field] === b[field]);
+
+    /** The date of the left half if the right one is the same, also if there is none. Else null. */
+    const findTwinDates = (dates) => {
+        const left = dates.filter((date) => getHalf(date) === 0);
+        const right = dates.filter((date) => getHalf(date) === 1).map((date) => shift(date, -HALF));
+
+        return left.length === right.length && left.every((date, position) => isSameDate(date, right[position]))
+            ? left
+            : null;
+    };
+
+    /** The date for both halves, and whether another one is lost */
+    const makeTwinDates = (dates) => {
+        const left = dates.filter((date) => getHalf(date) === 0);
+        const right = dates.filter((date) => getHalf(date) === 1).map((date) => shift(date, -HALF));
+        const kept = [...left, ...right].slice(0, 1);
+
+        return { dates: kept, isLossy: [...left, ...right].some((date) => !isSameDate(date, kept[0])) };
+    };
+
+    /**
+     * The dates after the boxes became the same in both halves, or not, or after a sheet became a strip
+     *
+     * @param {{isTwin: boolean}} before
+     * @param {{isTwin: boolean, isSheet: boolean}} after
+     */
+    const convertDates = (dates, before, after) => {
+        if (after.isSheet && before.isTwin === after.isTwin) {
+            return dates;
+        }
+
+        return after.isSheet && before.isTwin ? expand(dates, true) : makeTwinDates(dates).dates;
+    };
+
+    /**
+     * A date beside the photos, where the template is calm, or else over the lower edge. It is dark or light.
+     *
+     * @param {(box: object) => {detail: number, light: number}} look What the template shows there: how much it
+     *     changes, and its brightness from 0 to 1
+     */
+    const createDate = (half, slots, look = () => ({ detail: 0, light: 1 })) => {
+        const box = { x: half * HALF + 60, y: 1700, w: HALF - 120, h: 48 };
+        const isFree = ({ y }) =>
+            slots.every((slot) => getHalf(slot) !== half || slot.y >= y + box.h + 10 || slot.y + slot.h + 10 <= y);
+        const [best] = Array.from({ length: 84 }, (item, step) => ({ ...box, y: 1700 - step * 20 }))
+            .filter(isFree)
+            .map((place) => ({ place, detail: look(place).detail }))
+            // Places that are equally calm keep their order, from bottom to top.
+            .sort((a, b) => a.detail - b.detail);
+        const place = best?.place ?? box;
+
+        return { ...place, ...DATE_DEFAULTS, ...(look(place).light < 0.5 ? { color: '#efe8d3' } : {}) };
+    };
+
+    /**
+     * Where the text lies in its box, as in Collage::drawDates() of the server
+     *
+     * @param {object} date
+     * @param {{left: number, right: number, top: number, bottom: number}} size Edges of the text at 100 px, from
+     *     the start of its base line. "top" and "bottom" are those of all letters.
+     */
+    const placeDate = ({ w, h, align }, { left, right, top, bottom }) => {
+        const margin = 2 + Math.floor(w / 200);
+        const scale = Math.min((w - 2 * margin) / (right - left), (h - 2) / (bottom - top));
+        const free = w - 2 * margin - (right - left) * scale;
+
+        return {
+            size: 100 * scale,
+            x: margin - left * scale + free * { left: 0, center: 0.5, right: 1 }[align],
+            y: 1 - top * scale + (h - 2 - (bottom - top) * scale) / 2
+        };
+    };
+
+    // ---------------------------------------------------------------- photo numbers
 
     const countPhotos = (slots) => new Set(slots.map(({ index }) => index)).size;
 
@@ -387,6 +479,7 @@ const stripsMath = (function () {
         MAX_SHOTS,
         MAX_SLOTS,
         PHOTO_DEFAULTS,
+        DATE_LIMITS,
         clampBox,
         getHalf,
         createSlot,
@@ -396,6 +489,11 @@ const stripsMath = (function () {
         expand,
         findTwin,
         makeTwin,
+        findTwinDates,
+        makeTwinDates,
+        convertDates,
+        createDate,
+        placeDate,
         countPhotos,
         closeGaps,
         getChoices,

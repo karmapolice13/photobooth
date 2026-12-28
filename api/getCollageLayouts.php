@@ -150,7 +150,7 @@ function buildCollageLayoutPreviewSvg(string $layoutId, ?array $layoutData): str
 
     foreach ($positions as $pos) {
         $svg .= sprintf(
-            '<rect x="%s" y="%s" width="%s" height="%s" fill="#4A90E2" stroke="#FFFFFF" stroke-width="2" rx="2"/>',
+            '<rect x="%s" y="%s" width="%s" height="%s" fill="#3c4c03" stroke="#FFFFFF" stroke-width="2" rx="2"/>',
             number_format($pos['x'] + 2, 1, '.', ''),
             number_format($pos['y'] + 2, 1, '.', ''),
             number_format($pos['w'] - 4, 1, '.', ''),

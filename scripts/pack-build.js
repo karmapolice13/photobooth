@@ -62,7 +62,6 @@ function createArchive(fileName, archive) {
     archive.directory('src');
     archive.directory('template');
     archive.directory('test');
-    archive.directory('tools');
     archive.directory('vendor');
     archive.file('config/.htaccess');
     archive.directory('faq');

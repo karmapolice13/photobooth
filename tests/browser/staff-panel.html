@@ -2,7 +2,9 @@
 <html lang="en">
     <meta charset="utf-8" />
     <title>Staff panel check</title>
+    <link rel="stylesheet" href="../../resources/css/framework.css" />
     <div class="stage stage--active" data-stage="start"></div>
+    <button type="button" class="staff-lock"><i></i></button>
     <pre id="result">Running…</pre>
     <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
     <script>
@@ -46,8 +48,30 @@
         const rotaryController = { focusSet() {} };
 
         let waiting = 2;
+        let problem = { reason: 'offline', dropped: 3 };
         let locked = false;
-        $.ajax = ({ url, data }) => {
+        let paper = { state: 'off', sheets: null, warning: 20, damaged: false };
+        let paperAnswers = [];
+        // Behaves like api/paper.php
+        const answerPaper = (method, data) => {
+            const answer = $.Deferred();
+            calls.push('paper ' + (method === 'GET' ? 'GET' : Object.values({ ...data, csrf: '' }).join(' ').trim()));
+            if (data?.action === 'off') {
+                paper = { ...paper, sheets: null };
+            } else if (data) {
+                paper = { ...paper, damaged: false, [data.action]: data[data.action] };
+            }
+            const { sheets, warning } = paper;
+            paper.state = sheets === null ? 'off' : sheets === 0 ? 'empty' : sheets <= warning ? 'low' : 'ok';
+            const [status, body] = paperAnswers.shift() ?? [200, { ...paper }];
+            setTimeout(() => (status === 200 ? answer.resolve(body) : answer.reject({ status, responseJSON: body }, 'error', '')));
+
+            return answer.promise();
+        };
+        $.ajax = ({ url, data, method }) => {
+            if (url === 'api/paper.php') {
+                return answerPaper(method, data);
+            }
             const answer = $.Deferred();
             const fail = (status, error) => answer.reject({ status, responseJSON: { error } }, 'error', '');
             if (url === 'api/print.php') {
@@ -61,7 +85,7 @@
             } else {
                 answer.resolve({
                     success: true,
-                    outbox: { enabled: true, pending: waiting },
+                    outbox: { enabled: true, pending: waiting, ...problem },
                     photos: [{ name: 'new.jpg', thumb: 'data:,', time: 1767225600 }]
                 });
             }
@@ -99,8 +123,97 @@
                 await wait();
             };
 
+            const section = () => panel().querySelector('.staff-panel__paper');
+            const shown = () => [...section().querySelectorAll('button')].filter((element) => !element.hidden);
+            const hasMark = () => document.querySelector('.staff-lock').classList.contains('staff-lock--notice');
+            const type = async (label, digits, confirm = 'confirm') => {
+                button(label, section()).focus();
+                button(label, section()).click();
+                await wait();
+                const pad = document.querySelector('.staff-number');
+                check(pad.open && pad.querySelector('button[value=confirm]').disabled, 'Nothing to save yet: ' + label);
+                check(document.activeElement === pad.querySelector('input'), 'A keyboard can type at once');
+                [...digits].forEach((digit) =>
+                    (digit === '<' ? pad.querySelector('.backspace') : button(digit, pad)).click()
+                );
+                pad.querySelectorAll('.keyboard-button, .dialog-button').forEach((element) => {
+                    const { width, height } = element.getBoundingClientRect();
+                    check(width >= 44 && height >= 44, 'A key is only ' + width + ' x ' + height);
+                });
+                if (confirm === 'confirm') {
+                    pad.querySelector('button[value=confirm]').click();
+                } else {
+                    // The idle timer closes the dialog like this.
+                    pad.close();
+                }
+                await wait();
+                check(!document.querySelector('.staff-number'), 'The number pad is gone');
+            };
+            const checkPaper = async () => {
+                check(calls.filter((call) => call === 'paper GET').length === 2, 'Read after opening and after a print');
+                check(shown().length === 1 && section().textContent.includes('staff_paper_off_note'), 'Off is one button');
+                await type('staff_paper_count', '49<8');
+                check(calls.at(-1) === 'paper sheets 48', 'The number is sent');
+                check(section().dataset.state === 'ok' && !hasMark(), 'Enough paper');
+                check(section().querySelector('strong').textContent === '48', 'The number is shown');
+                check(section().textContent.includes('for 96'), 'And the strips');
+                check(document.activeElement === shown()[0], 'The focus moves to a button that is still there');
+                check(section().textContent.includes('staff_paper_strips') && shown().length === 4, 'All buttons');
+
+                let count = calls.length;
+                await type('staff_paper_correct', '7', '');
+                check(calls.length === count, 'Closing the pad changes nothing');
+                await type('staff_paper_warning', '50');
+                check(calls.at(-1) === 'paper warning 50' && section().dataset.state === 'low', 'The warning number');
+                check(section().textContent.includes('staff_paper_low'), 'Low in words, not only as a color');
+                check(!section().querySelector('.fa-triangle-exclamation').hidden, 'And as a sign');
+                check(hasMark(), 'The lock has a mark');
+                const label = document.querySelector('.staff-lock').getAttribute('aria-label');
+                check(label === 'staff_panel_notice', 'Screen readers get it too');
+                await type('staff_paper_correct', '0');
+                check(section().dataset.state === 'empty' && hasMark(), 'Empty');
+                check(section().textContent.includes('staff_paper_empty_note'), 'What to do');
+                await type('staff_paper_new', '1');
+                check(section().textContent.includes('staff_paper_left_one'), 'One sheet');
+                await type('staff_paper_new', '500');
+                check(section().dataset.state === 'ok' && !hasMark(), 'The mark goes with new paper');
+
+                // No answer, then the number is lost
+                paperAnswers = [[500, { reason: 'server' }]];
+                await type('staff_paper_correct', '5');
+                check(section().dataset.state === 'error' && shown().length === 1, 'No answer from the booth');
+                paper = { sheets: null, warning: 50, damaged: true };
+                button('staff_paper_retry', section()).click();
+                await wait();
+                check(section().dataset.state === 'damaged' && hasMark(), 'The number is lost');
+                check(shown()[0] === button('staff_paper_count', section()), 'Count again');
+                await type('staff_paper_count', '80');
+
+                count = calls.length;
+                button('staff_paper_turn_off', section()).click();
+                await wait();
+                const question = () => document.querySelector('dialog:not(.staff-panel)');
+                check(question().textContent.includes('staff_paper_turn_off_confirm'), 'A question first');
+                button('cancel', question()).click();
+                await wait();
+                check(calls.length === count, 'Still on');
+                button('staff_paper_turn_off', section()).click();
+                await wait();
+                button('staff_paper_turn_off', question()).click();
+                await wait();
+                check(calls.at(-1) === 'paper off' && section().dataset.state === 'off', 'Off again');
+
+                panel().querySelectorAll('button').forEach((element) => {
+                    const { height } = element.getBoundingClientRect();
+                    check(height === 0 || height >= 44, element.textContent + ' is only ' + height + ' px');
+                });
+                await wait(300);
+                check(calls.at(-1) === 'paper off', 'Nothing asks again by itself');
+            };
+
             try {
-                photoboothTools.getTranslation = (key) => key;
+                photoboothTools.getTranslation = (key) =>
+                    ({ staff_outbox_dropped: 'dropped %s', staff_paper_left: 'for %s' })[key] ?? key;
                 const visited = [];
                 photoboothTools.navigate = (url) => visited.push(url);
 
@@ -126,8 +239,14 @@
                 select.dispatchEvent(new Event('change'));
                 check(calls.includes('restart') && calls.some((call) => call.startsWith('camera a')), 'Camera buttons work');
 
+                const outbox = panel().querySelector('.staff-panel__outbox');
+                const reasons = [...outbox.querySelectorAll('.staff-panel__reason')];
+                check(!reasons[0].hidden && reasons[0].textContent.endsWith('reason_offline'), 'Why uploads wait');
+                check(!reasons[1].hidden && reasons[1].textContent.includes('3'), 'How many uploads were given up');
+                problem = { reason: 'offline', dropped: 0 };
                 button('staff_outbox_retry').click();
                 await wait();
+                check(reasons.every((reason) => reason.hidden), 'Nothing waits, so there is no reason');
                 check(calls.indexOf('retry') < calls.indexOf('outbox'), 'Items are made due, then sent');
                 check(calls.at(-1) === 'status', 'The new state is loaded after sending');
                 check(button('staff_outbox_retry').disabled, 'There is nothing left to send');
@@ -149,6 +268,9 @@
                 printed.done();
                 check(panel().open, 'The panel returns after printing');
 
+                await wait();
+                await checkPaper();
+
                 button('staff_lock').click();
                 await wait();
                 check(!panel() && !staffPanel.isOpen(), 'The panel closes');
@@ -169,6 +291,12 @@
                 await wait();
                 check(!panel(), 'Expired access closes the panel');
                 locked = false;
+
+                // The access ended while the panel was open.
+                await enterPin('2468');
+                paperAnswers = [[403, { reason: 'locked', error: 'The staff panel is locked.' }]];
+                await type('staff_paper_count', '5');
+                check(!panel(), 'Expired access closes the panel here too');
 
                 await enterPin('2468');
                 button('staff_settings').click();

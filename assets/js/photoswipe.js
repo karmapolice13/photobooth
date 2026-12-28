@@ -215,7 +215,12 @@ function initPhotoSwipeFromDOM(gallerySelector) {
 
                                 const qrImage = document.createElement('img');
                                 qrImage.addEventListener('load', () => {
-                                    $('.pswp').append(qrWrapper);
+                                    // The long link of an online download needs a larger code, so the button opens it.
+                                    const isLong = qrImage.naturalWidth > 400;
+                                    $('.pswp__button--qrcode').toggle(isLong);
+                                    if (!isLong) {
+                                        $('.pswp').append(qrWrapper);
+                                    }
                                 });
                                 qrImage.src =
                                     environment.publicFolders.api + '/qrcode.php?filename=' + slideFilename(pswp);

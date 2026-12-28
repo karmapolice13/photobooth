@@ -11,6 +11,8 @@ use Photobooth\Factory\CollageConfigFactory;
 use Photobooth\Service\ApplicationService;
 use Photobooth\Service\AssetService;
 use Photobooth\Service\LanguageService;
+use Photobooth\Service\StripDesignService;
+use Photobooth\Utility\DesignPackage;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\StripTemplateUtility;
@@ -31,17 +33,24 @@ try {
 }
 
 // "0" means that PHP has no limit.
-$limits = array_filter([
+$getLimit = static fn (int $limit): int => min(array_filter([
     ini_parse_quantity((string) ini_get('upload_max_filesize')),
     ini_parse_quantity((string) ini_get('post_max_size')),
-    StripTemplateUtility::MAX_FILE_BYTES,
-], static fn (int $limit): bool => $limit > 0);
+    $limit,
+], static fn (int $value): bool => $value > 0));
+$dates = [];
+foreach (array_keys(StripDesignService::DATE_FORMATS) as $format) {
+    $dates[$format] = ['text' => StripDesignService::formatDate($format, new DateTimeImmutable()), 'letters' => StripDesignService::getDateLetters($format)];
+}
 $collageConfig = CollageConfigFactory::fromConfig($config);
 $settings = [
     'samples' => $samples,
+    'dates' => $dates,
+    'language' => $config['ui']['language'],
     'cameraFlip' => $collageConfig->pictureFlip,
     'cameraRotation' => $collageConfig->pictureRotation,
-    'maxBytes' => min($limits),
+    'maxBytes' => $getLimit(StripTemplateUtility::MAX_FILE_BYTES),
+    'maxPackageBytes' => $getLimit(DesignPackage::MAX_BYTES),
     'loginUrl' => PathUtility::getPublicPath('login'),
     'texts' => array_filter($languageService->all(), static fn (string $key): bool => str_starts_with($key, 'strips:') || str_starts_with($key, 'strip_design_'), ARRAY_FILTER_USE_KEY),
 ];
@@ -64,11 +73,12 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
 
     <!-- All designs -->
     <div class="strips-page" data-page="list" hidden>
-        <header class="strips-bar">
-            <a class="strips-button strips-button--plain" href="<?= PathUtility::getPublicPath('admin') ?>#collage"><i class="fa fa-arrow-left"></i> <?= $t('back_to_settings') ?></a>
-            <h1><?= $t('title') ?></h1>
-            <button type="button" class="strips-button" data-action="import"><i class="fa fa-upload"></i> <?= $t('import') ?></button>
-        </header>
+        <?= getAdminBar(
+            $languageService->translate('strips:title'),
+            PathUtility::getPublicPath('admin') . '#collage',
+            $languageService->translate('strips:back_to_settings'),
+            '<button type="button" class="qr-button" data-action="import"><i class="fa fa-upload" aria-hidden="true"></i> ' . $t('import') . '</button>'
+        ) ?>
         <main class="strips-list">
             <div class="strips-note strips-note--warning" id="strips-draft" hidden>
                 <i class="fa fa-triangle-exclamation"></i>
@@ -76,8 +86,28 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                 <button type="button" class="strips-button" data-action="continue-draft"><?= $t('draft_continue') ?></button>
                 <button type="button" class="strips-button strips-button--plain" data-action="discard-draft"><?= $t('draft_discard') ?></button>
             </div>
-            <div class="strips-note" id="strips-state" role="status"></div>
+            <div class="strips-note strips-note--menu">
+                <i class="fa fa-circle-info"></i>
+                <div>
+                    <p id="strips-state" role="status"></p>
+                    <p class="strips-hint"><?= $t('menu_rule') ?> <?= $t('reload_booth') ?></p>
+                </div>
+            </div>
+            <details class="strips-help" id="strips-help">
+                <summary><i class="fa fa-circle-question"></i> <?= $t('help_title') ?></summary>
+                <ol>
+                    <?php foreach (['download', 'change', 'upload'] as $step): ?>
+                        <li><strong><?= $t('help_' . $step) ?></strong> <?= $t('help_' . $step . '_text') ?></li>
+                    <?php endforeach; ?>
+                </ol>
+                <p><strong><?= $t('help_holes') ?></strong> <?= $t('help_holes_text') ?></p>
+            </details>
             <div class="strips-cards" id="strips-cards"></div>
+            <section class="strips-seasonal" id="strips-seasonal" hidden>
+                <h2><?= $t('seasonal') ?></h2>
+                <p><?= $t('seasonal_text') ?></p>
+                <div id="strips-seasons"></div>
+            </section>
             <section class="strips-drop" id="strips-drop">
                 <i class="fa fa-images"></i>
                 <h2 data-when="empty"><?= $t('empty_title') ?></h2>
@@ -96,6 +126,7 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
     <!-- One design -->
     <div class="strips-page" data-page="editor" hidden>
         <header class="strips-bar">
+            <?= getAdminLogo() ?>
             <button type="button" class="strips-button strips-button--plain" data-action="close"><i class="fa fa-arrow-left"></i> <?= $t('all_designs') ?></button>
             <label class="strips-name"><span><?= $t('name') ?></span><input type="text" id="strips-name" maxlength="40" autocomplete="off"></label>
             <span class="strips-saved" id="strips-saved" role="status"></span>
@@ -138,6 +169,7 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
             <aside class="strips-panel">
                 <div class="strips-tabs" role="tablist">
                     <button type="button" role="tab" id="strips-tab-photos" aria-controls="strips-photos" data-tab="photos"><?= $t('tab_photos') ?></button>
+                    <button type="button" role="tab" id="strips-tab-date" aria-controls="strips-date" data-tab="date"><?= $t('tab_date') ?></button>
                     <button type="button" role="tab" id="strips-tab-template" aria-controls="strips-template" data-tab="template"><?= $t('tab_template') ?></button>
                     <button type="button" role="tab" id="strips-tab-guests" aria-controls="strips-guests" data-tab="guests"><?= $t('tab_guests') ?></button>
                 </div>
@@ -212,6 +244,55 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                     </div>
                 </div>
 
+                <div class="strips-tabpage" role="tabpanel" id="strips-date" aria-labelledby="strips-tab-date" hidden>
+                    <div class="strips-choice" id="strips-date-sides" role="group" aria-label="<?= $t('date_side') ?>">
+                        <button type="button" data-date-half="0"><?= $t('side_left') ?></button>
+                        <button type="button" data-date-half="1"><?= $t('side_right') ?></button>
+                    </div>
+                    <label class="strips-switch">
+                        <input type="checkbox" role="switch" id="strips-date-on">
+                        <span><strong><?= $t('date_on') ?></strong><small><?= $t('date_text') ?></small></span>
+                    </label>
+                    <div id="strips-date-box">
+                        <h2><?= $t('date_format') ?></h2>
+                        <div class="strips-formats" id="strips-date-formats" role="group" aria-label="<?= $t('date_format') ?>"></div>
+                        <h2><?= $t('date_look') ?></h2>
+                        <div class="strips-row">
+                            <span><?= $t('date_font') ?></span>
+                            <div class="strips-choice" role="group" aria-label="<?= $t('date_font') ?>">
+                                <button type="button" class="strips-font--dosis" data-date-value="font:dosis"><?= $t('date_font_dosis') ?></button>
+                                <button type="button" class="strips-font--script" data-date-value="font:script"><?= $t('date_font_script') ?></button>
+                            </div>
+                        </div>
+                        <div class="strips-row">
+                            <span><?= $t('date_align') ?></span>
+                            <div class="strips-choice" role="group" aria-label="<?= $t('date_align') ?>">
+                                <?php foreach (['left', 'center', 'right'] as $align): ?>
+                                    <button type="button" data-date-value="align:<?= $align ?>" title="<?= $t('align_' . $align) ?>" aria-label="<?= $t('align_' . $align) ?>"><i class="fa fa-align-<?= $align ?>"></i></button>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <div class="strips-row">
+                            <span><?= $t('date_color') ?></span>
+                            <div class="strips-colors" id="strips-date-colors" role="group" aria-label="<?= $t('date_color') ?>"></div>
+                        </div>
+                        <div class="strips-row">
+                            <label for="strips-date-color"><?= $t('date_color_own') ?></label>
+                            <div class="strips-color">
+                                <input type="color" id="strips-date-color">
+                                <button type="button" class="strips-button strips-button--plain" data-action="pick-color" hidden><i class="fa fa-eye-dropper"></i> <?= $t('date_pick') ?></button>
+                            </div>
+                        </div>
+                        <h2><?= $t('date_place') ?></h2>
+                        <p class="strips-hint"><?= $t('date_place_text') ?></p>
+                        <div class="strips-fields">
+                            <?php foreach (['x', 'y', 'w', 'h'] as $field): ?>
+                                <label><span><?= $t('field_' . $field) ?></span><input type="number" inputmode="numeric" step="1" data-date-box="<?= $field ?>"></label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="strips-tabpage" role="tabpanel" id="strips-template" aria-labelledby="strips-tab-template" hidden>
                     <h2><?= $t('layer') ?></h2>
                     <?php foreach (['overlay', 'underlay'] as $layer): ?>
@@ -280,13 +361,13 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
         </main>
     </div>
 
-    <input type="file" id="strips-file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
+    <input type="file" id="strips-file" accept="image/png,image/jpeg,.png,.jpg,.jpeg,.zip" hidden>
     <div class="strips-dropping" id="strips-dropping" hidden><p><i class="fa fa-upload"></i> <?= $t('drop_now') ?></p></div>
     <dialog class="strips-dialog" id="strips-dialog" aria-labelledby="strips-dialog-title"></dialog>
 </div>
 
 <?php
-include PathUtility::getAbsolutePath('admin/components/footer.scripts.php');
+        include PathUtility::getAbsolutePath('admin/components/footer.scripts.php');
 $assetService = AssetService::getInstance();
 echo '<script src="' . $assetService->getUrl('resources/js/admin/stripsMath.js') . '"></script>';
 echo '<script src="' . $assetService->getUrl('resources/js/admin/strips.js') . '"></script>';

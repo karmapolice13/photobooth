@@ -1,0 +1,101 @@
+// Summer A: sun over the sea
+@use 'sass:math';
+@use 'seasons/look' as *;
+
+@function a($file) {
+  @return art('summer-a', $file);
+}
+
+// $size is the height of sun and sea together, 560 units
+@mixin sea($size) {
+  background-image: a('sun'), a('waves-1'), a('waves-2'), a('waves-3');
+  background-position:
+    right calc(-155 / 560 * $size) bottom calc(130 / 560 * $size),
+    0 100%,
+    0 100%,
+    0 100%;
+  background-repeat: no-repeat, repeat-x, repeat-x, repeat-x;
+  background-size:
+    auto calc(414 / 560 * $size),
+    auto calc(130 / 560 * $size),
+    auto calc(130 / 560 * $size),
+    auto calc(130 / 560 * $size);
+}
+
+@include look('summer-a') {
+  @include start($cream, $brown);
+  @include start-button(#b94a2d, #ffffff);
+  @include page($cream);
+  @include main-button(#b94a2d, #ffffff);
+  @include capture(#e58a6c);
+
+  .season-art {
+    &__motif {
+      inset: auto -15vmin 12.5vmin auto;
+      width: calc(40vmin * 820 / 414);
+      height: 40vmin;
+      background-image: a('sun');
+    }
+
+    // Each group of waves is one repeat wider than the page.
+    &__move-1,
+    &__move-2,
+    &__move-3 {
+      top: auto;
+      right: -93vmin;
+      height: 12.5vmin;
+      background: a('waves-1') 0 0 / auto 100% repeat-x;
+    }
+
+    &__move-2 {
+      background-image: a('waves-2');
+    }
+
+    &__move-3 {
+      background-image: a('waves-3');
+    }
+  }
+
+  @include motion {
+    &__motif {
+      transform-origin: 50% 100%;
+      animation: season-grow 6s var(--motion-breathe) infinite alternate;
+    }
+
+    &__move-1 {
+      @include flow(12.5vmin, math.div(960, 130), 70s);
+    }
+
+    &__move-2 {
+      @include flow(12.5vmin, math.div(864, 130), 90s, reverse);
+    }
+
+    &__move-3 {
+      @include flow(12.5vmin, math.div(840, 130), 55s);
+    }
+  }
+
+  .stage--designs::before {
+    @include sea(44vmin);
+    scale: -1 1;
+  }
+
+  @include review-art {
+    @include sea(38vmin);
+  }
+
+  // The waves fade out before the buttons.
+  .stage--result::before {
+    @include sea(56vmin);
+    scale: -1 1;
+    mask-image: linear-gradient(to left, #000000 40%, transparent 66%);
+  }
+
+  .stage--result[data-download='code']::before {
+    background-position:
+      right -41vmin bottom 13vmin,
+      0 100%,
+      0 100%,
+      0 100%;
+  }
+}

@@ -29,44 +29,74 @@
   }
 
   &-dial {
+    --countdown-size: clamp(8rem, 30vmin, 22rem);
+
+    position: relative;
     display: grid;
     place-items: center;
-    width: clamp(8rem, 30vmin, 22rem);
+    width: var(--countdown-size);
     aspect-ratio: 1;
     border-radius: 50%;
     background: var(--label-background);
     font-size: clamp(4.5rem, 17vmin, 12.5rem);
-
-    > * {
-      grid-area: 1 / 1;
-    }
-
-    svg {
-      width: 100%;
-      height: 100%;
-      // Starts at the top
-      transform: rotate(-90deg);
-    }
   }
 
   &-track,
   &-ring {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 5;
+    position: absolute;
+    inset: 2.5%;
   }
 
   &-track {
+    border: calc(var(--countdown-size) * 0.05) solid;
+    border-radius: 50%;
     opacity: 0.2;
   }
 
-  &-ring {
-    stroke-dasharray: 1 2;
+  // Two halves of the ring, each cut off at the middle. Each turns out of its half in half a second.
+  &-half {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    overflow: hidden;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      box-sizing: border-box;
+      border: calc(var(--countdown-size) * 0.05) solid;
+    }
+
+    &--left {
+      left: 0;
+
+      &::before {
+        border-right: 0;
+        border-radius: var(--countdown-size) 0 0 var(--countdown-size);
+        transform-origin: 100% 50%;
+      }
+    }
+
+    &--right {
+      right: 0;
+
+      &::before {
+        border-left: 0;
+        border-radius: 0 var(--countdown-size) var(--countdown-size) 0;
+        transform-origin: 0 50%;
+      }
+    }
   }
 
   &-number {
     line-height: 1;
     // The digits of this font sit slightly low.
     translate: 0 -0.02em;
+
+    span {
+      display: block;
+    }
   }
 }

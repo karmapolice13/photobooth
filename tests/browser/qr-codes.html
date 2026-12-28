@@ -47,7 +47,9 @@
     </script>
     <script src="../../assets/js/core.js"></script>
     <script>
-        $(() => {
+        // Without an online download, everything is as before.
+        window.fetch = async () => new Response('{"state": "off", "ends": null}');
+        $(async () => {
             const result = document.getElementById('result');
             const body = document.querySelector('.modal-body');
             const check = (condition, message) => {
@@ -55,25 +57,25 @@
                     throw new Error(message);
                 }
             };
-            const show = () => {
-                photoBooth.showQrCode('photo.jpg');
+            const show = async () => {
+                await photoBooth.showQrCode('photo.jpg');
 
                 return [...body.querySelectorAll('img')].map((image) => image.getAttribute('src')).join(' ');
             };
             const photo = 'api/qrcode.php?filename=photo.jpg';
 
             try {
-                check(show() === photo, 'Only the photo code should be shown by default');
+                check((await show()) === photo, 'Only the photo code should be shown by default');
                 check(body.textContent.includes('qrHelp'), 'The help text should be shown by default');
                 check(!body.querySelector('.qr-warning'), 'A code that phones can open needs no warning');
 
                 config.qr.local_only = true;
-                show();
+                await show();
                 check(body.querySelector('.qr-warning'), 'A localhost code should show a warning');
 
                 config.webserver.wifi_qr = true;
                 check(
-                    show() === 'api/qrcode.php?type=wifi ' + photo,
+                    (await show()) === 'api/qrcode.php?type=wifi ' + photo,
                     'The Wi-Fi code should come before the photo code'
                 );
                 check(body.textContent.includes('Guests <b>&</b>'), 'The Wi-Fi name should be shown as plain text');
@@ -81,11 +83,18 @@
                 check(!body.textContent.includes('Own text'), 'Own text should be off');
 
                 config.qr.custom_text = true;
-                show();
+                await show();
                 check(body.textContent.includes('Own text'), 'Own text should be shown below the codes');
 
                 config.webserver.ssid = '';
-                check(show() === photo, 'A Wi-Fi without a name should have no code');
+                check((await show()) === photo, 'A Wi-Fi without a name should have no code');
+                config.webserver.wifi_qr = false;
+                await Promise.all([show(), show()]);
+                check(body.querySelectorAll('img').length === 1, 'A double tap should open one code');
+                window.fetch = async () => {
+                    throw new TypeError('No connection');
+                };
+                check((await show()) === photo, 'Without an answer, the code of the booth should be shown');
                 result.textContent = 'PASS: QR codes, Wi-Fi code, and warning are shown correctly';
             } catch (error) {
                 result.textContent = 'FAIL: ' + error.message;

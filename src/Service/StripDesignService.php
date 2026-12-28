@@ -13,19 +13,28 @@ use Photobooth\Utility\ProtectedJsonFile;
 use Psr\Log\LoggerInterface;
 
 /**
- * Reads, checks, and translates the strip designs in private/strips/<id>/strip.json.
+ * Reads, checks, and translates the strip designs in private/strips/<id>/strip.json, and the seasonal
+ * ones in resources/strips/<id>/strip.json.
+ *
+ * Updates replace the seasonal designs. What staff choose for them is in private/strips/seasonal.json.
  *
  * docs/workflow.md defines the file. src/Collage.php draws the strip. StripDesignEditorService changes designs.
  *
  * Files with version 1 are translated to the same form, but keep their way of drawing, so they look as before.
  *
  * @phpstan-type Slot array{index: int, x: int, y: int, w: int, h: int, fit: string, zoom: int|float, panX: int|float, panY: int|float, rotation: int|float, flip: string, filter: ?string}
- * @phpstan-type Design array{schemaVersion: int, id: string, name: string, group: ?string, shotCount: int, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, slots: list<Slot>, template: ?string, templateHash: ?string, version: string}
- * @phpstan-type Inspection array{enabled: bool, token: string, data: mixed, design: ?Design, reason: ?string}
+ * @phpstan-type Season array{from: string, to: string}
+ * @phpstan-type DateBox array{x: int, y: int, w: int, h: int, font: string, color: string, align: string, format: string}
+ * @phpstan-type Design array{schemaVersion: int, id: string, name: string, group: ?string, season: ?Season, shotCount: int, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, slots: list<Slot>, dates: list<DateBox>, day: ?string, template: ?string, templateHash: ?string, version: string}
+ * @phpstan-type Inspection array{enabled: bool, token: string, data: mixed, design: ?Design, reason: ?string, isSeasonal: bool, isToday: bool}
  */
 class StripDesignService
 {
     public const DIRECTORY = 'private/strips';
+    /** Designs that come with the app. They are off until staff turn them on. */
+    public const SEASONAL_DIRECTORY = 'resources/strips';
+    /** Switches and dates of the seasonal designs: {"<id>": {"enabled": true, "season": {"from": "MM-DD", "to": "MM-DD"}}} */
+    public const CHOICES = 'seasonal.json';
     public const SINGLE_STRIP = 'single-strip';
     public const TWO_UP_SHEET = 'two-up-sheet';
     public const OVERLAY = 'overlay';
@@ -44,18 +53,36 @@ class StripDesignService
     /** What a slot does if its file does not say more */
     public const SLOT_DEFAULTS = ['zoom' => 1, 'panX' => 0, 'panY' => 0, 'rotation' => 0, 'flip' => 'none', 'filter' => null];
 
+    public const DATE_SIZE = ['minW' => 100, 'minH' => 24, 'maxH' => 200];
+    /** TTF files, because PHP on Windows cannot draw with the WOFF2 files of the screens. */
+    public const DATE_FONTS = [
+        'dosis' => 'resources/fonts/dosis/Dosis-SemiBold.ttf',
+        'script' => 'resources/fonts/GreatVibes-Regular.ttf',
+    ];
+    /** For DateTimeInterface::format(), which always writes English month names */
+    public const DATE_FORMATS = ['long' => 'F j, Y', 'short' => 'm.d.Y', 'day' => 'j M Y'];
+
     private const MAX_JSON_BYTES = 65536;
     private const MAX_CHECKED = 200;
     private const MAX_AGE_SECONDS = 30 * 86400;
 
     private readonly string $directory;
     private readonly string $usedDirectory;
+    private readonly string $seasonalDirectory;
     private readonly LoggerInterface $logger;
+    /** @var \Closure(): \DateTimeImmutable */
+    private readonly \Closure $clock;
     /** @var array<string, true>|null */
     private ?array $checked = null;
 
-    public function __construct(?LoggerInterface $logger = null)
+    /**
+     * @param (\Closure(): \DateTimeImmutable)|null $clock Time in the time zone of the booth, only given by tests
+     */
+    public function __construct(?LoggerInterface $logger = null, ?\Closure $clock = null)
     {
+        // lib/boot.php sets the time zone of the booth (ui.local_timezone).
+        $this->clock = $clock ?? static fn (): \DateTimeImmutable => new \DateTimeImmutable();
+        $this->seasonalDirectory = PathUtility::getAbsolutePath(self::SEASONAL_DIRECTORY);
         $this->directory = PathUtility::getAbsolutePath(self::DIRECTORY);
         $this->usedDirectory = FolderEnum::VAR->absolute() . DIRECTORY_SEPARATOR . 'strips';
         $this->logger = $logger ?? LoggerService::getInstance()->getLogger('main');
@@ -71,7 +98,7 @@ class StripDesignService
     }
 
     /**
-     * All designs that guests may use. Broken ones are logged and left out.
+     * All designs that guests may use today. Broken ones are logged and left out.
      *
      * @return array<string, Design>
      */
@@ -81,10 +108,10 @@ class StripDesignService
         foreach ($this->inspect() as $name => $inspection) {
             if ($inspection['reason'] !== null) {
                 $this->logger->error('Strip design left out: ' . $name . ': ' . $inspection['reason']);
-            } elseif ($inspection['design'] !== null) {
+            } elseif ($inspection['design'] !== null && $inspection['isToday']) {
                 $designs[$inspection['design']['id']] = $inspection['design'];
             } else {
-                $this->logger->debug('Strip design is turned off.', ['id' => $name]);
+                $this->logger->debug('Strip design is turned off or out of season.', ['id' => $name]);
             }
         }
 
@@ -95,22 +122,29 @@ class StripDesignService
      * All folders with a design, also those that are turned off or broken.
      *
      * "design" is null if the file cannot be used. "reason" says why guests do not see a design that is on.
-     * A design that is turned off is only checked if $checkAll is true.
+     * A design that is turned off is only checked if $checkAll is true. Seasonal designs that are off are left out then.
+     * "isToday" says if today is in the season of the design. Without a season, it always is.
+     * An own design with the ID of a seasonal one takes its place.
      *
      * @return array<string, Inspection>
      */
     public function inspect(bool $checkAll = false): array
     {
-        $names = is_dir($this->directory) ? @scandir($this->directory) : [];
+        $today = ($this->clock)();
         $result = [];
         $groups = [];
-        foreach ($names ?: [] as $name) {
-            if (str_starts_with($name, '.') || !is_dir($this->directory . DIRECTORY_SEPARATOR . $name)) {
+        $choices = $this->getChoices();
+        foreach (self::getFolders($this->directory) + self::getFolders($this->seasonalDirectory) as $name => $parent) {
+            $name = (string) $name;
+            $choice = $parent === $this->seasonalDirectory ? $choices[$name] ?? [] : null;
+            if ($choice !== null && !$checkAll && ($choice['enabled'] ?? false) !== true) {
                 continue;
             }
-            $inspection = $this->inspectFolder($name, $checkAll);
+            $inspection = $this->inspectFolder($name, $parent, $checkAll, $choice);
             $design = $inspection['design'];
-            if ($inspection['enabled'] && $design !== null && $design['group'] !== null) {
+            $inspection['isToday'] = $design === null || self::isInSeason($design['season'], $today);
+            // Designs that are never offered on the same day do not get in each other's way.
+            if ($inspection['enabled'] && $inspection['isToday'] && $design !== null && $design['group'] !== null) {
                 $other = $groups[$design['group']][$design['shotCount']] ?? null;
                 if ($other !== null) {
                     $inspection['reason'] = '"' . $other . '" has the same group and shotCount.';
@@ -125,13 +159,95 @@ class StripDesignService
     }
 
     /**
+     * Folders with designs, sorted by name.
+     *
+     * @return array<string, string> Name of the folder and its parent
+     */
+    private static function getFolders(string $directory): array
+    {
+        $names = is_dir($directory) ? @scandir($directory) : [];
+
+        return array_fill_keys(
+            array_filter($names ?: [], static fn (string $name): bool => !str_starts_with($name, '.') && is_dir($directory . DIRECTORY_SEPARATOR . $name)),
+            $directory
+        );
+    }
+
+    /**
+     * What staff chose for the seasonal designs. Anything unknown in the file is ignored, so nothing is on by mistake.
+     *
+     * @return array<string, array{enabled?: bool, season?: ?Season}> No "season" stands for the dates in strip.json, null for all year
+     */
+    public function getChoices(): array
+    {
+        $path = $this->directory . DIRECTORY_SEPARATOR . self::CHOICES;
+        if (!is_file($path)) {
+            return [];
+        }
+        $data = json_decode((string) @file_get_contents($path, false, null, 0, self::MAX_JSON_BYTES), true, 8);
+        if (!is_array($data)) {
+            $this->logger->error('The choices for the seasonal strip designs cannot be read: ' . self::CHOICES);
+
+            return [];
+        }
+        $choices = [];
+        foreach ($data as $id => $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $choice = ['enabled' => ($entry['enabled'] ?? false) === true];
+            if (array_key_exists('season', $entry)) {
+                try {
+                    $choice['season'] = $entry['season'] === null ? null : self::checkSeason($entry['season']);
+                } catch (StripDesignException) {
+                    $this->logger->error('Wrong dates for a seasonal strip design, its own dates are used: ' . $id);
+                }
+            }
+            $choices[(string) $id] = $choice;
+        }
+
+        return $choices;
+    }
+
+    /**
+     * True if this day is in the season. Both days count, and "from" after "to" goes past New Year.
+     *
+     * @param Season|null $season Null for all year
+     */
+    public static function isInSeason(?array $season, \DateTimeImmutable $day): bool
+    {
+        if ($season === null) {
+            return true;
+        }
+        ['from' => $from, 'to' => $to] = $season;
+        $isPastNewYear = $from > $to;
+        if ($day->format('L') === '0') {
+            // February ends a day earlier, so a season on February 29 is not skipped.
+            [$from, $to] = str_replace('02-29', '02-28', [$from, $to]);
+        }
+        $today = $day->format('m-d');
+
+        return $isPastNewYear ? $today >= $from || $today <= $to : $today >= $from && $today <= $to;
+    }
+
+    /**
+     * Seconds until the next day begins at the booth. Until then, getMenu() stays the same if nobody changes a design.
+     */
+    public function getSecondsUntilTomorrow(): int
+    {
+        $now = ($this->clock)();
+
+        return max(1, $now->modify('tomorrow')->getTimestamp() - $now->getTimestamp());
+    }
+
+    /**
      * What the page needs to show the designs, without server paths.
      *
      * @return list<array{id: string, name: string, group: ?string, shotCount: int, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, slots: list<Slot>, templateUrl: ?string}>
      */
     public function getMenu(): array
     {
-        return array_map(static fn (array $design): array => [
+        return array_map(fn (array $design): array => [
             'id' => $design['id'],
             'name' => $design['name'],
             'group' => $design['group'],
@@ -141,21 +257,30 @@ class StripDesignService
             'canvas' => $design['canvas'],
             'slots' => $design['slots'],
             'templateUrl' => $design['template'] === null ? null : PathUtility::getPublicPath(
-                self::DIRECTORY . '/' . $design['id'] . '/' . rawurlencode(basename($design['template']))
+                (dirname($design['template'], 2) === $this->seasonalDirectory ? self::SEASONAL_DIRECTORY : self::DIRECTORY)
+                . '/' . $design['id'] . '/' . rawurlencode(basename($design['template']))
             ) . '?v=' . substr((string) $design['templateHash'], 0, 12),
         ], array_values($this->getDesigns()));
     }
 
     /**
-     * The requested design. Without a valid one, the only design there is, or null for collage.layout.
+     * The requested design. Without a valid one, the only design of today, or null for collage.layout.
+     *
+     * The dates count when the menu opens, so guests keep the design that they chose right before midnight.
      *
      * @return Design|null
      */
     public function resolve(mixed $requestedId): ?array
     {
         $designs = $this->getDesigns();
-        if (is_string($requestedId) && isset($designs[$requestedId])) {
-            return $designs[$requestedId];
+        if (is_string($requestedId) && $requestedId !== '') {
+            if (isset($designs[$requestedId])) {
+                return $designs[$requestedId];
+            }
+            $inspection = $this->inspect()[$requestedId] ?? null;
+            if ($inspection !== null && $inspection['design'] !== null && $inspection['enabled'] && $inspection['reason'] === null) {
+                return $inspection['design'];
+            }
         }
         $design = count($designs) === 1 ? array_values($designs)[0] : null;
         if ($requestedId !== null && $requestedId !== '') {
@@ -184,6 +309,10 @@ class StripDesignService
         }
 
         $design = $this->resolve($requestedId);
+        if ($design !== null && $design['dates'] !== []) {
+            // The day of the first photo. Midnight or a filter later does not change it.
+            $design['day'] = ($this->clock)()->format('Y-m-d');
+        }
         try {
             return $this->remember($photo, $design);
         } catch (\Exception $e) {
@@ -234,9 +363,27 @@ class StripDesignService
         ]);
     }
 
+    public static function formatDate(string $format, \DateTimeInterface $day): string
+    {
+        return $day->format(self::DATE_FORMATS[$format]);
+    }
+
     /**
-     * The design in the format of the layout files. "fit", "slots", "photos", and "template" are only
+     * All characters that a format can have. The space for them is the same on every day, so the date does not
+     * jump or change its height from one month to the next.
+     */
+    public static function getDateLetters(string $format): string
+    {
+        $months = array_map(static fn (int $month): string => self::formatDate($format, new \DateTimeImmutable('2000-' . $month . '-1')), range(1, 12));
+
+        return implode('', array_unique(mb_str_split(implode('', $months) . '0123456789')));
+    }
+
+    /**
+     * The design in the format of the layout files. "fit", "slots", "photos", "template", and "dates" are only
      * known to strip designs.
+     *
+     * The date is that of the strip, or today if the design does not belong to one.
      *
      * @param Design $design
      * @return array<string, mixed>
@@ -250,6 +397,14 @@ class StripDesignService
                 $design['slots']
             ),
         ];
+        if ($design['dates'] !== []) {
+            $day = new \DateTimeImmutable($design['day'] ?? 'today');
+            $layout['dates'] = array_map(static fn (array $date): array => array_replace($date, [
+                'text' => self::formatDate($date['format'], $day),
+                'letters' => self::getDateLetters($date['format']),
+                'font' => PathUtility::getAbsolutePath(self::DATE_FONTS[$date['font']]),
+            ]), $design['dates']);
+        }
         if ($design['schemaVersion'] > 1) {
             return $layout + [
                 'photos' => $design['shotCount'],
@@ -282,14 +437,14 @@ class StripDesignService
             'id' => $design['id'],
             'name' => $design['name'],
             'enabled' => $enabled,
-        ] + ($design['group'] === null ? [] : ['group' => $design['group']]) + [
+        ] + ($design['group'] === null ? [] : ['group' => $design['group']]) + ($design['season'] === null ? [] : ['season' => $design['season']]) + [
             'shotCount' => $design['shotCount'],
             'sheetMode' => $design['sheetMode'],
             'renderLayer' => $design['renderLayer'],
             'canvas' => $design['canvas'],
         ] + ($design['template'] === null ? [] : ['templateImage' => basename($design['template'])]) + [
             'slots' => $design['slots'],
-        ];
+        ] + ($design['dates'] === [] ? [] : ['dates' => $design['dates']]);
     }
 
     /**
@@ -310,7 +465,7 @@ class StripDesignService
         self::checkFields(
             $data,
             ['schemaVersion', 'id', 'name', 'shotCount', 'canvas', 'slots', ...($isFirstVersion ? [] : ['sheetMode', 'renderLayer'])],
-            ['enabled', 'group', $pictureField],
+            ['enabled', 'group', 'season', 'dates', $pictureField],
             ''
         );
         self::assert(is_string($data['id']) && preg_match('/^[a-z0-9-]{1,40}$/D', $data['id']) === 1, 'id must have 1 to 40 characters: a-z, 0-9, and -.');
@@ -323,6 +478,7 @@ class StripDesignService
             );
         }
 
+        $season = array_key_exists('season', $data) ? self::checkSeason($data['season']) : null;
         $shotCount = $data['shotCount'];
         self::assert(is_int($shotCount) && $shotCount >= 1 && $shotCount <= self::MAX_SHOTS, 'shotCount must be 1 to ' . self::MAX_SHOTS . '.');
         $sheetMode = $isFirstVersion ? self::SINGLE_STRIP : $data['sheetMode'];
@@ -339,6 +495,7 @@ class StripDesignService
         );
 
         $slots = self::checkSlots($data['slots'], $shotCount, $canvas, $isFirstVersion);
+        $dates = array_key_exists('dates', $data) ? self::checkDates($data['dates'], $sheetMode) : [];
         $template = $templateHash = null;
         if (array_key_exists($pictureField, $data)) {
             [$template, $templateHash] = $this->checkTemplate($data[$pictureField], $pictureField, $directory, $canvas, $renderLayer === self::OVERLAY ? $slots : null);
@@ -350,21 +507,49 @@ class StripDesignService
         $content = $isFirstVersion
             ? [array_map(static fn (array $slot): array => array_slice($slot, 0, 6), $slots), $templateHash]
             : [$slots, $templateHash, $shotCount, $sheetMode, $renderLayer];
+        if ($dates !== []) {
+            $content[] = $dates;
+        }
 
         return [
             'schemaVersion' => $schemaVersion,
             'id' => $id,
             'name' => $data['name'],
             'group' => $data['group'] ?? null,
+            'season' => $season,
             'shotCount' => $shotCount,
             'sheetMode' => $sheetMode,
             'renderLayer' => $renderLayer,
             'canvas' => $canvas,
             'slots' => $slots,
+            'dates' => $dates,
+            'day' => null,
             'template' => $template,
             'templateHash' => $templateHash,
             'version' => substr(hash('sha256', json_encode($content, JSON_THROW_ON_ERROR)), 0, 16),
         ];
+    }
+
+    /**
+     * @return Season
+     * @throws StripDesignException
+     */
+    public static function checkSeason(mixed $season): array
+    {
+        self::assert(is_array($season), 'season must have from and to.');
+        self::checkFields($season, ['from', 'to'], [], 'season.');
+        $days = [];
+        foreach (['from', 'to'] as $field) {
+            $day = $season[$field];
+            // 2000 has a February 29.
+            self::assert(
+                is_string($day) && preg_match('/^(\d{2})-(\d{2})$/D', $day, $match) === 1 && checkdate((int) $match[1], (int) $match[2], 2000),
+                'season.' . $field . ' must be a day in the form MM-DD.'
+            );
+            $days[$field] = $day;
+        }
+
+        return $days;
     }
 
     /**
@@ -410,15 +595,44 @@ class StripDesignService
     }
 
     /**
+     * @return list<DateBox>
+     * @throws StripDesignException
+     */
+    private static function checkDates(mixed $entries, string $sheetMode): array
+    {
+        $max = $sheetMode === self::TWO_UP_SHEET ? 2 : 1;
+        self::assert(is_array($entries) && array_is_list($entries) && $entries !== [] && count($entries) <= $max, 'dates must be a list with ' . ($max === 1 ? '1 entry.' : '1 or 2 entries.'));
+        $dates = [];
+        foreach ($entries as $date) {
+            self::assert(is_array($date), 'Each date must be an object.');
+            self::checkFields($date, ['x', 'y', 'w', 'h', 'font', 'color', 'align', 'format'], [], 'dates.');
+            ['x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 'font' => $font, 'color' => $color, 'align' => $align, 'format' => $format] = $date;
+            self::checkBox($date, self::CANVAS[$sheetMode], 'The date', self::DATE_SIZE['minW'], self::DATE_SIZE['minH']);
+            self::assert($h <= self::DATE_SIZE['maxH'], 'The date must be at most ' . self::DATE_SIZE['maxH'] . ' px high.');
+            self::assert($x >= self::CUT_X || $x + $w <= self::CUT_X, 'The date must not cross the cut at x = ' . self::CUT_X . '.');
+            self::assert(is_string($font) && isset(self::DATE_FONTS[$font]), 'dates.font must be dosis or script.');
+            self::assert(is_string($color) && preg_match('/^#[0-9a-f]{6}$/Di', $color) === 1, 'dates.color must be # and six hex digits.');
+            self::assert(in_array($align, ['left', 'center', 'right'], true), 'dates.align must be left, center, or right.');
+            self::assert(is_string($format) && isset(self::DATE_FORMATS[$format]), 'dates.format must be long, short, or day.');
+            $dates[] = ['x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 'font' => $font, 'color' => $color, 'align' => $align, 'format' => $format];
+        }
+
+        return $dates;
+    }
+
+    /**
      * @param array<mixed> $box
      * @param array{width: int, height: int} $canvas
      * @throws StripDesignException
      */
-    public static function checkBox(array $box, array $canvas, string $name): void
+    public static function checkBox(array $box, array $canvas, string $name, int $minWidth = self::MIN_SLOT_SIZE, int $minHeight = self::MIN_SLOT_SIZE): void
     {
         [$x, $y, $w, $h] = [$box['x'] ?? null, $box['y'] ?? null, $box['w'] ?? null, $box['h'] ?? null];
         self::assert(is_int($x) && is_int($y) && is_int($w) && is_int($h), $name . ' needs whole pixels.');
-        self::assert($w >= self::MIN_SLOT_SIZE && $h >= self::MIN_SLOT_SIZE, $name . ' must be at least ' . self::MIN_SLOT_SIZE . ' px wide and high.');
+        self::assert(
+            $w >= $minWidth && $h >= $minHeight,
+            $name . ' must be at least ' . $minWidth . ' px wide and ' . ($minWidth === $minHeight ? '' : $minHeight . ' px ') . 'high.'
+        );
         // Compared without adding, so huge numbers cannot overflow.
         self::assert(
             $x >= 0 && $y >= 0 && $w <= $canvas['width'] && $h <= $canvas['height'] && $x <= $canvas['width'] - $w && $y <= $canvas['height'] - $h,
@@ -427,28 +641,40 @@ class StripDesignService
     }
 
     /**
+     * @param array{enabled?: bool, season?: ?Season}|null $choice What staff chose for a seasonal design, or null for an own one
      * @return Inspection
      */
-    private function inspectFolder(string $id, bool $checkAll): array
+    private function inspectFolder(string $id, string $parent, bool $checkAll, ?array $choice): array
     {
         $content = $data = $design = $reason = null;
-        $enabled = true;
+        $enabled = $choice === null || ($choice['enabled'] ?? false);
         try {
             self::assert(preg_match('/^[a-z0-9-]{1,40}$/D', $id) === 1, 'The folder name must have 1 to 40 characters: a-z, 0-9, and -.');
-            $directory = $this->directory . DIRECTORY_SEPARATOR . $id;
-            self::assert(realpath($directory) === realpath($this->directory) . DIRECTORY_SEPARATOR . $id, 'The folder must not be a link.');
+            $directory = $parent . DIRECTORY_SEPARATOR . $id;
+            self::assert(realpath($directory) === realpath($parent) . DIRECTORY_SEPARATOR . $id, 'The folder must not be a link.');
             $content = self::readFile($directory, 'strip.json', self::MAX_JSON_BYTES);
             // Windows Notepad may add a byte order mark.
             $data = json_decode(str_starts_with($content, "\xEF\xBB\xBF") ? substr($content, 3) : $content, true, 8);
-            $enabled = !is_array($data) || ($data['enabled'] ?? null) !== false;
+            $enabled = $choice === null ? !is_array($data) || ($data['enabled'] ?? null) !== false : ($choice['enabled'] ?? false);
             if ($enabled || $checkAll) {
                 $design = $this->validate($data, $id, $directory);
+                if ($choice !== null && array_key_exists('season', $choice)) {
+                    $design['season'] = $choice['season'];
+                }
             }
         } catch (\Throwable $e) {
             $reason = $e->getMessage();
         }
 
-        return ['enabled' => $enabled, 'token' => self::getToken($content), 'data' => $data, 'design' => $design, 'reason' => $reason];
+        return [
+            'enabled' => $enabled,
+            'token' => self::getToken($content),
+            'data' => $data,
+            'design' => $design,
+            'reason' => $reason,
+            'isSeasonal' => $choice !== null,
+            'isToday' => true,
+        ];
     }
 
     /**
@@ -603,7 +829,7 @@ class StripDesignService
         if ($record['design'] === null) {
             return ['design' => null];
         }
-        $design = is_array($record['design']) ? self::fromRecord($record['design']) : null;
+        $design = is_array($record['design']) ? $this->fromRecord($record['design']) : null;
         if ($design !== null && $design['templateHash'] !== null) {
             $design['template'] = $this->getTemplateCopy($design['templateHash'], (string) $design['template']);
             if (!is_file($design['template'])) {
@@ -620,7 +846,7 @@ class StripDesignService
      * @param array<string, mixed> $record
      * @return Design|null Null if another version of the booth wrote something unknown
      */
-    private static function fromRecord(array $record): ?array
+    private function fromRecord(array $record): ?array
     {
         if (array_key_exists('overlayHash', $record)) {
             $record += [
@@ -639,12 +865,27 @@ class StripDesignService
             $hash = $record['templateHash'] ?? null;
             self::assert($hash === null || (is_string($hash) && preg_match('/^[0-9a-f]{64}$/D', $hash) === 1), 'Unknown record.');
             $canvas = self::CANVAS[$record['sheetMode']];
+            $dates = [];
+            $day = null;
+            if (($record['dates'] ?? []) !== []) {
+                try {
+                    // Without its day, the strip would get the date of today.
+                    $day = $record['day'] ?? null;
+                    self::assert(is_string($day) && \DateTimeImmutable::createFromFormat('!Y-m-d', $day) !== false, 'The day is missing.');
+                    $dates = self::checkDates($record['dates'], $record['sheetMode']);
+                } catch (StripDesignException $e) {
+                    $this->logger->error('A strip comes without its date.', ['error' => $e->getMessage()]);
+                    $day = null;
+                }
+            }
 
             return [
                 'schemaVersion' => $record['schemaVersion'],
                 'id' => $record['id'],
                 'name' => $record['name'],
                 'group' => is_string($record['group'] ?? null) ? $record['group'] : null,
+                // A strip keeps its design until it is done.
+                'season' => null,
                 'shotCount' => $record['shotCount'],
                 'sheetMode' => $record['sheetMode'],
                 'renderLayer' => ($record['renderLayer'] ?? '') === self::UNDERLAY ? self::UNDERLAY : self::OVERLAY,
@@ -655,6 +896,8 @@ class StripDesignService
                     $canvas,
                     $record['schemaVersion'] === 1
                 ),
+                'dates' => $dates,
+                'day' => $day,
                 'template' => $hash === null ? null : (string) ($record['template'] ?? ''),
                 'templateHash' => $hash,
                 'version' => $record['version'],

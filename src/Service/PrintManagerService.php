@@ -39,8 +39,10 @@ class PrintManagerService
      */
     private readonly string $sessionsFile;
 
-    public function __construct()
-    {
+    public function __construct(
+        private readonly PaperCounterService $paper = new PaperCounterService(),
+        private readonly DailySummaryService $summary = new DailySummaryService(),
+    ) {
         $this->printDb = FolderEnum::DATA->absolute() . DIRECTORY_SEPARATOR . 'printed.csv';
         $this->printCounter = FolderEnum::DATA->absolute() . DIRECTORY_SEPARATOR . 'print.count';
         $this->printLockFile = FolderEnum::DATA->absolute() . DIRECTORY_SEPARATOR . 'print.lock';
@@ -97,7 +99,8 @@ class PrintManagerService
 
     /**
      * Count a print for the event, and for the guest unless staff printed. Locks printing
-     * when the limit of the event is reached. The caller holds the lock.
+     * when the limit of the event is reached. Also counts the sheets for the paper counter and
+     * the daily summary. The caller holds the lock.
      */
     public function recordPrint(string $filename, string $uniquename, int $copies, int $limit, string $session, bool $isGuest): bool
     {
@@ -113,12 +116,15 @@ class PrintManagerService
         }
         $isRecorded = file_put_contents($this->printCounter, $count) !== false && $isRecorded;
 
+        // Neither of them can fail the print. undoPrint() needs what they really counted.
+        $counted = ['copies' => $copies, 'day' => $this->summary->addSheets($copies), 'paper' => $this->paper->take($copies)];
+
         try {
-            $this->updateSessions(static function (array $sessions) use ($session, $isGuest, $copies, $uniquename, $isLocking): array {
+            $this->updateSessions(static function (array $sessions) use ($session, $isGuest, $copies, $uniquename, $isLocking, $counted): array {
                 $sessions[$session] = [
                     'count' => ($sessions[$session]['count'] ?? 0) + ($isGuest ? $copies : 0),
                     'time' => time(),
-                    'last' => ['id' => $uniquename, 'copies' => $isGuest ? $copies : 0, 'locked' => $isLocking],
+                    'last' => ['id' => $uniquename, 'copies' => $isGuest ? $copies : 0, 'locked' => $isLocking, 'counted' => $counted],
                 ];
 
                 return $sessions;
@@ -167,6 +173,14 @@ class PrintManagerService
 
                 return $sessions;
             });
+            // Last, so a repeated request cannot give the sheets back twice.
+            $counted = $last['counted'] ?? null;
+            if (isset($counted['day'])) {
+                $this->summary->removeSheets($counted['day'], $counted['copies']);
+            }
+            if (isset($counted['paper'])) {
+                $this->paper->giveBack($counted['paper']);
+            }
 
             return true;
         } finally {

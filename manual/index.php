@@ -29,21 +29,13 @@ include PathUtility::getAbsolutePath('admin/components/head.admin.php');
 include PathUtility::getAbsolutePath('admin/helper/index.php');
 
 ?>
-    <div class="w-full h-full flex flex-col bg-brand-1 overflow-hidden fixed top-0 left-0">
-       <div class="max-w-[2000px] mx-auto w-full h-full flex flex-col">
-
-
-            <!-- body -->
-            <div class="w-full h-full flex flex-1 flex-col md:flex-row mt-5 overflow-hidden">
+    <div class="fixed inset-0 flex flex-col md:flex-row bg-brand-2">
 <?php
-$sidebarHeadline = $page . ' - ' . $appName;
+$sidebarHeadline = $page;
 include PathUtility::getAbsolutePath('admin/components/sidebar.php');
 ?>
-                <div class="flex flex-1 flex-col bg-content-1 rounded-xl ml-5 mr-5 mb-5 md:ml-0 overflow-hidden">
-
-                    <div class="w-full h-full flex flex-col" autocomplete="off">
-                        <div class="adminContent w-full flex flex-1 flex-col py-5 overflow-x-hidden overflow-y-auto">
-                            <form>
+        <main class="adminContent flex-1 min-w-0 min-h-0 pb-4 overflow-x-hidden overflow-y-auto">
+            <form>
 <?php
 $i = 0;
 foreach ($configsetup as $panel => $fields) {
@@ -76,9 +68,9 @@ foreach ($configsetup as $panel => $fields) {
 
     // headline
     echo '<div id="' . $panel . '" class="adminSection ' . $panelHidden . '">';
-    echo '<h2 class="text-brand-1 text-xl font-bold pt-4 px-4 lg:pt-8 lg:px-8 mb-4">' . $languageService->translate($panel) . '</h2>';
-    echo '<div class="flex flex-col px-4 lg:px-8 py-2">';
-    echo '<div class="flex flex-col rounded-xl p-3 shadow-xl bg-white">';
+    echo '<h2 class="text-brand-1 text-xl font-bold pt-6 px-4 lg:px-6 mb-3">' . $languageService->translate($panel) . '</h2>';
+    echo '<div class="px-4 lg:px-6">';
+    echo '<div class="qr-card">';
 
     foreach ($fields as $key => $field) {
         if ($key == 'platform' || $key == 'view') {
@@ -107,17 +99,18 @@ foreach ($configsetup as $panel => $fields) {
         switch ($field['type']) {
             case 'checkbox':
                 echo '<div class="w-full max-w-3xl pb-3 mb-3 border-b border-solid border-gray-200">';
-                echo '<h3 class="text-brand-1 text-md font-bold mb-1">' . $languageService->translate($panel . ':' . $key) . '</span></h3>';
-                echo '<p class="leading-8">' . $languageService->translate('manual:' . $panel . ':' . $key) . '</p>';
+                echo '<h3 class="text-brand-1 text-md font-bold mb-1">' . $languageService->translate($panel . ':' . $key) . '</h3>';
+                echo '<p class="leading-normal">' . $languageService->translate('manual:' . $panel . ':' . $key) . '</p>';
                 echo '</div>';
                 break;
             case 'multi-select':
             case 'range':
             case 'select':
             case 'input':
+            case 'password':
                 echo '<div class="w-full max-w-3xl pb-3 mb-3 border-b border-solid border-gray-200">';
                 echo '<h3 class="text-brand-1 text-md font-bold mb-1">' . $languageService->translate($panel . ':' . $key) . '</h3>';
-                echo '<p class="leading-8">' . $languageService->translate('manual:' . $panel . ':' . $key) . '</p>';
+                echo '<p class="leading-normal">' . $languageService->translate('manual:' . $panel . ':' . $key) . '</p>';
                 echo '</div>';
                 break;
             case 'color':
@@ -134,23 +127,17 @@ foreach ($configsetup as $panel => $fields) {
     $i++;
 }
 ?>
-                                <div class="py-4 px-4 lg:px-8">
-                                    <a href="<?=PathUtility::getPublicPath('faq')?>" class="flex items-center hover:underline hover:text-brand-1 mb-2" title="FAQ" target="newwin">
+                                <div class="pt-4 px-4 lg:px-6">
+                                    <a href="<?=PathUtility::getPublicPath('faq')?>" class="qr-link mr-6" title="FAQ" target="newwin">
                                         <?=$languageService->translate('show_faq')?>
-                                        <i class="ml-2 <?php echo $config['icons']['faq']; ?>"></i>
+                                        <i class="<?php echo $config['icons']['faq']; ?>"></i>
                                     </a>
-                                    <a href="https://photoboothproject.github.io" target="_blank" class="flex items-center hover:underline hover:text-brand-1">
+                                    <a href="https://photoboothproject.github.io" target="_blank" class="qr-link">
                                         <?=$languageService->translate('show_wiki')?>
                                     </a>
                                 </div>
-                            </form>
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-
-        </div>
+            </form>
+        </main>
     </div>
 
 <?php

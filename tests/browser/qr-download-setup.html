@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>QR download setup check</title>
+    <link rel="stylesheet" href="../../resources/css/tailwind.admin.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-download.css" />
+    <style>
+        :root {
+            --brand-1: #3d4a00;
+            --brand-2: #efe8d3;
+        }
+        .qr-setup {
+            position: static;
+        }
+    </style>
+    <pre id="result">Running…</pre>
+    <!-- The parts of admin/download/index.php that the script uses -->
+    <div class="qr-setup" id="qr-setup">
+        <section class="qr-card qr-status" id="qr-status">
+            <span class="qr-status__icon"><i></i></span>
+            <h2 id="qr-status-title"></h2>
+            <p id="qr-status-text"></p>
+            <button type="button" class="qr-switch" id="qr-enabled" role="switch" aria-checked="false" disabled>
+                <span class="qr-switch__track"></span><span class="qr-switch__value"></span>
+            </button>
+            <p id="qr-error" hidden></p>
+            <dl id="qr-facts" hidden>
+                <dd id="qr-pending"></dd>
+                <dd id="qr-online"></dd>
+                <dd id="qr-rule"></dd>
+                <dt id="qr-month-title"></dt>
+                <dd id="qr-month"></dd>
+            </dl>
+        </section>
+        <details class="qr-guide" id="qr-guide" open><summary>Guide</summary></details>
+        <form class="qr-form" id="qr-form" novalidate>
+            <div class="qr-field"><input type="text" id="qr-account" name="account" /></div>
+            <div class="qr-field"><input type="text" id="qr-bucket" name="bucket" /></div>
+            <div class="qr-field"><input type="text" id="qr-key_id" name="key_id" data-key /></div>
+            <div class="qr-field"><input type="text" id="qr-secret" name="secret" data-key /></div>
+            <div class="qr-field">
+                <select id="qr-days" name="days">
+                    <option>3</option>
+                    <option>7</option>
+                </select>
+            </div>
+            <p id="qr-key-note"><span></span></p>
+            <button type="submit" class="qr-button" id="qr-save">Save</button>
+            <button type="button" class="qr-button" id="qr-test">Test</button>
+            <div class="qr-test" id="qr-test-result" hidden></div>
+            <button type="button" class="qr-button" id="qr-forget" hidden>Forget</button>
+        </form>
+        <dialog class="qr-dialog" id="qr-dialog"></dialog>
+    </div>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const environment = { publicFolders: { api: 'api' } };
+        const csrf = { key: 'csrf', token: 'old' };
+        const toasts = [];
+        const openToast = (message) => toasts.push(message);
+        const photoboothTools = {
+            console: { log() {} },
+            refreshCsrfToken: async () => {
+                csrf.token = 'new';
+
+                return true;
+            }
+        };
+        const empty = {
+            account: '',
+            bucket: '',
+            key_stored: false,
+            days: 7,
+            enabled: true,
+            ready: false,
+            tested_at: null,
+            rule: { state: 'unknown', days: null },
+            pending: 0,
+            online: { count: 0, next: null },
+            error: null,
+            month: { name: '2026-12', bytes: 0, free_bytes: 1e10, warning: false, dropped: 0 }
+        };
+        const complete = { ...empty, account: 'a'.repeat(32), bucket: 'strips', key_stored: true };
+        const working = { ...complete, ready: true, tested_at: 1798000000, rule: { state: 'ok', days: 7 } };
+        let storage = empty;
+        let answers = [];
+        const calls = [];
+        window.fetch = async (url, { method, body }) => {
+            const fields = Object.fromEntries(body ?? []);
+            calls.push(method === 'GET' ? 'GET' : fields);
+            const [status, answer] = answers.shift() ?? [200, {}];
+
+            return new Response(JSON.stringify(status === 200 ? { storage, ...answer } : answer), { status });
+        };
+    </script>
+    <script>
+        (async function () {
+            const result = document.getElementById('result');
+            const byId = (id) => document.getElementById('qr-' + id);
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message + ' ' + JSON.stringify(calls.slice(-3)));
+                }
+            };
+            const wait = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
+            const press = async (button) => {
+                button.click();
+                await wait();
+            };
+            const answer = async (value) => {
+                const [cancel, confirm] = byId('dialog').querySelectorAll('.qr-dialog__buttons button');
+                await press(value ? confirm : cancel);
+            };
+            const state = () => byId('status').dataset.state;
+
+            try {
+                const { default: texts } = await import('../../resources/lang/en.json', { with: { type: 'json' } });
+                document.getElementById('qr-setup').dataset.settings = JSON.stringify({ loginUrl: 'login', texts });
+                const script = document.createElement('script');
+                script.src = '../../assets/js/admin/download.js';
+                document.body.append(script);
+                await new Promise((resolve) => (script.onload = resolve));
+                await wait();
+
+                check(state() === 'empty' && byId('enabled').disabled, 'Nothing can be turned on before the setup');
+                check(byId('facts').hidden && byId('forget').hidden && byId('guide').open, 'Only the guide and the form');
+
+                // Save
+                await press(byId('save'));
+                check(calls.length === 1 && byId('account').getAttribute('aria-invalid') === 'true', 'An empty field');
+                byId('account').value = 'x';
+                byId('bucket').value = 'strips';
+                byId('key_id').value = 'id';
+                byId('secret').value = 'hidden-value';
+                answers = [[422, { reason: 'key', error: 'Online storage: key (not valid: secret)' }]];
+                await press(byId('save'));
+                check(document.activeElement === byId('secret'), 'The wrong field has the focus');
+                check(byId('secret-error').textContent.startsWith('The keys are not right'), 'And the reason');
+                storage = complete;
+                answers = [[403, { reason: 'csrf', error: '' }]];
+                await press(byId('save'));
+                check(calls.at(-1).csrf === 'new' && calls.at(-1).secret === 'hidden-value', 'An old token is renewed');
+                check(state() === 'untested' && byId('enabled').disabled, 'It stays off until the test');
+                check(byId('secret').value === '' && byId('key_id').value === '', 'The keys are gone from the page');
+                check(!document.getElementById('qr-setup').outerHTML.includes('hidden-value'), 'The secret is nowhere');
+                check(byId('key-note').textContent.includes('never shown again'), 'The page says so');
+
+                // Test: every reason in plain words
+                const reasons = 'not_set_up account bucket key access offline certificate clock server page file'.split(' ');
+                for (const reason of reasons) {
+                    const test = { success: false, step: 'open', reason, clock_offset: 900, rule: {} };
+                    answers = [[200, { test }]];
+                    await press(byId('test'));
+                    const shown = byId('test-result').textContent;
+                    check(shown.includes(texts['qr_download:reason_' + reason]), 'No text for ' + reason);
+                    check(shown.includes('15 minutes fast') === (reason === 'clock'), 'The clock: ' + reason);
+                }
+                check(byId('test-result').querySelectorAll('.qr-test__done').length === 1, 'The steps before are done');
+                check(byId('test-result').querySelectorAll('.qr-test__open').length === 3, 'The others are open');
+                byId('days').value = '3';
+                storage = working;
+                answers = [[200, {}], [200, { test: { success: true, step: 'done', reason: null, clock_offset: 1 } }]];
+                await press(byId('test'));
+                check(calls.at(-2).action === 'save' && calls.at(-1).action === 'test', 'Changes are saved before the test');
+                check(byId('test-result').classList.contains('qr-test--success') && state() === 'on', 'It works');
+
+                // Off and on
+                storage = { ...working, enabled: false, ready: false };
+                await press(byId('enabled'));
+                check(calls.at(-1).enabled === '0' && state() === 'off', 'It is off');
+                storage = { ...working, ready: false };
+                await press(byId('enabled'));
+                check(calls.at(-1).enabled === '1' && state() === 'clock', 'A clock that went back');
+
+                // State of the rule, uploads, and the amount
+                for (const [name, days, expected] of [
+                    ['ok', 8, 'deletes strips after 7 days. The rule in Cloudflare does it too'],
+                    ['missing', null, 'after 7 days, but no rule'],
+                    ['short', 2, 'after 2 days, but the codes work for 7 days'],
+                    ['long', 30, 'after 30 days, but the codes work for 7 days'],
+                    ['unknown', null, 'cannot see this rule']
+                ]) {
+                    storage = { ...working, rule: { state: name, days } };
+                    await press(byId('enabled'));
+                    check(byId('rule').textContent.includes(expected), 'Rule: ' + byId('rule').textContent);
+                }
+                check(byId('online').textContent === 'No strips.', 'Nothing is online');
+                for (const [next, expected] of [
+                    [4102444800, /^Strips: 12\. Next deletion: .+\d/],
+                    [1798000000 - 1e8, /^Strips: 12\. The booth deletes the oldest ones soon\.$/]
+                ]) {
+                    storage = { ...working, online: { count: 12, next } };
+                    await press(byId('enabled'));
+                    check(expected.test(byId('online').textContent), 'Online: ' + byId('online').textContent);
+                }
+                storage = {
+                    ...working,
+                    pending: 4,
+                    error: { reason: 'offline', at: 1798000000 },
+                    month: { name: '2026-12', bytes: 8.5e9, free_bytes: 1e10, warning: true, dropped: 2 }
+                };
+                await press(byId('enabled'));
+                check(byId('pending').textContent.startsWith('Waiting: 4.'), 'Waiting uploads');
+                check(!byId('error').hidden && byId('error').textContent.includes('no internet'), 'The last problem');
+                const month = byId('month').textContent;
+                check(/^8.5 GB/.test(month) && month.includes('10 GB') && month.includes('2 uploads'), 'The month: ' + month);
+                check(byId('month').querySelector('.qr-meter--warning'), 'The warning before the limit');
+
+                // Another bucket gives up waiting uploads, so it asks first
+                const count = calls.length;
+                byId('bucket').value = 'other';
+                await press(byId('save'));
+                check(byId('dialog').open && byId('dialog').textContent.includes('4 uploads'), 'A question');
+                await answer(false);
+                check(calls.length === count, 'Cancel changes nothing');
+                byId('bucket').value = 'strips';
+
+                // Forget
+                await press(byId('forget'));
+                check(byId('dialog').open && document.activeElement.textContent === 'Cancel', 'The safe answer has the focus');
+                await answer(false);
+                check(calls.length === count, 'The keys are kept');
+                storage = empty;
+                await press(byId('forget'));
+                await answer(true);
+                check(calls.at(-1).action === 'forget' && state() === 'empty', 'The keys are forgotten');
+
+                // Problems of the booth
+                byId('account').value = 'a';
+                byId('bucket').value = 'b';
+                byId('key_id').value = 'c';
+                byId('secret').value = 'd';
+                answers = [[401, { reason: 'login', error: '' }]];
+                await press(byId('save'));
+                check(byId('dialog').querySelector('a')?.getAttribute('href') === 'login', 'A link to the login');
+                await answer(false);
+                check(byId('secret').value === 'd', 'What was typed is still there');
+                answers = [[500, { reason: 'server', error: '' }]];
+                await press(byId('save'));
+                check(byId('dialog').textContent.includes('booth has a problem'), 'A problem of the booth is not one of Cloudflare');
+                await answer(false);
+                window.fetch = async () => {
+                    throw new TypeError('No connection');
+                };
+                await press(byId('save'));
+                check(byId('dialog').textContent.includes('did not answer'), 'The booth is off');
+                await answer(false);
+
+                document.querySelectorAll('.qr-button, .qr-field > *').forEach((element) => {
+                    const { height } = element.getBoundingClientRect();
+                    check(height === 0 || element.tagName === 'P' || height >= 44, element.id + ' is only ' + height + ' px');
+                });
+                byId('account').value = byId('bucket').value = byId('key_id').value = byId('secret').value = '';
+                result.textContent = 'PASS: The setup of the QR download works and explains every problem';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+            }
+        })();
+    </script>
+</html>

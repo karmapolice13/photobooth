@@ -1,257 +1,238 @@
 # Feature benchmark
 
-What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and what to build next. Updated 2026-12-27 against `70743a6`.
+What this fork has compared with LumaBooth / dslrBooth on a Windows Mini PC, and what to build next. Updated 2026-12-28 against `1269b3b`, the state on the way to 1.3.0.
 
-**Status: "Now" list approved by the owner on 2026-12-27.** The ranking is for a shop that sells photo strips only. "Next" and "Later" are not approved yet. The owner has since added guest flow and print features. The [roadmap](roadmap-phases.md) lists them and wins where the two differ.
+The [roadmap](roadmap-phases.md) holds what the owner approved and wins where the two differ. Backlog items without approval are marked **not approved**.
 
 ## Summary
 
-- **The features for a strip shop are built.** Four-photo strips, retake, doubled 4x6 sheets, a staff panel, and Windows setup scripts are in the code and need no internet.
-- **The real booth is not tested yet.** The owner confirmed that the setup and one strip work on a Windows laptop with its own webcam. The Mini PC, the Canon EOS 2000D, and the HiTi P525L are still open.
-- **Guest screens come next.** They mix fonts, use small buttons, and give every result button the same weight.
-- **A failed print can go unnoticed.** When the browser prints, the booth cannot see empty paper or a switched off printer.
-- **Updates take one double click.** **Update Booth** downloads, checks, and installs a release, and the old version comes back if the new one fails. It is not tested on Windows yet and needs a first release.
-- **QR on the guest's phone needs a real test.** The network address and the Wi-Fi code are built. A router and real phones are still needed.
-- **Cloud features are optional.** Online galleries, SMS, and remote dashboards are not needed to run an event.
-- **Cost:** LumaBooth for Windows is listed at $17 a month billed yearly (about $204 a year) or $49.99 month to month [1]. This fork has no licence fee. Printing and a router still cost money.
+- **For a shop that sells photo strips, no important guest feature is missing.** Several designs, 3 or 4 photos, retake, two strips per sheet, print limits, paper counter, daily summary, seasons, and QR download are in the code.
+- **The real booth is not tested.** The setup and one strip worked on a Windows laptop with its own webcam. Nothing has been tested on the Mini PC, the Canon EOS 2000D, or the HiTi P525L. This is the biggest open risk.
+- **LumaBooth is still ahead** in three points that matter for a strip shop: a finished product with vendor support, direct control of the camera with full-size photos, and a moving picture (GIF or MP4) from the strip photos. The last one is approved for 1.4.0.
+- **Three gaps in daily work remain:** a power cut loses the unfinished strip, guest photos stay until staff delete them, and the booth cannot see an empty or stopped printer. The first two are approved for 1.4.0.
+- **New in 1.3.0 and counted as present:** animations, a new admin look with search, and guest screens as files.
+- **Cost:** LumaBooth for Windows is listed at $17 a month billed yearly (about $204 a year), or $49.99 month to month [1]. This fork has no licence fee. The optional QR download uses the owner's own storage account, which has a free monthly amount [21].
 
 ## Names and method
 
-- **LumaBooth for Windows** was called **dslrBooth** until version 8.0 in March 2026 [2]. It is the baseline, and "LumaBooth" below means this app.
+- **LumaBooth for Windows** was called **dslrBooth** until version 8.0 in March 2026 [2]. It is the baseline, and "LumaBooth" below means this app. The newest version found is 8.5.4 from December 9, 2026 [4].
 - **LumaBooth for iPad, iPhone, and Mac** is a separate app with its own subscription [1]. **LumaShare** is a companion app for a sharing station [3].
-- Fork scores come from reading the code. A setting counts only when code uses it. This review tested no booth, printer, or phone.
-- "Setup" below means the settings that `resources/windows/setup-sulyaptala.ps1` writes for a new booth. Features that are off by default may be on there.
+- Fork scores come from reading the code. A setting counts only when code uses it. This review tested no booth, printer, phone, or storage account.
+- **Present**, **Partial**, and **Missing** describe the code. **Being built** means work in progress. **Out of scope** means that the owner does not want it.
+- "Setup" below means the settings that `resources/windows/setup-sulyaptala.ps1` writes for a new booth.
 - The browser and the PHP server run on the same Mini PC, so "offline" means "no internet", not "no server".
 - LumaBooth claims come from vendor pages **read through search summaries**. The pages could not be opened directly, and the product was not tested. **Not confirmed** means no source was found, not that the feature is absent.
 
 ## Feature matrix
 
-### Capture and session
+### Capture modes
 
-| Feature | LumaBooth | This fork | Offline on Mini PC? |
+| Feature | LumaBooth | This fork | Offline? |
 | --- | --- | --- | --- |
-| Countdown per mode | Yes [4] | **Present.** `api.countdown` in `assets/js/core.js`; separate times for photo, collage, video, and custom | Yes |
-| USB webcam | Yes [5] | **Present.** `preview.mode=device_cam` with `preview.camTakesPic`, both set by the setup. Default size is 1280x720 (`PreviewConfiguration.php`). | Yes |
-| Canon, Nikon, Sony | Yes, live control [5] | **Partial.** The Canon EOS 2000D is used as a webcam, untested (`docs/faq/windows-booth.md`). Direct control runs an outside command, digiCamControl by default (`CommandsConfiguration.php`). | Yes |
-| Retake the latest shot | Yes [6] | **Present** for every photo (`api.collageReview` in `assets/js/core.js`, setting `collage.review`). Off by default, on in the setup | Yes |
-| Retake any earlier shot | Not confirmed | **Present**, same screen | Yes |
-| GIF and boomerang | Yes [5], [7] | **Partial.** `api/applyVideoEffects.php` needs ffmpeg and a video command. The Windows `take_video` command is empty. | Only with a custom command |
-| Button labels guests understand | Not confirmed | **Partial.** The start button says "Collage", and review offers "Continue" and "Abort" (`resources/lang/en.json`) | Yes |
-| Filters | Yes [4] | **Present.** 25 filters plus "plain" in `src/Enum/ImageFilterEnum.php` | Yes |
-| Green screen | Yes [4] | **Removed** in 1.2.0 | - |
+| Photo strip | Yes [5] | **Present.** 1 to 6 photos per design (`StripDesignService`), `1x4-02` without a design | Yes |
+| Guests choose design and number of photos | Yes, a template screen in older release notes [4] | **Present.** `api.stripMenu` in `assets/js/core.js`, from two designs on | Yes |
+| Retake the latest photo | Yes [6] | **Present.** `api.collageReview`, on in the setup | Yes |
+| Retake any earlier photo | Not confirmed | **Present**, same screen | Yes |
+| USB webcam | Yes [5] | **Present.** `preview.mode=device_cam` with `preview.camTakesPic`, 1280x720 by default | Yes |
+| Canon, Nikon, Sony | Yes, live control [5] | **Partial.** The Canon EOS 2000D is used as a webcam, untested. Direct control runs an outside command (`CommandsConfiguration.php`). | Yes |
+| Single photo | Yes [5] | **Present**, off in the setup (`picture.enabled`) | Yes |
+| Moving picture from the strip photos | Yes [19] | **Missing.** Approved for 1.4.0 | - |
+| GIF, boomerang, video | Yes [5], [7] | **Partial.** `api/applyVideoEffects.php` needs ffmpeg and a video command. The Windows command is empty. | Only with an own command |
+| Filters | Yes [4] | **Present.** 25 filters plus "plain" (`ImageFilterEnum`), also for each photo of a design | Yes |
+| AI and green screen | Yes [1], [4] | **Out of scope.** Removed in 1.2.0 | - |
 
-### Layouts and print
+### Timing
 
-| Feature | LumaBooth | This fork | Offline on Mini PC? |
+| Setting | LumaBooth | This fork | Offline? |
 | --- | --- | --- | --- |
-| Strip and collage templates | Editor and 820+ templates [2] | **Present.** JSON layouts in `template/collage/`, each with its own frame, background, and text (`Collage::renderCollage`) | Yes |
-| Layout editor | Yes [8] | **Partial.** `admin/generator/index.php` saves one layout only (`Collage::EDITOR_LAYOUT_FILE`). More layouts are JSON files placed in `private/collage/layouts/`. | Yes |
-| Two identical 2x6 strips on 4x6 | Prints 4x6 and 2x6 [5] | **Present.** `template/collage/community/1x4-02.json` makes one 600x1800 strip. `PrintSheetUtility::create` places it twice on a 1200x1800 sheet. Cutting is up to the printer driver. | Yes, untested on the HiTi |
-| 300 DPI output | Not confirmed | **Present.** Print sheets are marked as 300 DPI (`PrintSheetUtility::DPI`). Each photo on `1x4-02` is about 522x360 px, so a 1280x720 camera picture is large enough. On a full 4x6 page it is enlarged. | Yes |
-| Date on the print | Yes [9] | **Missing.** Text lines are fixed strings (`Image::applyText`) | - |
-| Printer choice and print limit | Yes [4] | **Present.** `PrintManagerService`, `api/print.php` | Yes |
-| Several copies | Yes, exact options not confirmed | **Present** in the browser (`photoboothTools.printSheet`). The setup allows 2 sheets, or 4 strips. The default Windows command only accepts a file name. | Yes, untested on a printer |
-| Print without a dialog | Not confirmed | **Present.** `print.method=browser` with `--kiosk-printing` in `resources/windows/start-booth.cmd` | Yes, untested on the HiTi |
-| Message when a print fails | Not confirmed | **Partial.** Server errors are shown as technical English text (`api/print.php`, `photoboothTools.printImage`). Browser printing does not notice printer errors and still counts the print. | Yes |
-| Print an earlier photo again | Not confirmed | **Present.** The last eight photos in the staff panel, or `print.from_gallery` in `assets/js/photoswipe.js`. Both off by default | Yes |
+| Countdown before the first photo | Yes, source is the Apple guide [13] | **Present.** `collage.first_cntdwn_time` | Yes |
+| Countdown before the other photos | Yes, same source [13] | **Present.** `collage.cntdwn_time` | Yes |
+| How long each photo is shown | Yes, same source [13] | **Present.** `collage.continuous_time` (5 s) | Yes |
+| Time to check all photos | Not confirmed | **Present.** `collage.review_time` (20 s) | Yes |
+| Return to the start | Not confirmed | **Present.** `picture.time_to_live` on the result page, `collage.idle_timeout` during a strip | Yes |
+| Idle picture or video | Start screen video [13] | **Present.** `screensaver.timeout_minutes`, `assets/js/screensaver.js` | Yes |
+
+### Layouts, seasons, and screens
+
+| Feature | LumaBooth | This fork | Offline? |
+| --- | --- | --- | --- |
+| Design editor | Yes [8] | **Present.** **Strip Designs** page (`admin/strips/`): import a PNG or JPG, place and adjust photos, test print | Yes |
+| Two identical 2x6 strips on 4x6 | Yes, for any template size since 8.5 [18] | **Present.** `sheetMode: single-strip` and `PrintSheetUtility::create`. The printer driver makes the cut. | Yes, untested on the HiTi |
+| Two different strips on one sheet | Not confirmed | **Present.** `sheetMode: two-up-sheet` | Yes, untested on the HiTi |
+| Artwork in front of or behind the photos | Not confirmed | **Present.** `renderLayer` in `strip.json` | Yes |
+| Ready-made designs | 820+ templates [2] | **Partial.** 9 seasonal designs with 3 or 4 photos (`resources/strips/`), and the built-in strip. Own artwork is the plan. | Yes |
+| Designs by date | Not confirmed | **Present.** `season` in the design, repeats every year (`StripDesignService::isInSeason`) | Yes |
+| Date on the strip | Yes [9] | **Present.** `dates` in the design, off by default | Yes |
+| Designs as files | Event sync online [2] | **Present.** ZIP or picture, down and up (`DesignPackage`) | Yes |
+| Seasonal guest screens | Screen editor [8] | **Present.** 9 looks, by hand or by date (`SeasonLookService`, `admin/screens/`), off by default | Yes |
+| Own guest screens as files | Screen editor [8] | **Present.** ZIP or pictures, up and down (`ScreenDesignService`, `admin/screens/`) | Yes |
+| Animations between screens | Not confirmed | **Present.** `ui.animations`, on by default (`_motion.scss`) | Yes |
+
+### Print and limits
+
+| Feature | LumaBooth | This fork | Offline? |
+| --- | --- | --- | --- |
+| 300 DPI | Yes; 600 DPI layouts at 600 DPI since 8.5.4 [4] | **Present.** Sheets of 1200x1800 px at 300 DPI (`PrintSheetUtility::DPI`) | Yes |
+| Print without a dialog | Not confirmed | **Present.** `print.method=browser` with `--kiosk-printing` (`start-booth.cmd`) | Yes, untested on the HiTi |
+| Print automatically | Not confirmed | **Present.** `print.auto`, off in the setup | Yes |
+| Copies per print | Yes, no longer capped at 5 [4] | **Present.** `print.max_multi`, checked by the server. The setup allows 2 sheets, which are 4 strips. | Yes |
+| Limit per event | Yes [17] | **Present.** `print.limit`, with counter and reset | Yes |
+| Limit per guest session | Yes [17] | **Present.** `print.session_limit`, counted by `PrintManagerService`. A reload gives no extra prints. | Yes |
+| Print an earlier strip again | Not confirmed | **Present.** The last eight photos in the staff panel | Yes |
+| Paper left | On iPad and Mac over USB, also for the HiTi P525L [20]. Not confirmed for Windows | **Partial.** `PaperCounterService` counts sent sheets and warns staff. It cannot read the printer. | Yes |
+| Message when a print fails | Not confirmed | **Partial.** Known errors get a clear message, and the result page always says "No strip? Please ask our staff." The browser does not notice empty paper or a printer that is off. | Yes |
+
+### Dashboards
+
+| Feature | LumaBooth | This fork | Offline? |
+| --- | --- | --- | --- |
+| Counts per day | Statistics for the event, contents not confirmed [4] | **Present.** Strips, sheets, retakes, and designs (`DailySummaryService`, `admin/summary/`) | Yes |
+| Export for Excel | Not confirmed | **Present.** CSV | Yes |
+| Manage the booth from elsewhere | Online dashboard [2] | **Out of scope.** Needs an outside service | - |
+| Explained settings | Not confirmed | **Present.** A **?** for every setting | Yes |
+| Search in the settings, one look for all pages | Not confirmed | **Present.** `assets/js/admin/search.js` and `assets/sass/admin/_parts.scss` | Yes |
 
 ### Sharing
 
-| Feature | LumaBooth | This fork | Offline on Mini PC? |
+| Feature | LumaBooth | This fork | Offline? |
 | --- | --- | --- | --- |
-| QR over local Wi-Fi | Yes, in the Windows app and LumaShare [10] | **Present** (`qr.address`, `QrLinkUtility`), untested on real phones. Without an address the QR button still shows, with a note to ask the staff. See [QR without internet](#qr-without-internet). | Yes, with a router |
-| QR to join the Wi-Fi | Yes, in LumaShare [11] | **Present** (`webserver.wifi_qr`), off by default, untested on real phones | Yes, with a router |
-| Online gallery | Yes, fotoShare Cloud [1] | **Partial.** FTP upload to web space you already have (`RemoteStorageService`) | No |
-| Email | Yes [12] | **Removed** in 1.2.0. Guests use the local QR code | - |
-| Retry when internet returns | Yes for email and SMS; the Windows source is from 2014 [12] | **Present.** Server outbox for the FTP upload (`src/Service/OutboxService.php`) | Yes, it waits |
-| SMS | $10 a month extra [1] | **Missing** | No |
+| QR download with mobile data | Yes, fotoShare Cloud [1] | **Present.** Private storage in the owner's account, signed link for 1 to 7 days (`DownloadService`). Off until its test succeeds. Never tried with a real account or phone. | No. The strip waits and is uploaded later. |
+| QR over the local Wi-Fi | Yes [10] | **Present.** `qr.address`, `QrLinkUtility`. Untested on phones | Yes, with a router |
+| QR to join the Wi-Fi | Yes, in LumaShare [11] | **Present.** `webserver.wifi_qr` | Yes, with a router |
+| Retry when the internet returns | Yes for email and SMS, source from 2014 [12] | **Present.** `OutboxService`, also after a restart | Yes, it waits |
+| Email, SMS, public gallery | Yes [1], [12] | **Out of scope** | - |
 
-### Reliability and kiosk
+### Recovery and staff
 
-| Feature | LumaBooth | This fork | Offline on Mini PC? |
+| Feature | LumaBooth | This fork | Offline? |
 | --- | --- | --- | --- |
-| Camera unplugged | Clearer message and no crash since 8.1.8 and 8.3; auto reconnect not confirmed [4] | **Present.** Named errors, frozen-picture check, and automatic retry in `assets/js/preview.js`. `preview.detect_sleep` pauses when a sleeping Canon sends a still picture; untested on the Canon | Yes |
-| Camera picker | Not confirmed | **Present.** In the staff panel and on the test page `test/preview.php`, saved per browser | Yes |
-| Idle attract screen | Start screen video [13] | **Present.** `assets/js/screensaver.js`: image, video, folder, or gallery | Yes |
-| Return to start | Not confirmed | **Present.** `api.resetTimeOut` and `api.collageIdle` in `assets/js/core.js` | Yes |
-| No lost or duplicate photos | Not confirmed | **Present.** One capture ID per shot (`CaptureResultService`) | Yes |
-| PIN lock | Yes, with a delay after wrong tries [14] | **Partial.** Admin PIN in `login/index.php` and a separate staff PIN (`StaffAccessService`), both off by default. Leaving the kiosk browser with a keyboard is not covered. | Yes |
-| Operator recovery menu | Not confirmed | **Present.** Staff panel: restart the camera, print again, send waiting uploads, reload (`assets/js/staffpanel.js`, `api/staff.php`). Off by default. It cannot show paper or printer errors. | Yes |
-| Server stops for a moment | Not confirmed | **Present.** `sw.js` shows `offline.html`, then continues. Photos need the server. | Yes |
-| Install and start on Windows | Not confirmed | **Present.** Scripts in `resources/windows/`. The setup worked on the owner's laptop, not yet on the Mini PC. | Yes, with the downloads in `bundle/` |
-| Update | Not confirmed | **Present.** `setup-sulyaptala.ps1` downloads a release, compares its checksum, and restores the old version after a failure. Not tested on Windows yet. | Yes, with a ZIP in Downloads |
-| Resume a half-finished collage | Not confirmed | **Missing.** A reload loses the unfinished strip | - |
-| Copy photos to USB | Not confirmed | **Partial.** By hand with `resources/windows/backup-booth.cmd`. The automatic copy in `assets/js/sync-to-drive.js` stops on Windows. | Yes, by hand |
+| Camera unplugged or busy | Clearer message and no crash since 8.1.8 and 8.3; auto reconnect not confirmed [4] | **Present.** Named errors and automatic retry (`assets/js/preview.js`). Photos already taken are kept. | Yes |
+| Camera asleep | Not confirmed | **Present.** `preview.detect_sleep`, untested on the Canon | Yes |
+| No lost or double photos | Not confirmed | **Present.** One capture ID per shot (`CaptureResultService`) | Yes |
+| Server stops for a moment | Not confirmed | **Present.** `sw.js` shows `offline.html`, then continues | Yes |
+| Continue a strip after a crash | Not confirmed | **Missing.** Approved for 1.4.0 | - |
+| Staff panel | Not confirmed | **Present.** Camera, reprint, paper, uploads, reload (`assets/js/staffpanel.js`, `api/staff.php`). Staff turn it on. It shows no printer state and no free disk space. | Yes |
+| PIN lock | Yes, with a delay after wrong tries [14] | **Partial.** Admin login and staff PIN, both off until staff set them. Leaving the browser with a keyboard is not covered. | Yes |
+| Install, start, and update on Windows | Not confirmed | **Present.** `resources/windows/`. The updater compares a checksum and brings the old version back after a failure. Not tested on Windows. | Yes, with a ZIP in Downloads |
+| Backup | Not confirmed | **Partial.** By hand with **Backup Booth** | Yes |
 
-### Events and data
+### Privacy
 
-| Feature | LumaBooth | This fork | Offline on Mini PC? |
+| Feature | LumaBooth | This fork | Offline? |
 | --- | --- | --- | --- |
-| Look per event | Events with settings, synced online [2] | **Present.** Themes with export and import (`ThemeService`) | Yes |
-| Photos separated per event | Yes [6] | **Missing.** One shared image folder, cleared by the reset in `api/admin.php` | - |
-| Consent, disclaimer, survey | Yes [15] | **Missing** | - |
-| Automatic delete after N days | Not confirmed | **Missing.** Manual reset only | - |
-| Counters | Sharing status in LumaShare [11] | **Partial.** Print count and file counts | Yes |
-| AI portraits | 20 free, then $0.10 each [1] | **Removed** in 1.2.0 | - |
+| Photos stay in the shop | Not confirmed | **Present.** Only a finished strip leaves the booth, and only with the QR download on | Yes |
+| Online photos end by themselves | Not confirmed | **Present**, if the owner sets the rule in the storage account. The setup page explains it. | - |
+| Delete local photos after N days | Not confirmed | **Missing.** Only the reset in `api/admin.php`. Approved for 1.4.0 | - |
+| Consent text for guests | Yes, disclaimer [15] | **Missing.** A printed sign does the same | - |
+| Guest photos in statistics | Not confirmed | **Present.** The daily summary has no photos, times, or guest data | Yes |
+| Photos separated per event | Yes [6] | **Missing.** Little use for a shop | - |
 
-## QR without internet
+## What LumaBooth still has
 
-Yes, it can work without internet. The photo page and the download come from the Mini PC, and `view.php` uses no outside files. It needs:
-
-1. **A local network.** Use a small router or access point with no internet, with the Mini PC on it. Windows Mobile hotspot is risky here: users report that it will not start without an internet connection [16].
-2. **A fixed address** for the Mini PC, such as `192.168.8.10`, reserved in the router.
-3. **The network address in the admin panel** under **QR Code**. The booth itself stays on `http://localhost` for the camera. The panel warns when phones cannot open the code.
-4. **A firewall rule** that lets the guest network reach the web server.
-5. **FTP QR turned off** (`ftp.useForQr`), because that link needs the internet.
-
-Guests must join the Wi-Fi first. Phones may warn about "no internet" or use mobile data instead. Test with an iPhone and an Android phone.
-
-## Must-have parity and paid features
-
-**Must have, offline and free**
-
-- **Built:** capture, countdown, strips, retake, filters, frames, camera recovery, safe reset, idle screen, branding, doubled print sheets, staff panel, Windows setup, and upload retry.
-- **Works after manual setup:** QR that opens on phones without internet, the staff panel, and the admin login.
-- **To verify on the real booth:** the Canon, printing, cutting, and copies on the HiTi.
-- **To build:** clear guest screens, a clear message when no print comes out, and a safe one-click update.
-
-**Paid or server-dependent**
-
-| Feature | Free alternative | Decision |
+| Point | Matters for a strip shop? | Plan |
 | --- | --- | --- |
-| fotoShare online gallery | Local QR. Optional FTP upload to web space you already have. | Replace |
-| SMS, WhatsApp, and email | Local QR | Skip |
-| Event sync and web dashboard | Theme export and import | Replace |
-| Template library | Own artwork with JSON layouts | Replace |
-| Direct camera control | USB webcam, or digiCamControl for DSLR | Replace |
-| AI portraits | None | Skip |
-| LumaShare station | The booth gallery opened on a second device | Replace |
+| Finished product with vendor support | **Yes** | Test plan on the real booth |
+| Direct camera control and full-size photos | **Some.** A strip photo is about 522x360 px on paper, so 1280x720 is enough. Real camera focus and flash are lost. | Test the Canon first |
+| Moving picture from the photos | **Some.** Nice with the QR download | Approved for 1.4.0 |
+| Disclaimer screen | **Some** | Printed sign first |
+| 820+ templates | Little. The shop has its own brand and artwork. | Own designs |
+| Card and QR payments, with a 5% fee [22] | Little. Staff take the money. | Skip |
+| Cloud gallery, SMS, email, AI, 360, online dashboard | No | Skip |
 
 ## Backlog
 
-Effort: S is one small PR, M is one normal PR, L is several. Owners are listed in the [ground rules](https://github.com/karmapolice13/photobooth/blob/dev/.agents/docs/kiosk-agents.md). `release-ci` adds docs and tests for each item.
-
-### Done
-
-| Upgrade | Where |
-| --- | --- |
-| Retry queue for the FTP upload | `src/Service/OutboxService.php`, `api/outbox.php` |
-| Local QR and Wi-Fi code | `src/Utility/QrLinkUtility.php`, `api/qrcode.php` |
-| 4x6 sheets, doubled strips, copies, printing without a dialog | `src/Utility/PrintSheetUtility.php`, `photoboothTools.printSheet` |
-| Retake any photo of a strip | `api.collageReview` |
-| Staff panel behind a PIN | `assets/js/staffpanel.js`, `api/staff.php` |
-| Waiting page and cached program files | `sw.js`, `offline.html` |
-| Windows setup, start, backup, and manual update | `resources/windows/` |
+Effort: S is one small PR, M is one normal PR, L is several. Owners are listed in the [ground rules](https://github.com/karmapolice13/photobooth/blob/dev/.agents/docs/kiosk-agents.md). `release-ci` adds docs and tests for each item. No item has a recurring fee.
 
 ### Now
 
-No item has a recurring fee, and the booth works offline with all of them. Only downloading an update (item 5) needs the internet.
-
-| # | Upgrade | Impact | Effort | Owner |
-| --- | --- | --- | --- | --- |
-| 1 | Run the [test plan](#before-switching-a-live-event) on the Mini PC, Canon, and HiTi. It decides whether the booth can open. | High | S, no code | Booth owner. Print defects go to `print-imaging-hw`, camera defects to `camera-recovery`. |
-| 2 | One booth font everywhere, and rounded pop-ups and PIN window with big buttons | Medium | M | `ui-theme-screens` |
-| 3 | Clear guest screens, see below | High | M | `ui-theme-screens` |
-| 4 | Clear message when a print fails, see below | High | S | `print-imaging-hw` for the cause, `ui-theme-screens` for the text |
-| 5 | One-click updater, see below | Medium | L | `print-imaging-hw` for the updater, `ui-theme-screens` for the admin notice, `release-ci` for releases |
-
-**Item 2, font.** Text without its own font falls back to a plain one. In `assets/sass/components/_reboot.scss`, `var(--font-family-default, --font-family)` names the second variable without `var()`. The booth font Dosis is already bundled (`assets/sass/fonts.scss`).
-
-**Item 3, guest screens:**
-
-- **Start:** a large "Tap to start" button under the logo. Today it says "Collage".
-- **Countdown:** light text on a dark label, away from faces. Today one dark number fills 80% of the screen height (`_countdown.scss`).
-- **Review:** a big "Looks good" and a smaller "Start over". Tapping a photo still retakes it.
-- **Result:** calm cream background, larger strip, and a big "Print". "QR code", "Filter", and "New strip" are smaller, and "Delete" is set apart. Today all buttons share one row (`template/components/stage.results.php`).
-- **QR code:** hide the button while phones cannot open the link (`config.qr.local_only`).
-
-**Item 4, failed print.** The browser cannot tell whether paper came out, so the booth needs two messages:
-
-- **The booth knows it failed:** replace the technical text with "Your strip was not printed. Please ask the staff." Keep the details in the log.
-- **The booth cannot know:** after every print, show "No strip? Please ask the staff."
-
-Staff then check the printer and print again from the staff panel. The guest text should not mention the PIN or the hidden corner. Never print again automatically.
-
-**Item 5, updater.** Only staff start it, best after closing. It never runs by itself.
-
-1. **Releases first.** This fork has none yet. `.github/workflows/release.yml` publishes a ZIP for each `v*.*.*` tag. It still needs a checksum file and the real version number: `package.json` holds the placeholder `4.99.0`.
-2. **Notice in the admin panel** when this fork has a newer release. Today's check asks the original project, whose version would replace the booth's own features. Without internet it must stay silent and must not slow the panel.
-3. **"Update Booth" on the desktop** downloads the release, compares the checksum, and backs up `config` and `private`.
-4. **A way back.** It also keeps the old program files, checks that the booth answers, and restores the previous version and settings if it does not.
-
-A failed or stopped download must leave the booth unchanged. Photos are never touched.
+| # | Upgrade | Impact | Effort | Owner | Approval |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Run the [test plan](#before-opening-the-shop) on the Mini PC, Canon, and HiTi. It decides whether the booth can open. | High | S, no code | Booth owner. Defects go to `print-imaging-hw` or `camera-recovery`. | Approved |
+| 2 | Release 1.3.0. Animations, admin look with search, and screens as files are built. Check slow PCs and reduced motion. | Medium | L | `ui-theme-screens`, `admin-customizer`, then `release-ci` | Approved |
+| 3 | [Continue a strip after a crash](roadmap-phases.md#continue-after-a-crash) | High | M | `queue-resilience`, `ui-theme-screens` | Approved, after 1.3.0 |
+| 4 | [Photo cleanup](roadmap-phases.md#photo-cleanup) after N days. Must not delete strips that wait for upload. | High | M | `queue-resilience` | Approved, after 1.3.0 |
 
 ### Next
 
-| # | Upgrade | Impact | Effort | Owner |
-| --- | --- | --- | --- | --- |
-| 6 | Printer state and stuck jobs from the Windows print queue in the staff panel. Needs the HiTi, because it is not known what its driver reports. | High | M | `print-imaging-hw`, `ui-theme-screens` |
-| 7 | Date and event placeholders in the strip text | Medium | S | `print-imaging-hw` |
-| 8 | Automatic photo backup to USB. A backup by hand exists. | Medium | M | `print-imaging-hw` |
-| 9 | Optional delete after N days, never touching unsent items | Medium | M | `queue-resilience` |
-| 10 | Optional consent notice before the first capture. Until then, a printed sign at the booth is free. | Medium | S | `ui-theme-screens` |
-| 11 | Resume a strip after a crash or restart | Medium | M | `queue-resilience` |
+| # | Upgrade | Impact | Effort | Owner | Approval |
+| --- | --- | --- | --- | --- | --- |
+| 5 | Printer state and stuck jobs from the Windows print queue in the staff panel. Check with the HiTi first what its driver reports. | High | M | `print-imaging-hw`, `ui-theme-screens` | **Not approved** |
+| 6 | [GIF from the strip photos](roadmap-phases.md#gif-from-the-strip-photos), offered with the QR download | Medium | M | `ui-theme-screens`, `queue-resilience` | Approved, 1.4.0 |
+| 7 | Warning in the staff panel when the disk is almost full | Medium | S | `queue-resilience` for the value, `ui-theme-screens` | **Not approved** |
+| 8 | Guide to lock Windows, so a keyboard cannot leave the booth | Medium | S, docs | `release-ci` | **Not approved** |
+| 9 | Automatic backup to a USB drive | Medium | M | `print-imaging-hw` | **Not approved** |
 
 ### Later
 
-| # | Upgrade | Impact | Effort | Owner |
-| --- | --- | --- | --- | --- |
-| 12 | Save several named layouts in the editor. A shop with one strip layout does not need it yet. | Low | M | `print-imaging-hw` |
-| 13 | Separate photos and counts per event | Low | M | `queue-resilience`, `ui-theme-screens` |
-| 14 | GIF and boomerang from the webcam | Low | L | `camera-recovery`, `ui-theme-screens` |
-| 15 | Browser photo queue. Browser and server share one PC, so it helps less than on a tablet. | Low | L | `queue-resilience` |
-| 16 | Share button on `view.php`. It needs HTTPS [17], so it will not work on a plain local network. | Low | S | `ui-theme-screens` |
+| # | Upgrade | Impact | Effort | Owner | Approval |
+| --- | --- | --- | --- | --- | --- |
+| 10 | Start screen options | Low | M | `ui-theme-screens` | Planned, **not approved** |
+| 11 | Screen customizer. Decide after screens as files, which may be enough. | Low | M | `ui-theme-screens` | Planned, **not approved** |
+| 12 | Consent notice before the first photo | Low | S | `ui-theme-screens` | **Not approved** |
+| 13 | Local event gallery. For private events, not for the shop. | Low | L | `queue-resilience`, `ui-theme-screens` | Planned, **not approved** |
+| 14 | GIF or boomerang mode | Low | L | `camera-recovery`, `ui-theme-screens` | Planned, **not approved** |
 
 ## Skip for now
 
 | Feature | Reason |
 | --- | --- |
-| SMS and WhatsApp | Needs the internet, and SMS needs a paid gateway. Both store phone numbers. |
-| 360 and slow motion | Needs special hardware |
-| Surveys | Extra guest data to protect, with no request for it |
-| Card payments, cloud dashboard | Need the internet and an outside service |
-| Direct posting to social networks | Needs app approval and guest logins |
-| Seasonal strip artwork | Cancelled for now; the template format already supports it |
+| SMS, WhatsApp, email | Not wanted by the owner. They need outside services and store contact data. |
+| Public cloud gallery, online dashboard | Not wanted. The private QR download and the daily summary replace them. |
+| AI and green screen | Removed in 1.2.0 at the owner's wish |
+| Card payments | Need the internet, an outside service, and fees |
+| 360, slow motion, video | Special hardware or large files, no use for strips |
+| Surveys | Extra guest data to protect |
+| Photo queue in the browser | Browser and server share one PC, so it adds a second copy without a benefit |
+| Photos and counts per event | The shop has days, not events |
 
-## Before switching a live event
+## QR codes for guests
 
-For the Canon EOS 2000D and HiTi P525L, also run the [Windows booth test plan](faq/windows-booth.md#test-plan).
+| | QR download with mobile data | QR over the local Wi-Fi |
+| --- | --- | --- |
+| Guests need | Mobile data | The guest Wi-Fi of the shop |
+| Shop needs | Internet and a storage account | A router, no internet |
+| Without internet | The same code works after the upload | Works |
+| Costs | 10 GB of storage a month are free, downloads are free [21]. More is billed by the provider. | None |
 
-Run this on the real Mini PC with the internet unplugged. Keep a second way to take photos until it all passes.
+The [Windows guide](faq/windows-booth.md) explains both. The booth itself always stays on `http://localhost`, because the camera needs it.
 
-- [ ] **Camera:** open the booth on `http://localhost`, allow the camera permanently, and pick it on the preview test page. 1280x720 is enough for strips.
-- [ ] **Camera recovery:** unplug it during a countdown and during a collage. The booth must continue by itself.
-- [ ] **Printer:** make it the default printer in Windows, then print one strip. Check that both halves match, the cut is in the middle, and the colours are right.
-- [ ] **Copies:** print two copies. Two sheets and four strips must come out, with no dialog.
+## Before opening the shop
+
+Run the [Windows booth test plan](faq/windows-booth.md#test-plan) on the real Mini PC. Keep a second way to take photos until it passes. These points decide:
+
+- [ ] **Camera:** the Canon gives a clean picture, stays awake for 45 minutes, and comes back after it was unplugged in the middle of a strip.
+- [ ] **Print:** one sheet gives two equal strips with the cut in the middle, and the colours are right.
+- [ ] **Copies and limits:** two copies give four strips. A guest cannot get more after a reload.
 - [ ] **Print failure:** empty the paper and switch the printer off. Note what the booth shows and whether the job prints later.
-- [ ] **Layouts:** take a full session in every layout you sell. Check frame, text, and the cut line of 2x6 strips.
-- [ ] **Retake:** tap one photo on the review screen and take it again. Only that photo changes.
-- [ ] **Staff panel:** turn it on, try a wrong PIN, then restart the camera and print the last strip again.
-- [ ] **QR:** follow [QR without internet](#qr-without-internet), then scan the screen and a print with an iPhone and an Android phone.
-- [ ] **Access:** turn on the admin login with a strong password and PIN before guests join the network. Decide if guests may browse the gallery.
-- [ ] **Windows:** turn off sleep, screen timeout, and notifications, and set update hours outside the event.
-- [ ] **Restart:** pull the power once. The server and booth page must come back without a keyboard.
-- [ ] **Long run:** take 50 sessions in a row and check free disk space.
-- [ ] **Backup:** run `backup-booth.cmd` after each event. Check the copy before you reset.
+- [ ] **Designs:** take a strip in every design you sell, with 3 and 4 photos and with the date.
+- [ ] **Paper counter:** the number matches the printer after 20 strips and one test print.
+- [ ] **QR:** an iPhone and an Android phone download a strip, also one that was taken without internet.
+- [ ] **Access:** the admin login has a strong password, and the staff PIN is set.
+- [ ] **Restart:** pull the power once. The booth comes back without a keyboard.
+- [ ] **Long run:** take 50 strips in a row and check speed and free disk space.
+- [ ] **Update:** run **Update Booth** once, then go back with `previous-booth.cmd`.
 
 ## Not confirmed
 
-- Whether LumaBooth needs the internet to activate, or how long it runs offline. Vendor pages describe offline capture, but no current rule was found.
-- What happens on screen when a LumaBooth subscription ends.
-- Exact settings for offline QR in the current Windows version. Some support text points to LumaShare.
-- Whether LumaBooth shows a template over the live picture, reconnects a webcam by itself, or deletes data after a set time.
-- LumaBooth details in rows based on older sources [6], [9], and [12] may have changed.
-- Whether the Canon and HiTi behave as described. No test on them has been reported.
-- Whether the default Windows print command reports errors. `rundll32` is reported to always return success [18], so the booth's error check in `api/print.php` may not see a failure.
+- Whether anything works on the Mini PC, the Canon, or the HiTi. No test has been reported.
+- Whether the QR download works with a real storage account and real phones.
+- What the HiTi driver tells Windows about paper and errors. Item 5 depends on it.
+- Whether the Windows version of LumaBooth shows the remaining paper. Only the Apple version has a source [20].
+- Whether LumaBooth for Windows has the same timing settings as the Apple guide [13].
+- What the statistics of LumaBooth contain, and whether they can be exported.
+- Whether LumaBooth continues a strip after a crash, reconnects a webcam by itself, or deletes photos after a set time.
+- Whether LumaBooth needs the internet to activate, how long it runs offline, and what happens when a subscription ends.
+- LumaBooth details based on older sources [6], [9], [12], and [19] may have changed.
+- Whether the default Windows print command reports errors. `rundll32` is reported to always return success [16]. The setup prints in the browser instead.
 
 ## Sources
 
-Read through search summaries on 2026-12-27.
+Read through search summaries. Those marked with * were checked again on 2026-12-28, the others on 2026-12-27.
 
-1. [LumaBooth pricing](https://dslrbooth.com/pricing) and [vendor comparison](https://dslrbooth.com/compare)
+1. [LumaBooth pricing](https://dslrbooth.com/pricing) and [vendor comparison](https://dslrbooth.com/compare)*
 2. [dslrBooth is now LumaBooth for Windows](https://dslrbooth.com/blog/dslrbooth-is-now-lumabooth-for-windows-introducing-version-8-0)
 3. [LumaShare](https://dslrbooth.com/lumashare-sharing-print-slideshow-app)
-4. [LumaBooth for Windows release notes](https://dslrbooth.com/releases/lumabooth_windows/) and [green screen help](https://support.dslrbooth.com/hc/en-us/articles/208242117-Getting-Perfect-Green-Screen-Results)
+4. [LumaBooth for Windows release notes](https://dslrbooth.com/releases/lumabooth_windows/)*
 5. [LumaBooth for Windows product page](https://dslrbooth.com/dslrBooth-Photo-Booth-Software)
 6. Retake: [v5.5.31](https://dslrbooth.com/blog/dslrbooth-for-windows-v5-5-31) for the previous photo, [v6.40](https://dslrbooth.com/blog/dslrbooth-for-windows-v6-40-360-video-booth-and-spinner-support) for the whole session
 7. [Version 8.3](https://dslrbooth.com/blog/lumabooth-windows-8-3-mirrored-photos-videos) and [360 booths](https://dslrbooth.com/360)
@@ -263,6 +244,10 @@ Read through search summaries on 2026-12-27.
 13. [v5.21](https://dslrbooth.com/blog/dslrbooth-for-windows-v5-21-update) and the [Apple app guide](https://support.dslrbooth.com/hc/en-us/articles/360021676233-LumaBooth-How-to-Overview)
 14. [v7.47: PIN delay](https://dslrbooth.com/blog/dslrbooth-v7-47-photo-booth-cashless-payments-with-qr-codes-credit-cards)
 15. [v6.36: disclaimer and survey](https://dslrbooth.com/blog/dslrbooth-for-windows-v6-36)
-16. [Microsoft community: hotspot without internet](https://techcommunity.microsoft.com/discussions/windows11/windows-11-mobile-hot-spot-bug/4471462), a user report
-17. [MDN: Navigator.share](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share)
-18. [ReactOS CORE-9477](https://jira.reactos.org/browse/CORE-9477) and [scripting notes](https://www.robvanderwoude.com/2kprintcontrol.php)
+16. [ReactOS CORE-9477](https://jira.reactos.org/browse/CORE-9477) and [scripting notes](https://www.robvanderwoude.com/2kprintcontrol.php)
+17. [v8.2.0: limits per event and per session](https://dslrbooth.com/releases/lumabooth_windows/v8.2.0/)*
+18. [v8.5.0: two copies on a page for any template size](https://dslrbooth.com/releases/lumabooth_windows/v8.5.0/)*
+19. GIF from the photos: [v3.11](https://dslrbooth.com/blog/dslrbooth-for-windows-v3-11-11-2-animated-gifs-full-screen-password)* and [v5.23](https://dslrbooth.com/releases/lumabooth_windows/v5.23.0502/)*, which moved to MP4
+20. [USB printing on iPad and Mac, with the remaining prints](https://dslrbooth.com/blog/usb-direct-printing-ipad)*
+21. [Cloudflare R2 pricing](https://developers.cloudflare.com/r2/pricing/)*, [signed links](https://developers.cloudflare.com/r2/api/s3/presigned-urls/)*, and [lifecycle rules](https://developers.cloudflare.com/r2/buckets/object-lifecycles/)*
+22. [Pay per print](https://dslrbooth.com/pay_per_print_cashless_payments)*

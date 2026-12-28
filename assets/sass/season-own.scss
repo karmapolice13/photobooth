@@ -1,0 +1,99 @@
+// Own booth screens: colors and pictures of a design file. ScreenDesignService puts the values and the layers of
+// the screen in front of this file. Nothing here loads a file, because the address of this style is in api/.
+@use 'seasons/look' as *;
+
+html[data-season^='own:'] {
+  --own-edge: color-mix(in srgb, var(--own-button-text) 45%, transparent);
+
+  @include page(var(--own-background));
+  @include start(var(--own-background), var(--own-text));
+  @include start-button(var(--own-button), var(--own-button-text));
+  @include main-button(var(--own-button), var(--own-button-text));
+
+  // Keeps the edge of the buttons visible on every picture
+  .button--start,
+  .stage-result__main .printbtn,
+  #btnCollageProcess {
+    box-shadow: 0 0 0 1px var(--own-edge);
+  }
+
+  .season-art {
+    background: var(--own-start, none) center / cover no-repeat;
+
+    span {
+      background-size: cover;
+    }
+  }
+
+  .stage--designs::before {
+    background: var(--own-menu, none) center / cover no-repeat;
+  }
+
+  .stage--result::before {
+    background: var(--own-result, none) center / cover no-repeat;
+  }
+
+  // Loads the other pictures while guests see the start page
+  .stage--start::before {
+    content: var(--own-menu, '') var(--own-result, '');
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+
+  .stage--designs,
+  .stage--loader,
+  .stage--result {
+    color: var(--own-text);
+  }
+
+  // Text stays readable on every picture: its color is only checked against the background color.
+  .strip-menu__title,
+  .print-help {
+    width: fit-content;
+    margin-inline: auto;
+    padding-inline: 0.6em;
+    background: var(--own-background);
+    border-radius: 0.4em;
+  }
+
+  .collage-review__photo {
+    border-color: var(--own-text);
+  }
+
+  .collage-review__label {
+    color: var(--own-background);
+    background: var(--own-text);
+  }
+
+  .stage-result__end {
+    border-top-color: color-mix(in srgb, var(--own-text) 35%, transparent);
+
+    .button {
+      --button-color: var(--own-text);
+      --button-background: var(--own-background);
+      --button-focus-background: color-mix(in srgb, var(--own-text) 10%, var(--own-background));
+    }
+  }
+
+  .stage-result__image {
+    filter: drop-shadow(0 0 1px color-mix(in srgb, var(--own-text) 65%, transparent));
+  }
+
+  .stage--designs .capture-cancel,
+  .strip-menu__scroll {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--own-text) 55%, transparent);
+  }
+
+  .button--primary,
+  .button--secondary,
+  .strip-card,
+  .collage-review__photo {
+    &.focused,
+    &:focus-visible {
+      outline-color: var(--own-text);
+    }
+  }
+}

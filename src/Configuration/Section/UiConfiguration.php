@@ -3,6 +3,8 @@
 namespace Photobooth\Configuration\Section;
 
 use Photobooth\Enum\TimezoneEnum;
+use Photobooth\Service\SeasonLookService;
+use Photobooth\Utility\MotionUtility;
 use Symfony\Component\Config\Definition\Builder\NodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 
@@ -10,7 +12,7 @@ final class UiConfiguration
 {
     public static function getNode(): NodeDefinition
     {
-        return (new TreeBuilder('ui'))->getRootNode()->addDefaultsIfNotSet()
+        $root = (new TreeBuilder('ui'))->getRootNode()->addDefaultsIfNotSet()
             ->ignoreExtraKeys()
             ->children()
                 ->enumNode('language')
@@ -58,6 +60,11 @@ final class UiConfiguration
                     ->values(['classic', 'classic_rounded', 'modern', 'modern_squared'])
                     ->defaultValue('modern_squared')
                     ->end()
+                ->booleanNode('animations')->defaultValue(true)->end()
+                ->append(self::getSeasonNode('season'))
+                ->append(self::getSeasonNode('season_christmas'))
+                ->append(self::getSeasonNode('season_halloween'))
+                ->append(self::getSeasonNode('season_summer'))
                 ->integerNode('scale')
                     ->defaultValue(100)
                     ->min(100)
@@ -84,7 +91,6 @@ final class UiConfiguration
                 ->scalarNode('shutter_cheese_img')->defaultValue('')->end()
                 ->booleanNode('result_buttons')->defaultValue(true)->end()
                 ->booleanNode('decore_lines')->defaultValue(true)->end()
-                ->booleanNode('rounded_corners')->defaultValue(false)->end()
                 ->scalarNode('custom_css')
                     ->defaultValue('')
                     ->validate()
@@ -97,5 +103,42 @@ final class UiConfiguration
                         ->end()
                     ->end()
             ->end();
+        foreach (MotionUtility::VALUES as $moment => $values) {
+            $root->append(self::getMotionNode(MotionUtility::PREFIX . $moment, $values[0]));
+        }
+
+        return $root;
+    }
+
+    /**
+     * An animation that is not known, for example from another version, counts as the default.
+     */
+    private static function getMotionNode(string $name, string $default): NodeDefinition
+    {
+        $node = (new TreeBuilder($name, 'scalar'))->getRootNode();
+        $node->defaultValue($default)
+            ->beforeNormalization()
+                ->ifTrue(static fn (mixed $value): bool => !MotionUtility::isValue($name, $value))
+                ->then(static fn (): string => $default)
+                ->end();
+
+        return $node;
+    }
+
+    /**
+     * A look that is not known, for example from another version, does not stop the booth. The default is used.
+     * Own screens are "own:<id>".
+     */
+    private static function getSeasonNode(string $name): NodeDefinition
+    {
+        $default = SeasonLookService::getValues($name)[0];
+        $node = (new TreeBuilder($name, 'scalar'))->getRootNode();
+        $node->defaultValue($default)
+            ->beforeNormalization()
+                ->ifTrue(static fn (mixed $value): bool => !SeasonLookService::isValue($name, $value))
+                ->then(static fn (): string => $default)
+                ->end();
+
+        return $node;
     }
 }

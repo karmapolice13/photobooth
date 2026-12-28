@@ -9,6 +9,7 @@ use Photobooth\Enum\FolderEnum;
 use Photobooth\Image;
 use Photobooth\PhotoboothCapture;
 use Photobooth\Service\CaptureResultService;
+use Photobooth\Service\DailySummaryService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\StripDesignService;
 use Photobooth\Utility\FileLock;
@@ -124,6 +125,16 @@ try {
                 unlink($captureHandler->tmpFile);
             }
             $captureHandler->captureWithCmd();
+        }
+
+        if ($_POST['style'] === 'collage') {
+            // The page may delete the old photo before a retake, so its file does not tell. A repeated capture ID never gets here.
+            $captures = new CaptureResultService();
+            if ($captures->isDone('shot', $captureHandler->collageSubFile)) {
+                (new DailySummaryService())->addRetake();
+            } else {
+                $captures->markDone('shot', $captureHandler->collageSubFile);
+            }
         }
 
         return $captureHandler->returnData();

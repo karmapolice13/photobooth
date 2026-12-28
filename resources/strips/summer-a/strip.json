@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 2,
+    "id": "summer-a",
+    "name": "Sun",
+    "enabled": false,
+    "group": "summer-a",
+    "season": {
+        "from": "03-01",
+        "to": "05-31"
+    },
+    "shotCount": 4,
+    "sheetMode": "single-strip",
+    "renderLayer": "overlay",
+    "canvas": {
+        "width": 600,
+        "height": 1800
+    },
+    "templateImage": "template.png",
+    "slots": [
+        {
+            "index": 1,
+            "x": 86,
+            "y": 312,
+            "w": 428,
+            "h": 308,
+            "fit": "cover"
+        },
+        {
+            "index": 2,
+            "x": 86,
+            "y": 630,
+            "w": 428,
+            "h": 308,
+            "fit": "cover"
+        },
+        {
+            "index": 3,
+            "x": 86,
+            "y": 948,
+            "w": 428,
+            "h": 308,
+            "fit": "cover"
+        },
+        {
+            "index": 4,
+            "x": 86,
+            "y": 1266,
+            "w": 428,
+            "h": 308,
+            "fit": "cover"
+        }
+    ]
+}

@@ -82,9 +82,38 @@ class CaptureResultService
         }
     }
 
+    /**
+     * Whether something was already counted or done for a photo. Hold the lock of the photo (FileLock)
+     * from here until markDone().
+     */
+    public function isDone(string $what, string $photo): bool
+    {
+        return is_file($this->getPath($what . ':' . $photo));
+    }
+
+    public function markDone(string $what, string $photo): void
+    {
+        try {
+            FileUtility::createDirectory($this->directory);
+            // Only its existence counts.
+            $isMarked = @touch($this->getPath($what . ':' . $photo));
+        } catch (\Exception) {
+            $isMarked = false;
+        }
+        if (!$isMarked) {
+            // The photo is fine. At worst, it is counted again.
+            LoggerService::getInstance()->getLogger('main')->error('Could not remember what was counted for a photo.', ['what' => $what]);
+        }
+    }
+
     private function getFile(string $key): ProtectedJsonFile
     {
-        return new ProtectedJsonFile($this->directory . DIRECTORY_SEPARATOR . hash('sha256', $key) . '.php');
+        return new ProtectedJsonFile($this->getPath($key));
+    }
+
+    private function getPath(string $key): string
+    {
+        return $this->directory . DIRECTORY_SEPARATOR . hash('sha256', $key) . '.php';
     }
 
     private function removeExpired(): void

@@ -312,7 +312,8 @@ const photoBooth = (function () {
     // The photos of the running collage. A retake replaces only its own place.
     api.filmstrip = {
         element: null,
-        show: function (current) {
+        // arriving is the number of a photo that was just taken and is still shown large.
+        show: function (current, arriving = null) {
             this.hide();
             this.element = $('<ol class="filmstrip" aria-hidden="true">');
             this.setRatio(previewVideo.get(0)?.videoWidth, previewVideo.get(0)?.videoHeight);
@@ -323,15 +324,35 @@ const photoBooth = (function () {
                     .appendTo(this.element);
                 slot.toggleClass('filmstrip__slot--current', number === current);
                 if (file) {
-                    slot.addClass('filmstrip__slot--done').prepend(
+                    const photo = $('<span class="filmstrip__photo">').append(
                         $('<img alt="">')
                             .addClass(config.picture.flip)
-                            .on('load', ({ target }) => this.setRatio(target.naturalWidth, target.naturalHeight))
+                            .on('load', ({ target }) => {
+                                this.setRatio(target.naturalWidth, target.naturalHeight);
+                                if (number === arriving) {
+                                    this.glide(photo.get(0), target);
+                                }
+                            })
                             .attr('src', collagePhotoUrl(file))
                     );
+                    slot.addClass('filmstrip__slot--done').prepend(photo);
                 }
             }
             loaderButtonBar.after(this.element);
+        },
+        // The photo starts with the size and place of the large one, see _motion.scss.
+        glide: (photo, { naturalWidth, naturalHeight }) => {
+            const page = loader.get(0).getBoundingClientRect();
+            const place = photo.getBoundingClientRect();
+            if (!place.width || !naturalHeight) {
+                return;
+            }
+            const width = Math.min(page.width, (page.height * naturalWidth) / naturalHeight);
+            const move = (start, size, placeStart, placeSize) => start + size / 2 - placeStart - placeSize / 2 + 'px';
+            photo.style.setProperty('--from-x', move(page.left, page.width, place.left, place.width));
+            photo.style.setProperty('--from-y', move(page.top, page.height, place.top, place.height));
+            photo.style.setProperty('--from-scale', width / place.width);
+            photo.classList.add('filmstrip__photo--arriving');
         },
         // The places have the shape of the camera picture.
         setRatio: function (width, height) {
@@ -486,6 +507,139 @@ const photoBooth = (function () {
     };
 
     /*
+     * Animations and transitions, see _motion.scss. The server writes the setting as data-animations at <html>.
+     */
+    api.motion = {
+        // Without guests, the start page stops moving after this time. The screensaver comes at about the same time.
+        REST_MS: 3 * 60 * 1000,
+        timer: null,
+        isReduced: () =>
+            document.documentElement.dataset.animations === 'off' ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        // Staff changed the setting or the choices of the animation menu while the start page is open.
+        use: function (isOn, choices = {}) {
+            if (!startPage.hasClass('stage--active')) {
+                return;
+            }
+            const { dataset } = document.documentElement;
+            if (typeof isOn === 'boolean') {
+                dataset.animations = isOn ? 'on' : 'off';
+            }
+            Object.entries(choices).forEach(([moment, value]) => {
+                dataset['motion' + moment.charAt(0).toUpperCase() + moment.slice(1)] = value;
+            });
+            const background = startPage.find('.motion-scene').get(0);
+            background?.querySelectorAll('use').forEach((shape, index) => {
+                shape.setAttribute(
+                    'href',
+                    background.dataset.shapes + '#' + dataset.motionScene + '-' + ((index % 3) + 1)
+                );
+            });
+        },
+        wake: function () {
+            clearTimeout(this.timer);
+            if (document.documentElement.dataset.motion) {
+                delete document.documentElement.dataset.motion;
+            }
+            this.timer = setTimeout(() => {
+                document.documentElement.dataset.motion = 'rest';
+            }, this.REST_MS);
+        },
+        // The strip makes room for the code. distance is where it was before, in pixels to the right.
+        moveStrip: function (distance) {
+            if (document.documentElement.dataset.animations !== 'on' || this.isReduced()) {
+                return;
+            }
+            const style = getComputedStyle(document.documentElement);
+            resultPage
+                .find('.stage-result__image')
+                .get(0)
+                ?.animate([{ translate: distance + 'px' }, { translate: '0px' }], {
+                    duration: parseFloat(style.getPropertyValue('--motion-screen')) || 0,
+                    easing: style.getPropertyValue('--motion-glide').trim() || 'ease'
+                });
+        },
+        // Shows a code once the strip has arrived, so nothing moves around a code that can be scanned.
+        showAfterStrip: (code) => {
+            const animations = resultPage.find('.stage-result__image').get(0)?.getAnimations({ subtree: true }) ?? [];
+            if (animations.length) {
+                code.classList.add('is-waiting-for-strip');
+                Promise.allSettled(animations.map(({ finished }) => finished)).then(() =>
+                    code.classList.remove('is-waiting-for-strip')
+                );
+            }
+        }
+    };
+
+    /*
+     * The seasonal look of the screens. The page comes with the look of its day. It only changes while guests see
+     * the start page: after midnight, and when staff choose another one on the Booth Screens page.
+     */
+    api.season = {
+        // Undefined if nothing has to change, null for the normal screens
+        next: undefined,
+        isLoading: false,
+        // Asks for the look of now. Without an answer, the look stays.
+        refresh: function () {
+            if (document.hidden || !startPage.hasClass('stage--active')) {
+                return;
+            }
+            fetch(environment.publicFolders.api + '/stripMenu.php', {
+                cache: 'no-store',
+                signal: AbortSignal.timeout(3000)
+            })
+                .then((response) => (response.ok ? response.json() : {}))
+                .then(({ season, animations, motion }) => {
+                    api.motion.use(animations, motion);
+                    if (season !== undefined) {
+                        this.use(season);
+                    }
+                })
+                .catch((error) => photoboothTools.console.log('ERROR: The look of the screens is missing: ' + error));
+        },
+        use: function (next) {
+            this.next = next;
+            this.apply();
+        },
+        apply: function () {
+            const root = document.documentElement;
+            const next = this.next;
+            const isOnStartPage = () => startPage.hasClass('stage--active');
+            if (next === undefined || this.isLoading || !isOnStartPage()) {
+                return;
+            }
+            const oldStyle = document.querySelector('[data-season-style]');
+            if (next === null || next.look === root.dataset.season) {
+                this.next = undefined;
+                if (next === null) {
+                    delete root.dataset.season;
+                    oldStyle?.remove();
+                }
+
+                return;
+            }
+            const style = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: next.stylesheet });
+            style.dataset.seasonStyle = '';
+            this.isLoading = true;
+            style.addEventListener('load', () => {
+                this.isLoading = false;
+                if (this.next !== next || !isOnStartPage()) {
+                    style.remove();
+                    return;
+                }
+                this.next = undefined;
+                root.dataset.season = next.look;
+                oldStyle?.remove();
+            });
+            style.addEventListener('error', () => {
+                this.isLoading = false;
+                style.remove();
+            });
+            (oldStyle ?? document.querySelector('link[href*="framework.css"]')).after(style);
+        }
+    };
+
+    /*
      * The menu of the strip designs, shown before the first photo when there is more than one.
      * Designs of the same group share a card, which then asks for the number of photos.
      */
@@ -500,6 +654,60 @@ const photoBooth = (function () {
         message: designsPage.find('.strip-menu__message'),
         // The pictures stay in memory, so the menu opens complete.
         pictures: [],
+        // Designs can have dates, so the list counts until midnight at the booth. The server knows when that is.
+        validUntil: Date.now() + (config.strip_designs_seconds ?? Infinity) * 1000,
+        isUpdating: false,
+        waitingJob: null,
+        /*
+         * Gets the designs of today if the page stayed open over midnight, and then runs the job. Returns
+         * false if the list is still valid. Without an answer the old list is used, so guests can always start.
+         */
+        update: function (job = null) {
+            if (Date.now() < this.validUntil) {
+                return false;
+            }
+            this.waitingJob = job ?? this.waitingJob;
+            if (this.isUpdating) {
+                return true;
+            }
+            this.isUpdating = true;
+            fetch(environment.publicFolders.api + '/stripMenu.php', {
+                cache: 'no-store',
+                signal: AbortSignal.timeout(3000)
+            })
+                .then((response) => {
+                    if (!response.ok) {
+                        throw new Error('HTTP ' + response.status);
+                    }
+
+                    return response.json();
+                })
+                .then(({ designs, seconds, season = null, animations, motion }) => {
+                    this.validUntil = Date.now() + seconds * 1000;
+                    api.motion.use(animations, motion);
+                    api.season.use(season);
+                    api.stripDesigns = designs;
+                    api.selectStripDesign();
+                    this.preload();
+                    photoboothTools.console.log('Strip designs of today: ' + designs.length);
+                })
+                .catch((error) => {
+                    this.validUntil = Date.now() + 30 * 1000;
+                    photoboothTools.console.log('ERROR: Strip designs of today are missing: ' + error);
+                })
+                .finally(() => {
+                    const waitingJob = this.waitingJob;
+                    this.isUpdating = false;
+                    this.waitingJob = null;
+                    waitingJob?.();
+                });
+
+            return true;
+        },
+        // Before the first photo, so a strip that has begun keeps its design
+        isBeforeStrip: function () {
+            return !this.isOpen && !api.takingPic && !currentCollageFile && !api.nextCollageNumber;
+        },
         preload: function () {
             if (api.stripDesigns.length > 1 && designsPage.length) {
                 this.pictures = api.stripDesigns
@@ -511,9 +719,15 @@ const photoBooth = (function () {
          * Every start of a photo or strip asks here first, also keys and remote buzzers. While the
          * menu is open, nothing else starts, because only guests can choose their design.
          */
-        intercept: function (photoStyle) {
+        intercept: function (photoStyle, retry) {
             if (!this.isOpen) {
                 const isNewStrip = photoStyle === PhotoStyle.COLLAGE && !currentCollageFile && !api.nextCollageNumber;
+                const isChosenInMenu = api.isStripDesignChosen && api.stripDesigns.length > 1;
+                if (isNewStrip && !isChosenInMenu && this.update(() => api.thrill(photoStyle, retry))) {
+                    remoteBuzzerClient.inProgress(false);
+
+                    return true;
+                }
                 if (!isNewStrip || api.isStripDesignChosen || api.stripDesigns.length < 2 || designsPage.length === 0) {
                     return false;
                 }
@@ -637,7 +851,7 @@ const photoBooth = (function () {
                     .on('click', () =>
                         scroller.get(0).scrollBy({
                             left: direction * scroller.get(0).clientWidth * 0.8,
-                            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+                            behavior: api.motion.isReduced() ? 'auto' : 'smooth'
                         })
                     )
             );
@@ -770,6 +984,10 @@ const photoBooth = (function () {
         }
     };
 
+    ['pointerdown', 'pointermove', 'touchstart', 'keydown'].forEach((name) => {
+        document.addEventListener(name, () => api.motion.wake(), { capture: true, passive: true });
+    });
+
     $('#btnStripMenuCancel').on('click', () => api.stripMenu.leave());
 
     $(document).on('keydown', (event) => {
@@ -868,6 +1086,7 @@ const photoBooth = (function () {
         api.filmstrip.hide();
         resultPage.removeAttr('style data-img');
         resultPage.removeClass('stage--active');
+        api.onlineDownload.stop();
         stopGalleryAutoClose();
         gallery.removeClass('gallery--open');
         gallery.find('.gallery__inner').hide();
@@ -898,7 +1117,15 @@ const photoBooth = (function () {
         api.reset();
         api.sendOutbox();
         startPage.addClass('stage--active');
+        api.motion.wake();
         api.stripMenu.preload();
+        // Normally this is done long before the next guest comes.
+        setInterval(() => {
+            api.season.apply();
+            if (api.stripMenu.isBeforeStrip() && !api.stripMenu.update()) {
+                api.season.refresh();
+            }
+        }, 30 * 1000);
         if (usesBackgroundPreview) {
             photoboothPreview.startVideo(CameraDisplayMode.BACKGROUND);
             photoboothTools.console.logDev('Preview: core: start video (BACKGROUND) from api.init.');
@@ -982,11 +1209,7 @@ const photoBooth = (function () {
             if (api.countdown.element === null) {
                 const element = document.createElement('div');
                 element.classList.add('countdown');
-                element.innerHTML =
-                    '<div class="countdown-dial"><svg viewBox="0 0 100 100" aria-hidden="true">' +
-                    '<circle class="countdown-track" cx="50" cy="50" r="45" />' +
-                    '<circle class="countdown-ring" cx="50" cy="50" r="45" pathLength="1" />' +
-                    '</svg><div class="countdown-number"></div></div>';
+                element.innerHTML = '<div class="countdown-dial"></div>';
                 document.body.append(element);
                 api.countdown.element = element;
             }
@@ -1007,15 +1230,20 @@ const photoBooth = (function () {
                 api.countdown.audioElement = null;
             }
         },
+        // New elements for every second, so the ring is full again and runs down in CSS, see _motion.scss.
+        showNumber: (number) => {
+            api.countdown.element.querySelector('.countdown-dial').innerHTML =
+                '<div class="countdown-track"></div><div class="countdown-ring">' +
+                '<span class="countdown-half countdown-half--left"></span>' +
+                '<span class="countdown-half countdown-half--right"></span></div>' +
+                `<div class="countdown-number"><span>${Number(number)}</span></div>`;
+        },
         // Ends a running countdown, which then resolves with false.
         cancel: null,
         // Resolves with false if the camera is not ready soon. Then only the first number was shown.
         start: (seconds, isCameraReady = () => true) => {
             photoboothTools.console.log('Countdown started. Set to ' + seconds + ' seconds.');
             api.countdown.create();
-            const numberElement = api.countdown.element.querySelector('.countdown-number');
-            const ring = api.countdown.element.querySelector('.countdown-ring');
-            const isRingMoving = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
             return new Promise((resolve) => {
                 let isCancelled = false;
@@ -1052,10 +1280,6 @@ const photoBooth = (function () {
                         targetTime = Math.max(targetTime, now + (seconds - 1) * 1000 + 1);
                     }
                     const remainingSeconds = Math.ceil((targetTime - now) / 1000);
-                    if (isRingMoving) {
-                        // Full at the start of each second, empty at its end
-                        ring.style.strokeDashoffset = remainingSeconds - (targetTime - now) / 1000;
-                    }
 
                     // Only update when we moved to the next integer second
                     if (remainingSeconds !== lastSecondShown) {
@@ -1064,7 +1288,7 @@ const photoBooth = (function () {
                         // dont show the 0 as countdown number
                         api.countdown.element.hidden = remainingSeconds <= 0;
                         if (remainingSeconds > 0) {
-                            numberElement.textContent = Number(remainingSeconds).toString();
+                            api.countdown.showNumber(remainingSeconds);
                         }
                         if (config.sound.enabled && config.sound.countdown_enabled) {
                             const soundfile = photoboothTools.getSound(
@@ -1184,69 +1408,45 @@ const photoBooth = (function () {
         }
     };
 
+    // A short, soft light when a photo was taken. Staff choose it, and _shutter.scss has its animation.
     api.shutter = {
         element: null,
-        create: () => {
-            if (api.shutter.element === null) {
-                const flash = document.createElement('div');
-                flash.classList.add('shutter-flash');
-                const aperture = document.createElement('div');
-                aperture.classList.add('shutter-aperture');
-                const element = document.createElement('div');
-                element.classList.add('shutter');
-                element.appendChild(flash);
-                element.appendChild(aperture);
-                document.body.append(element);
-                api.shutter.element = element;
-            }
-        },
         destroy: () => {
             if (api.shutter.element !== null) {
                 api.shutter.element.remove();
                 api.shutter.element = null;
             }
         },
-        start: () => {
-            api.shutter.create();
+        play: () => {
+            if (api.motion.isReduced()) {
+                return Promise.resolve();
+            }
+            api.shutter.destroy();
+            const element = document.createElement('div');
+            element.classList.add('shutter');
+            const light = document.createElement('div');
+            light.classList.add('shutter__light');
+            element.append(light);
+            document.body.append(element);
+            const [flash] = light.getAnimations();
+            if (!flash) {
+                element.remove();
+
+                return Promise.resolve();
+            }
+            api.shutter.element = element;
+            photoboothTools.console.log('Shutter: ' + (document.documentElement.dataset.motionPhoto ?? 'flash'));
 
             return new Promise((resolve) => {
-                photoboothTools.console.log('Shutter: Start');
-                const flash = api.shutter.element.querySelector('.shutter-flash');
-                flash.style.transition = 'opacity 0.5s';
-                const flashAnimation = flash.animate([{}, { opacity: 1 }], {
-                    duration: 500,
-                    fill: 'forwards'
-                });
-                flashAnimation.onfinish = () => {
-                    resolve();
-                };
-            });
-        },
-        stop: () => {
-            api.shutter.create();
-
-            return new Promise((resolve) => {
-                photoboothTools.console.log('Shutter: Stop');
-                const aperture = api.shutter.element.querySelector('.shutter-aperture');
-                api.shutter.element.classList.add('shutter--closing');
-                const apertureAnimation = aperture.animate([{}, { transform: 'translate(-50%, -50%) scale(0)' }], {
-                    duration: 500,
-                    fill: 'forwards'
-                });
-                apertureAnimation.onfinish = () => {
-                    api.shutter.destroy();
+                // Removing the element cancels the flash. Processing waits for it, so it must end in any case.
+                flash.onfinish = flash.oncancel = () => {
+                    if (api.shutter.element === element) {
+                        api.shutter.destroy();
+                    }
                     resolve();
                 };
             });
         }
-    };
-
-    api.shutter.play = async () => {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            return;
-        }
-        await api.shutter.start();
-        await api.shutter.stop();
     };
 
     api.clearLoaderImage = () => {
@@ -1305,7 +1505,7 @@ const photoBooth = (function () {
             return;
         }
 
-        if (api.stripMenu.intercept(photoStyle)) {
+        if (api.stripMenu.intercept(photoStyle, retry)) {
             return;
         }
 
@@ -1391,6 +1591,7 @@ const photoBooth = (function () {
 
             videoBackground.hide();
             startPage.removeClass('stage--active');
+            loader.toggleClass('stage--next-photo', Boolean(currentCollageFile) && !api.collageReview.retaking);
             loader.addClass('stage--active');
             if (api.photoStyle === PhotoStyle.COLLAGE) {
                 if (!currentCollageFile) {
@@ -1674,7 +1875,7 @@ const photoBooth = (function () {
                             'Taken collage photo number: ' + (result.current + 1) + ' / ' + api.collageLimit
                         );
 
-                        api.filmstrip.show(api.nextCollageNumber);
+                        api.filmstrip.show(api.nextCollageNumber, result.current);
 
                         if (result.current + 1 < api.collageLimit) {
                             photoboothTools.console.logDev('core: initialize Media.');
@@ -1957,6 +2158,7 @@ const photoBooth = (function () {
         loader.addClass('stage--active');
         startPage.removeClass('stage--active');
         resultPage.removeClass('stage--active');
+        api.onlineDownload.stop();
         setFiltersEnabled(false);
         loaderMessage.html(
             '<i class="' +
@@ -2126,8 +2328,345 @@ const photoBooth = (function () {
             });
     };
 
-    api.showQrCode = function (filename) {
+    /*
+     * QR download with mobile data. The server owns the state and the link, see api/downloadStatus.php.
+     * Pages show the code from the start, because it works as soon as the upload is done.
+     */
+    api.onlineDownload = {
+        CHECK_MS: 3000,
+        // A code with fewer pixels per module is hard to read for phones, and more does not help on a small screen.
+        MIN_MODULE: 5,
+        MAX_MODULE: 8,
+        // api/qrcode.php draws a long link with this many pixels per module, and the quiet zone belongs to the picture.
+        PICTURE_MODULE: 8,
+        active: null,
+        isOnline: (state) => ['queued', 'uploading', 'delayed', 'synced'].includes(state),
+        /**
+         * @returns {Promise<{state: string, ends: ?number}>}
+         */
+        fetchStatus: async function (filename, timeout = 10000) {
+            const response = await fetch(
+                environment.publicFolders.api + '/downloadStatus.php?file=' + encodeURIComponent(filename),
+                { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(timeout) }
+            );
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
+
+            return response.json();
+        },
+        /**
+         * Asks for the state until the strip is online or has no download.
+         *
+         * @param {Function} isLeft True when nobody looks at this strip any more
+         * @param {Function} onChange Gets the answer, or null if the booth did not answer
+         * @returns {Function} Stops it
+         */
+        watch: function (filename, isLeft, onChange) {
+            let timer;
+            let isStopped = false;
+            const check = async () => {
+                if (isStopped || isLeft()) {
+                    return;
+                }
+                let status = null;
+                try {
+                    status = await this.fetchStatus(filename);
+                } catch (error) {
+                    photoboothTools.console.log('The state of the download is unknown.', String(error));
+                }
+                if (isStopped || isLeft()) {
+                    return;
+                }
+                onChange(status);
+                if (status === null || (this.isOnline(status.state) && status.state !== 'synced')) {
+                    timer = setTimeout(check, this.CHECK_MS);
+                }
+            };
+            check();
+
+            return () => {
+                isStopped = true;
+                clearTimeout(timer);
+            };
+        },
+        /**
+         * The code with its texts. onLoad is called when the picture of the code is there.
+         */
+        createCard: function (filename, onLoad) {
+            const translate = (key) => photoboothTools.getTranslation(key);
+            const create = (tag, name, text = '') => {
+                const element = document.createElement(tag);
+                element.className = 'download-code__' + name;
+                element.textContent = text;
+
+                return element;
+            };
+            const element = document.createElement('section');
+            element.className = 'download-code';
+            const title = create('h2', 'title', translate('qr_online_title'));
+            const image = create('img', 'image');
+            image.alt = translate('qr_online_alt');
+            const state = create('p', 'state');
+            state.setAttribute('role', 'status');
+            const texts = create('div', 'texts');
+            texts.append(title, create('p', 'hint', translate('qr_online_hint')), state);
+            element.append(texts, image);
+
+            let retry;
+            const load = () => {
+                image.src =
+                    environment.publicFolders.api +
+                    '/qrcode.php?filename=' +
+                    encodeURIComponent(filename) +
+                    '&t=' +
+                    Date.now();
+            };
+            image.addEventListener('load', () => onLoad());
+            image.addEventListener('error', () => {
+                retry = setTimeout(load, this.CHECK_MS);
+            });
+            load();
+
+            return {
+                element,
+                texts,
+                image,
+                show: (status) => {
+                    const date = new Date((status.ends ?? 0) * 1000);
+                    const text = {
+                        synced: translate('qr_online_until').replace(
+                            '%s',
+                            date.toLocaleDateString([], { month: 'long', day: 'numeric' })
+                        ),
+                        delayed: translate('qr_online_later')
+                    }[status.state];
+                    const message = text ?? translate('qr_online_soon');
+                    element.dataset.state = status.state;
+                    // Screen readers read only real changes.
+                    if (state.textContent !== message) {
+                        state.textContent = message;
+                    }
+                },
+                stop: () => clearTimeout(retry)
+            };
+        },
+        /**
+         * Gives every module of the code the same whole number of screen pixels, also with display scaling.
+         *
+         * @param {number} space Free CSS pixels for the code with its quiet zone
+         * @returns {boolean} False if the code would be too small
+         */
+        resize: function (image, space) {
+            const modules = image.naturalWidth / this.PICTURE_MODULE;
+            const ratio = window.devicePixelRatio || 1;
+            const largest = Math.min(this.MAX_MODULE, Math.max(6, window.innerHeight / 140));
+            const pixels = Math.max(1, Math.floor(Math.min(largest, space / modules) * ratio + 0.001));
+            image.style.width = (modules * pixels) / ratio + 'px';
+
+            return pixels / ratio >= this.MIN_MODULE - 0.001;
+        },
+        // On the result page, next to the strip. Without enough space, a button opens it.
+        start: function (filename, picture, onOff) {
+            this.stop();
+            const inner = resultPage.find('.stage-result').get(0);
+            if (!inner) {
+                return;
+            }
+            const panel = inner.querySelector('.stage-result__panel');
+            const pictureArea = inner.querySelector('.stage-result__picture');
+            let wasShown = false;
+            let status = null;
+            let card = null;
+            let button = null;
+
+            const layout = () => {
+                if (!card?.image.naturalWidth || !resultPage.hasClass('stage--active')) {
+                    return;
+                }
+                const { element, image } = card;
+                const style = getComputedStyle(inner);
+                const gap = parseFloat(style.columnGap) || 0;
+                const width = inner.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+                const height = inner.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+                const isWide = window.innerWidth > window.innerHeight;
+                const getStripX = () => pictureArea.offsetLeft + pictureArea.offsetWidth / 2;
+                const isNew = !element.isConnected;
+                const stripX = getStripX();
+                resultPage.attr('data-download', 'code');
+                pictureArea.after(element);
+                image.style.width = (image.naturalWidth / this.PICTURE_MODULE) * this.MIN_MODULE + 'px';
+                const panelStyle = panel ? getComputedStyle(panel) : null;
+                const panelWidth = panel
+                    ? panel.offsetWidth + parseFloat(panelStyle.marginLeft) + parseFloat(panelStyle.marginRight) + gap
+                    : 0;
+                // A strip keeps its full height. Wider pictures get smaller.
+                const pictureWidth = Math.min((height * picture.width) / picture.height, width * 0.24);
+                const space = Math.min(
+                    width - panelWidth - pictureWidth - gap,
+                    height - (element.offsetHeight - image.offsetHeight)
+                );
+                if (isWide && this.resize(image, space)) {
+                    button?.remove();
+                    button = null;
+                    if (isNew) {
+                        api.motion.moveStrip(stripX - getStripX());
+                        api.motion.showAfterStrip(element);
+                    }
+
+                    return;
+                }
+                element.remove();
+                resultPage.attr('data-download', 'button');
+                if (!button) {
+                    button = photoboothTools.button.create('qr_online_button', config.icons.qr ?? 'fa fa-qrcode');
+                    button.type = 'button';
+                    button.classList.add('button--secondary', 'download-code-button');
+                    button.addEventListener('click', () => this.open(filename, status));
+                    const main = inner.querySelector('.stage-result__main');
+                    const more = main?.querySelector('.stage-result__more');
+                    if (more) {
+                        more.before(button);
+                    } else {
+                        (main ?? inner).append(button);
+                    }
+                }
+            };
+            const removeCode = () => {
+                card?.stop();
+                card?.element.remove();
+                card = null;
+                button?.remove();
+                button = null;
+                resultPage.removeAttr('data-download');
+            };
+            const stopWatching = this.watch(
+                filename,
+                () => {
+                    const isShown = resultPage.hasClass('stage--active');
+                    wasShown ||= isShown;
+
+                    return api.filename !== filename || (wasShown && !isShown);
+                },
+                (answer) => {
+                    // Without an answer, the last known state stays.
+                    if (answer === null) {
+                        return;
+                    }
+                    status = answer;
+                    if (!this.isOnline(status.state)) {
+                        removeCode();
+                        this.closeDialog();
+                        if (status.state === 'off') {
+                            onOff();
+                        } else {
+                            resultPage.attr('data-download', 'none');
+                        }
+
+                        return;
+                    }
+                    document.getElementById('resultQR')?.remove();
+                    card ??= this.createCard(filename, layout);
+                    card.show(status);
+                }
+            );
+            window.addEventListener('resize', layout);
+            this.active = {
+                layout,
+                stop: () => {
+                    stopWatching();
+                    window.removeEventListener('resize', layout);
+                    removeCode();
+                }
+            };
+        },
+        // The page is on the screen now, so sizes can be measured.
+        layout: function () {
+            this.active?.layout();
+        },
+        stop: function () {
+            this.active?.stop();
+            this.active = null;
+            resultPage.removeAttr('data-download');
+            this.closeDialog();
+        },
+        dialog: null,
+        closeDialog: function () {
+            this.dialog?.close();
+        },
+        // The code as large as the screen allows
+        open: function (filename, status) {
+            this.closeDialog();
+            const dialog = document.createElement('dialog');
+            dialog.className = 'dialog rotarygroup download-dialog';
+            dialog.setAttribute('aria-label', photoboothTools.getTranslation('qr_online_title'));
+            const layout = () => {
+                const isWide = window.innerWidth > window.innerHeight;
+                dialog.classList.toggle('download-dialog--wide', isWide);
+                const margin = 32;
+                this.resize(
+                    card.image,
+                    isWide
+                        ? Math.min(window.innerHeight - margin, window.innerWidth - margin - 320)
+                        : Math.min(window.innerWidth - margin, window.innerHeight - margin - 260)
+                );
+            };
+            const card = this.createCard(filename, layout);
+            card.show(status);
+            const closeButton = photoboothTools.button.create('close', 'fa fa-times', 'default', 'dialog-');
+            closeButton.type = 'button';
+            closeButton.addEventListener('click', () => dialog.close());
+            card.texts.append(closeButton);
+            dialog.append(card.element);
+            document.body.append(dialog);
+            window.addEventListener('resize', layout);
+            dialog.addEventListener('close', () => {
+                stopWatching();
+                card.stop();
+                window.removeEventListener('resize', layout);
+                dialog.remove();
+                if (this.dialog === dialog) {
+                    this.dialog = null;
+                }
+            });
+            // A tap next to the window closes it, like the filter menu.
+            dialog.addEventListener('click', (event) => {
+                if (event.target === dialog) {
+                    dialog.close();
+                }
+            });
+            this.dialog = dialog;
+            dialog.showModal();
+            const stopWatching = this.watch(
+                filename,
+                () => !dialog.open,
+                (answer) => {
+                    if (answer && this.isOnline(answer.state)) {
+                        card.show(answer);
+                    } else if (answer) {
+                        dialog.close();
+                    }
+                }
+            );
+        }
+    };
+
+    let qrRequest = 0;
+
+    api.showQrCode = async function (filename) {
         if (!config.qr.enabled) {
+            return;
+        }
+
+        // A second tap must not open a second code.
+        const request = ++qrRequest;
+        const status = await api.onlineDownload.fetchStatus(filename, 3000).catch(() => ({ state: 'off' }));
+        if (request !== qrRequest || status.state === 'canceled') {
+            return;
+        }
+        if (api.onlineDownload.isOnline(status.state)) {
+            api.onlineDownload.open(filename, status);
+
             return;
         }
 
@@ -2283,6 +2822,8 @@ const photoBooth = (function () {
                     return;
                 }
                 autoPrint.deleted = filename;
+                api.onlineDownload.stop();
+                resultPage.attr('data-download', 'none');
                 files.forEach(function (file, index, array) {
                     photoboothTools.console.logDev('Index:', index);
                     photoboothTools.console.logDev('Array:', array);
@@ -2300,22 +2841,7 @@ const photoBooth = (function () {
             ? environment.publicFolders.api + '/qrcode.php?filename=' + filename
             : environment.publicFolders.images + '/' + filename + '?filter=' + imgFilter;
 
-        const preloadImage = new Image();
-        preloadImage.onload = () => {
-            preloadImage.onload = null;
-            preloadImage.onerror = null;
-            startPage.removeClass('stage--active');
-
-            resultPage.css({
-                '--stage-background-image': `url(${imageUrl})`
-            });
-            resultPage.attr('data-img', filename);
-            resultPage.addClass('stage--active');
-            api.printLimit.update();
-
-            loader.removeClass('stage--active showBackgroundImage');
-            loader.css('background-image', '');
-
+        const showLocalCode = () => {
             // Phones cannot open links to localhost.
             if (config.qr.enabled && config.qr.result != 'hidden' && !config.qr.local_only) {
                 if (document.getElementById('resultQR')) {
@@ -2327,6 +2853,7 @@ const photoBooth = (function () {
 
                 const qrResultImage = document.createElement('img');
                 qrResultImage.addEventListener('load', () => {
+                    api.motion.showAfterStrip(qrWrapper);
                     resultPage.find('.stage-result__picture').append(qrWrapper);
                 });
 
@@ -2343,6 +2870,26 @@ const photoBooth = (function () {
                     qrWrapper.append(qrCaption);
                 }
             }
+        };
+
+        const preloadImage = new Image();
+        preloadImage.onload = () => {
+            preloadImage.onload = null;
+            preloadImage.onerror = null;
+            startPage.removeClass('stage--active');
+
+            resultPage.css({
+                '--stage-background-image': `url(${imageUrl})`,
+                '--picture-ratio': preloadImage.naturalWidth / preloadImage.naturalHeight || 1
+            });
+            resultPage.attr('data-img', filename);
+            resultPage.addClass('stage--active');
+            api.printLimit.update();
+
+            loader.removeClass('stage--active showBackgroundImage');
+            loader.css('background-image', '');
+
+            api.onlineDownload.layout();
 
             if (!$('.sidenav.sidenav--open').length) {
                 rotaryController.focusSet(resultPage);
@@ -2357,6 +2904,7 @@ const photoBooth = (function () {
             api.errorPic({ error: 'Failed to load result image: ' + filename });
         };
         preloadImage.src = imageUrl;
+        api.onlineDownload.start(filename, preloadImage, showLocalCode);
 
         api.takingPic = false;
         remoteBuzzerClient.inProgress(false);
@@ -2582,6 +3130,9 @@ const photoBooth = (function () {
 
     $('.takeCollage, .newcollage').on('click', function (e) {
         e.preventDefault();
+        if (api.stripMenu.isBeforeStrip() && api.stripMenu.update(() => $(this).trigger('click'))) {
+            return;
+        }
         if (
             config.collage.enabled &&
             config.collage.allow_selection &&

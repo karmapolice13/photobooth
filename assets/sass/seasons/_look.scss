@@ -1,0 +1,220 @@
+/**
+ * Colors of a seasonal look. They change neither the layout nor the camera picture, and pop-ups keep
+ * their own colors.
+ */
+$images: '../img/seasons/';
+$night: #17130c;
+$cream: #efe8d3;
+$snow: #faf6ec;
+$brown: #4c371c;
+
+@mixin look($name) {
+  html[data-season='#{$name}'] {
+    @content;
+  }
+}
+
+// $art is the folder of the look, $file the name without .svg
+@function art($look, $file) {
+  @return url('#{$images}#{$look}/#{$file}.svg');
+}
+
+@mixin start($page, $text) {
+  .stage--start {
+    --stage-start-color: #{$text};
+    --stage-start-background: #{$page};
+    --start-text-color: #{$text};
+    --event-text-color: #{$text};
+  }
+
+  .staff-lock {
+    color: $text;
+  }
+}
+
+// The brand logo in the colors for a dark page, also as files of the brand. Another logo gets a light card.
+@mixin logo($file) {
+  .logo:has(img[src*='/brand/logo.png']) {
+    mix-blend-mode: normal;
+
+    img {
+      content: url('../img/brand/#{$file}.png');
+    }
+  }
+
+  @include logo-card;
+}
+
+@mixin logo-card {
+  .logo:not(:has(img[src*='/brand/logo.png'])) {
+    padding: 1rem;
+    border-radius: 1rem;
+    background: #ffffff;
+  }
+}
+
+@mixin button($background, $color) {
+  --button-background: #{$background};
+  --button-color: #{$color};
+  --button-focus-background: color-mix(in srgb, #{$background}, #{$color} 15%);
+}
+
+@mixin start-button($background, $color) {
+  // The second color of a moving background, see motion/_choices.scss
+  .motion-scene {
+    --scene-accent: #{$background};
+  }
+
+  .button--start {
+    @include button($background, $color);
+
+    &.focused,
+    &:focus-visible {
+      outline-color: $background;
+    }
+  }
+}
+
+@mixin main-button($background, $color) {
+  .stage-result__main .printbtn,
+  #btnCollageProcess {
+    @include button($background, $color);
+  }
+}
+
+// Only the ring, the label, and the current place take the colors.
+@mixin capture($accent, $label: null) {
+  .countdown-ring {
+    color: $accent;
+  }
+
+  .filmstrip__slot--current {
+    border-color: $accent;
+    box-shadow: 0 0 0 2px $accent;
+  }
+
+  @if $label {
+    .countdown-dial {
+      background: rgba($label, 0.94);
+    }
+
+    .filmstrip__slot--current {
+      background: $label;
+    }
+  }
+}
+
+// The page behind the menu, the review, and the result, and around the camera picture
+@mixin page($page) {
+  &,
+  body {
+    background-color: $page;
+    background-image: none;
+  }
+
+  .stage--designs,
+  .stage--loader,
+  .stage--result {
+    // core.js sets the page of the camera and the review to this color.
+    --background-countdown-color: #{$page};
+    --stage-background: #{$page};
+  }
+}
+
+@mixin dark-page($page, $text, $accent) {
+  @include page($page);
+
+  .stage--designs,
+  .stage--loader,
+  .stage--result {
+    color: $text;
+  }
+
+  .collage-review__photo {
+    border-color: $cream;
+  }
+
+  .collage-review__label {
+    color: $page;
+    background: $cream;
+  }
+
+  .stage-result__end {
+    border-top-color: rgba($cream, 0.35);
+
+    .button {
+      --button-color: #{$text};
+      --button-focus-background: #{rgba($cream, 0.15)};
+    }
+  }
+
+  // The edge of a dark strip stays visible.
+  .stage-result__image {
+    filter: drop-shadow(0 0 1px rgba($cream, 0.65));
+  }
+
+  // The round buttons are as dark as the page.
+  .stage--designs .capture-cancel,
+  .strip-menu__scroll {
+    box-shadow: 0 0 0 1px rgba($cream, 0.55);
+  }
+
+  .button--primary,
+  .button--secondary,
+  .strip-card,
+  .collage-review__photo {
+    &.focused,
+    &:focus-visible {
+      outline-color: $accent;
+    }
+  }
+}
+
+// Motion of the start page, slow and only while guests see it. _motion.scss has the keyframes and the pauses.
+@mixin motion {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    &[data-animations='on'] .season-art {
+      @content;
+    }
+  }
+}
+
+// Swings like something that hangs or stands. The part needs its fixed point as transform-origin.
+@mixin sway($angle, $seconds, $delay: 0s) {
+  --angle: #{$angle};
+  animation: season-sway $seconds var(--motion-breathe) $delay infinite alternate;
+}
+
+// The pictures are repeated above the page, so the snow never ends. All snow is in one part: a second moving part of
+// the size of the page costs frames.
+@mixin snow($near, $far) {
+  --distance: max(100vh, 56.25vw);
+
+  top: calc(-1 * var(--distance));
+  // Another moving background takes its place, see _motion.scss.
+  visibility: var(--season-snow, visible);
+  background:
+    $near 50% 0 / auto var(--distance) repeat-y,
+    $far 50% 0 / auto var(--distance) repeat-y;
+}
+
+@mixin fall($seconds) {
+  animation: season-fall $seconds linear infinite;
+}
+
+// Waves move by one repeat of their picture. $ratio is its width divided by its height.
+@mixin flow($height, $ratio, $seconds, $direction: normal) {
+  --distance: calc(#{$height} * #{$ratio});
+  animation: season-flow $seconds linear infinite $direction;
+}
+
+@mixin twinkle($seconds, $delay: 0s) {
+  animation: season-twinkle $seconds var(--motion-breathe) $delay infinite alternate;
+}
+
+// The review of the photos has no class of its own.
+@mixin review-art {
+  .stage--loader:has(.collage-review)::before {
+    @content;
+  }
+}

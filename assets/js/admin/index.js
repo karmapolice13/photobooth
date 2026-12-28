@@ -303,7 +303,7 @@ function setupAllowSelectionGuard(container) {
     if (!warning && allowWrapper) {
         warning = document.createElement('div');
         warning.id = warningId;
-        warning.className = 'mt-2 text-xs text-red-600';
+        warning.className = 'text-sm text-(--bad)';
         warning.style.display = 'none';
         if (typeof photoboothTools !== 'undefined' && photoboothTools.getTranslation) {
             warning.textContent = photoboothTools.getTranslation('collage_select_min_two_layouts');
@@ -384,6 +384,29 @@ const shellCommand = function ($mode, $filename = '') {
         });
 };
 
+/** The eye next to a password or PIN */
+document.addEventListener('click', function (event) {
+    const button = event.target.closest('.adminPassword-toggle');
+    if (!button) {
+        return;
+    }
+    const field = document.getElementById(button.getAttribute('aria-controls'));
+    field.type = field.type === 'password' ? 'text' : 'password';
+    const label = button.dataset.otherLabel;
+    button.dataset.otherLabel = button.getAttribute('aria-label');
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.dataset.icons
+        .split(' ')
+        .filter(Boolean)
+        .forEach((icon) => button.firstElementChild.classList.toggle(icon));
+});
+
+// A shown password would be kept as normal text by the browser
+document.addEventListener('submit', function (event) {
+    event.target.querySelectorAll('.adminPassword input').forEach((field) => (field.type = 'password'));
+});
+
 function initDirtyTracking() {
     const $fields = $('.adminSection').find('input, select, textarea').not('[type="hidden"]');
 
@@ -425,7 +448,7 @@ function updateDirtyState($el) {
     }
 
     if (isDirty) {
-        $card.addClass('ring-2 ring-indigo-200 shadow-indigo-200');
+        $card.addClass('isChanged');
         $el.data('dirty', true);
         ensureRevertButton($card);
     } else {
@@ -435,7 +458,7 @@ function updateDirtyState($el) {
                 return $(this).data('dirty');
             }).length
         ) {
-            $card.removeClass('ring-2 ring-indigo-200 shadow-indigo-200');
+            $card.removeClass('isChanged');
             removeRevertButton($card);
         }
     }
@@ -446,8 +469,8 @@ function ensureRevertButton($card) {
         return;
     }
     const btn = $(
-        '<button type="button" class="adminSettingCard-revert h-7 w-7 absolute -left-3 -top-3 text-xs font-semibold text-amber-700 border border-amber-400 rounded-full bg-amber-50 hover:bg-amber-100" title="Revert">' +
-            '<i class="fa fa-undo"></i>' +
+        '<button type="button" class="adminSettingCard-revert" title="Revert" aria-label="Revert">' +
+            '<span><i class="fa fa-undo" aria-hidden="true"></i></span>' +
             '</button>'
     );
     $card.append(btn);
@@ -458,13 +481,17 @@ function removeRevertButton($card) {
 }
 
 function revertCard($card) {
-    $card.find('input,select,textarea').each(function () {
-        const $el = $(this);
-        const initial = $el.data('initial');
-        restoreFieldValue($el, initial);
-        $el.data('dirty', false);
-    });
-    $card.removeClass('ring-2 ring-indigo-400 shadow-indigo-200');
+    // The hidden input of a switch has no first value to go back to.
+    $card
+        .find('input,select,textarea')
+        .not('[type="hidden"]')
+        .each(function () {
+            const $el = $(this);
+            const initial = $el.data('initial');
+            restoreFieldValue($el, initial);
+            $el.data('dirty', false);
+        });
+    $card.removeClass('isChanged');
     removeRevertButton($card);
 }
 

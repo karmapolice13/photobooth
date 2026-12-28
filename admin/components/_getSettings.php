@@ -16,13 +16,13 @@ foreach ($configsetup as $section => $fields) {
     }
 
     // section container
-    echo '<div class="adminSection mb-8 ' . $hiddenSection . '" ' . $sectionId . '>';
+    echo '<div class="adminSection ' . $hiddenSection . '" ' . $sectionId . '>';
 
     // headline
-    echo '<h1 class="text-brand-1 text-xl font-bold pt-4 px-4 lg:pt-8 lg:px-8 mb-4">' . $languageService->translate($section) . '</h1>';
+    echo '<h1 class="text-brand-1 text-xl font-bold pt-6 px-4 lg:px-6 mb-3">' . $languageService->translate($section) . '</h1>';
 
     // grid
-    echo '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-8 px-4 lg:px-8">';
+    echo '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 px-4 lg:px-6">';
 
     $col = 0;
     foreach ($fields as $key => $setting) {
@@ -38,7 +38,8 @@ foreach ($configsetup as $section => $fields) {
         $i18ntag = $section . ':' . $key;
         echo '<!-- ' . strtoupper($setting['type']) . ' ' . strtoupper($setting['name']) . ' -->';
         $span = $setting['type'] === 'textarea' ? ' col-span-full' : '';
-        echo '<div class="adminSettingCard relative flex flex-col rounded-xl p-3 shadow-xl bg-white ' . $hidden . $span . '" id="' . $i18ntag . '">';
+        $needs = getMissingView($fields, $setting);
+        echo '<div class="adminSettingCard ' . $hidden . $span . '" id="' . $i18ntag . '"' . ($needs === '' ? '' : ' data-needs="' . $needs . '"') . '>';
 
         $isThemeField = ($setting['data-theme-field'] ?? '') === 'true' || ($setting['data-theme-field'] ?? false) === true;
         AdminInput::setThemeFieldFlag($isThemeField);
@@ -52,6 +53,9 @@ foreach ($configsetup as $section => $fields) {
             case 'input':
             case 'number':
                 echo AdminInput::renderInput($setting, $i18ntag);
+                break;
+            case 'password':
+                echo AdminInput::renderPassword($setting, $i18ntag);
                 break;
             case 'textarea':
                 echo AdminInput::renderTextarea($setting, $i18ntag);

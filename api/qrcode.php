@@ -7,6 +7,9 @@ use Photobooth\Utility\QrLinkUtility;
 
 require_once '../lib/boot.php';
 
+// Drawing a long code takes a moment, and printing must not wait for it.
+session_write_close();
+
 $filename = (isset($_GET['filename']) && $_GET['filename']) != '' ? $_GET['filename'] : false;
 if ($filename) {
     $filename = basename((string)$filename);
@@ -15,7 +18,15 @@ if ($filename) {
         echo 'Invalid filename.';
         exit();
     }
-    $text = QrLinkUtility::forPhoto($config, $filename);
+    $link = QrLinkUtility::forGuest($config, $filename);
+    // The code changes when the strip gets a link or is deleted.
+    header('Cache-Control: no-store');
+    if ($link === null) {
+        http_response_code(404);
+        echo 'This picture was deleted.';
+        exit();
+    }
+    $text = $link['url'];
 } elseif (($_GET['type'] ?? '') === 'wifi' && $config['webserver']['wifi_qr'] && trim((string) $config['webserver']['ssid']) !== '') {
     $text = QrLinkUtility::wifi((string) $config['webserver']['ssid'], (string) $config['webserver']['wifi_password']);
     header('Cache-Control: no-store');
@@ -26,7 +37,7 @@ if ($filename) {
 }
 
 try {
-    $result = QrCodeUtility::create($text);
+    $result = ($link['online'] ?? false) ? QrCodeUtility::createForLongLink($text) : QrCodeUtility::create($text);
     header('Content-Type: ' . $result->getMimeType());
     echo $result->getString();
 } catch (\Exception $e) {

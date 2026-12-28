@@ -711,6 +711,8 @@ class Collage
             $textLayer = null;
         }
 
+        self::drawDates($my_collage, $c->stripLayout['dates'] ?? []);
+
         // Rotate image if needed
         if (self::$rotateAfterCreation) {
             $my_collage = imagerotate($my_collage, -90, $bg_color_hex);
@@ -780,6 +782,47 @@ class Collage
         unset($photo, $source, $pictures);
         if (!$layout['template_first']) {
             $drawTemplate();
+        }
+    }
+
+    /**
+     * Draws the date of a strip design over everything else. A problem is logged, and the strip comes without it.
+     *
+     * @param list<array{x: int, y: int, w: int, h: int, text: string, letters: string, font: string, color: string, align: string}> $dates
+     */
+    private static function drawDates(GdImage $canvas, array $dates): void
+    {
+        foreach ($dates as $date) {
+            try {
+                // As large as the box allows. The soft edges and long strokes of the letters can pass their measured size.
+                $margin = 2 + intdiv($date['w'], 200);
+                [$width, $height] = [$date['w'] - 2 * $margin, $date['h'] - 2];
+                $measure = static function (float $size) use ($date, $width, $height): array {
+                    $text = is_file($date['font']) ? @imagettfbbox($size, 0, $date['font'], $date['text']) : false;
+                    $letters = $text === false ? false : @imagettfbbox($size, 0, $date['font'], $date['letters']);
+                    if ($text === false || $letters === false) {
+                        throw new \RuntimeException('The font cannot be used: ' . $date['font']);
+                    }
+                    [$left, $right, $top, $bottom] = [$text[0], $text[2], $letters[5], $letters[1]];
+
+                    return [min($width / max(1, $right - $left), $height / max(1, $bottom - $top)), $left, $right, $top, $bottom];
+                };
+                $size = 100 * $measure(100)[0];
+                // The edges are whole pixels, so this can be a bit too large.
+                while ($size > 1 && $measure($size)[0] < 1) {
+                    $size *= 0.99;
+                }
+                [, $left, $right, $top, $bottom] = $measure($size);
+                $free = $width - ($right - $left);
+                $x = $date['x'] + $margin - $left + (int) round($free * ['left' => 0, 'center' => 0.5, 'right' => 1][$date['align']]);
+                $y = $date['y'] + 1 - $top + (int) round(($height - ($bottom - $top)) / 2);
+                imagealphablending($canvas, true);
+                if (@imagettftext($canvas, $size, 0, $x, $y, (int) hexdec(substr($date['color'], 1)), $date['font'], $date['text']) === false) {
+                    throw new \RuntimeException('The text cannot be drawn.');
+                }
+            } catch (\Throwable $e) {
+                LoggerService::getInstance()->getLogger('main')->error('A strip comes without its date.', ['error' => $e->getMessage()]);
+            }
         }
     }
 

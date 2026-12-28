@@ -5,6 +5,7 @@ use Photobooth\Enum\RemoteStorageTypeEnum;
 use Photobooth\Enum\TimezoneEnum;
 use Photobooth\Service\ApplicationService;
 use Photobooth\Service\ConfigurationService;
+use Photobooth\Service\DownloadService;
 use Photobooth\Service\LanguageService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
@@ -63,7 +64,7 @@ use Photobooth\Utility\QrLinkUtility;
  **     * 'name': Matches the name of the config variable or array. For type 'button' this has no effect.
  **     * 'platform' (optional): Same as for sections. Missing parameter defaults to 'all'
  **     * 'data-theme-field'
- **     * 'type': Values are 'input', 'textarea', 'number', 'range', 'color', 'hidden', 'checkbox', 'multi-select', 'select', 'button'. Defines the actual
+ **     * 'type': Values are 'input', 'password', 'textarea', 'number', 'range', 'color', 'hidden', 'checkbox', 'multi-select', 'select', 'button'. Defines the actual
  **               input type in the admin panel for this setting.
  **     * 'value': Value is a reference to the actual PB config (i.e. 'value' => $config['dev']['reload_on_error']) and pre-
  **                populates the current config value into the admin panel
@@ -1864,6 +1865,13 @@ return [
     ],
     'print' => [
         'view' => 'basic',
+        'daily_summary' => [
+            'view' => 'basic',
+            'type' => 'button',
+            'placeholder' => 'summary:open',
+            'name' => 'DAILYSUMMARY',
+            'value' => 'daily-summary',
+        ],
         'print_method' => [
             'view' => 'basic',
             'type' => 'select',
@@ -2288,14 +2296,23 @@ return [
             'data-theme-field' => 'true',
             'value' => $config['qr']['enabled'],
         ],
+        'qr_download' => [
+            'view' => 'basic',
+            'type' => 'button',
+            'placeholder' => 'qr_download:open',
+            'name' => 'QRDOWNLOAD',
+            'value' => 'qr-download',
+        ],
         'qr_status' => [
             'view' => 'basic',
             'type' => 'info',
             'name' => 'qr_status',
-            'value' => sprintf(
-                $languageService->translate(QrLinkUtility::getStatus($config, $networkAddresses)),
-                QrLinkUtility::forPhoto($config, '')
-            ),
+            'value' => DownloadService::getInstance()->getSummary()['ready']
+                ? $languageService->translate('qr:status_online')
+                : sprintf(
+                    $languageService->translate(QrLinkUtility::getStatus($config, $networkAddresses)),
+                    QrLinkUtility::forPhoto($config, '')
+                ),
         ],
         'qr_address' => [
             'view' => 'basic',
@@ -2319,12 +2336,9 @@ return [
         ],
         'webserver_wifi_password' => [
             'view' => 'basic',
-            'type' => 'input',
+            'type' => 'password',
             'name' => 'webserver[wifi_password]',
             'value' => htmlentities($config['webserver']['wifi_password'] ?? ''),
-            'attributes' => [
-                'autocomplete' => 'off',
-            ],
         ],
         'qr_url' => [
             'view' => 'expert',
@@ -2638,7 +2652,7 @@ return [
         ],
         'password' => [
             'view' => 'advanced',
-            'type' => 'input',
+            'type' => 'password',
             'placeholder' => '',
             'name' => 'ftp[password]',
             'value' => $config['ftp']['password'],
@@ -2728,7 +2742,7 @@ return [
         ],
         'login_password' => [
             'view' => 'basic',
-            'type' => 'input',
+            'type' => 'password',
             'placeholder' => null,
             'name' => 'login[password]',
             'value' => '',
@@ -2741,7 +2755,7 @@ return [
         ],
         'login_pin' => [
             'view' => 'basic',
-            'type'       => 'input',
+            'type'       => 'password',
             'placeholder' => '5555',
             'name' => 'login[pin]',
             'value'      => '',
@@ -2758,7 +2772,7 @@ return [
         ],
         'login_rental_pin' => [
             'view' => 'basic',
-            'type'       => 'input',
+            'type'       => 'password',
             'placeholder' => '0815',
             'name' => 'login[rental_pin]',
             'value'      => '',
@@ -2775,7 +2789,7 @@ return [
         ],
         'login_staff_pin' => [
             'view' => 'basic',
-            'type'       => 'input',
+            'type'       => 'password',
             'placeholder' => '2468',
             'name' => 'login[staff_pin]',
             'value'      => '',
@@ -2870,6 +2884,13 @@ return [
                 'modern_squared' => 'squared',
             ],
             'value' => $config['ui']['button'],
+        ],
+        'booth_screens' => [
+            'view' => 'basic',
+            'type' => 'button',
+            'placeholder' => 'screens:open',
+            'name' => 'BOOTHSCREENS',
+            'value' => 'booth-screens',
         ],
         'ui_scale' => [
             'view' => 'basic',

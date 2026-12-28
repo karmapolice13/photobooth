@@ -25,6 +25,8 @@ class StripDesignException extends \InvalidArgumentException
     public const PICTURE_TOO_SMALL = 'picture_too_small';
     /** Neither a strip nor a sheet, for example a poster. */
     public const PICTURE_SHAPE = 'picture_shape';
+    /** A strip for a design that is a sheet, or the other way round. */
+    public const PICTURE_FORMAT = 'picture_format';
     /** Nothing to cut out was found in a box. */
     public const NO_AREA = 'no_area';
     /** Reading, writing, or locking failed. */

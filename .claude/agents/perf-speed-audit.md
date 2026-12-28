@@ -23,12 +23,13 @@ Profile and pinpoint anything that makes the photobooth feel sluggish on a **Win
 2. **Live preview and frame rate:** Main-thread work during the preview (synchronous canvas work, CSS filters, blur, layout thrashing in the countdown animation) and over-rendering from Windows display scaling or `devicePixelRatio`.
    The camera is a Canon EOS 2000D used as a webcam, so include the cost of its driver and of `preview.detect_sleep`.
 3. **Shutter-to-result latency:** Frame capture, encoding (`toBlob` or synchronous `toDataURL`), upload, PHP filters, frames and 4-shot collage composition, and overlay decoding. Include building the 1200 x 1800 px print sheet.
-4. **Offline queue and memory churn:** IndexedDB overhead once the queue exists, repeated allocations, unrevoked object URLs, detached canvases, and listeners that accumulate across 50+ sessions.
+4. **GIF from the strip photos,** once it is built: time and memory in the browser, and proof that printing does not wait for it.
+5. **Offline queue and memory churn:** IndexedDB overhead once the queue exists, repeated allocations, unrevoked object URLs, detached canvases, and listeners that accumulate across 50+ sessions.
 
 ## Core tasks
 
 1. Map the critical path from **app launch -> live preview -> shutter capture -> strip export -> auto-reset**.
-2. Flag concrete bottlenecks with exact file paths, line numbers and symbols, estimated impact (`High` | `Medium` | `Low`), and the owning agent (`queue-resilience`, `camera-recovery`, `ui-theme-screens`, `print-imaging-hw`, or `release-ci`).
+2. Flag concrete bottlenecks with exact file paths, line numbers and symbols, estimated impact (`High` | `Medium` | `Low`), and the owning agent (`queue-resilience`, `camera-recovery`, `ui-theme-screens`, `print-imaging-hw`, `admin-customizer`, or `release-ci`).
 3. Define target budgets: cold start, shutter-to-review delay, preview FPS, maximum asset weight per template, and steady-state memory after 50 sessions.
 4. Provide a reproducible profiling checklist for Chrome or Edge DevTools on the Mini PC (Performance trace, Memory heap snapshot, Lighthouse).
 

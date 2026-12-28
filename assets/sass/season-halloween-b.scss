@@ -1,0 +1,93 @@
+// Halloween B: moon and web
+@use 'seasons/look' as *;
+
+$accent: #df7b3a;
+
+@function b($file) {
+  @return art('halloween-b', $file);
+}
+
+@include look('halloween-b') {
+  @include start($night, $cream);
+  @include logo('logo-cream-orange');
+  @include start-button($accent, $night);
+  @include dark-page($night, $cream, $accent);
+  @include main-button($accent, $night);
+  @include capture($accent);
+
+  .season-art {
+    // The dark side of the moon holds the logo.
+    &__motif {
+      inset: 50% auto auto 50%;
+      width: 375vmin;
+      height: 150vmin;
+      translate: -50% -52%;
+      background-image: b('eclipse');
+    }
+
+    &__move-1,
+    &__move-2,
+    &__move-3 {
+      inset: -28vmin auto auto calc(50% + 69.75vmin);
+      width: 7.5vmin;
+      height: 87.5vmin;
+      background-image: b('thread-1');
+    }
+
+    &__move-2 {
+      top: -24.25vmin;
+      left: calc(50% + 75.5vmin);
+      background-image: b('thread-2');
+    }
+
+    &__move-3 {
+      left: calc(50% + 80vmin);
+      background-image: b('thread-3');
+    }
+  }
+
+  @include motion {
+    // The threads begin above the page, so the stars can move up and down.
+    &__move-1,
+    &__move-2,
+    &__move-3 {
+      --drift-y: 1.4vmin;
+      animation: season-drift 6s var(--motion-breathe) infinite alternate;
+    }
+
+    &__move-2 {
+      animation-duration: 7.5s;
+      animation-delay: -3s;
+    }
+
+    &__move-3 {
+      animation-duration: 5s;
+      animation-delay: -4s;
+    }
+  }
+
+  .stage--designs::before {
+    inset: auto auto -16vmin -30vmin;
+    width: 74vmin;
+    height: 74vmin;
+    background-image: b('moon');
+  }
+
+  .stage--result::before {
+    inset: auto auto -26vmin -40vmin;
+    width: 84vmin;
+    height: 84vmin;
+    background-image: b('moon');
+  }
+
+  .stage--result[data-download='code']::before {
+    left: -66.5vmin;
+  }
+
+  @include review-art {
+    inset: -10vmin 5vmin auto auto;
+    width: 40vmin;
+    height: 40vmin;
+    background-image: b('moon');
+  }
+}

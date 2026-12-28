@@ -167,6 +167,27 @@ $(function () {
         return false;
     });
 
+    $('#booth-screens').on('click', function (ev) {
+        ev.preventDefault();
+        window.open('../admin/screens');
+
+        return false;
+    });
+
+    $('#daily-summary').on('click', function (ev) {
+        ev.preventDefault();
+        window.open('../admin/summary');
+
+        return false;
+    });
+
+    $('#qr-download').on('click', function (ev) {
+        ev.preventDefault();
+        window.open('../admin/download');
+
+        return false;
+    });
+
     $('#layout-generator').on('click', function (ev) {
         ev.preventDefault();
         window.open('../admin/generator');

@@ -33,6 +33,26 @@ final class StripTemplateUtility
      */
     public static function open(string $file): array
     {
+        $sheetMode = '';
+        $picture = self::openAs($file, static function (int $width, int $height) use (&$sheetMode): array {
+            $sheetMode = self::getSheetMode($width, $height);
+            self::assert($sheetMode !== null, StripDesignException::PICTURE_SHAPE, 'The picture has ' . $width . ' x ' . $height . ' px. It must have the shape of an upright 2x6 inch strip (1:3) or 4x6 inch sheet (2:3).');
+
+            return StripDesignService::CANVAS[$sheetMode];
+        });
+
+        return $picture + ['sheetMode' => (string) $sheetMode];
+    }
+
+    /**
+     * Opens a picture in the given size, also for the booth screens. Larger ones are scaled down.
+     *
+     * @param \Closure(int, int): array{width: int, height: int} $getCanvas Gets the size of the picture and refuses a wrong shape
+     * @return array{image: \GdImage, width: int, height: int, isUnchanged: bool, extension: 'jpg'|'png'} As open()
+     * @throws StripDesignException
+     */
+    public static function openAs(string $file, \Closure $getCanvas): array
+    {
         $bytes = @filesize($file);
         self::assert($bytes !== false && $bytes > 0, StripDesignException::PICTURE_DAMAGED, 'The picture cannot be read.');
         self::assert($bytes <= self::MAX_FILE_BYTES, StripDesignException::PICTURE_TOO_LARGE, 'The picture is larger than ' . intdiv(self::MAX_FILE_BYTES, 1048576) . ' MB.');
@@ -44,12 +64,11 @@ final class StripTemplateUtility
 
         $orientation = $isPng ? 1 : JpegUtility::getOrientation($file);
         [$width, $height] = $orientation >= 5 ? [$size[1], $size[0]] : [$size[0], $size[1]];
-        $sheetMode = self::getSheetMode($width, $height);
-        self::assert($sheetMode !== null, StripDesignException::PICTURE_SHAPE, 'The picture has ' . $width . ' x ' . $height . ' px. It must have the shape of an upright 2x6 inch strip (1:3) or 4x6 inch sheet (2:3).');
-        $canvas = StripDesignService::CANVAS[$sheetMode];
+        $canvas = $getCanvas($width, $height);
         self::assert($width >= $canvas['width'] && $height >= $canvas['height'], StripDesignException::PICTURE_TOO_SMALL, 'The picture has ' . $width . ' x ' . $height . ' px. It needs at least ' . $canvas['width'] . ' x ' . $canvas['height'] . ' px.');
 
-        self::allowMemory(($size[0] * $size[1] + 3 * $canvas['width'] * $canvas['height']) * 4);
+        // GD holds a PNG twice for a moment: unpacked, and as a picture.
+        self::allowMemory((($isPng ? 2 : 1) * $size[0] * $size[1] + 3 * $canvas['width'] * $canvas['height']) * 4);
         $image = self::decode($file, $isPng);
         self::assert($image !== null, StripDesignException::PICTURE_DAMAGED, 'The picture is damaged.');
         $isUnchanged = $orientation === 1 && $width === $canvas['width'] && $height === $canvas['height'] && $bytes <= StripDesignService::MAX_PICTURE_BYTES;
@@ -61,7 +80,7 @@ final class StripTemplateUtility
             $image = self::turnUpright($image, $orientation);
         }
 
-        return ['image' => $image, 'sheetMode' => $sheetMode, 'width' => $width, 'height' => $height, 'isUnchanged' => $isUnchanged, 'extension' => $isPng ? 'png' : 'jpg'];
+        return ['image' => $image, 'width' => $width, 'height' => $height, 'isUnchanged' => $isUnchanged, 'extension' => $isPng ? 'png' : 'jpg'];
     }
 
     public static function getSheetMode(int $width, int $height): ?string

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "summer-c",
+  "name": "Beach",
+  "season": "summer",
+  "colors": {
+    "background": "#efe8d3",
+    "text": "#4c371c",
+    "button": "#b94a2d",
+    "buttonText": "#ffffff"
+  },
+  "logo": "original",
+  "pictures": {
+    "start": "start.png",
+    "menu": "menu.png",
+    "result": "result.png"
+  },
+  "layers": [
+    {
+      "picture": "layer-1.png",
+      "motion": "drift"
+    }
+  ]
+}

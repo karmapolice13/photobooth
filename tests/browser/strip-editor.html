@@ -53,6 +53,33 @@
             );
             same(resize(one, 's', 0, 97, { others: [slot(2, 300, 500)], threshold: 7 }), [100, 100, 200, 400], 'While resizing');
 
+            // Dates, in a block of their own
+            {
+                const place = ({ x, y, w, h, color }) => [x, y, w, h, color];
+                const photos = [slot(1, 60, 60, 480, 1400), slot(1, 660, 60, 480, 1400)];
+                same(place(math.createDate(1, photos)), [660, 1700, 480, 48, '#4c371c'], 'A new date in the right strip');
+                const look = ({ y }) => ({ detail: Math.abs(y - 1560), light: 0.2 });
+                same(place(math.createDate(0, photos, look)), [60, 1560, 480, 48, '#efe8d3'], 'A calm place, light on dark');
+                same(math.createDate(0, [slot(1, 0, 0, 600, 1800)], look).y, 1700, 'No free place');
+                const [first] = [math.createDate(0, photos)];
+                const second = { ...first, x: 660 };
+                same(math.findTwinDates([first, second]), [first], 'The same date twice');
+                same(math.findTwinDates([]), [], 'No date is the same, too');
+                same(math.findTwinDates([first]), null, 'Only one strip has a date');
+                same(math.findTwinDates([first, { ...second, format: 'day' }]), null, 'Another format');
+                same(math.makeTwinDates([second]), { dates: [first], isLossy: false }, 'The only date is kept');
+                same(math.makeTwinDates([first, { ...second, y: 0 }]), { dates: [first], isLossy: true }, 'One is lost');
+                const [strip, twins, free] = [
+                    { isTwin: false, isSheet: false },
+                    { isTwin: true, isSheet: true },
+                    { isTwin: false, isSheet: true }
+                ];
+                same(math.convertDates([first], twins, free), [first, second], 'Each strip gets its own');
+                same(math.convertDates([first], strip, twins), [first], 'A strip becomes a sheet');
+                same(math.convertDates([first, second], free, strip), [first], 'A sheet becomes a strip');
+                same(math.convertDates([second], twins, twins), [second], 'Nothing changed');
+            }
+
             // The same way of the finger, however large the picture is shown
             const canvas = { width: 1200, height: 1800 };
             same([math.getScale(600, 600, canvas), math.getScale(600, 600, canvas, 2)], [1 / 3, 2 / 3], 'Scale');

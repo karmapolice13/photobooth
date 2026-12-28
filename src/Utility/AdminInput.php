@@ -58,7 +58,7 @@ class AdminInput
         return self::renderHeadline($label, $id) . '
             <input
                 id="' . $id . '"
-                class="w-full h-10 border-2 border-solid border-gray-300 focus:border-brand-1 rounded-md px-3 mt-auto"
+                class="adminField mt-auto"
                 type="' . $type . '"
                 name="' . $name . '"
                 value="' . $value . '"
@@ -68,13 +68,49 @@ class AdminInput
         ';
     }
 
+    public static function renderPassword(array $setting, string $label): string
+    {
+        $id = self::createId($label);
+        // The browser must not fill in the password of the login here
+        $setting['attributes'] = ['autocomplete' => 'new-password'] + ($setting['attributes'] ?? []);
+
+        return self::renderHeadline($label, $id) . '
+            ' . self::renderPasswordField($id, $setting['name'], LanguageService::getInstance()->translate($label), self::buildAttributes($setting), $setting['value'] ?? '', $setting['placeholder'] ?? '');
+    }
+
+    /**
+     * A field for a password or PIN with a button that shows the text. assets/js/admin/index.js handles the button.
+     */
+    public static function renderPasswordField(string $id, string $name, string $title, string $attributes = '', string $value = '', string $placeholder = ''): string
+    {
+        global $config;
+        $languageService = LanguageService::getInstance();
+        $escape = static fn (string $text, bool $isDouble = true): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', $isDouble);
+        $title = trim(strip_tags($title), ': ');
+        $show = $escape(sprintf($languageService->translate('password_show'), $title), false);
+        $hide = $escape(sprintf($languageService->translate('password_hide'), $title), false);
+
+        return '<div class="adminPassword mt-auto">
+                <input
+                    id="' . $escape($id) . '"
+                    class="adminField"
+                    type="password"
+                    name="' . $escape($name) . '"
+                    value="' . $escape($value, false) . '"
+                    placeholder="' . $escape($placeholder, false) . '"
+                    ' . $attributes . '
+                />
+                <button type="button" class="adminPassword-toggle" aria-controls="' . $escape($id) . '" aria-label="' . $show . '" title="' . $show . '" data-other-label="' . $hide . '" data-icons="' . $escape($config['icons']['password_toggle'] ?? 'fa-eye fa-eye-slash') . '"><i class="' . $escape($config['icons']['password_visibility'] ?? 'fa fa-eye') . '" aria-hidden="true"></i></button>
+            </div>';
+    }
+
     public static function renderTextarea(array $setting, string $label): string
     {
         $id = $label . '-input';
 
         return self::renderHeadline($label, $id) . '
             <textarea id="' . $id . '"
-                class="w-full border-2 border-solid border-gray-300 focus:border-brand-1 rounded-md p-3 font-mono"
+                class="adminField font-mono"
                 name="' . $setting['name'] . '" rows="8" spellcheck="false" ' . self::buildAttributes($setting) . '>
 ' . htmlspecialchars($setting['value'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</textarea>';
     }
@@ -106,7 +142,7 @@ class AdminInput
         }
 
         return '
-            <button type="button" class="w-full h-12 rounded-full bg-brand-1 text-white flex items-center justify-center relative ml-auto border-2 border-solid border-brand-1 hover:bg-content-1 hover:text-brand-1 transition font-bold [&.isDirty]:bg-amber-500 [&.isDirty]:border-amber-500 [&.isDirty]:text-black" id="' . $btnId . '">
+            <button type="button" class="qr-button w-full" id="' . $btnId . '">
                 <span class="save">
                     ' . $languageService->translate($label) . '
                 </span>
@@ -152,20 +188,18 @@ class AdminInput
     {
         $id = self::createId($label);
         $languageService = LanguageService::getInstance();
-        $checkboxClasses =
-            "w-11 h-6 bg-gray-200 peer-focus:outline-hidden peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600";
         $init = $setting['value'];
         $note = $setting['note'] ?? '';
 
         $attributes = self::buildAttributes($setting);
 
         return self::renderHeadline($label, $id)
-            . ($note !== '' ? '<div class="mt-2 text-xs text-gray-600 mb-2">' . htmlspecialchars((string) $note, ENT_QUOTES) . '</div>' : '') . '
-            <label class="adminCheckbox relative inline-flex items-center cursor-pointer mt-auto">
+            . ($note !== '' ? '<div class="mb-2 text-sm text-gray-600">' . htmlspecialchars((string) $note, ENT_QUOTES) . '</div>' : '') . '
+            <label class="adminCheckbox mt-auto">
                 <input type="hidden" name="' . $setting['name'] . '" value="false" />
-                <input id="' . $id . '" class="hidden peer" type="checkbox" ' . ($setting['value'] == 'true' ? ' checked="checked"' : '') . ' name="' . $setting['name'] . '" value="true" ' . $attributes . ' />
-                <div class="' . $checkboxClasses . '"></div>
-                <span class="ml-3 text-sm font-medium text-gray-900 dark:text-gray-300">
+                <input id="' . $id . '" class="sr-only" type="checkbox" ' . ($setting['value'] == 'true' ? ' checked="checked"' : '') . ' name="' . $setting['name'] . '" value="true" ' . $attributes . ' />
+                <div class="adminSwitch"></div>
+                <span class="font-medium">
                     <label class="adminCheckbox-true ' . ($init == 'true' ? '' : 'hidden') . '">' . $languageService->translate('adminpanel_toggletextON') . '</label>
                     <label class="adminCheckbox-false ' . ($init != 'true' ? '' : 'hidden') . '">' . $languageService->translate('adminpanel_toggletextOFF') . '</label>
                 </span>
@@ -182,7 +216,7 @@ class AdminInput
             ' . self::renderHeadline($label, $id) . '
             <input
                 id="' . $id . '"
-                class="w-full h-10 border-2 border-gray-300 border-solid rounded-lg overflow-hidden p-1 mt-auto"
+                class="adminField mt-auto"
                 type="color"
                 name="' . $setting['name'] . '"
                 value="' . $setting['value'] . '"
@@ -196,10 +230,10 @@ class AdminInput
     {
         $id = self::createId($label);
         return self::renderHeadline($label, $id) . '
-            ' . ($setting['value'] !== '' ? '<div class="text-center mb-3 p-3 border-2 border-solid border-gray-300 rounded-md"><i class="' . $setting['value'] . '"></i></div>' : '') . '
+            ' . ($setting['value'] !== '' ? '<div class="text-center mb-3 p-3 border border-gray-200 rounded-lg"><i class="' . $setting['value'] . '"></i></div>' : '') . '
             <input
                 id="' . $id . '"
-                class="w-full h-10 border-2 border-solid border-gray-300 focus:border-brand-1 rounded-md px-3 mt-auto"
+                class="adminField mt-auto"
                 type="' . ($setting['type'] === 'number' ? 'number' : 'text') . '"
                 name="' . $setting['name'] . '"
                 value="' . $setting['value'] . '"
@@ -212,12 +246,12 @@ class AdminInput
     {
         $id = self::createId($label);
         $languageService = LanguageService::getInstance();
-        $inputClass = 'adminRangeInput w-full h-2 mb-1 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700';
+        $inputClass = 'adminRangeInput adminRange';
         $attributes = self::buildAttributes($setting);
 
         return self::renderHeadline($label, $id) . '
             <div class="w-full flex flex-col mt-auto">
-                <label id="' . $setting['name'] . '-value" for="' . $setting['name'] . '" class="block mb-3 text-sm font-bold text-gray-900 dark:text-white">
+                <label id="' . $setting['name'] . '-value" for="' . $setting['name'] . '" class="block font-bold">
                     <span class="mr-1">' . $setting['value'] . '</span>
                     ' . ($setting['unit'] == 'empty' ? '' : $languageService->translate($setting['unit'])) . '
                 </label>
@@ -233,7 +267,7 @@ class AdminInput
                     placeholder="' . $setting['placeholder'] . '"
 					' . $attributes . '
                 />
-                <div class="w-full flex text-gray-300">
+                <div class="w-full flex -mt-2 text-sm text-gray-500">
                     <span>' . $setting['range_min'] . '</span>
                     <span class="ml-auto">' . $setting['range_max'] . '</span>
                 </div>
@@ -244,8 +278,8 @@ class AdminInput
     public static function renderSelect(array $setting, string $label): string
     {
         $id = self::createId($label);
-        $className = $setting['type'] === 'multi-select' ? 'min-h-[30px] h-32 resize-y ' : '';
-        $className .= 'w-full h-10 border-2 border-solid border-gray-300 focus:border-brand-1 rounded-md px-2 mt-auto';
+        $className = $setting['type'] === 'multi-select' ? 'min-h-11 h-32 resize-y ' : '';
+        $className .= 'adminField mt-auto';
         $settingName = $setting['name'] . '' . ($setting['type'] === 'multi-select' ? '[]' : '');
         $options = '';
 
@@ -367,17 +401,17 @@ class AdminInput
                         <div class="adminImageSelection-text text-xs mb-3 -mt-2 break-all">
                             ' . $setting['value'] . '
                         </div>
-                        ' . ($images !== '' ? '<div class="w-full mb-3 min-h-10 px-3 py-1 leading-tight text-center bg-brand-1 text-white flex items-center justify-center rounded-full" onclick="openAdminImageSelect(this)">' . $languageService->translate('choose_image') . '</div>' : '') . '
                     </div>
                 </div>
+                ' . ($images !== '' ? '<button type="button" class="qr-button w-full mb-3" onclick="openAdminImageSelect(this)">' . $languageService->translate('choose_image') . '</button>' : '') . '
                 <div class="hidden group-[&.isOpen]:grid w-full h-full fixed left-0 top-0 z-50 place-items-center">
-                    <div class="w-full h-full left-0 top-0 z-10 absolute bg-black/60 cursor-pointer" onclick="closeAdminImageSelect()"></div>
-                    <div class="w-full max-h-3/4 max-w-2xl bg-white p-4 pt-2 rounded-sm relative z-20 flex flex-col overflow-hidden">
-                        <div class="w-full flex items-center">
-                            <h2 class="flex text-brand-1 font-bold">
+                    <div class="w-full h-full left-0 top-0 z-10 absolute bg-black/55 cursor-pointer" onclick="closeAdminImageSelect()"></div>
+                    <div class="adminChooser">
+                        <div class="adminChooser__head">
+                            <h2>
                                 ' . $languageService->translate('choose_image') . '
                             </h2>
-                            <div class="ml-auto flex items-center justify-center p-3 text-xl fa fa-close" onclick="closeAdminImageSelect()"></div>
+                            <button type="button" class="adminChooser__close fa fa-close" aria-label="' . $languageService->translate('close') . '" onclick="closeAdminImageSelect()"></button>
                         </div>
                         <div class="flex w-full h-full flex-col overflow-y-auto">
                             <div class="grid grid-cols-3 gap-4">
@@ -389,7 +423,7 @@ class AdminInput
                 <input
                     id="' . $id . '"
                     type="input"
-                    class="w-full h-10 border-2 border-solid border-gray-300 focus:border-brand-1 rounded-md px-3 mt-auto"
+                    class="adminField mt-auto"
                     name="' . $setting['name'] . '"
                     value="' . $setting['value'] . '"
 					' . $attributes . '
@@ -468,17 +502,17 @@ class AdminInput
                         <div class="adminFontSelection-text text-xs mb-3 -mt-2 break-all">
                             ' . $setting['value'] . '
                         </div>
-                        ' . ($fonts !== '' ? '<div class="w-full mb-3 min-h-10 px-3 py-1 leading-tight text-center bg-brand-1 text-white flex items-center justify-center rounded-full" onclick="openAdminFontSelect(this)">' . $languageService->translate('choose_font') . '</div>' : '') . '
                     </div>
                 </div>
+                ' . ($fonts !== '' ? '<button type="button" class="qr-button w-full mb-3" onclick="openAdminFontSelect(this)">' . $languageService->translate('choose_font') . '</button>' : '') . '
                 <div class="hidden group-[&.isOpen]:grid w-full h-full fixed left-0 top-0 z-50 place-items-center">
-                    <div class="w-full h-full left-0 top-0 z-10 absolute bg-black/60 cursor-pointer" onclick="closeAdminFontSelect()"></div>
-                    <div class="w-full max-h-3/4 max-w-2xl bg-white p-4 pt-2 rounded-sm relative z-20 flex flex-col overflow-hidden">
-                        <div class="w-full flex items-center">
-                            <h2 class="flex text-brand-1 font-bold">
+                    <div class="w-full h-full left-0 top-0 z-10 absolute bg-black/55 cursor-pointer" onclick="closeAdminFontSelect()"></div>
+                    <div class="adminChooser">
+                        <div class="adminChooser__head">
+                            <h2>
                                 ' . $languageService->translate('choose_font') . '
                             </h2>
-                            <div class="ml-auto flex items-center justify-center p-3 text-xl fa fa-close" onclick="closeAdminFontSelect()"></div>
+                            <button type="button" class="adminChooser__close fa fa-close" aria-label="' . $languageService->translate('close') . '" onclick="closeAdminFontSelect()"></button>
                         </div>
                         <div class="flex w-full h-full flex-col overflow-y-auto">
                             <div class="grid grid-cols-3 gap-4">
@@ -490,7 +524,7 @@ class AdminInput
                 <input
                     id="' . $id . '"
                     type="input"
-                    class="w-full h-10 border-2 border-solid border-gray-300 focus:border-brand-1 rounded-md px-3 mt-auto"
+                    class="adminField mt-auto"
                     name="' . $setting['name'] . '"
                     value="' . $setting['value'] . '"
 					' . $attributes . '
@@ -531,12 +565,12 @@ class AdminInput
                         type="text"
                         value="' . htmlspecialchars($currentTheme, ENT_QUOTES) . '"
                         autocomplete="off"
-                        class="w-full h-9 border border-solid border-gray-300 focus:border-brand-1 rounded-md px-2 text-sm"
+                        class="adminField"
                         placeholder="' . $languageService->translate('theme_name_placeholder') . '"
                     />
                     <select
                         id="theme-select"
-                        class="w-full h-9 border border-solid border-gray-300 focus:border-brand-1 rounded-md px-2 text-sm"
+                        class="adminField"
                     >
                         ' . $options . '
                     </select>
@@ -546,8 +580,9 @@ class AdminInput
                         <button
                             id="theme-save-btn"
                             type="button"
-                            class="h-8 w-8 flex items-center justify-center rounded-full bg-brand-1 text-white border border-solid border-brand-1 hover:bg-content-1 hover:text-brand-1 transition text-[10px] font-bold"
+                            class="qr-button qr-button--round"
                             title="' . $languageService->translate('theme_save') . '"
+                            aria-label="' . $languageService->translate('theme_save') . '"
                         >
                             <i class="fa fa-save"></i>
                         </button>
@@ -556,16 +591,18 @@ class AdminInput
                         <button
                             id="theme-export-btn"
                             type="button"
-                            class="h-8 w-8 flex items-center justify-center rounded-full bg-content-1 text-brand-1 border border-solid border-brand-1 hover:bg-brand-1 hover:text-white transition text-[10px] font-bold"
+                            class="qr-button qr-button--plain qr-button--round"
                             title="' . $languageService->translate('theme_export') . '"
+                            aria-label="' . $languageService->translate('theme_export') . '"
                         >
                             <i class="fa fa-download"></i>
                         </button>
                         <button
                             id="theme-import-btn"
                             type="button"
-                            class="h-8 w-8 flex items-center justify-center rounded-full bg-content-1 text-brand-1 border border-solid border-brand-1 hover:bg-brand-1 hover:text-white transition text-[10px] font-bold"
+                            class="qr-button qr-button--plain qr-button--round"
                             title="' . $languageService->translate('theme_import') . '"
+                            aria-label="' . $languageService->translate('theme_import') . '"
                         >
                             <i class="fa fa-upload"></i>
                         </button>
@@ -573,16 +610,18 @@ class AdminInput
                         <button
                             id="theme-load-btn"
                             type="button"
-                            class="h-8 w-8 flex items-center justify-center rounded-full bg-content-1 text-brand-1 border border-solid border-brand-1 hover:bg-brand-1 hover:text-white transition text-[10px] font-bold"
+                            class="qr-button qr-button--plain qr-button--round"
                             title="' . $languageService->translate('theme_load') . '"
+                            aria-label="' . $languageService->translate('theme_load') . '"
                         >
                             <i class="fa fa-refresh"></i>
                         </button>
                         <button
                             id="theme-delete-btn"
                             type="button"
-                            class="h-8 w-8 flex items-center justify-center rounded-full bg-content-1 text-red-600 border border-solid border-red-600 hover:bg-red-600 hover:text-white transition text-[10px] font-bold"
+                            class="qr-button qr-button--danger qr-button--round"
                             title="' . $languageService->translate('theme_delete') . '"
+                            aria-label="' . $languageService->translate('theme_delete') . '"
                         >
                             <i class="fa fa-trash"></i>
                         </button>
@@ -661,17 +700,17 @@ class AdminInput
                         <div class="adminVideoSelection-text text-xs mb-3 -mt-2 break-all">
                             ' . $setting['value'] . '
                         </div>
-                        ' . ($videos !== '' ? '<div class="w-full mb-3 min-h-10 px-3 py-1 leading-tight text-center bg-brand-1 text-white flex items-center justify-center rounded-full" onclick="openAdminVideoSelect(this)">' . $languageService->translate('choose_video') . '</div>' : '') . '
                     </div>
                 </div>
+                ' . ($videos !== '' ? '<button type="button" class="qr-button w-full mb-3" onclick="openAdminVideoSelect(this)">' . $languageService->translate('choose_video') . '</button>' : '') . '
                 <div class="hidden group-[&.isOpen]:grid w-full h-full fixed left-0 top-0 z-50 place-items-center">
-                    <div class="w-full h-full left-0 top-0 z-10 absolute bg-black/60 cursor-pointer" onclick="closeAdminVideoSelect()"></div>
-                    <div class="w-full max-h-3/4 max-w-2xl bg-white p-4 pt-2 rounded-sm relative z-20 flex flex-col overflow-hidden">
-                        <div class="w-full flex items-center">
-                            <h2 class="flex text-brand-1 font-bold">
+                    <div class="w-full h-full left-0 top-0 z-10 absolute bg-black/55 cursor-pointer" onclick="closeAdminVideoSelect()"></div>
+                    <div class="adminChooser">
+                        <div class="adminChooser__head">
+                            <h2>
                                 ' . $languageService->translate('choose_video') . '
                             </h2>
-                            <div class="ml-auto flex items-center justify-center p-3 text-xl fa fa-close" onclick="closeAdminVideoSelect()"></div>
+                            <button type="button" class="adminChooser__close fa fa-close" aria-label="' . $languageService->translate('close') . '" onclick="closeAdminVideoSelect()"></button>
                         </div>
                         <div class="flex w-full h-full flex-col overflow-y-auto">
                             <div class="grid grid-cols-3 gap-4">
@@ -683,7 +722,7 @@ class AdminInput
                 <input
                     id="' . $id . '"
                     type="input"
-                    class="w-full h-10 border-2 border-solid border-gray-300 focus:border-brand-1 rounded-md px-3 mt-auto"
+                    class="adminField mt-auto"
                     name="' . $setting['name'] . '"
                     value="' . $setting['value'] . '"
                     ' . $attributes . '
@@ -707,8 +746,8 @@ class AdminInput
 
         return '
             <div class="adminSettingCard-header mb-3 relative flex items-center flex-wrap justify-between gap-x-2 min-h-[32px]' . ($hasHelp ? ' pr-9' : '') . '">
-                <label class="min-w-0 text-black text-md font-bold break-words"' . ($inputId === '' ? '' : ' for="' . $inputId . '"') . '>' . $title . '</label>
-                ' . (self::$themeField ? '<span class="text-[10px] font-semibold uppercase tracking-wide text-brand-1">Theme</span>' : '') . '
+                <label class="min-w-0 text-md font-bold break-words"' . ($inputId === '' ? '' : ' for="' . $inputId . '"') . '>' . $title . '</label>
+                ' . (self::$themeField ? '<span class="text-xs font-semibold uppercase tracking-wide text-brand-1">Theme</span>' : '') . '
                 ' . ($hasHelp ? self::renderHelp($title, $manual) : '') . '
             </div>
         ';
@@ -744,9 +783,9 @@ class AdminInput
                 <input type="text"
                        name="' . $name . '"
                        value="' . $value . '"
-                       class="w-full h-10 border-2 border-gray-300 rounded-md px-3"/>
+                       class="adminField"/>
                 <button type="button"
-                        class="adminList-remove bg-red-500 text-white px-3 rounded-md"
+                        class="adminList-remove qr-button qr-button--danger qr-button--round" aria-label="' . $languageService->translate('delete') . '"
                         onclick="this.parentElement.remove()">
                     ×
                 </button>
@@ -757,7 +796,7 @@ class AdminInput
             </div>
 
             <button type="button"
-                    class="adminList-add mt-3 bg-brand-1 text-white px-4 h-10 rounded-md"
+                    class="adminList-add qr-button qr-button--plain mt-3"
                     onclick="adminListAdd(this)">
                 + ' . $languageService->translate('add_entry') . '
             </button>
@@ -773,9 +812,9 @@ class AdminInput
                 <input type="text"
                        name="` + name + `"
                        value=""
-                       class="w-full h-10 border-2 border-gray-300 rounded-md px-3"/>
+                       class="adminField"/>
                 <button type="button"
-                        class="adminList-remove bg-red-500 text-white px-3 rounded-md"
+                        class="adminList-remove qr-button qr-button--danger qr-button--round" aria-label="' . $languageService->translate('delete') . '"
                         onclick="this.parentElement.remove()">
                     ×
                 </button>
@@ -861,20 +900,19 @@ class AdminInput
         return self::renderHeadline($label) . '
             <div id="' . $uniqueId . '" class="group">
                 <button type="button"
-                    class="w-full mb-2 h-9 bg-brand-1 text-white flex items-center justify-center rounded-full text-sm"
+                    class="qr-button w-full"
                     onclick="document.getElementById(\'' . $uniqueId . '\').classList.add(\'isOpen\')">
                     ' . htmlspecialchars($languageService->translate($buttonLabel), ENT_QUOTES) . '
                 </button>
 
                 <div class="hidden group-[&.isOpen]:grid w-full h-full fixed left-0 top-0 z-50 place-items-center">
-                    <div class="w-full h-full left-0 top-0 z-10 absolute bg-black/60 cursor-pointer"
+                    <div class="w-full h-full left-0 top-0 z-10 absolute bg-black/55 cursor-pointer"
                         onclick="document.getElementById(\'' . $uniqueId . '\').classList.remove(\'isOpen\')"></div>
 
-                    <div class="w-full max-w-full bg-white p-2 pt-2 rounded-sm relative z-20 flex flex-col overflow-hidden" style="max-height:98vh; max-width:1400px; width:calc(100vw - 2rem);">
-                        <div class="w-full flex items-center">
-                            <h2 class="flex text-brand-1 font-bold">' . htmlspecialchars($languageService->translate($label), ENT_QUOTES) . '</h2>
-                            <div class="ml-auto flex items-center justify-center p-2 text-lg fa fa-close cursor-pointer"
-                                onclick="document.getElementById(\'' . $uniqueId . '\').classList.remove(\'isOpen\')"></div>
+                    <div class="adminChooser max-w-[1400px]">
+                        <div class="adminChooser__head">
+                            <h2>' . htmlspecialchars($languageService->translate($label), ENT_QUOTES) . '</h2>
+                            <button type="button" class="adminChooser__close fa fa-close" aria-label="' . $languageService->translate('close') . '" onclick="document.getElementById(\'' . $uniqueId . '\').classList.remove(\'isOpen\')"></button>
                         </div>
 
                         <div class="flex w-full h-full flex-col overflow-y-auto">
@@ -917,7 +955,7 @@ class AdminInput
                     if (!warning && allowWrapper) {
                         warning = document.createElement("div");
                         warning.id = warningId;
-                        warning.className = "mt-2 text-xs text-red-600";
+                        warning.className = "text-sm text-(--bad)";
                         warning.style.display = "none";                        warning.textContent = ' . json_encode($languageService->translate('collage_select_min_two_layouts'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ';
                         allowWrapper.insertAdjacentElement("afterend", warning);
                     }
@@ -1175,7 +1213,7 @@ class AdminInput
 
         foreach ($positions as $pos) {
             $svg .= sprintf(
-                '<rect x="%s" y="%s" width="%s" height="%s" fill="#4A90E2" stroke="#FFFFFF" stroke-width="2" rx="2"/>',
+                '<rect x="%s" y="%s" width="%s" height="%s" fill="#3c4c03" stroke="#FFFFFF" stroke-width="2" rx="2"/>',
                 number_format($pos['x'] + 2, 1, '.', ''),
                 number_format($pos['y'] + 2, 1, '.', ''),
                 number_format($pos['w'] - 4, 1, '.', ''),

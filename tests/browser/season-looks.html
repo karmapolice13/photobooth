@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Seasonal looks check</title>
+    <link rel="stylesheet" href="../../node_modules/normalize.css/normalize.css" />
+    <link rel="stylesheet" href="../../resources/css/framework.css" />
+    <style>
+        :root {
+            --primary-color: #4c371c;
+            --button-font-color: #faf6ec;
+            --secondary-font-color: #4c371c;
+            --box-color: #faf6ec;
+            --background-countdown-color: #efe8d3;
+        }
+        #result {
+            position: fixed;
+            bottom: 0;
+        }
+    </style>
+    <div class="stage stage--start stage--hero rotarygroup" data-stage="start">
+        <div class="season-art" aria-hidden="true">
+            <span class="season-art__back"></span>
+            <span class="season-art__move-1"></span>
+            <span class="season-art__move-2"></span>
+            <span class="season-art__move-3"></span>
+            <span class="season-art__motif"></span>
+            <span class="season-art__words"></span>
+        </div>
+        <div class="logo"><img src="../../resources/img/brand/logo.png" alt="" /></div>
+        <h1 class="start-text">Title</h1>
+        <button type="button" class="button button--primary button--start takeCollage">Tap to start</button>
+        <div id="screensaver-overlay"></div>
+    </div>
+    <div class="stage stage--designs rotarygroup" data-stage="designs">
+        <div class="stage-inner strip-menu">
+            <h2 class="strip-menu__title" id="stripMenuTitle" tabindex="-1">Choose your strip</h2>
+            <div class="strip-menu__view">
+                <button type="button" class="strip-card"><span class="strip-card__text">Name</span></button>
+            </div>
+            <div class="strip-menu__message"></div>
+            <button type="button" class="capture-cancel rotaryfocus" id="btnStripMenuCancel">X</button>
+        </div>
+    </div>
+    <div class="stage stage--loader rotarygroup" data-stage="loader">
+        <div class="stage-inner">
+            <div class="collage-review" id="review">
+                <h2 class="collage-review__title">Happy?</h2>
+                <p class="collage-review__hint">Tap a photo</p>
+                <div class="collage-review__photos">
+                    <button type="button" class="collage-review__photo">
+                        <span class="collage-review__label">1</span>
+                    </button>
+                </div>
+                <p class="collage-review__hint">Continues by itself</p>
+            </div>
+            <div class="stage-message"></div>
+            <div class="buttonbar">
+                <button type="button" class="button button--primary" id="btnCollageProcess">Looks good</button>
+                <button type="button" class="button button--secondary">Start over</button>
+            </div>
+        </div>
+    </div>
+    <div class="stage stage--result rotarygroup" data-stage="result">
+        <div class="stage-inner stage-result">
+            <div class="stage-result__picture"><div class="stage-result__image"></div></div>
+            <div class="download-code"><p class="download-code__title">Scan</p></div>
+            <div class="stage-result__panel">
+                <div class="stage-result__main">
+                    <button type="button" class="button printbtn button--primary">Print</button>
+                    <p class="print-help">No strip?</p>
+                    <button type="button" class="button button--secondary newcollage">Retake</button>
+                </div>
+                <div class="stage-result__end">
+                    <button type="button" class="button deletebtn button--secondary">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="collageSelectorModal" class="hidden"></div>
+    <div id="filternav" class="sidenav"></div>
+    <canvas id="video--sensor"></canvas>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const config = {
+            strip_designs: [],
+            preview: { mode: 'none' },
+            commands: {},
+            picture: { enabled: false, key: 65, time_to_live: 1, retry_on_error: 0, cntdwn_time: 1 },
+            collage: {
+                enabled: true,
+                key: 66,
+                allow_selection: true,
+                limit: 4,
+                layout: '1x4-02',
+                cntdwn_time: 60,
+                continuous: true,
+                continuous_time: 0,
+                review: true,
+                review_time: 60,
+                idle_timeout: 0
+            },
+            custom: {},
+            video: {},
+            ui: {},
+            login: {},
+            screensaver: { enabled: false },
+            filters: { defaults: 'plain' },
+            get_request: {},
+            icons: {},
+            print: {},
+            qr: {},
+            gallery: {},
+            sound: {},
+            dev: {},
+            reload: {},
+            remotebuzzer: { usebuttons: true, userotary: true }
+        };
+        const environment = { publicFolders: { api: '/unreachable/api', tmp: '../../resources/img/demo' } };
+        const csrf = { key: 'csrf', token: 'test' };
+        const photoboothPreview = {
+            startVideo() {},
+            stopVideo() {},
+            stopPreview() {},
+            pausePreview() {},
+            initializeMedia() {},
+            hasPicture: () => true
+        };
+        function initPhotoSwipeFromDOM() {}
+        // core.js empties the pages when it starts.
+        const pages = [...document.querySelectorAll('.stage')].map((stage) => [stage, stage.innerHTML]);
+    </script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script src="../../assets/js/tools.js"></script>
+    <script src="../../assets/js/remotebuzzer-client.js"></script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        $(async function () {
+            pages.forEach(([stage, html]) => (stage.innerHTML = html));
+            const result = document.getElementById('result');
+            const root = document.documentElement;
+            const review = document.getElementById('review');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const until = async (test, message) => {
+                for (let tries = 0; !test(); tries++) {
+                    check(tries < 200, message);
+                    await new Promise((resolve) => setTimeout(resolve, 20));
+                }
+            };
+            const show = (name) =>
+                document
+                    .querySelectorAll('.stage')
+                    .forEach((stage) => stage.classList.toggle('stage--active', stage.dataset.stage === name));
+            const style = (element, part) => getComputedStyle(element, part);
+            const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+            const rgba = (color) => {
+                canvas.clearRect(0, 0, 1, 1);
+                canvas.fillStyle = color;
+                canvas.fillRect(0, 0, 1, 1);
+                return [...canvas.getImageData(0, 0, 1, 1).data];
+            };
+            const light = (color) => {
+                const [r, g, b] = color
+                    .slice(0, 3)
+                    .map((value) =>
+                        value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4
+                    );
+                return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const contrast = (color, page) => {
+                const [high, low] = [light(color), light(page)].sort((a, b) => b - a);
+                return (high + 0.05) / (low + 0.05);
+            };
+            // The color behind a text, without pictures
+            const behind = (element) => {
+                const layers = [];
+                for (let item = element; item; item = item.parentElement) {
+                    // The band of Christmas A is in front of the page.
+                    const band = item.matches('.stage--loader') ? style(item, '::before') : null;
+                    const isInBand =
+                        band && element.getBoundingClientRect().bottom < parseFloat(band.height) && band.top === '0px';
+                    layers.push(isInBand ? band.backgroundColor : 'transparent', style(item).backgroundColor);
+                }
+                return layers
+                    .map(rgba)
+                    .reduceRight(
+                        (page, [r, g, b, alpha]) =>
+                            [r, g, b].map((value, index) => (value * alpha + page[index] * (255 - alpha)) / 255),
+                        [255, 255, 255]
+                    );
+            };
+            const texts = {
+                start: ['.start-text', '.button--start'],
+                designs: ['.strip-menu__title', '.strip-card__text', '#btnStripMenuCancel'],
+                loader: [
+                    '.collage-review__title',
+                    '.collage-review__hint',
+                    '.collage-review__hint:last-child',
+                    '.collage-review__label',
+                    '#btnCollageProcess',
+                    '.button--secondary'
+                ],
+                result: ['.printbtn', '.print-help', '.newcollage', '.deletebtn']
+            };
+            const looks = ['christmas', 'halloween', 'summer'].flatMap((name) =>
+                ['a', 'b', 'c'].map((key) => name + '-' + key)
+            );
+            const popupColors = ['--primary-color', '--secondary-font-color', '--box-color', '--button-font-color'];
+            const readPopupColors = () => popupColors.map((name) => style(root).getPropertyValue(name)).join();
+            const code = document.querySelector('.download-code');
+            const readCode = () =>
+                ['color', 'backgroundColor', 'backgroundImage', 'padding', 'borderRadius']
+                    .map((key) => style(code)[key])
+                    .join();
+            const styles = () => document.querySelectorAll('[data-season-style]');
+            const change = (look) =>
+                photoBooth.season.use(
+                    look === null ? null : { look, stylesheet: `../../resources/css/season-${look}.css?v=1` }
+                );
+            const art = document.querySelector('.season-art');
+            try {
+                show('start');
+                const [normalPopup, normalPage] = [readPopupColors(), style(art.parentElement).backgroundColor];
+                show('result');
+                const normalCode = readCode();
+                show('start');
+                check(style(art).display === 'none', 'Without a look, there should be no artwork');
+
+                for (const look of looks) {
+                    show('start');
+                    change(look);
+                    await until(() => root.dataset.season === look, look + ' should be shown on the start page');
+                    check(styles().length === 1, 'Only the file of ' + look + ' should be loaded');
+                    check(
+                        style(art).display === 'block' && style(art).zIndex === '-1',
+                        look + ' should have artwork behind the page'
+                    );
+                    check(style(art).pointerEvents === 'none', 'The artwork should not take taps');
+                    check(readPopupColors() === normalPopup, look + ' should not change the colors of pop-ups');
+
+                    const css = await (await fetch(styles()[0].href)).text();
+                    const files = new Set(
+                        [...css.matchAll(/url\(["']?([^"')]+)/g)].map(([, url]) => new URL(url, styles()[0].href).href)
+                    );
+                    check(files.size > 1, look + ' should have pictures');
+                    for (const file of files) {
+                        const picture = await fetch(file);
+                        check(picture.ok && file.startsWith(location.origin), file + ' is missing');
+                        if (file.includes('/seasons/')) {
+                            check(
+                                file.includes(`/seasons/${look}/`),
+                                look + ' should only load its own files: ' + file
+                            );
+                            check((await picture.blob()).size < 20000, file + ' is too large');
+                        }
+                    }
+
+                    for (const [stage, selectors] of Object.entries(texts)) {
+                        show(stage);
+                        const area = document.querySelector(`[data-stage="${stage}"]`);
+                        for (const selector of selectors) {
+                            const element = area.querySelector(selector);
+                            const ratio = contrast(rgba(style(element).color), behind(element));
+                            check(ratio >= 4.5, `${look}: ${selector} has a contrast of only ${ratio.toFixed(2)}`);
+                            if (element.matches('button')) {
+                                const { width, height } = element.getBoundingClientRect();
+                                check(Math.min(width, height) >= 44, `${look}: ${selector} is too small`);
+                            }
+                        }
+                    }
+                    check(readCode() === normalCode, look + ' should not change the QR code');
+                    show('loader');
+                    review.remove();
+                    check(
+                        style(document.querySelector('.stage--loader'), '::before').content === 'none',
+                        look + ' should have no artwork on the camera picture'
+                    );
+                    document.querySelector('.stage--loader .stage-inner').prepend(review);
+                }
+
+                // Over midnight, the look only changes while guests see the start page.
+                for (const stage of ['designs', 'loader', 'result']) {
+                    show(stage);
+                    change('christmas-a');
+                    await new Promise((resolve) => setTimeout(resolve, 100));
+                    check(
+                        root.dataset.season === 'summer-c' && styles().length === 1,
+                        'The look changed during ' + stage
+                    );
+                }
+                show('start');
+                photoBooth.season.apply();
+                await until(
+                    () => root.dataset.season === 'christmas-a',
+                    'The new look should be shown at the start page'
+                );
+                check(styles().length === 1, 'The old file should be gone');
+
+                // A guest starts while the file loads.
+                change('halloween-a');
+                show('designs');
+                await new Promise((resolve) => setTimeout(resolve, 200));
+                check(
+                    root.dataset.season === 'christmas-a' && styles().length === 1,
+                    'The look changed after the start'
+                );
+                show('start');
+                photoBooth.season.apply();
+                await until(() => root.dataset.season === 'halloween-a', 'The look should change later');
+
+                // A look that cannot be loaded keeps the old one.
+                photoBooth.season.use({ look: 'summer-a', stylesheet: '/unreachable/season.css' });
+                await until(() => !photoBooth.season.isLoading, 'Loading should end');
+                check(root.dataset.season === 'halloween-a' && styles().length === 1, 'The old look should stay');
+
+                change(null);
+                check(!('season' in root.dataset) && styles().length === 0, 'The normal screens should come back');
+                check(style(art).display === 'none', 'The artwork should be gone');
+                check(style(art.parentElement).backgroundColor === normalPage, 'The start page should be as before');
+
+                result.textContent = 'PASS: All nine looks are readable and only change on the start page';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

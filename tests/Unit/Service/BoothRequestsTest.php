@@ -563,6 +563,122 @@ final class BoothRequestsTest extends TestCase
         return (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
     }
 
+    /**
+     * @return array{int, array<string, mixed>, string} Status, JSON, and the body as it is
+     */
+    private function read(string $url): array
+    {
+        $handle = curl_init($this->baseUrl . $url);
+        curl_setopt_array($handle, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => ['Cookie: ' . $this->cookie]]);
+        $body = (string) curl_exec($handle);
+
+        return [(int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE), (array) json_decode($body, true), $body];
+    }
+
+    public function testStripsAndRetakesAreCountedOnce(): void
+    {
+        $this->useStripDesigns('test-3', 'test-4');
+        $config = $this->root . '/config/my.config.inc.php';
+        file_put_contents($config, file_get_contents($config) . "\n\$config['picture']['keep_original'] = true; \$config['login']['enabled'] = false;");
+        $shoot = fn (int $number, string $file, string $id): array => $this->send(array_fill(0, 2, ['capture.php', [
+            'style' => 'collage', 'file' => $file, 'collageNumber' => $number, 'collageLimit' => 3, 'stripDesign' => 'test-3', 'captureId' => str_pad($id, 16, '0'),
+        ]]), 0)[0]['data'];
+        $totals = fn (): array => array_intersect_key($this->read('summary.php')[1]['totals'], ['strips' => 1, 'retakes' => 1]);
+
+        // Every request is sent twice with the same ID.
+        $file = $shoot(0, '', 'a0')['file'];
+        $shoot(1, $file, 'a1');
+        $shoot(2, $file, 'a2');
+        self::assertSame([], $this->read('summary.php')[1]['days']);
+        $shoot(1, $file, 'b1');
+        self::assertSame(['strips' => 0, 'retakes' => 1], $totals());
+        // Without the review page the old photo is deleted first.
+        self::assertTrue($this->send([['deletePhoto.php', ['file' => substr($file, 0, -4) . '-2.jpg']]])[0]['data']['success']);
+        $shoot(2, $file, 'b2');
+        self::assertSame(['strips' => 0, 'retakes' => 2], $totals());
+        // Start over
+        self::assertNotSame($file, $shoot(0, '', 'c0')['file']);
+        self::assertSame(['strips' => 0, 'retakes' => 2], $totals());
+
+        $request = ['applyEffects.php', ['file' => $file, 'style' => 'collage', 'filter' => 'plain', 'stripDesign' => 'test-3']];
+        $this->send([$request, $request]);
+        $this->send([$request]);
+        $request[1]['filter'] = 'grayscale';
+        self::assertSame($file, $this->send([$request])[0]['data']['file']);
+        self::assertSame(['strips' => 1, 'retakes' => 2], $totals());
+
+        // Counts stay when the photo and the design are gone.
+        $this->send([['deletePhoto.php', ['file' => $file]]]);
+        (new Filesystem())->remove($this->root . '/private/strips');
+        $designs = $this->read('summary.php')[1]['totals']['designs'];
+        self::assertSame([['test-3', 1]], array_map(static fn (array $design): array => [$design['id'], $design['strips']], $designs));
+        self::assertStringNotContainsString(substr($file, 0, -4), implode('', array_map(file_get_contents(...), glob($this->root . '/data/counts/*.php') ?: [])));
+    }
+
+    public function testStripsAreMadeWhenNothingCanBeCounted(): void
+    {
+        $this->useStripDesigns('test-3');
+        file_put_contents($this->root . '/data/counts', 'not a folder');
+        $file = $this->takeStripPhoto(0, '', 'test-3')['file'];
+        foreach ([1, 2, 2] as $number) {
+            self::assertArrayHasKey('success', $this->takeStripPhoto($number, $file, 'test-3'));
+        }
+        self::assertSame($file, $this->send([['applyEffects.php', ['file' => $file, 'style' => 'collage', 'filter' => 'plain']]])[0]['data']['file']);
+        self::assertSame(2, substr_count((string) file_get_contents($this->root . '/var/log/main.log.php'), 'A count was lost'), 'A retake and a strip');
+    }
+
+    public function testOnlyStaffSeeThePaperAndOnlyTheAdminTheSummary(): void
+    {
+        $this->saveStrip();
+        $this->configurePrint([]);
+        $config = $this->root . '/config/my.config.inc.php';
+        file_put_contents($config, file_get_contents($config) . "\n\$config['login']['enabled'] = true;");
+        $change = fn (array $data): array => $this->send([['paper.php', $data]])[0];
+
+        self::assertSame([403, 'locked'], [$this->read('paper.php')[0], $this->read('paper.php')[1]['reason']]);
+        self::assertSame(403, $change(['action' => 'sheets', 'sheets' => 5])['status']);
+        self::assertSame([401, 'login'], [$this->read('summary.php')[0], $this->read('summary.php')[1]['reason']]);
+        self::assertSame(401, $this->send([['summary.php', ['action' => 'delete', 'from' => '2000-01-01', 'to' => '2099-12-31']]])[0]['status']);
+
+        self::assertSame(200, $this->send([['staff.php', ['action' => 'unlock', 'pin' => '2468']]])[0]['status']);
+        self::assertSame(401, $this->read('summary.php')[0]);
+        self::assertSame(['state' => 'off', 'sheets' => null, 'warning' => 20, 'damaged' => false], $this->read('paper.php')[1]);
+        self::assertSame('off', $change(['action' => 'warning', 'warning' => 3])['data']['state']);
+        self::assertSame(['state' => 'ok', 'sheets' => 5, 'warning' => 3, 'damaged' => false], $change(['action' => 'sheets', 'sheets' => 5])['data']);
+        foreach (['-1', '1.5', '', 'x', '100001', ['1']] as $number) {
+            $answer = $change(['action' => 'sheets', 'sheets' => $number]);
+            self::assertSame([400, 'number'], [$answer['status'], $answer['data']['reason']]);
+        }
+        self::assertSame('action', $change(['action' => 'add'])['data']['reason']);
+        $token = $this->csrf;
+        $this->csrf = 'wrong';
+        self::assertSame([403, 'csrf'], [$change(['action' => 'off'])['status'], $change(['action' => 'off'])['data']['reason']]);
+        $this->csrf = $token;
+
+        $this->printOnce(['copies' => 2]);
+        $this->printOnce(['staff' => 1]);
+        self::assertSame(['low', 2], array_slice(array_values($this->read('paper.php')[1]), 0, 2));
+        $failed = $this->printOnce(['copies' => 2]);
+        self::assertSame('empty', $this->read('paper.php')[1]['state']);
+        self::assertTrue($this->send([['printDB.php', ['action' => 'printFailed', 'id' => $failed['sheet']['id']]]])[0]['data']['success']);
+        self::assertSame(2, $this->read('paper.php')[1]['sheets']);
+        self::assertSame('off', $change(['action' => 'off'])['data']['state']);
+
+        $this->configure(['login' => ['enabled' => false]]);
+        [$status, $data] = $this->read('summary.php');
+        self::assertSame([200, 3], [$status, $data['totals']['sheets']]);
+        self::assertSame('range', $this->read('summary.php?from=2026-12-31')[1]['reason']);
+        self::assertStringStartsWith("\u{FEFF}Day,", $this->read('summary.php?format=csv')[2]);
+        $delete = ['action' => 'delete', 'from' => '2000-01-01', 'to' => '2099-12-31'];
+        $this->csrf = 'wrong';
+        self::assertSame(403, $this->send([['summary.php', $delete]])[0]['status']);
+        $this->csrf = $token;
+        self::assertSame('range', $this->send([['summary.php', ['action' => 'delete']]])[0]['data']['reason']);
+        self::assertSame(3, $this->read('summary.php')[1]['totals']['sheets']);
+        self::assertSame(['deletedDays' => 1], $this->send([['summary.php', $delete]])[0]['data']);
+        self::assertSame([], $this->read('summary.php')[1]['days']);
+    }
+
     public function testParallelPrintsNeverPassALimit(): void
     {
         $this->saveStrip();

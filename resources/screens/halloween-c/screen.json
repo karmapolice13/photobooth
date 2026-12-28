@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "halloween-c",
+  "name": "Star Web",
+  "season": "halloween",
+  "colors": {
+    "background": "#17130c",
+    "text": "#efe8d3",
+    "button": "#d9b36a",
+    "buttonText": "#17130c"
+  },
+  "logo": "cream-gold",
+  "pictures": {
+    "start": "start.png",
+    "menu": "menu.png",
+    "result": "result.png"
+  },
+  "layers": [
+    {
+      "picture": "layer-1.png",
+      "motion": "twinkle"
+    },
+    {
+      "picture": "layer-2.png",
+      "motion": "twinkle"
+    },
+    {
+      "picture": "layer-3.png",
+      "motion": "sway"
+    }
+  ]
+}

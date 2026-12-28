@@ -1,9 +1,17 @@
-/* The Strip Designs page of the admin panel (admin/strips) */
+/* The Strip Designs page of the admin panel (admin/strips). The colors come from admin/_parts.scss. */
+
+/* The files that src/Collage.php draws the date with */
+@font-face {
+  font-family: 'Strip Dosis';
+  src: url('../fonts/dosis/Dosis-SemiBold.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Strip Script';
+  src: url('../fonts/GreatVibes-Regular.ttf') format('truetype');
+}
+
 .strips {
-  --line: #d6d3c8;
-  --soft: #f6f4ec;
-  --text: #2c2a24;
-  --quiet: #5d594e;
   position: fixed;
   inset: 0;
   color: var(--text);
@@ -52,7 +60,7 @@
   }
 
   :focus-visible {
-    outline: 3px solid #2563eb;
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
 }
@@ -72,9 +80,13 @@
   background: #fff;
   border-bottom: 1px solid var(--line);
 
-  h1 {
-    flex: 1;
-    text-align: center;
+  // The buttons need the space first.
+  .adminLogo {
+    display: none;
+
+    @media (min-width: 1280px) {
+      display: block;
+    }
   }
 }
 
@@ -131,6 +143,20 @@
 
   p {
     flex: 1 1 12rem;
+  }
+
+  &--menu {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+
+    > .fa {
+      margin-top: 0.1875rem;
+      color: var(--brand-1);
+    }
+
+    p:first-child {
+      font-weight: 700;
+    }
   }
 
   &--warning {
@@ -211,10 +237,36 @@
     min-width: 0;
     padding: 1rem;
 
-    h2 {
+    h2,
+    h4 {
+      color: var(--brand-1);
+      font-weight: 700;
       font-size: 1.125rem;
       overflow-wrap: anywhere;
     }
+  }
+
+  &__dates {
+    display: flex;
+    gap: 0.5rem;
+
+    .fa {
+      margin-top: 0.2rem;
+      color: var(--quiet);
+    }
+  }
+
+  &__switches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    padding-top: 0.25rem;
+  }
+
+  /* The versions with 3 and 4 photos side by side */
+  &--seasonal &__preview {
+    gap: 0.625rem;
+    width: 12rem;
   }
 
   &__state {
@@ -234,6 +286,10 @@
       color: var(--quiet);
     }
 
+    &.is-waiting {
+      color: #1e40af;
+    }
+
     &.is-wrong {
       color: #9a3412;
     }
@@ -248,7 +304,7 @@
     padding-top: 0.5rem;
 
     .strips-switch {
-      flex: 1;
+      flex: 1 0 auto;
       padding: 0.25rem 0;
     }
 
@@ -257,6 +313,90 @@
       padding-inline: 0.625rem;
       font-size: 0.875rem;
     }
+  }
+}
+
+.strips-seasonal {
+  > h2 {
+    font-size: 1.375rem;
+  }
+
+  > p {
+    max-width: 60rem;
+  }
+}
+
+.strips-season {
+  margin-top: 1rem;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+
+    .strips-switch {
+      font-weight: 700;
+    }
+  }
+
+  &__words {
+    flex: 1 1 16rem;
+
+    h3 {
+      color: var(--brand-1);
+      font-weight: 700;
+      font-size: 1.125rem;
+    }
+  }
+}
+
+.strips-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  &__choice {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    min-height: 2.25rem;
+
+    input {
+      width: 1.375rem;
+      height: 1.375rem;
+      accent-color: var(--brand-1);
+    }
+  }
+
+  &__days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    padding-left: 2.125rem;
+  }
+
+  &__day {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+
+    select {
+      min-height: 2.75rem;
+      padding: 0 0.625rem;
+      background: #fff;
+      border: 1px solid #8b8778;
+      border-radius: 0.5rem;
+    }
+  }
+
+  &__summary {
+    font-weight: 700;
   }
 }
 
@@ -493,6 +633,13 @@
       max-width: none;
     }
   }
+
+  &__date {
+    position: absolute;
+    z-index: 3;
+    overflow: visible;
+    font-kerning: none;
+  }
 }
 
 .strips-cutline {
@@ -543,6 +690,19 @@
   &:focus-visible {
     box-shadow: 0 0 0 5px rgb(37 99 235 / 50%);
   }
+
+  // Above the photos, as on the strip. It is flat, so a finger gets more space, and the dots stand beside it.
+  &--date {
+    z-index: 3;
+
+    &::before {
+      position: absolute;
+      inset: 50% 0 auto;
+      height: max(100%, 2.75rem);
+      transform: translateY(-50%);
+      content: '';
+    }
+  }
 }
 
 .strips-handle {
@@ -558,7 +718,7 @@
   // A finger needs more space than the dot.
   &::after {
     position: absolute;
-    inset: -0.75rem;
+    inset: -0.9375rem;
     content: '';
   }
 
@@ -568,6 +728,20 @@
 
   [data-mode='photo'] & {
     display: none;
+  }
+
+  .strips-box--date.is-selected & {
+    display: block;
+  }
+
+  // More dots do not fit on a flat box. These two change its width and height.
+  .strips-box--date.is-small & {
+    display: none;
+  }
+
+  .strips-box--date.is-small.is-selected &--nw,
+  .strips-box--date.is-small.is-selected &--se {
+    display: block;
   }
 
   .is-small &--n,
@@ -734,7 +908,91 @@
   }
 }
 
+.strips-font--dosis {
+  font-family: 'Strip Dosis', sans-serif;
+}
+
+.strips-choice .strips-font--script {
+  font-weight: 400;
+  font-size: 1.25rem;
+  font-family: 'Strip Script', cursive;
+}
+
+.strips-formats {
+  display: grid;
+  gap: 0.375rem;
+
+  button {
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    font-weight: 600;
+    text-align: left;
+    border: 2px solid var(--line);
+    border-radius: 0.5rem;
+
+    &:hover:not([aria-pressed='true']) {
+      background: var(--soft);
+    }
+
+    &[aria-pressed='true'] {
+      color: #fff;
+      background: var(--brand-1);
+      border-color: var(--brand-1);
+    }
+  }
+}
+
+.strips-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.strips-swatch {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+
+  &::before {
+    display: block;
+    width: 100%;
+    height: 100%;
+    // Cream and white need an edge on the white panel.
+    border: 1px solid #8b8778;
+    border-radius: 999px;
+    background: var(--color);
+    content: '';
+  }
+
+  &[aria-pressed='true'] {
+    border-color: #2563eb;
+  }
+}
+
+.strips-color {
+  display: flex;
+  gap: 0.5rem;
+
+  input[type='color'] {
+    flex: 1 1 4rem;
+    height: 2.75rem;
+    padding: 0.25rem;
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+
+  button {
+    flex: 0 1 auto;
+    padding-inline: 0.75rem;
+  }
+}
+
 #strips-box,
+#strips-date-box,
 #strips-cut,
 .strips-start {
   display: flex;
@@ -855,6 +1113,11 @@
     cursor: pointer;
     appearance: none;
     transition: background 0.15s;
+
+    /* Only some designs of a season are on */
+    &:indeterminate {
+      background: #b98a2f;
+    }
 
     &::after {
       position: absolute;
@@ -1002,6 +1265,120 @@
     margin-top: 0.25rem;
     color: var(--quiet);
     font-size: 0.8125rem;
+  }
+}
+
+/* Another picture for a design: before and after */
+.strips-refusal--large img,
+.strips-compare img {
+  max-width: 12rem;
+  max-height: min(24rem, 45vh);
+}
+
+#strips-dialog .strips-dates__choice {
+  min-height: 2.75rem;
+}
+
+.strips-compare {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  justify-content: center;
+
+  figure {
+    text-align: center;
+  }
+
+  img {
+    border: 1px solid var(--line);
+  }
+
+  > .fa {
+    color: var(--brand-1);
+    font-size: 1.5rem;
+  }
+
+  figcaption {
+    margin-top: 0.25rem;
+    font-weight: 700;
+  }
+}
+
+.strips-download {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+
+  &__words {
+    flex: 1;
+
+    h3 {
+      margin-bottom: 0.5rem;
+      font-weight: 700;
+    }
+  }
+
+  &__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  &__help dt {
+    font-weight: 700;
+  }
+
+  &__help dd + dt {
+    margin-top: 0.5rem;
+  }
+
+  &__status {
+    min-height: 1.4em;
+    color: #166534;
+    font-weight: 600;
+  }
+}
+
+.strips-help {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+
+  summary {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    color: var(--brand-1);
+    font-weight: 700;
+    cursor: pointer;
+
+    &::after {
+      margin-left: auto;
+      font-weight: 900;
+      font-family: 'Font Awesome 7 Free';
+      content: '\f078';
+    }
+  }
+
+  &[open] summary::after {
+    content: '\f077';
+  }
+
+  ol,
+  > p {
+    max-width: 60rem;
+    padding: 0 1rem 0.75rem 1rem;
+  }
+
+  ol {
+    margin-left: 1.25rem;
+    list-style: decimal;
+  }
+
+  li + li {
+    margin-top: 0.25rem;
   }
 }
 

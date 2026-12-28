@@ -1,0 +1,71 @@
+// Summer C: beach ball
+@use 'seasons/look' as *;
+
+$sea: #86aa9e;
+
+@function c($file) {
+  @return art('summer-c', $file);
+}
+
+@include look('summer-c') {
+  @include start($cream, $brown);
+  @include start-button(#b94a2d, #ffffff);
+  @include page($cream);
+  @include main-button(#b94a2d, #ffffff);
+  @include capture(#e58a6c);
+
+  .season-art {
+    &__back {
+      left: auto;
+      width: 33vmin;
+      background-color: $sea;
+    }
+
+    &__motif {
+      inset: auto -36vmin -34vmin auto;
+      width: 116vmin;
+      height: 116vmin;
+      background-image: c('ball');
+    }
+  }
+
+  @include motion {
+    &__motif {
+      @include sway(3deg, 7s);
+    }
+  }
+
+  .stage--designs::before {
+    background-image: c('ball'), linear-gradient($sea, $sea);
+    background-position:
+      right -34vmin bottom -30vmin,
+      right top;
+    background-size:
+      92vmin,
+      22vmin 100%;
+    scale: -1 1;
+  }
+
+  @include review-art {
+    background-image: c('ball-coral');
+    background-position: right -23vmin bottom -27vmin;
+    background-size: 64vmin;
+  }
+
+  .stage--result::before {
+    background-image: c('ball'), linear-gradient($sea, $sea);
+    background-position:
+      right -36vmin bottom -34vmin,
+      right top;
+    background-size:
+      112vmin,
+      62vmin 100%;
+    scale: -1 1;
+  }
+
+  .stage--result[data-download='code']::before {
+    background-position:
+      right -58vmin bottom -34vmin,
+      right top;
+  }
+}

@@ -1,4 +1,4 @@
-/* globals photoBooth photoboothPreview photoboothTools remoteBuzzerClient rotaryController */
+/* globals photoBooth photoboothPreview photoboothTools remoteBuzzerClient rotaryController virtualKeyboard */
 /* exported staffPanel */
 
 // Opened with six taps in the hidden corner and the staff PIN, see adminshortcut.js.
@@ -17,6 +17,8 @@ const staffPanel = (function () {
     let idleTimer = null;
     let cameraWasIdle = false;
     let sending = false;
+    let paper = null;
+    let paperRequest = 0;
 
     const translate = (key) => photoboothTools.getTranslation(key);
 
@@ -114,9 +116,13 @@ const staffPanel = (function () {
         select.value = current?.deviceId ?? '';
     };
 
-    const showOutbox = ({ enabled, pending }) => {
-        elements.outbox.hidden = !enabled && pending === 0;
+    const showOutbox = ({ enabled, pending, reason = null, dropped = 0 }) => {
+        elements.outbox.hidden = !enabled && pending === 0 && dropped === 0;
         elements.outboxState.textContent = translate('staff_outbox_waiting') + ' ' + pending;
+        elements.outboxReason.hidden = pending === 0 || reason === null;
+        elements.outboxReason.textContent = reason === null ? '' : translate('qr_download:reason_' + reason);
+        elements.outboxDropped.hidden = dropped === 0;
+        elements.outboxDropped.textContent = translate('staff_outbox_dropped').replace('%s', dropped);
         elements.retry.disabled = sending || pending === 0;
     };
 
@@ -159,6 +165,225 @@ const staffPanel = (function () {
         showError('error');
     };
 
+    // The server writes the mark when the page loads. Only staff can change it afterwards.
+    const markLock = (isNotice) =>
+        document.querySelectorAll('.staff-lock').forEach((lockButton) => {
+            lockButton.classList.toggle('staff-lock--notice', isNotice);
+            lockButton.setAttribute('aria-label', translate(isNotice ? 'staff_panel_notice' : 'staff_panel'));
+        });
+
+    const showPaper = (status) => {
+        paper = status;
+        const { state, sheets = null, warning = 0, damaged = false } = status;
+        const isCounting = sheets !== null;
+        elements.paper.dataset.state = damaged ? 'damaged' : state;
+        elements.paperSheets.textContent = isCounting ? sheets.toLocaleString() : '';
+        elements.paperUnit.textContent = isCounting
+            ? translate('staff_paper_left' + (['_none', '_one'][sheets] ?? '')).replace(
+                  '%s',
+                  (sheets * 2).toLocaleString()
+              )
+            : '';
+        elements.paperCount.hidden = !isCounting;
+        elements.paperIcon.className = 'fa fa-triangle-exclamation';
+        elements.paperIcon.hidden = !damaged && !['low', 'empty', 'error'].includes(state);
+        const title = damaged ? 'damaged' : state;
+        elements.paperTitle.textContent = translate('staff_paper_' + title);
+        elements.paperTitle.hidden = title === 'off';
+        elements.paperNote.textContent = translate(
+            sheets > 0 ? 'staff_paper_strips' : 'staff_paper_' + title + '_note'
+        );
+        elements.paperNote.hidden = !['ok', 'low', 'empty', 'off'].includes(title);
+
+        // The focus must not get lost with a button that disappears.
+        const focused = elements.paperButtons.find(([button]) => button === document.activeElement)?.[0];
+        elements.paperButtons.forEach(([button, states]) => {
+            button.hidden = !states.includes(state);
+        });
+        elements.paperWarning.querySelector('.dialog-button--label').textContent =
+            translate('staff_paper_warning') + ' ' + warning.toLocaleString();
+        if (focused?.hidden) {
+            elements.paperButtons.find(([button]) => !button.hidden)?.[0].focus();
+        }
+        if (state !== 'error' && state !== 'loading') {
+            markLock(damaged || state === 'low' || state === 'empty');
+        }
+    };
+
+    /*
+     * Each request keeps the staff access open, so this runs only when staff do something, never by a timer.
+     */
+    const requestPaper = async (data = null) => {
+        paperRequest++;
+        const current = paperRequest;
+        const url = environment.publicFolders.api + '/paper.php';
+        elements.paper.setAttribute('aria-busy', 'true');
+        let status = { state: 'error' };
+        try {
+            status = data
+                ? await photoboothTools.ajaxWithCsrf({ method: 'POST', url, dataType: 'json', data, timeout: 15000 })
+                : await $.ajax({ method: 'GET', url, dataType: 'json', cache: false, timeout: 15000 });
+        } catch (xhr) {
+            if (panel && xhr.status === 403) {
+                api.close();
+                showError('error');
+            }
+        }
+        // An older answer must not replace a newer one, for example after a print.
+        if (panel && current === paperRequest) {
+            elements.paper.removeAttribute('aria-busy');
+            showPaper(status);
+        }
+    };
+
+    /** Resolves with a number, or with null when the dialog is cancelled. */
+    const askNumber = (prompt, hint, confirmLabel) =>
+        new Promise((resolve) => {
+            const dialog = create('dialog', 'dialog rotarygroup print-pin-dialog staff-number');
+            dialog.setAttribute('aria-labelledby', 'staff-number-label');
+            const form = create('form');
+            form.method = 'dialog';
+            form.autocomplete = 'off';
+            const field = create('div', 'dialog-message');
+            const text = create('div');
+            const label = create('label', '', translate(prompt));
+            label.id = 'staff-number-label';
+            label.htmlFor = 'staff-number-input';
+            const input = create('input', 'form-input');
+            input.id = label.htmlFor;
+            input.type = 'text';
+            // The booth has its own keys, so the keyboard of Windows stays away.
+            input.inputMode = 'none';
+            input.autocomplete = 'off';
+            input.maxLength = 5;
+            input.autofocus = true;
+            const note = create('p', '', hint);
+            note.id = 'staff-number-note';
+            input.setAttribute('aria-describedby', note.id);
+            text.append(label, input, note);
+            const keypad = create('div');
+            keypad.id = 'staff-number-keypad';
+            field.append(text, keypad);
+
+            const confirm = photoboothTools.button.create(confirmLabel, 'fa fa-check', 'default', 'dialog-');
+            confirm.value = 'confirm';
+            const cancel = photoboothTools.button.create('cancel', 'fa fa-times', 'secondary', 'dialog-');
+            const buttons = create('div', 'dialog-buttonbar');
+            buttons.append(confirm, cancel);
+            form.append(field, buttons);
+            dialog.append(form);
+
+            const check = () => {
+                input.value = input.value.replace(/\D/g, '');
+                confirm.disabled = input.value === '';
+            };
+            input.addEventListener('input', check);
+            keypad.addEventListener('click', check);
+            check();
+            dialog.addEventListener('close', () => {
+                dialog.remove();
+                resolve(dialog.returnValue === 'confirm' && input.value !== '' ? Number(input.value) : null);
+            });
+
+            document.body.append(dialog);
+            virtualKeyboard.initialize('numeric', '#staff-number-input', '#staff-number-keypad');
+            keypad.querySelectorAll('button').forEach((button) => button.classList.add('rotaryfocus'));
+            const backspace = keypad.querySelector('.backspace');
+            const icon = create('i', 'fa fa-chevron-left');
+            icon.setAttribute('aria-hidden', 'true');
+            backspace.replaceChildren(icon);
+            backspace.setAttribute('aria-label', translate('delete'));
+            dialog.showModal();
+        });
+
+    const changePaper = async (action, prompt, hint) => {
+        const number = await askNumber(prompt, hint, 'save');
+        if (number !== null && panel) {
+            await requestPaper({ action, [action]: number });
+        }
+    };
+
+    const turnPaperOff = async () => {
+        if (
+            (await photoboothTools.confirm(translate('staff_paper_turn_off_confirm'), 'staff_paper_turn_off')) &&
+            panel
+        ) {
+            await requestPaper({ action: 'off' });
+        }
+    };
+
+    const buildPaper = () => {
+        const section = create('section', 'staff-panel__paper');
+        elements.paper = section;
+        const status = create('div', 'staff-panel__paper-status');
+        status.setAttribute('role', 'status');
+        elements.paperCount = create('p', 'staff-panel__sheets');
+        elements.paperSheets = create('strong');
+        elements.paperUnit = create('span');
+        elements.paperCount.append(elements.paperSheets, ' ', elements.paperUnit);
+        const state = create('p', 'staff-panel__paper-state');
+        elements.paperIcon = create('i');
+        elements.paperIcon.setAttribute('aria-hidden', 'true');
+        elements.paperTitle = create('span');
+        state.append(elements.paperIcon, elements.paperTitle);
+        elements.paperNote = create('p');
+        status.append(elements.paperCount, state, elements.paperNote);
+
+        const howMany = translate('staff_paper_ask_note');
+        const counting = ['ok', 'low', 'empty'];
+        const button = (label, icon, states, onClick, isQuiet = true) => {
+            const element = createButton(label, icon, () => {
+                if (!section.hasAttribute('aria-busy')) {
+                    onClick();
+                }
+            });
+            if (isQuiet) {
+                element.dataset.severity = 'secondary';
+            }
+
+            return [element, states];
+        };
+        elements.paperButtons = [
+            button(
+                'staff_paper_count',
+                'fa fa-list-ol',
+                ['off'],
+                () => changePaper('sheets', 'staff_paper_ask_count', howMany),
+                false
+            ),
+            button(
+                'staff_paper_new',
+                'fa fa-box-open',
+                counting,
+                () => changePaper('sheets', 'staff_paper_ask_new', howMany),
+                false
+            ),
+            button('staff_paper_correct', 'fa fa-pen', counting, () =>
+                changePaper(
+                    'sheets',
+                    'staff_paper_ask_correct',
+                    translate('staff_paper_ask_correct_note').replace('%s', paper.sheets.toLocaleString())
+                )
+            ),
+            button('staff_paper_warning', 'fa fa-bell', counting, () =>
+                changePaper(
+                    'warning',
+                    'staff_paper_ask_warning',
+                    translate('staff_paper_ask_warning_note').replace('%s', paper.warning.toLocaleString())
+                )
+            ),
+            button('staff_paper_turn_off', 'fa fa-power-off', counting, turnPaperOff),
+            button('staff_paper_retry', config.icons.refresh, ['error'], () => requestPaper())
+        ];
+        elements.paperWarning = elements.paperButtons[3][0];
+        const buttons = create('div', 'staff-panel__paper-buttons');
+        buttons.append(...elements.paperButtons.map(([element]) => element));
+        section.append(create('h3', '', translate('staff_paper')), status, buttons);
+        showPaper({ state: 'loading' });
+
+        return section;
+    };
+
     // The page shows print messages below every dialog, so the panel makes room for them.
     const hide = () => {
         panel.close();
@@ -184,6 +409,8 @@ const staffPanel = (function () {
             }
             if (active) {
                 show();
+                // The print took sheets.
+                requestPaper();
             }
         };
         photoboothTools.printImage(name, copies, finish, { staff: true });
@@ -254,13 +481,22 @@ const staffPanel = (function () {
 
         const photos = create('section', 'staff-panel__prints');
         elements.photos = create('div', 'staff-panel__photos');
-        photos.append(create('h3', '', translate('staff_photos')), elements.photos);
+        photos.append(buildPaper(), create('h3', '', translate('staff_photos')), elements.photos);
 
         elements.outbox = create('section', 'staff-panel__outbox');
+        const outboxText = create('div');
         elements.outboxState = create('p');
         elements.outboxState.setAttribute('role', 'status');
         elements.retry = createButton('staff_outbox_retry', 'fa fa-paper-plane', sendOutbox);
-        elements.outbox.append(create('h3', '', translate('staff_outbox')), elements.outboxState, elements.retry);
+        elements.outboxReason = create('p', 'staff-panel__reason');
+        elements.outboxDropped = create('p', 'staff-panel__reason');
+        outboxText.append(
+            create('h3', '', translate('staff_outbox')),
+            elements.outboxState,
+            elements.outboxReason,
+            elements.outboxDropped
+        );
+        elements.outbox.append(outboxText, elements.retry);
         photos.append(elements.outbox);
         content.append(photos);
 
@@ -318,6 +554,7 @@ const staffPanel = (function () {
         build();
         update(data);
         show();
+        requestPaper();
         if (usesBrowserCamera()) {
             cameraWasIdle = photoboothPreview.state.status === 'idle';
             photoboothPreview.initializeMedia();

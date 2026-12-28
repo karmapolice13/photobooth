@@ -76,12 +76,10 @@ $layouts = [
 ];
 
 ?>
-<div class="w-full h-screen absolute bg-brand-2 px-6 py-12 overflow-x-hidden overflow-y-auto">
-    <div class="w-full flex items-center justify-center flex-col">
-        <div class="w-full max-w-7xl rounded-lg p-8 bg-white flex flex-col shadow-xl mb-8">
-            <div class="w-full flex flex-col items-center justify-center text-2xl font-bold text-brand-1 mb-4">
-                <?=$languageService->translate('testTextPositions')?>
-            </div>
+<div class="qr-setup">
+    <?= getAdminBar($languageService->translate('testTextPositions'), PathUtility::getPublicPath('test'), $languageService->translate('testMenu')) ?>
+    <main class="qr-setup__main flex flex-col items-center">
+        <div class="qr-card w-full max-w-7xl">
             <div class="text-center mb-4">
                 <span class="inline-block px-3 py-1 bg-gray-100 rounded-full text-sm mr-2">
                     <strong>Orientation:</strong> <?=htmlspecialchars($orientation)?>
@@ -108,7 +106,7 @@ foreach ($layouts as $layout) {
     // Template-Pfad pruefen
     $templatePath = Collage::getCollageConfigPath($layout, $orientation);
     if (!$templatePath || !file_exists($templatePath)) {
-        echo '<div class="flex flex-col bg-white border border-gray-200 rounded-lg p-4 shadow-sm">';
+        echo '<div class="flex flex-col bg-white border border-gray-200 rounded-xl p-4">';
         echo '<div class="text-lg font-bold text-brand-1 mb-2">' . htmlspecialchars($layout) . '</div>';
         echo '<div style="color:#999">Nicht verfuegbar fuer ' . $orientation . '</div>';
         echo '</div>';
@@ -168,7 +166,7 @@ foreach ($layouts as $layout) {
         }
     }
 
-    echo '<div class="flex flex-col bg-white border border-gray-200 rounded-lg p-4 shadow-sm">';
+    echo '<div class="flex flex-col bg-white border border-gray-200 rounded-xl p-4">';
     echo '<div class="text-lg font-bold text-brand-1 mb-2">' . htmlspecialchars($layout) . '</div>';
     if ($ok && file_exists($dest)) {
         echo '<img src="/data/images/' . htmlspecialchars(basename($dest)) . '?' . time() . '" class="w-full h-auto rounded border border-gray-300">';
@@ -192,10 +190,9 @@ foreach ($layouts as $layout) {
             </div>
         </div>
 
-        <div class="w-full max-w-xl my-12 border-b border-solid border-white border-opacity-20"></div>
 
-        <div class="w-full max-w-xl rounded-lg py-8 bg-white flex flex-col shadow-xl relative">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 px-4">
+        <div class="qr-card w-full max-w-3xl">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <?php
 echo getMenuBtn(PathUtility::getPublicPath('admin'), 'admin_panel', $config['icons']['admin']);
 echo getMenuBtn(PathUtility::getPublicPath('test'), 'testMenu', $config['icons']['admin']);
@@ -203,7 +200,7 @@ echo getMenuBtn(PathUtility::getPublicPath('admin/generator'), 'layout_generator
 ?>
             </div>
         </div>
-    </div>
+    </main>
 </div>
 
 <?php

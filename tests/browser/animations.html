@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Animations check</title>
+    <link rel="stylesheet" href="../../node_modules/normalize.css/normalize.css" />
+    <link rel="stylesheet" href="../../resources/css/framework.css" />
+    <style>
+        :root {
+            --primary-color: #4c371c;
+            --button-font-color: #faf6ec;
+            --secondary-font-color: #4c371c;
+            --box-color: #faf6ec;
+            --background-countdown-color: #efe8d3;
+        }
+        #result {
+            position: fixed;
+            bottom: 0;
+        }
+    </style>
+    <div class="stage stage--start stage--hero rotarygroup" data-stage="start">
+        <div class="season-art" aria-hidden="true">
+            <span class="season-art__back"></span>
+            <span class="season-art__move-1"></span>
+            <span class="season-art__move-2"></span>
+            <span class="season-art__move-3"></span>
+            <span class="season-art__motif"></span>
+            <span class="season-art__words"></span>
+        </div>
+        <div class="motion-scene" data-shapes="../../resources/img/motion/scenes.svg" aria-hidden="true">
+            <i
+                ><svg viewBox="0 0 24 24"><use></use></svg
+            ></i>
+            <i
+                ><svg viewBox="0 0 24 24"><use></use></svg
+            ></i>
+            <i
+                ><svg viewBox="0 0 24 24"><use></use></svg
+            ></i>
+        </div>
+        <div class="logo"><img src="../../resources/img/brand/logo.png" alt="" /></div>
+        <div class="stage-inner">
+            <button type="button" class="button button--primary button--start takeCollage">Tap to start</button>
+        </div>
+        <div id="screensaver-overlay"></div>
+    </div>
+    <div class="stage stage--designs rotarygroup" data-stage="designs">
+        <div class="stage-inner strip-menu">
+            <h2 class="strip-menu__title" id="stripMenuTitle" tabindex="-1">Choose your strip</h2>
+            <div class="strip-menu__view">
+                <button type="button" class="strip-card"><span class="strip-card__text">Name</span></button>
+            </div>
+            <div class="strip-menu__message"></div>
+            <button type="button" class="capture-cancel rotaryfocus" id="btnStripMenuCancel">X</button>
+        </div>
+    </div>
+    <div class="stage stage--loader rotarygroup" data-stage="loader">
+        <div class="stage-inner">
+            <div class="collage-review" id="review">
+                <h2 class="collage-review__title">Happy?</h2>
+                <p class="collage-review__hint">Tap a photo</p>
+                <div class="collage-review__photos">
+                    <button type="button" class="collage-review__photo">
+                        <span class="collage-review__label">1</span>
+                    </button>
+                </div>
+                <p class="collage-review__hint">Continues by itself</p>
+            </div>
+            <div class="stage-image"></div>
+            <div class="stage-message"></div>
+            <div class="buttonbar">
+                <button type="button" class="button button--primary" id="btnCollageProcess">Looks good</button>
+                <button type="button" class="button button--secondary">Start over</button>
+            </div>
+        </div>
+    </div>
+    <div class="stage stage--result rotarygroup" data-stage="result">
+        <div class="stage-inner stage-result">
+            <div class="stage-result__picture"><div class="stage-result__image"></div></div>
+            <div class="stage-result__panel">
+                <div class="stage-result__main">
+                    <button type="button" class="button printbtn button--primary">Print</button>
+                    <p class="print-help">No strip?</p>
+                    <button type="button" class="button button--secondary newcollage">Retake</button>
+                </div>
+                <div class="stage-result__end">
+                    <button type="button" class="button deletebtn button--secondary">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="collageSelectorModal" class="hidden"></div>
+    <div id="filternav" class="sidenav"></div>
+    <canvas id="video--sensor"></canvas>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const config = {
+            strip_designs: ['a', 'b', 'c', 'd'].map((id) => ({
+                id,
+                name: id,
+                group: null,
+                shotCount: 4,
+                canvas: { width: 600, height: 1800 },
+                slots: [],
+                templateUrl: null
+            })),
+            preview: { mode: 'none' },
+            commands: {},
+            picture: {
+                enabled: false,
+                key: 65,
+                time_to_live: 0,
+                retry_on_error: 0,
+                cntdwn_time: 1,
+                cheese_time: 60000
+            },
+            collage: {
+                enabled: true,
+                key: 66,
+                allow_selection: true,
+                limit: 4,
+                layout: '1x4-02',
+                cntdwn_time: 2,
+                continuous: true,
+                continuous_time: 0,
+                review: true,
+                review_time: 60,
+                idle_timeout: 0
+            },
+            custom: {},
+            video: {},
+            ui: {},
+            login: {},
+            screensaver: { enabled: false },
+            filters: { defaults: 'plain' },
+            get_request: {},
+            icons: {},
+            print: {},
+            qr: {},
+            gallery: {},
+            sound: {},
+            dev: {},
+            reload: {},
+            remotebuzzer: { usebuttons: true, userotary: true }
+        };
+        const environment = { publicFolders: { api: '/unreachable/api', tmp: '../../resources/img/demo' } };
+        const csrf = { key: 'csrf', token: 'test' };
+        const photoboothPreview = {
+            startVideo() {},
+            stopVideo() {},
+            stopPreview() {},
+            pausePreview() {},
+            initializeMedia() {},
+            hasPicture: () => true
+        };
+        function initPhotoSwipeFromDOM() {}
+    </script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script src="../../assets/js/tools.js"></script>
+    <script src="../../assets/js/remotebuzzer-client.js"></script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        // Runs again in animations-reduced-motion.html, where the system asks for less motion.
+        $(async function () {
+            const result = document.getElementById('result');
+            const root = document.documentElement;
+            const isReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const get = (selector) => document.querySelector(selector);
+            const stage = (name) => get(`[data-stage="${name}"]`);
+            const isActive = (name) => stage(name).classList.contains('stage--active');
+            const show = (name) =>
+                document
+                    .querySelectorAll('.stage')
+                    .forEach((page) => page.classList.toggle('stage--active', page.dataset.stage === name));
+            const running = () => document.getAnimations().filter(({ playState }) => playState === 'running');
+            const names = () => running().map(({ animationName }) => animationName ?? 'script');
+            const isEndless = (animation) => animation.effect.getComputedTiming().iterations === Infinity;
+            // Length with the delay of everything that ends
+            const longest = () =>
+                Math.max(
+                    0,
+                    ...running()
+                        .filter((animation) => !isEndless(animation))
+                        .map((animation) => animation.effect.getComputedTiming().endTime)
+                );
+            const allowed = ['opacity', 'transform', 'translate', 'scale'];
+            const checkProperties = (place) =>
+                document
+                    .getAnimations()
+                    .forEach((animation) =>
+                        animation.effect
+                            .getKeyframes()
+                            .forEach((keyframe) =>
+                                Object.keys(keyframe).forEach((key) =>
+                                    check(
+                                        [...allowed, 'offset', 'computedOffset', 'easing', 'composite'].includes(key),
+                                        place + ' should only move with transform and opacity, not ' + key
+                                    )
+                                )
+                            )
+                    );
+            const isOnTop = (element) => {
+                const { left, top, width, height } = element.getBoundingClientRect();
+                return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+            };
+            const start = get('.button--start');
+            const cards = () => [...document.querySelectorAll('.strip-card')];
+            const setMotion = (value) => {
+                show('none');
+                if (value === null) {
+                    delete root.dataset.animations;
+                } else {
+                    root.dataset.animations = value;
+                }
+            };
+            const left = [];
+            photoboothTools.navigate = (url) => left.push(url);
+            photoboothTools.getTranslation = (key) => key;
+            photoBooth.season.refresh = () => {};
+            const picture = Object.assign(new Image(), {
+                src: '../../resources/img/demo/seal-station-norddeich-02.jpg'
+            });
+
+            const visit = async (hasMotion) => {
+                show('start');
+                await frame();
+                check(names().includes('motion-fade') === hasMotion, 'The start page should fade in: ' + hasMotion);
+                check(names().includes('motion-glow') === hasMotion, 'The button should pulse: ' + hasMotion);
+                checkProperties('The start page');
+                check(longest() <= 400, 'The start page should be complete soon: ' + longest());
+                check(isOnTop(start), 'The button should take taps from the first moment');
+                const box = start.getBoundingClientRect();
+                await wait(500);
+                check(start.getBoundingClientRect().width === box.width, 'The button should keep its size');
+
+                // The menu
+                show('start');
+                start.click();
+                check(isActive('designs') && !isActive('start'), 'The tap should open the menu at once');
+                await frame();
+                check(names().includes('motion-rise') === hasMotion, 'The cards should rise: ' + hasMotion);
+                check(!running().some(isEndless), 'Nothing of the start page should move behind the menu');
+                check(longest() <= 500, 'The menu should be complete soon: ' + longest());
+                checkProperties('The menu');
+                check(isOnTop(cards()[3]), 'The last card should be under the finger at once');
+
+                // The second tap of a double tap does not choose, and the menu stays.
+                cards()[3].click();
+                check(isActive('designs'), 'A double tap should not choose a design');
+                await wait(420);
+
+                // The capture starts in the same moment.
+                const before = performance.now();
+                cards()[3].click();
+                check(isActive('loader') && !isActive('designs'), 'The capture should start at once');
+                check(get('.countdown-number').textContent === '2', 'The countdown should start at once');
+                await frame();
+                check(names().includes('motion-pop') === hasMotion, 'The number should pop in: ' + hasMotion);
+                check(
+                    names().filter((name) => name === 'motion-ring').length === (hasMotion ? 2 : 0),
+                    'The ring should run down: ' + hasMotion
+                );
+                checkProperties('The countdown');
+                await wait(700);
+                check(get('.countdown-number').textContent === '2', 'The first number should stay for a second');
+                await wait(500);
+                check(get('.countdown-number').textContent === '1', 'The second number should follow');
+                while (get('.countdown')) {
+                    await frame();
+                }
+                const seconds = (performance.now() - before) / 1000;
+                check(seconds > 1.95 && seconds < 2.3, 'The countdown should take two seconds: ' + seconds);
+
+                // Guests leave with the X.
+                left.length = 0;
+                photoBooth.shot.cancel();
+                check(left.join() === './', 'The X should work at once');
+                photoBooth.shot.leaving = false;
+                photoBooth.takingPic = false;
+                photoBooth.selectStripDesign();
+                photoBooth.reset();
+                await wait(600);
+                check(running().length === 0, 'Nothing should move after leaving: ' + names());
+            };
+            const filmstrip = async (hasMotion) => {
+                show('loader');
+                document.getElementById('review')?.remove();
+                photoBooth.filmstrip.show(1);
+                const slot = get('.filmstrip__slot');
+                const photo = document.createElement('span');
+                photo.className = 'filmstrip__photo';
+                photo.append(picture);
+                slot.prepend(photo);
+                const place = photo.getBoundingClientRect();
+                const { width, height } = stage('loader').getBoundingClientRect();
+                photoBooth.filmstrip.glide(photo, { naturalWidth: 1500, naturalHeight: 1000 });
+                await frame();
+                const flight = photo.getBoundingClientRect();
+                check(
+                    hasMotion
+                        ? Math.abs(flight.width - Math.min(width, height * 1.5)) < 2 &&
+                              Math.abs(flight.left + flight.width / 2 - width / 2) < 2
+                        : flight.width === place.width,
+                    'The photo should start as the large one: ' + hasMotion
+                );
+                checkProperties('The filmstrip');
+                check(longest() <= 750, 'The photo should arrive soon: ' + longest());
+                await wait(850);
+                check(
+                    Math.abs(photo.getBoundingClientRect().left - place.left) < 0.5 &&
+                        Math.abs(photo.getBoundingClientRect().width - place.width) < 0.5,
+                    'The photo should end in its place'
+                );
+                // The next photo starts while this one still moves.
+                photo.classList.remove('filmstrip__photo--arriving');
+                await frame();
+                photo.classList.add('filmstrip__photo--arriving');
+                await frame();
+                photoBooth.reset();
+                await frame();
+                check(!photo.isConnected && running().length === 0, 'A cut off photo should leave nothing behind');
+            };
+            const finished = async (hasMotion) => {
+                show('result');
+                const strip = get('.stage-result__image');
+                const code = document.createElement('div');
+                code.className = 'download-code';
+                photoBooth.motion.moveStrip(100);
+                photoBooth.motion.showAfterStrip(code);
+                get('.stage-result__picture').after(code);
+                check(names().includes('motion-strip') === hasMotion, 'The strip should slide out: ' + hasMotion);
+                check(isOnTop(get('.printbtn')), 'The print button should work at once');
+                check(
+                    getComputedStyle(code).visibility === (hasMotion ? 'hidden' : 'visible'),
+                    'The code should wait for the strip only if it moves'
+                );
+                checkProperties('The result');
+                check(longest() <= 500, 'The result should be complete soon: ' + longest());
+                while (getComputedStyle(code).visibility === 'hidden') {
+                    await frame();
+                }
+                check(running().length === 0, 'Nothing should move while the code is shown: ' + names());
+                check(getComputedStyle(strip).transform === 'none', 'The strip should be in its place');
+
+                // Guests leave while the strip still moves.
+                show('none');
+                show('result');
+                photoBooth.motion.showAfterStrip(code);
+                show('none');
+                await wait(50);
+                check(!code.classList.contains('is-waiting-for-strip'), 'A hidden page should not hide a code forever');
+                code.remove();
+            };
+            const looks = async (hasMotion) => {
+                for (const look of ['christmas', 'halloween', 'summer'].flatMap((name) =>
+                    ['a', 'b', 'c'].map((key) => name + '-' + key)
+                )) {
+                    show('start');
+                    photoBooth.season.use({ look, stylesheet: `../../resources/css/season-${look}.css?v=1` });
+                    while (root.dataset.season !== look) {
+                        await wait(20);
+                    }
+                    await wait(20);
+                    const moving = () => running().filter(({ animationName }) => animationName?.startsWith('season-'));
+                    check(moving().length > 0 === hasMotion, look + ' should move: ' + hasMotion);
+                    check(
+                        moving().every(
+                            (animation) => isEndless(animation) && animation.effect.target.closest('.season-art')
+                        ),
+                        look + ' should only move its artwork'
+                    );
+                    checkProperties(look);
+                    for (const [name, on, off] of [
+                        ['at rest', () => (root.dataset.motion = 'rest'), () => photoBooth.motion.wake()],
+                        [
+                            'behind the screensaver',
+                            () => stage('start').classList.add('stage--screensaver'),
+                            () => stage('start').classList.remove('stage--screensaver')
+                        ],
+                        [
+                            'behind a pop-up',
+                            () => document.body.append(document.createElement('dialog')) ?? get('dialog').showModal(),
+                            () => get('dialog').remove()
+                        ]
+                    ]) {
+                        on();
+                        await frame();
+                        check(!running().some(isEndless), look + ' should stop ' + name);
+                        off();
+                        await frame();
+                        check(moving().length > 0 === hasMotion, look + ' should go on after being ' + name);
+                    }
+                    for (const name of ['designs', 'loader', 'result']) {
+                        show(name);
+                        await frame();
+                        check(!running().some(isEndless), look + ' should only move on the start page');
+                    }
+                }
+                // Staff turn it off while the start page is open, but not during a visit.
+                show('result');
+                photoBooth.motion.use(false);
+                check(root.dataset.animations !== 'off' || !hasMotion, 'The setting should wait for the start page');
+                show('start');
+                photoBooth.motion.use(undefined);
+                photoBooth.motion.use(false);
+                await frame();
+                check(root.dataset.animations === 'off' && running().length === 0, 'Everything should stop');
+                photoBooth.season.use(null);
+            };
+            // Every choice of the animation menu, as in MotionUtility. The values are the animations that run.
+            const MENU = {
+                start: { fade: 'motion-fade', rise: 'motion-rise', zoom: 'motion-zoom', none: '' },
+                button: {
+                    glow: 'motion-glow',
+                    pulse: 'motion-pulse',
+                    bounce: 'motion-bounce',
+                    shine: 'motion-shine',
+                    none: ''
+                },
+                scene: {
+                    screen: '',
+                    snow: 'scene-fall',
+                    stars: 'scene-twinkle',
+                    confetti: 'scene-tumble',
+                    bubbles: 'scene-fall',
+                    hearts: 'scene-sway',
+                    petals: 'scene-fall',
+                    none: ''
+                },
+                cards: {
+                    rise: 'motion-rise',
+                    fade: 'motion-fade',
+                    slide: 'motion-slide',
+                    flip: 'motion-flip-card',
+                    none: ''
+                },
+                countdown: {
+                    pop: 'motion-pop',
+                    fade: 'motion-fade',
+                    drop: 'motion-drop',
+                    flip: 'motion-flip-number',
+                    none: ''
+                },
+                photo: { flash: 'motion-flash', frame: 'motion-frame', circle: 'motion-circle', none: '' },
+                filmstrip: { glide: 'motion-filmstrip', pop: 'motion-pop', none: '' },
+                strip: { slide: 'motion-strip', develop: 'motion-develop', unroll: 'motion-unroll', none: '' }
+            };
+            const menu = async (hasMotion) => {
+                const isOn = root.dataset.animations === 'on';
+                const still = Object.fromEntries(Object.keys(MENU).map((moment) => [moment, 'none']));
+                const inside = (selector) => running().filter(({ effect }) => effect.target.closest(selector) !== null);
+                const choose = (choices) => {
+                    show('start');
+                    photoBooth.motion.use(isOn, { ...still, ...choices });
+                };
+                const places = {
+                    start: ['start', '.logo'],
+                    button: ['start', '.button--start'],
+                    scene: ['start', '.motion-scene'],
+                    cards: ['designs', '.strip-card'],
+                    countdown: ['loader', '.countdown-number span'],
+                    photo: ['loader', '.shutter'],
+                    filmstrip: ['loader', '.filmstrip__photo'],
+                    strip: ['result', '.stage-result__image']
+                };
+                get('.strip-menu__view').innerHTML = '<button type="button" class="strip-card">Name</button>';
+                for (const [moment, values] of Object.entries(MENU)) {
+                    const [page, selector] = places[moment];
+                    for (const [value, name] of Object.entries(values)) {
+                        const words = moment + ' ' + value;
+                        choose({ [moment]: value });
+                        show('none');
+                        show(page);
+                        let end = null;
+                        const before = performance.now();
+                        if (moment === 'countdown') {
+                            photoBooth.countdown.create();
+                            photoBooth.countdown.showNumber(3);
+                        } else if (moment === 'photo') {
+                            end = photoBooth.shutter.play();
+                        } else if (moment === 'filmstrip') {
+                            photoBooth.filmstrip.show(1);
+                            const photo = document.createElement('span');
+                            photo.className = 'filmstrip__photo filmstrip__photo--arriving';
+                            get('.filmstrip__slot').prepend(photo);
+                        }
+                        await frame();
+                        // The light after a photo only needs the attribute to be missing or on.
+                        const expected =
+                            name !== '' &&
+                            (hasMotion ||
+                                (moment === 'photo' && !isOn && !isReduced && root.dataset.animations !== 'off'));
+                        const found = inside(selector).map(({ animationName }) => animationName);
+                        check(
+                            expected ? found.includes(name) : found.length === 0,
+                            words + ' should play ' + (expected ? name : 'nothing') + ': ' + found
+                        );
+                        checkProperties(words);
+                        check(longest() <= 1500, words + ' should end soon: ' + longest());
+                        if (page === 'start') {
+                            check(isOnTop(start), words + ' should leave the button free');
+                        }
+                        if (moment === 'scene' && expected) {
+                            check(
+                                get('.motion-scene use')
+                                    .getAttribute('href')
+                                    .endsWith('scenes.svg#' + value + '-1'),
+                                words + ' should have its shapes'
+                            );
+                            root.dataset.motion = 'rest';
+                            await frame();
+                            check(!running().some(isEndless), words + ' should rest');
+                            photoBooth.motion.wake();
+                            show('result');
+                            await frame();
+                            check(!running().some(isEndless), words + ' should only move on the start page');
+                        }
+                        if (moment === 'scene') {
+                            check(
+                                (getComputedStyle(get('.motion-scene')).display === 'block') === expected,
+                                words + ' should only be there while it can move'
+                            );
+                        }
+                        if (moment === 'photo') {
+                            await end;
+                            const ms = performance.now() - before;
+                            check(
+                                ms < (expected ? 700 : 100) && !get('.shutter'),
+                                words + ' should not hold the photo: ' + ms
+                            );
+                        }
+                        photoBooth.countdown.destroy();
+                        photoBooth.filmstrip.hide();
+                    }
+                }
+                // The look of the season stays still while another background moves.
+                if (hasMotion) {
+                    choose({ scene: 'petals' });
+                    photoBooth.season.use({
+                        look: 'christmas-c',
+                        stylesheet: '../../resources/css/season-christmas-c.css'
+                    });
+                    while (root.dataset.season !== 'christmas-c') {
+                        await wait(20);
+                    }
+                    await wait(20);
+                    check(
+                        inside('.season-art').length === 0 && inside('.motion-scene').length > 0,
+                        'Only one background should move'
+                    );
+                    check(
+                        getComputedStyle(get('.season-art__move-2')).visibility === 'hidden',
+                        'The snow of the look should make way'
+                    );
+                    photoBooth.motion.use(isOn, { scene: 'screen' });
+                    await frame();
+                    check(
+                        inside('.season-art').length > 0 && inside('.motion-scene').length === 0,
+                        'The look should move again'
+                    );
+                    photoBooth.season.use(null);
+                    // Nothing moves beside a code.
+                    choose({ scene: 'snow' });
+                    const code = document.createElement('div');
+                    code.className = 'start-qr start-qr--top_left';
+                    stage('start').append(code);
+                    const [left, right] = document.querySelectorAll('.motion-scene i');
+                    check(
+                        getComputedStyle(left).display === 'none' && getComputedStyle(right).display !== 'none',
+                        'The side with a code should be free'
+                    );
+                    code.remove();
+                    // Not during a visit
+                    show('designs');
+                    photoBooth.motion.use(isOn, { cards: 'flip' });
+                    check(root.dataset.motionCards === 'none', 'A choice should wait for the start page');
+                }
+                Object.keys(MENU).forEach((moment) => root.removeAttribute('data-motion-' + moment));
+                show('none');
+            };
+            try {
+                for (const value of ['on', 'off', null]) {
+                    setMotion(value);
+                    const hasMotion = value === 'on' && !isReduced;
+                    for (const test of [visit, finished, filmstrip, menu, looks]) {
+                        await test(hasMotion).catch((error) => {
+                            throw new Error(`${error.message} (animations: ${value})`);
+                        });
+                    }
+                }
+                result.textContent = isReduced
+                    ? 'PASS: Nothing moves when the system asks for less motion'
+                    : 'PASS: Animations never block a tap, end by themselves, and can be turned off';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

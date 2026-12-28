@@ -1,0 +1,828 @@
+/* The Booth Screens page in the admin panel (admin/screens), on top of admin-download.scss */
+@use 'motion/choices';
+
+@include choices.properties;
+@include choices.keyframes;
+
+.screens {
+  &__note {
+    margin-top: 1rem;
+  }
+
+  &__dates {
+    margin-top: 0.125rem;
+    color: var(--quiet);
+  }
+
+  &__link {
+    color: var(--brand-1);
+    font-weight: 700;
+    text-decoration: underline;
+  }
+
+  // The normal screens keep the dates away, there is nothing to change.
+  &:not(.screens--by-date) #screens-source {
+    display: none;
+  }
+
+  #screens-source {
+    margin-top: 1.5rem;
+  }
+
+  section + section {
+    margin-top: 1.5rem;
+  }
+
+  &__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr));
+    gap: 1rem;
+    margin-top: 0.75rem;
+  }
+
+  &__dialog {
+    width: min(64rem, calc(100vw - 2rem), calc((100vh - 12rem) * 16 / 9));
+
+    img {
+      width: 100%;
+      height: auto;
+      border-radius: 0.75rem;
+    }
+  }
+}
+
+.screens-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+
+  // Text says the same.
+  &:has([aria-pressed='true']) {
+    border-color: var(--brand-1);
+    box-shadow: 0 0 0 3px var(--brand-1);
+  }
+
+  &__choose {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.375rem;
+    align-items: flex-start;
+    padding: 0.5rem 0.5rem 0.75rem;
+    color: var(--text);
+    text-align: left;
+    border-radius: 1rem;
+
+    &:focus-visible {
+      outline-offset: -4px;
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+
+    img {
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--line);
+      border-radius: 0.625rem;
+    }
+  }
+
+  &__name,
+  &__marks {
+    margin-left: 0.5rem;
+  }
+
+  &__name {
+    margin-top: 0.25rem;
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+
+  &__marks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    min-height: 1.75rem;
+  }
+
+  &__mark {
+    padding: 0.125rem 0.75rem;
+    color: #fff;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    background: var(--brand-1);
+    border-radius: 999px;
+
+    + .screens-card__mark {
+      background: var(--good);
+    }
+  }
+
+  &__tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    padding: 0 0.75rem 0.875rem;
+
+    .qr-button {
+      padding: 0.25rem 0.625rem;
+      font-size: 0.875rem;
+      border-color: var(--line);
+    }
+  }
+
+  &__note {
+    padding: 0 1rem 0.75rem;
+    color: var(--quiet);
+    font-size: 0.9375rem;
+  }
+}
+
+/*
+ * A guest screen in small, 16:9. All lengths are shares of its width, measured on a screen of 1920 x 1080 px.
+ * The colors come from the screen.
+ */
+.screens-view {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  color: var(--view-text);
+  font-weight: 600;
+  font-family: 'Dosis', sans-serif;
+  line-height: 1.1;
+  background: var(--view-background);
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  container-type: inline-size;
+
+  &--broken {
+    background: repeating-linear-gradient(45deg, #fff 0 1rem, var(--bad-soft) 1rem 2rem);
+  }
+
+  .screens-view__picture {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    object-fit: cover;
+  }
+
+  &__start {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2.5cqw;
+    align-items: center;
+    justify-content: center;
+    // Multiplying needs the page behind it.
+    isolation: auto;
+  }
+
+  .screens-view__logo {
+    width: auto;
+    height: 26.1cqw;
+    border: 0;
+    border-radius: 0;
+
+    &--original {
+      mix-blend-mode: multiply;
+    }
+
+    &--hidden {
+      visibility: hidden;
+    }
+
+    &--card {
+      padding: 0.8cqw;
+      background: #fff;
+      border-radius: 0.8cqw;
+      mix-blend-mode: normal;
+    }
+  }
+
+  &__button {
+    display: flex;
+    gap: 0.8cqw;
+    align-items: center;
+    justify-content: center;
+    min-width: 21.9cqw;
+    height: 6cqw;
+    color: var(--view-buttontext);
+    font-size: 2.5cqw;
+    background: var(--view-button);
+    border-radius: 0.8cqw;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--view-buttontext) 45%, transparent);
+  }
+
+  &--menu {
+    display: flex;
+    gap: 1.5%;
+    justify-content: center;
+    // An element cannot measure itself with cqw.
+    padding: 9% 0 4%;
+  }
+
+  &__title {
+    position: absolute;
+    top: 2.6cqw;
+    font-size: 2.5cqw;
+  }
+
+  &__card {
+    position: relative;
+    width: 14cqw;
+    background: #faf6ec;
+    border-radius: 0.8cqw;
+  }
+
+  &__card::before,
+  &__strip {
+    background: repeating-linear-gradient(#8b8474 0 21%, #fff 21% 25%);
+    border: 0.6cqw solid #fff;
+  }
+
+  &__card::before {
+    content: '';
+    position: absolute;
+    inset: 1cqw 1cqw 4cqw;
+  }
+
+  &__strip {
+    position: absolute;
+    top: 1.7cqw;
+    left: 25cqw;
+    width: 17.6cqw;
+    height: 52.8cqw;
+    box-shadow: 0 0.3cqw 1cqw rgb(0 0 0 / 30%);
+  }
+
+  &--result &__button {
+    position: absolute;
+    top: 16cqw;
+    right: 1.7cqw;
+    width: 22.5cqw;
+    height: 8cqw;
+  }
+}
+
+.screens__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.screens__help {
+  margin-top: 1rem;
+
+  > p {
+    margin-top: 1rem;
+  }
+}
+
+.screens__guides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+
+  a {
+    display: block;
+    color: var(--brand-1);
+    font-weight: 700;
+  }
+
+  img {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: 0.625rem;
+  }
+
+  span {
+    display: block;
+    padding: 0.5rem 0;
+    text-align: center;
+    text-decoration: underline;
+  }
+}
+
+.screens__dialog {
+  figcaption {
+    padding: 0.375rem 0;
+    color: var(--quiet);
+    text-align: center;
+  }
+
+  progress {
+    width: 100%;
+    height: 0.75rem;
+    accent-color: var(--brand-1);
+  }
+
+  &--views {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem 1rem;
+
+    &:not([open]) {
+      display: none;
+    }
+
+    > * {
+      margin: 0;
+    }
+
+    > :not(figure),
+    figure:first-of-type {
+      grid-column: 1 / -1;
+    }
+  }
+
+  &--form {
+    width: min(72rem, calc(100vw - 2rem));
+
+    // Always in sight below the long form
+    .qr-dialog__buttons {
+      position: sticky;
+      bottom: -1.5rem;
+      z-index: 2;
+      margin-bottom: -1.5rem;
+      padding: 1rem 0;
+      background: #fff;
+      border-top: 1px solid var(--line);
+    }
+
+    > .qr-note {
+      scroll-margin-bottom: 6rem;
+    }
+  }
+}
+
+// The picture stays in sight while the fields scroll.
+.screens-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+  gap: 1.5rem;
+  align-items: start;
+
+  @media (max-width: 899px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  &__left {
+    position: sticky;
+    top: 0;
+
+    @media (max-width: 899px) {
+      position: static;
+    }
+  }
+
+  &__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+
+    [aria-pressed='true'] {
+      color: #fff;
+      background: var(--brand-1);
+    }
+  }
+
+  &__notes > p {
+    margin-top: 0.75rem;
+  }
+
+  &__right {
+    display: grid;
+    gap: 1rem;
+  }
+
+  &__hint {
+    color: var(--quiet);
+    font-size: 0.9375rem;
+  }
+
+  &__colors {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem 1rem;
+
+    label {
+      font-weight: 400;
+    }
+
+    input {
+      padding: 0.25rem;
+      cursor: pointer;
+    }
+  }
+
+  &__files li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--line);
+
+    .qr-button {
+      padding: 0.25rem 0.75rem;
+      font-size: 0.9375rem;
+    }
+
+    .adminField {
+      flex: 1;
+      width: auto;
+      min-width: 8rem;
+    }
+  }
+
+  &__files + .qr-button {
+    margin-top: 0.75rem;
+  }
+
+  &__thumb {
+    flex: none;
+    width: 4.5rem;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    background: var(--view-background);
+    border: 1px solid var(--line);
+    border-radius: 0.375rem;
+  }
+
+  &__file {
+    flex: 1;
+    font-weight: 700;
+
+    small {
+      display: block;
+      color: var(--quiet);
+      font-weight: 400;
+      font-size: 0.8125rem;
+    }
+  }
+
+  &__files .screens-form__file:not(:has(+ .qr-button)) {
+    flex: none;
+  }
+
+  &__choices label {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    min-height: 2.75rem;
+
+    input {
+      width: 1.375rem;
+      height: 1.375rem;
+      accent-color: var(--brand-1);
+    }
+  }
+
+  &__choices legend {
+    font-weight: 700;
+  }
+}
+
+/*
+ * The animation menu. motion-menu.js builds it. The small screens take their animations from motion/_choices.scss, as
+ * the booth does.
+ */
+.motion-menu {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+
+  > .qr-note {
+    margin-bottom: 1rem;
+  }
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__used {
+    color: var(--quiet);
+  }
+
+  &__sets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(11.5rem, 100%), 1fr));
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  &__moments {
+    margin-top: 1rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--line);
+  }
+
+  &__choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(11.5rem, 47%), 1fr));
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+}
+
+.motion-moment {
+  margin-top: 1.25rem;
+
+  h4 {
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+
+  p {
+    color: var(--quiet);
+  }
+}
+
+.motion-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  color: var(--text);
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+
+  &[aria-pressed='true'],
+  &.is-used {
+    border-color: var(--brand-1);
+    box-shadow: 0 0 0 2px var(--brand-1);
+
+    .motion-choice__name::after {
+      // The check mark of Font Awesome. aria-pressed says the same.
+      content: '\f00c' / '';
+      margin-left: 0.5rem;
+      color: var(--brand-1);
+      font-size: 0.875em;
+      font-family: 'Font Awesome 7 Free', 'Font Awesome 6 Free';
+    }
+  }
+
+  &__name {
+    padding: 0 0.25rem;
+    font-weight: 700;
+  }
+
+  &__text {
+    padding: 0 0.25rem 0.25rem;
+    color: var(--quiet);
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+
+  // It only shows a state, and there is nothing to tap.
+  &--own {
+    background: none;
+    border-style: dashed;
+
+    &:not(.is-used) {
+      opacity: 0.75;
+    }
+  }
+}
+
+.screens__dialog--visit {
+  width: min(56rem, calc(100vw - 2rem), calc((100vh - 17rem) * 16 / 9));
+
+  .screens-form__tabs {
+    margin-top: 0.75rem;
+  }
+}
+
+.motion-visit__moment {
+  margin-top: 0.5rem;
+  text-align: center;
+}
+
+.screens-view--motion {
+  // A page of 1920 x 1080 px in small
+  --motion-rem: 0.8333cqw;
+  --motion-vmin: 0.5625cqw;
+  --motion-vmax: 1cqw;
+  --motion-page: 56.25cqw;
+  --button-background: var(--view-button);
+  --button-color: var(--view-buttontext);
+
+  img {
+    border: 0;
+  }
+
+  .motion-scene {
+    position: absolute;
+    inset: 0;
+    display: none;
+    overflow: hidden;
+    color: var(--view-text);
+    --scene-accent: var(--view-button);
+  }
+
+  // A tile shows its moment from nearer. A visit has the whole page.
+  .motion-choice &[data-moment='button'] {
+    --motion-vmin: 1.46cqw;
+    --motion-rem: 3cqw;
+
+    // Not with scale, because that enlarges the rounding of the small icon, too.
+    .screens-view__start {
+      translate: 0 -15cqw;
+    }
+
+    .screens-view__button {
+      gap: 2cqw;
+      min-width: 57cqw;
+      height: 15.6cqw;
+      font-size: 6.5cqw;
+      border-radius: 2cqw;
+    }
+
+    .screens-view__logo {
+      visibility: hidden;
+    }
+  }
+
+  .motion-choice &[data-moment='scene'] {
+    --motion-vmin: 1.15cqw;
+  }
+
+  &[data-motion-scene='screen'][data-moment='scene'] .motion-scene {
+    display: block;
+
+    // A star that hangs from the edge, as in the seasonal looks
+    i {
+      position: absolute;
+      left: 13cqw;
+      width: 7cqw;
+      height: 26cqw;
+      transform-origin: 50% 0;
+      background: linear-gradient(currentColor, currentColor) 50% 0 / 0.25cqw 19cqw no-repeat;
+
+      + i {
+        display: none;
+      }
+    }
+
+    svg {
+      position: absolute;
+      bottom: 0;
+      width: 7cqw;
+      height: 7cqw;
+    }
+  }
+}
+
+.screens-view__light {
+  @include choices.light;
+}
+
+.screens-view--capture {
+  background: #c9bda3;
+
+  .screens-view__dial {
+    position: absolute;
+    top: 3cqw;
+    right: 3cqw;
+    display: grid;
+    place-items: center;
+    width: 24cqw;
+    height: 24cqw;
+    color: #fff;
+    font-size: 14cqw;
+    line-height: 1;
+    background: rgb(39 28 14 / 88%);
+    border: 1.1cqw solid #fff;
+    border-radius: 50%;
+
+    span {
+      display: block;
+    }
+  }
+
+  .screens-view__filmstrip {
+    position: absolute;
+    bottom: 3cqw;
+    left: 50%;
+    display: flex;
+    gap: 1cqw;
+    padding: 1cqw;
+    color: #fff;
+    font-size: 4cqw;
+    background: rgb(39 28 14 / 88%);
+    border-radius: 1cqw;
+    translate: -50% 0;
+
+    span {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 15cqw;
+      aspect-ratio: 16 / 9;
+      border: 0.3cqw solid rgb(255 255 255 / 40%);
+      border-radius: 0.6cqw;
+    }
+  }
+
+  .screens-view__photo {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0.4cqw;
+    // From the size of the page to the first of four places
+    --from-x: 24.5cqw;
+    --from-y: -20.4cqw;
+    --from-scale: 6.7;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  @include choices.scene('.screens-view--motion');
+
+  .screens-view--motion {
+    // Still until it is played, so only one screen moves
+    &:not(.is-playing) .motion-scene * {
+      animation-play-state: paused;
+    }
+
+    &[data-motion-scene='screen'][data-moment='scene'] .motion-scene i {
+      --sway: 0px;
+      --turn: 5deg;
+      animation: scene-sway 2.4s var(--motion-breathe) infinite alternate;
+    }
+  }
+
+  .screens-view--motion.is-playing {
+    .screens-view__logo {
+      animation: var(--motion-start);
+    }
+
+    .screens-view__card {
+      animation: var(--motion-cards);
+
+      @for $card from 2 through 4 {
+        &:nth-child(#{$card}) {
+          animation-delay: calc(#{$card - 1} * var(--motion-step));
+        }
+      }
+    }
+
+    .screens-view__dial span {
+      animation: var(--motion-countdown);
+    }
+
+    .screens-view__light {
+      animation: var(--motion-photo);
+      animation-delay: 300ms;
+    }
+
+    .screens-view__photo {
+      animation: var(--motion-filmstrip);
+    }
+  }
+
+  @include choices.button('.screens-view--motion.is-playing', '.screens-view__button');
+  @include choices.strip('.screens-view--motion.is-playing', '.screens-view__strip');
+
+  // Appears with the logo on the start page, and invites on its own. The result page has only the strip.
+  .screens-view--motion.is-playing[data-moment='start'] .screens-view__button {
+    animation: var(--motion-start);
+    animation-delay: 100ms;
+  }
+
+  .screens-view--motion.is-playing[data-moment='strip'] .screens-view__button {
+    animation: none;
+    position: absolute;
+
+    &::after {
+      content: none;
+    }
+  }
+}

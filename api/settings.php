@@ -60,6 +60,8 @@ if (empty($config['screensaver']['text_position'])) {
 }
 
 $config['strip_designs'] = empty($config['collage']['enabled']) ? [] : StripDesignService::getInstance()->getMenu();
+// Designs can have dates, so a page that is still open then asks api/stripMenu.php.
+$config['strip_designs_seconds'] = StripDesignService::getInstance()->getSecondsUntilTomorrow();
 
 echo 'const config = ' . json_encode($config) . ';';
 // Server paths are only needed by the Node.js services, which read them on the command line.

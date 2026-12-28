@@ -1,0 +1,558 @@
+/**
+ * The animation menu. docs/workflow.md lists the choices, and MotionUtility has their names.
+ *
+ * Each choice is a value of one custom property. The booth sets data-motion-* on <html>, and the previews of the page
+ * Booth Screens on their small screens, so both show the same animation. Without the attributes, the defaults count.
+ *
+ * Only transform and opacity change. A preview replaces the lengths --motion-rem, --motion-vmin, --motion-vmax, and --motion-page.
+ */
+@use 'sass:list';
+
+@mixin properties {
+  :root {
+    --motion-short: 150ms;
+    // A change of screens
+    --motion-screen: 250ms;
+    // Something that travels across the screen
+    --motion-travel: 500ms;
+    // Between two cards of the strip menu
+    --motion-step: 40ms;
+    // Arrives quickly and settles slowly, without a bounce
+    --motion-arrive: cubic-bezier(0.22, 0.8, 0.32, 1);
+    --motion-glide: cubic-bezier(0.45, 0.05, 0.2, 1);
+    --motion-breathe: cubic-bezier(0.45, 0, 0.55, 1);
+    // Goes a little too far and comes back
+    --motion-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+
+    --motion-rem: 1rem;
+    --motion-vmin: 1vmin;
+    --motion-vmax: 1vmax;
+    --motion-page: 100vh;
+
+    --motion-start: motion-fade var(--motion-screen) ease-out backwards;
+    --motion-cards: motion-rise var(--motion-screen) var(--motion-arrive) backwards;
+    --motion-countdown: motion-pop 200ms var(--motion-arrive) backwards;
+    --motion-photo: motion-flash 500ms linear forwards;
+    --motion-filmstrip: motion-filmstrip var(--motion-travel) var(--motion-glide) 250ms backwards;
+    --motion-strip: motion-strip var(--motion-travel) var(--motion-arrive) backwards;
+  }
+
+  [data-motion-start='rise'] {
+    --motion-start: motion-rise 450ms var(--motion-arrive) backwards;
+  }
+
+  [data-motion-start='zoom'] {
+    --motion-start: motion-zoom 450ms var(--motion-spring) backwards;
+  }
+
+  [data-motion-cards='fade'] {
+    --motion-cards: motion-fade var(--motion-screen) ease-out backwards;
+  }
+
+  [data-motion-cards='slide'] {
+    --motion-cards: motion-slide 350ms var(--motion-arrive) backwards;
+  }
+
+  [data-motion-cards='flip'] {
+    --motion-cards: motion-flip-card 400ms var(--motion-arrive) backwards;
+  }
+
+  [data-motion-countdown='fade'] {
+    --motion-countdown: motion-fade 200ms ease-out backwards;
+  }
+
+  [data-motion-countdown='drop'] {
+    --motion-countdown: motion-drop 350ms var(--motion-spring) backwards;
+  }
+
+  [data-motion-countdown='flip'] {
+    --motion-countdown: motion-flip-number 350ms var(--motion-arrive) backwards;
+  }
+
+  [data-motion-photo='frame'] {
+    --motion-photo: motion-frame 500ms linear forwards;
+  }
+
+  [data-motion-photo='circle'] {
+    --motion-photo: motion-circle 500ms linear forwards;
+  }
+
+  [data-motion-filmstrip='pop'] {
+    --motion-filmstrip: motion-pop 350ms var(--motion-spring) 150ms backwards;
+  }
+
+  // The strip is there as white paper at once, see "strip" below.
+  [data-motion-strip='develop'] {
+    --motion-strip: none;
+  }
+
+  [data-motion-strip='unroll'] {
+    --motion-strip: motion-unroll 650ms var(--motion-arrive) backwards;
+  }
+
+  @each $moment in (start, cards, countdown, photo, filmstrip, strip) {
+    [data-motion-#{$moment}='none'] {
+      --motion-#{$moment}: none;
+    }
+  }
+
+  // A preview shows the first value inside of a page with another one.
+  [data-motion-photo='flash'] {
+    --motion-photo: motion-flash 500ms linear forwards;
+  }
+}
+
+@mixin keyframes {
+  @keyframes motion-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes motion-rise {
+    from {
+      opacity: 0;
+      transform: translateY(calc(1.5 * var(--motion-rem)));
+    }
+  }
+
+  @keyframes motion-zoom {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+  }
+
+  @keyframes motion-slide {
+    from {
+      opacity: 0;
+      transform: translateX(calc(6 * var(--motion-rem)));
+    }
+  }
+
+  @keyframes motion-flip-card {
+    from {
+      opacity: 0;
+      transform: perspective(calc(40 * var(--motion-rem))) rotateY(-75deg);
+    }
+  }
+
+  @keyframes motion-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.7);
+    }
+  }
+
+  @keyframes motion-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-0.6em);
+    }
+  }
+
+  @keyframes motion-flip-number {
+    from {
+      opacity: 0;
+      transform: perspective(3em) rotateX(85deg);
+    }
+  }
+
+  // After the photo. One soft change of light, never a flicker.
+  @keyframes motion-flash {
+    from {
+      opacity: 0;
+      animation-timing-function: ease-out;
+    }
+    25% {
+      opacity: 0.85;
+      animation-timing-function: ease-in-out;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes motion-frame {
+    from {
+      opacity: 0;
+      transform: scale(1.3);
+      animation-timing-function: cubic-bezier(0.22, 0.8, 0.32, 1);
+    }
+    45%,
+    60% {
+      opacity: 0.95;
+      transform: scale(1);
+      animation-timing-function: ease-in-out;
+    }
+    to {
+      opacity: 0;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes motion-circle {
+    from {
+      opacity: 0.9;
+      transform: scale(1);
+      animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+    }
+    50% {
+      opacity: 0.9;
+      transform: scale(0.25);
+      animation-timing-function: cubic-bezier(0.6, 0, 0.6, 1);
+    }
+    to {
+      opacity: 0.9;
+      transform: scale(1);
+    }
+  }
+
+  // core.js knows where the large photo is.
+  @keyframes motion-filmstrip {
+    from {
+      transform: translate(var(--from-x), var(--from-y)) scale(var(--from-scale));
+    }
+  }
+
+  @keyframes motion-strip {
+    from {
+      transform: translateY(calc(-1.05 * var(--motion-page)));
+    }
+  }
+
+  @keyframes motion-unroll {
+    from {
+      transform: perspective(calc(1.6 * var(--motion-page))) rotateX(-88deg);
+    }
+  }
+
+  @keyframes motion-develop {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes motion-glow {
+    0%,
+    100% {
+      opacity: 0;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.3;
+      transform: scale(1.05, 1.18);
+    }
+  }
+
+  @keyframes motion-pulse {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.04);
+    }
+  }
+
+  // Two small hops, then a rest
+  @keyframes motion-bounce {
+    0%,
+    24%,
+    100% {
+      transform: translateY(0);
+    }
+    0%,
+    14% {
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+    }
+    7% {
+      transform: translateY(-0.3em);
+      animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3);
+    }
+    14% {
+      transform: translateY(0);
+    }
+    19% {
+      transform: translateY(-0.12em);
+      animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3);
+    }
+  }
+
+  @keyframes motion-shine {
+    from {
+      transform: translateX(-110%);
+    }
+    35%,
+    to {
+      transform: translateX(110%);
+    }
+  }
+
+  @keyframes scene-fall {
+    from {
+      transform: translateY(calc(-1.5 * var(--size)));
+    }
+    to {
+      transform: translateY(calc(var(--motion-page) + 0.5 * var(--size)));
+    }
+  }
+
+  @keyframes scene-sway {
+    from {
+      transform: translateX(calc(-1 * var(--sway))) rotate(calc(-1 * var(--turn)));
+    }
+    to {
+      transform: translateX(var(--sway)) rotate(var(--turn));
+    }
+  }
+
+  // Paper that turns in the air
+  @keyframes scene-tumble {
+    from {
+      transform: rotate3d(1, 0.5, 0.35, 0);
+    }
+    to {
+      transform: rotate3d(1, 0.5, 0.35, 1turn);
+    }
+  }
+
+  @keyframes scene-twinkle {
+    from {
+      opacity: 0.12;
+      transform: scale(0.7);
+    }
+  }
+}
+
+// The moments with more than one value to change. $root is the element with the attributes.
+
+@mixin button($root, $button) {
+  // The button itself keeps its size, so its text stays sharp.
+  #{$root} #{$button} {
+    position: relative;
+    isolation: isolate;
+
+    &::after {
+      content: '';
+      position: absolute;
+      // Also covers the border
+      inset: -2px;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+      background: var(--button-background);
+      animation: motion-glow 3.6s var(--motion-breathe) 1s infinite backwards;
+    }
+  }
+
+  @each $value in (pulse, bounce, none) {
+    #{$root}[data-motion-button='#{$value}'] #{$button}::after {
+      content: none;
+    }
+  }
+
+  #{$root}[data-motion-button='pulse'] #{$button} {
+    animation: motion-pulse 3s var(--motion-breathe) 1s infinite;
+  }
+
+  #{$root}[data-motion-button='bounce'] #{$button} {
+    animation: motion-bounce 4.5s linear 1.2s infinite;
+  }
+
+  // A soft light crosses the button. It stays inside, below the text.
+  #{$root}[data-motion-button='shine'] #{$button} {
+    overflow: clip;
+
+    &::after {
+      inset: 0;
+      border-radius: 0;
+      background: linear-gradient(
+        105deg,
+        transparent 38%,
+        color-mix(in srgb, var(--button-color) 32%, transparent) 50%,
+        transparent 62%
+      );
+      animation: motion-shine 5s var(--motion-glide) 1s infinite backwards;
+    }
+  }
+}
+
+// Share of the width, size in vmin, seconds from edge to edge, place at the start, and opacity. Odd ones are on the
+// left and even ones on the right, so the space of the logo and the button stays free.
+$shapes: (
+  (4%, 4.6, 34, 0.12, 0.7),
+  (95%, 3.4, 38, 0.62, 0.65),
+  (11%, 2.8, 29, 0.55, 0.5),
+  (88%, 5, 32, 0.2, 0.7),
+  (17%, 3.6, 40, 0.86, 0.65),
+  (80%, 2.8, 28, 0.42, 0.5),
+  (24%, 4.2, 36, 0.36, 0.5),
+  (74%, 3.4, 41, 0.9, 0.55),
+  (7%, 2.8, 27, 0.78, 0.5),
+  (98%, 3, 30, 0.06, 0.5),
+  (14%, 3, 37, 0.24, 0.6),
+  (84%, 4, 35, 0.74, 0.6),
+  (21%, 2.8, 31, 0.67, 0.5),
+  (91%, 3, 39, 0.34, 0.6)
+);
+
+/**
+ * The moving background. Each shape is a small part of its own: together they are less work than one picture in the
+ * size of the page, and each of them moves on its own.
+ */
+@mixin scene($root) {
+  #{$root}[data-motion-scene]:where(:not([data-motion-scene='screen'], [data-motion-scene='none'])) .motion-scene {
+    display: block;
+    animation: motion-fade 600ms ease-out backwards;
+
+    i {
+      position: absolute;
+      top: 0;
+      left: var(--x);
+      width: var(--size);
+      height: var(--size);
+      margin-left: calc(-0.5 * var(--size));
+      opacity: var(--light);
+      animation: scene-fall calc(var(--pace, 1) * var(--time)) linear
+        calc(-1 * var(--pace, 1) * var(--time) * var(--place)) infinite;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      animation: scene-sway calc(0.19 * var(--time)) var(--motion-breathe) calc(-0.4 * var(--time) * var(--place))
+        infinite alternate;
+    }
+
+    @for $index from 1 through list.length($shapes) {
+      $shape: list.nth($shapes, $index);
+
+      i:nth-child(#{$index}) {
+        --x: #{list.nth($shape, 1)};
+        --size: calc(#{list.nth($shape, 2)} * var(--grow, 1) * var(--motion-vmin));
+        --time: #{list.nth($shape, 3)}s;
+        --place: #{list.nth($shape, 4)};
+        --light: calc(#{list.nth($shape, 5)} * var(--glow, 1));
+      }
+    }
+  }
+
+  #{$root}[data-motion-scene='snow'] .motion-scene {
+    --sway: calc(1.4 * var(--motion-vmin));
+    --turn: 25deg;
+  }
+
+  #{$root}[data-motion-scene='petals'] .motion-scene {
+    --grow: 1.05;
+    --glow: 1.1;
+    --sway: calc(3 * var(--motion-vmin));
+    --turn: 55deg;
+  }
+
+  #{$root}[data-motion-scene='confetti'] .motion-scene {
+    --pace: 0.75;
+    --grow: 1.35;
+    --glow: 1.35;
+
+    svg {
+      animation: scene-tumble calc(0.24 * var(--time)) linear calc(-0.5 * var(--time) * var(--place)) infinite;
+    }
+  }
+
+  // These two rise.
+  #{$root}[data-motion-scene='bubbles'] .motion-scene,
+  #{$root}[data-motion-scene='hearts'] .motion-scene {
+    --sway: calc(1.6 * var(--motion-vmin));
+    --turn: 9deg;
+
+    i {
+      animation-direction: reverse;
+    }
+  }
+
+  #{$root}[data-motion-scene='bubbles'] .motion-scene {
+    --grow: 1.25;
+    --glow: 1.1;
+    --turn: 0deg;
+  }
+
+  #{$root}[data-motion-scene='hearts'] .motion-scene {
+    --glow: 1.05;
+  }
+
+  // Stars have their place.
+  #{$root}[data-motion-scene='stars'] .motion-scene {
+    --grow: 0.95;
+    --glow: 1.6;
+
+    i {
+      top: calc(100% * var(--place));
+      animation: none;
+    }
+
+    svg {
+      animation: scene-twinkle calc(0.11 * var(--time)) var(--motion-breathe) calc(-0.3 * var(--time) * var(--place))
+        infinite alternate;
+    }
+  }
+}
+
+// The light when a photo was taken. Its parent has the size of the page and hides the rest.
+@mixin light {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: #fff;
+
+  // The middle with the guests stays free.
+  [data-motion-photo='frame'] & {
+    border: calc(6 * var(--motion-vmin)) solid #fff;
+    background: none;
+    // The camera picture may be gone already, so the edge is also visible on the cream page.
+    box-shadow: inset 0 0 calc(2 * var(--motion-vmin)) rgb(76 55 28 / 45%);
+  }
+
+  // Everything around a round opening. It is as wide as the diagonal of the page at the start and at the end.
+  [data-motion-photo='circle'] & {
+    inset: 50% auto auto 50%;
+    width: calc(145 * var(--motion-vmax));
+    height: calc(145 * var(--motion-vmax));
+    margin: calc(-72.5 * var(--motion-vmax)) 0 0 calc(-72.5 * var(--motion-vmax));
+    border-radius: 50%;
+    background: none;
+    // The edge is thinner when the opening is small.
+    box-shadow:
+      0 0 0 calc(1.4 * var(--motion-vmin)) rgb(76 55 28 / 45%),
+      0 0 0 calc(215 * var(--motion-vmax)) #faf6ec;
+  }
+}
+
+// $strip is the finished strip. Its --picture-ratio (width / height) tells where the picture is inside of it.
+@mixin strip($root, $strip) {
+  #{$root} #{$strip} {
+    transform-origin: 50% 0;
+    animation: var(--motion-strip);
+  }
+
+  #{$root}[data-motion-strip='develop'] #{$strip} {
+    container-type: size;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: min(100cqw, 100cqh * var(--picture-ratio, 1 / 3));
+      aspect-ratio: var(--picture-ratio, 1 / 3);
+      margin: auto;
+      background: #f7f3e8;
+      opacity: 0;
+      animation: motion-develop 1.5s cubic-bezier(0.5, 0, 0.6, 1) backwards;
+    }
+  }
+}

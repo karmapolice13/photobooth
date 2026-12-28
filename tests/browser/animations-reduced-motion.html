@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Reduced motion check</title>
+    <style>
+        iframe {
+            width: 100%;
+            height: 90vh;
+            border: 0;
+        }
+    </style>
+    <pre id="result">Running…</pre>
+    <!-- run.cjs asks for less motion on this page, and its frame gets the same. -->
+    <iframe src="animations.html" title="Animations check"></iframe>
+    <script>
+        const result = document.getElementById('result');
+        const timer = setInterval(() => {
+            const text = document.querySelector('iframe').contentDocument?.getElementById('result')?.textContent ?? '';
+            if (!/^(PASS|FAIL)/.test(text)) {
+                return;
+            }
+            clearInterval(timer);
+            result.textContent = matchMedia('(prefers-reduced-motion: reduce)').matches
+                ? text
+                : 'FAIL: This page needs a browser that asks for less motion';
+        }, 100);
+    </script>
+</html>

@@ -6,6 +6,7 @@ require_once '../lib/boot.php';
 
 use Photobooth\Enum\FolderEnum;
 use Photobooth\Service\DatabaseManagerService;
+use Photobooth\Service\DownloadService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\StaffAccessService;
@@ -44,7 +45,14 @@ try {
         throw new \DomainException('Invalid action.', 400);
     }
 
-    $result['outbox'] = ['enabled' => $config['ftp']['enabled'], 'pending' => $outbox->countPending()];
+    $online = DownloadService::getInstance()->getSummary();
+    $result['outbox'] = [
+        'enabled' => $config['ftp']['enabled'] || $online['ready'] || $online['pending'] > 0,
+        'pending' => $outbox->countPending(),
+        // Why the last upload for the QR download did not work, and how many came too late this month
+        'reason' => $online['error']['reason'] ?? null,
+        'dropped' => $online['month']['dropped'],
+    ];
     $result['photos'] = array_map(static function (array $photo): array {
         $folder = is_file(FolderEnum::THUMBS->absolute() . DIRECTORY_SEPARATOR . $photo['name']) ? FolderEnum::THUMBS : FolderEnum::IMAGES;
 

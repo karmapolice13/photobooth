@@ -13,11 +13,11 @@ Plan two to three hours. You need internet, a keyboard, and a mouse for the setu
 `setup-sulyaptala.cmd` does steps 1.3 to 2.2 for you. Use the steps below if you want to do it by hand, or if the script stops.
 
 1. Do steps 1.1 and 1.2, but do not run `vc_redist.x64.exe`. Install Chrome from step 2.1.
-2. Copy the folder [resources/windows](https://github.com/karmapolice13/photobooth/tree/claude/festive-galileo-601v3q/resources/windows) to the Mini PC. It is also inside the inner ZIP of `photobooth.zip`.
+2. Copy the folder [resources/windows](https://github.com/karmapolice13/photobooth/tree/dev/resources/windows) to the Mini PC. It is also inside the inner ZIP of `photobooth.zip`.
 3. Double-click `setup-sulyaptala.cmd` and click **Yes**.
 4. Continue with the Windows settings at the end of step 2.2, then with step 3.
 
-Its [README](https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md) explains Windows warnings, installation from a USB drive, backups, and updates.
+Its [README](https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md) explains Windows warnings, installation from a USB drive, backups, and updates.
 
 ## 1. Install the booth software
 
@@ -195,7 +195,7 @@ Close one before you open the other. Both share the same Chrome profile, and Chr
 
 To check automatic start, press **Win+R**, type `shell:startup`, and press Enter. **Photo Booth** must be in the folder.
 
-The setup script also adds **Update Booth**, **Backup Booth**, and an [icon for each shortcut](https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md#shortcuts).
+The setup script also adds **Update Booth**, **Backup Booth**, and an [icon for each shortcut](https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md#shortcuts).
 
 **Edge instead of Chrome:** replace the last line of `start-booth.cmd` with this one. Edge starts a private session, so it uses the first camera it finds.
 
@@ -305,14 +305,18 @@ Do this before guests join the Wi-Fi.
 
 1. Open **Booth Setup**, go to the admin panel, and choose **Login**. Turn on **Login enabled**, enter your own **Username** and a strong **Password**, and save.
 2. On the same page, turn on **Staff panel** and enter a **Staff PIN** with 4 digits, then save. Give this PIN only to your staff. See [Staff panel](#staff-panel).
-3. Follow [QR codes without internet](../faq/windows-booth.md#qr-codes-without-internet) to set up the router and the QR settings.
-4. Let phones reach the booth:
+3. Choose how guests get their strips on their phones:
+
+    - **With their own mobile data:** follow [QR download with mobile data](../faq/windows-booth.md#qr-download-with-mobile-data). The booth needs internet, but phones do not join your Wi-Fi. Skip step 4.
+    - **Through the Wi-Fi of the booth, without internet:** follow [QR codes without internet](../faq/windows-booth.md#qr-codes-without-internet) to set up the router and the QR settings, then do step 4.
+
+4. Only for the Wi-Fi of the booth, let phones reach the booth:
 
     ```powershell
     New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow
     ```
 
-Without QR codes, skip steps 3 and 4. Phones then cannot reach the booth.
+Without QR codes, skip steps 3 and 4. Without step 4, phones in your Wi-Fi cannot reach the booth.
 
 ## 6. Check everything
 
@@ -327,9 +331,9 @@ Unplug the internet for these tests.
 - [ ] Print two copies. You get two sheets, four strips, and no dialog.
 - [ ] Take the paper out and print. Note what guests see, then refill it.
 - [ ] Stop the web server as shown below. The booth shows a waiting message, then continues after you start it.
-- [ ] Scan the QR code with an iPhone and an Android phone.
+- [ ] Scan the QR code with an iPhone and an Android phone. For QR Download, plug the internet in again and turn off Wi-Fi on the phones.
 - [ ] Open the staff panel with a wrong PIN, then with the right one. Restart the camera and print the last strip again.
-- [ ] Open `http://192.168.8.10/admin` on a phone, with your own address. It must ask for a password.
+- [ ] If you did step 4 of part 5, open `http://192.168.8.10/admin` on a phone in the Wi-Fi, with your own address. It must ask for a password.
 
 **About offline use:** all pages come from the Mini PC, so the booth works without internet. Chrome also keeps the program files and a waiting page. If the Apache service stops, guests see "One moment, please", and the booth continues by itself once the service runs again. It cannot take photos without the service.
 
@@ -346,19 +350,22 @@ The full list is in the [Windows booth test plan](../faq/windows-booth.md#test-p
 
 ### Staff panel
 
-The staff panel fixes common problems without a keyboard. Tap the **bottom right corner** of the booth screen **six times within five seconds**, enter the staff PIN, and tap **Open**. Nothing is visible in that corner.
+The staff panel fixes common problems without a keyboard. Tap the **small lock** in a corner of the start page, enter the staff PIN, and tap **Open**.
+
+You can also tap the **bottom right corner** of the start page **six times within five seconds**. Nothing is visible in that corner.
 
 | Button | Use it when |
 |---|---|
 | **Restart camera** | The picture is frozen or black. Choose another camera in the list above it if the wrong one is shown. |
 | A strip under **Print again** | A print failed or a guest wants more. The last eight photos are shown. You choose the number of copies. |
+| **Paper** | You want to know how many sheets are left, or you load new paper. Tap **Count paper** once to start. See [Paper counter](../faq/windows-booth.md#paper-counter). |
 | **Send now** | Uploads are waiting. This is only shown if you use them. |
 | **Reload booth** | The booth behaves strangely. An unfinished strip is lost. |
 | **Settings** | You need the admin panel. It asks for the owner password. |
 
-The panel closes by itself after two minutes, and guests cannot start a strip while it is open. After ten wrong PINs, wait five minutes. The panel cannot see paper, ribbon, or printer errors, so check the printer itself before you print again.
+The panel closes by itself after two minutes, and guests cannot start a strip while it is open. After ten wrong PINs, wait five minutes. **Paper** counts the sheets that the booth prints, but it cannot look into the printer. It does not notice a paper jam, an empty ribbon, or another printer error, so check the printer itself before you print again.
 
-If the corner does nothing, check that **Show Admin Shortcut** is on under **Frontpage** in the admin panel. If you forget the PIN, enter a new one under **Login**.
+If there is no lock, check that **Staff panel** is on under **Login** in the admin panel. If the hidden corner does nothing, check that **Show Admin Shortcut** is on under **Frontpage**. If you forget the PIN, enter a new one under **Login**.
 
 ### Other tasks
 
@@ -382,11 +389,11 @@ foreach ($folder in "data", "config", "private") {
 }
 ```
 
-The backup contains guest photos and passwords, so keep the drive safe.
+The backup contains guest photos and passwords, so keep the drive safe. The keys of **QR Download** are not in it. Keep them in a safe place, or create a new token at Cloudflare if you ever need them again.
 
 **Update:** open the folder **Sulyap Talâ Booth** on the desktop and double-click **Update Booth**. It looks for a new version and asks before it installs anything. Your photos and settings stay, and the old version comes back if the new one does not work.
 
-If you installed the booth without the setup script, or before **Update Booth** existed, follow [Once only: get the updater](https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md#once-only-get-the-updater-on-a-booth-that-was-set-up-before).
+If you installed the booth without the setup script, or before **Update Booth** existed, follow [Once only: get the updater](https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md#once-only-get-the-updater-on-a-booth-that-was-set-up-before).
 
 ## Troubleshooting
 
@@ -406,4 +413,5 @@ If you installed the booth without the setup script, or before **Update Booth** 
 | Print dialog appears | Chrome was already open. Close all Chrome windows, then open **Photo Booth**. |
 | Nothing prints | Open the Windows print queue. The booth cannot see paper or printer errors. |
 | Wrong printer | The HiTi must be the Windows default. Repeat step 4.2. |
-| QR code does not open on phones | Follow [QR codes without internet](../faq/windows-booth.md#qr-codes-without-internet) |
+| QR code for mobile data does not open (**QR Download**) | If the screen says that the photos will be online later, check the internet of the booth. The code works after the upload. Otherwise, open **QR Download** in the admin panel and choose **Test connection**. |
+| QR code for the Wi-Fi of the booth does not open | The phone must be in that Wi-Fi. Follow [QR codes without internet](../faq/windows-booth.md#qr-codes-without-internet). |

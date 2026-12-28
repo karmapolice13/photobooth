@@ -1,11 +1,14 @@
 <?php
 
 use Photobooth\Service\AssetService;
+use Photobooth\Utility\MotionUtility;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\ThemeUtility;
 
 $assetService = AssetService::getInstance();
 $useGalleryStatusBar = $useGalleryStatusBar ?? false;
+// Only the page of the guests sets this, see SeasonLookService::describe().
+$season = $season ?? null;
 $statusBarColor = $useGalleryStatusBar ? $config['colors']['secondary'] : ($config['colors']['status_bar'] ?? '#000000');
 
 include PathUtility::getAbsolutePath('template/components/main.defaults.php');
@@ -15,6 +18,12 @@ include PathUtility::getAbsolutePath('template/components/main.defaults.php');
 <html
     data-ui-theme="<?php echo $config['ui']['style'] ?? 'default'; ?>"
     data-ui-button="<?php echo $config['ui']['button'] ?? 'default'; ?>"
+    data-animations="<?= ($config['ui']['animations'] ?? true) ? 'on' : 'off' ?>"
+<?php foreach (MotionUtility::getActive($config) as $moment => $value): ?>
+    data-motion-<?= $moment ?>="<?= $value ?>"
+<?php endforeach; ?>
+    <?= $season === null ? '' : 'data-season="' . $season['look'] . '"' ?>
+
 >
 <head>
 
@@ -45,6 +54,8 @@ include PathUtility::getAbsolutePath('template/components/main.defaults.php');
     <link rel="stylesheet" href="<?=$assetService->getUrl('resources/css/fonts.css')?>" />
     <link rel="stylesheet" href="<?=$assetService->getUrl('resources/css/framework.css')?>" />
     <?= $photoswipe && $config['gallery']['bottom_bar'] ? '<link rel="stylesheet" href="' . $assetService->getUrl('resources/css/photoswipe-bottom.css') . '"/>' : '' ?>
+    <?= $season === null ? '' : '<link rel="stylesheet" data-season-style href="' . $season['stylesheet'] . '" />' ?>
+
     <?= ThemeUtility::renderCustomUserStyle($config); ?>
     <?php if (trim($config['ui']['custom_css']) !== ''): ?>
         <link rel="stylesheet" href="<?= htmlspecialchars(PathUtility::getPublicPath('api/customCss.php')) ?>" />

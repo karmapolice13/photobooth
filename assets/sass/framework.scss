@@ -27,8 +27,11 @@
 @use 'components/virtualKeyboard';
 @use 'components/github-corner';
 @use 'components/start-qr';
+@use 'components/download-code';
 @use 'components/background';
 @use 'components/viewer';
+@use 'components/season';
+@use 'components/motion';
 
 // Experiments
 @use 'experiments/video-capture-animation';

@@ -1,0 +1,47 @@
+/**
+ * Seasonal looks. The server writes the look as data-season on <html> and adds its own file,
+ * season-<look>.css, so only the files of that look are loaded. Without a look, nothing here applies.
+ */
+
+// The artwork of the start page. Parts that can move are elements of their own.
+.season-art {
+  display: none;
+}
+
+[data-season] {
+  .stage--start,
+  .stage--designs,
+  .stage--result,
+  .stage--loader:has(.collage-review) {
+    position: relative;
+    // Keeps the artwork behind the content and in front of the page
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .season-art {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+
+    span {
+      position: absolute;
+      inset: 0;
+      background: center / contain no-repeat;
+    }
+  }
+
+  .stage--designs::before,
+  .stage--result::before,
+  .stage--loader:has(.collage-review)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: center / contain no-repeat;
+  }
+}

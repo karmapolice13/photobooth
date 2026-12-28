@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Look of the admin pages check</title>
+    <style>
+        iframe {
+            border: 0;
+        }
+    </style>
+    <pre id="result">Running…</pre>
+    <!-- The markup of admin/components/sidebar.php, content.php, and src/Utility/AdminInput.php -->
+    <template id="panel">
+        <!doctype html>
+        <html lang="en">
+            <meta charset="utf-8" />
+            <link rel="stylesheet" href="../../resources/css/tailwind.admin.css" />
+            <style>
+                :root {
+                    --brand-1: #3c4c03;
+                    --brand-2: #efe8d3;
+                }
+                *,
+                ::after {
+                    transition: none !important;
+                }
+            </style>
+            <div class="fixed inset-0 flex flex-col md:flex-row bg-brand-2">
+                <header class="flex md:hidden shrink-0 items-center gap-3 px-3 py-2 bg-white">
+                    <img class="adminLogo" src="../../resources/img/brand/logo.png" width="858" height="534" alt="" />
+                    <span id="activeTabLabel" class="flex-1 min-w-0 font-bold text-brand-1">Take photos and collages of many guests</span>
+                    <button type="button" id="open" class="qr-button qr-button--plain qr-button--round">=</button>
+                </header>
+                <nav class="adminNavi adminSide hidden [&.isActive]:flex z-50 flex-col shrink-0 bg-white h-full w-72 max-w-3/4 fixed top-0 right-0 md:flex md:static">
+                    <div class="shrink-0 px-4 pt-4 pb-3" id="head">
+                        <div class="flex items-center gap-2">
+                            <img class="adminLogo" src="../../resources/img/brand/logo.png" width="858" height="534" alt="" />
+                            <a href="#" class="qr-button qr-button--plain qr-button--round ml-auto">x</a>
+                        </div>
+                        <h1 class="mt-3 text-brand-1 font-bold">Admin panel</h1>
+                        <button type="button" class="adminVersion" popovertarget="full" title="1.1.1-HEAD-SNAPSHOT.20261228031839855">Test build of 1.1.1</button>
+                        <div id="full" class="adminVersion-full" popover><strong>Test build of 1.1.1</strong>1.1.1-a-very-long-name-of-a-branch-that-somebody-chose-for-the-work-on-the-booth-SNAPSHOT.20261228031839855</div>
+                    </div>
+                    <div class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto">
+                        <ul class="adminMenu adminMenu--pages">
+                            <li><a class="adminMenu__item" href="#">Strip Designs<span class="fa ml-auto">></span></a></li>
+                        </ul>
+                        <ul class="adminMenu">
+                            <li><a class="adminMenu__item navItem isActive" href="#">General</a></li>
+                            <li id="hidden-entry"><a class="adminMenu__item navItem hidden">Expert</a></li>
+                            <li><a class="adminMenu__item navItem" href="#">Benutzeroberfläche und Bedienungsanleitungen</a></li>
+                        </ul>
+                    </div>
+                </nav>
+                <main class="flex flex-1 flex-col min-w-0 min-h-0">
+                    <div class="adminContent w-full min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 px-4">
+                            <div class="adminSettingCard isChanged">
+                                <button type="button" class="adminSettingCard-revert"><span>r</span></button>
+                                <button type="button" class="adminHelp-button"><span>?</span></button>
+                                <label class="adminCheckbox mt-auto">
+                                    <input type="hidden" name="a" value="false" />
+                                    <input class="sr-only" type="checkbox" name="a" value="true" id="switch" />
+                                    <div class="adminSwitch"></div>
+                                    <span class="font-medium">Off</span>
+                                </label>
+                            </div>
+                            <div class="adminSettingCard">
+                                <label class="block font-bold"><span>5</span> second(s)</label>
+                                <input type="range" class="adminRangeInput adminRange" min="0" max="10" />
+                                <div class="w-full flex text-sm text-gray-500"><span>0</span><span class="ml-auto">10</span></div>
+                            </div>
+                            <div class="adminSettingCard"><input class="adminField mt-auto" type="input" placeholder="Text left" /></div>
+                            <div class="adminSettingCard"><input class="adminField mt-auto" type="number" value="4" /></div>
+                            <div class="adminSettingCard"><input class="adminField mt-auto" type="color" value="#ffffff" /></div>
+                            <div class="adminSettingCard">
+                                <select class="adminField mt-auto">
+                                    <option>A very long name of a layout for landscape pictures that does not fit into the card</option>
+                                </select>
+                            </div>
+                            <div class="adminSettingCard">
+                                <select class="min-h-11 h-32 resize-y adminField mt-auto" multiple>
+                                    <option>One</option>
+                                </select>
+                            </div>
+                            <div class="adminSettingCard"><textarea class="adminField font-mono" rows="8"></textarea></div>
+                            <div class="adminSettingCard"><button type="button" class="qr-button w-full">Open Strip Designs</button></div>
+                            <div class="adminSettingCard adminList-item">
+                                <input type="text" class="adminField" />
+                                <button type="button" class="qr-button qr-button--danger qr-button--round">x</button>
+                                <button type="button" class="qr-button qr-button--plain mt-3">+ Add</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="shrink-0 px-4 lg:px-6 py-3 bg-white flex flex-wrap items-center justify-end gap-3" id="actions">
+                        <button type="button" class="qr-button qr-button--plain">Discard changes</button>
+                        <div class="w-36 sm:w-44"><button type="button" class="qr-button w-full" id="save">Save</button></div>
+                    </div>
+                </main>
+            </div>
+        </html>
+    </template>
+    <script>
+        const check = (condition, message) => {
+            if (!condition) {
+                throw new Error(message);
+            }
+        };
+        const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const brightness = (color) => {
+            canvas.fillStyle = color;
+            canvas.fillRect(0, 0, 1, 1);
+            const parts = Array.from(canvas.getImageData(0, 0, 1, 1).data.slice(0, 3), (value) => {
+                const part = value / 255;
+                return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2];
+        };
+        const contrast = (one, two) => {
+            const [low, high] = [brightness(one), brightness(two)].sort((a, b) => a - b);
+            return (high + 0.05) / (low + 0.05);
+        };
+        const open = async (width, height) => {
+            const frame = document.createElement('iframe');
+            frame.width = width;
+            frame.height = height;
+            document.body.append(frame);
+            frame.contentDocument.write(document.getElementById('panel').innerHTML);
+            frame.contentDocument.close();
+            await new Promise((resolve) => frame.contentWindow.addEventListener('load', resolve));
+            await frame.contentDocument.fonts.load('700 16px Inter');
+            await frame.contentDocument.fonts.ready;
+            return frame.contentWindow;
+        };
+        const background = (window, element) => {
+            for (let part = element; part; part = part.parentElement) {
+                const color = window.getComputedStyle(part).backgroundColor;
+                if (color !== 'rgba(0, 0, 0, 0)') {
+                    return color;
+                }
+            }
+            return '#fff';
+        };
+        const checkLook = (window, size) => {
+            const page = window.document;
+            const isShown = (element) => element.checkVisibility() && element.getBoundingClientRect().width > 1;
+            const controls = Array.from(page.querySelectorAll('button, a[href], .adminField, .adminRange, .adminCheckbox'));
+            for (const element of controls.filter(isShown)) {
+                const box = element.getBoundingClientRect();
+                const name = `${size}: ${element.className || element.tagName}`;
+                check(box.height >= 44 && box.width >= 44, `${name} is ${box.width} x ${box.height}`);
+                check(box.left >= 0 && box.right <= window.innerWidth + 0.5, `${name} is outside the window`);
+                check(element.scrollWidth <= element.clientWidth + 1, `${name} is too narrow for its text`);
+            }
+            for (const element of page.querySelectorAll('body *')) {
+                const hasText = Array.from(element.childNodes).some((node) => node.nodeType === 3 && node.data.trim());
+                if (hasText && isShown(element) && !element.matches('style, option')) {
+                    const style = window.getComputedStyle(element);
+                    const value = contrast(style.color, background(window, element));
+                    check(value >= 4.5, `${size}: ${element.textContent.trim()} has a contrast of ${value.toFixed(1)}`);
+                    check(
+                        style.fontFamily.startsWith('Inter') || style.fontFamily.startsWith('"Inter"') || element.closest('.font-mono'),
+                        `${size}: ${style.fontFamily}`
+                    );
+                }
+            }
+            const actions = page.getElementById('actions').getBoundingClientRect();
+            check(actions.bottom <= window.innerHeight + 0.5 && actions.height >= 44, `${size}: Save is not in the window`);
+        };
+
+        (async () => {
+            try {
+                for (const [width, height] of [
+                    [1920, 1080],
+                    [1366, 768],
+                    [1024, 600],
+                    [390, 844]
+                ]) {
+                    const size = `${width} x ${height}`;
+                    const window = await open(width, height);
+                    const page = window.document;
+                    checkLook(window, size);
+                    const isNarrow = width < 768;
+                    const menu = page.querySelector('.adminSide');
+                    check(menu.checkVisibility() === !isNarrow, `${size}: the menu is wrong`);
+                    if (isNarrow) {
+                        menu.classList.add('isActive');
+                        checkLook(window, size + ' with menu');
+                    }
+
+                    // Logo: original file, not stretched, on white
+                    const logo = menu.querySelector('.adminLogo');
+                    const { width: logoWidth, height: logoHeight } = logo.getBoundingClientRect();
+                    check(logo.naturalWidth === 858, `${size}: no logo`);
+                    check(Math.abs(logoWidth / logoHeight - 858 / 534) < 0.02, `${size}: the logo is stretched`);
+                    check(contrast(background(window, logo), '#fff') === 1, `${size}: the logo is not on white`);
+
+                    // The version stays inside, and its full text opens with one tap
+                    const version = menu.querySelector('.adminVersion');
+                    const side = menu.getBoundingClientRect();
+                    check(version.getBoundingClientRect().right < side.right, `${size}: the version runs out of the menu`);
+                    version.click();
+                    const full = page.getElementById('full');
+                    const box = full.getBoundingClientRect();
+                    check(full.matches(':popover-open') && full.textContent.includes('SNAPSHOT'), `${size}: no full version`);
+                    check(box.left >= 0 && box.right <= width && full.scrollWidth <= full.clientWidth, `${size}: the full version is cut`);
+                    full.hidePopover();
+                    check(page.getElementById('hidden-entry').getBoundingClientRect().height === 0, `${size}: a gap in the menu`);
+
+                    // Switch
+                    const toggle = page.getElementById('switch');
+                    const track = page.querySelector('.adminSwitch');
+                    const off = window.getComputedStyle(track).backgroundColor;
+                    toggle.closest('label').click();
+                    const on = window.getComputedStyle(track).backgroundColor;
+                    check(toggle.checked && on === 'rgb(27, 107, 58)' && on !== off, `${size}: the switch is ${on}`);
+                    check(contrast(off, '#fff') >= 3, `${size}: the switch is hard to see, ${off}`);
+                    toggle.focus();
+                    check(page.activeElement === toggle, `${size}: no way to the switch by keyboard`);
+                    window.frameElement.remove();
+                }
+                document.getElementById('result').textContent = 'PASS';
+            } catch (error) {
+                document.getElementById('result').textContent = 'FAIL: ' + error.message;
+            }
+        })();
+    </script>
+</html>

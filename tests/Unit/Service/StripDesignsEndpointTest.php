@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Photobooth\Tests\Unit\Service;
 
+use Photobooth\Service\DailySummaryService;
+use Photobooth\Service\PaperCounterService;
+use Photobooth\Utility\PathUtility;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -139,6 +142,19 @@ final class StripDesignsEndpointTest extends TestCase
     }
 
     /**
+     * From version 8.6 on, PHP answers by itself when a request is larger than post_max_size.
+     *
+     * @param array{int, array<string, mixed>, string} $answer
+     */
+    private static function assertTooLargeForPhp(array $answer): void
+    {
+        self::assertSame(413, $answer[0], $answer[2]);
+        if (PHP_VERSION_ID < 80600 || $answer[1] !== []) {
+            self::assertRefused(413, 'upload_limit', $answer);
+        }
+    }
+
+    /**
      * @return array<string, mixed> Picture
      */
     private function import(string $file = self::SHEET . '/template.png'): array
@@ -163,7 +179,8 @@ final class StripDesignsEndpointTest extends TestCase
     public function testNobodyGetsInWithoutLoginOrToken(): void
     {
         self::assertRefused(401, 'login', $this->send('strips.php?action=list'));
-        $actions = ['import', 'suggest', 'cut', 'preview', 'save', 'duplicate', 'enable', 'delete'];
+        self::assertRefused(401, 'login', $this->send('strips.php?action=download&id=a'));
+        $actions = ['import', 'package', 'propose', 'suggest', 'cut', 'preview', 'printed', 'save', 'duplicate', 'enable', 'delete'];
         foreach ($actions as $action) {
             self::assertRefused(401, 'login', $this->post($action), $action);
         }
@@ -211,11 +228,7 @@ final class StripDesignsEndpointTest extends TestCase
             self::assertRefused($status, $reason, $this->post('import', ['template' => $file]), $file->getFilename());
         }
         $answer = $this->post('import', ['template' => new \CURLFile($this->root . '/huge.png')]);
-        self::assertSame(413, $answer[0], $answer[2]);
-        // From version 8.6 on, PHP answers by itself when a request is larger than post_max_size.
-        if (PHP_VERSION_ID < 80600 || $answer[1] !== []) {
-            self::assertRefused(413, 'upload_limit', $answer, 'huge.png');
-        }
+        self::assertTooLargeForPhp($answer);
         self::assertRefused(400, 'upload_failed', $this->post('import'));
         // A path in a field is not an upload.
         self::assertRefused(400, 'upload_failed', $this->post('import', ['template' => $this->root . '/small.png']));
@@ -276,6 +289,60 @@ final class StripDesignsEndpointTest extends TestCase
         self::assertCount(1, $this->send('strips.php?action=list')[1]['designs']);
     }
 
+    public function testAPrintedTestSheetCountsAsPaperOnly(): void
+    {
+        $this->send('test-login');
+        $previous = PathUtility::$rootPathCache;
+        PathUtility::$rootPathCache = $this->root . '/';
+        try {
+            // Off until staff enter a number, but the summary counts
+            self::assertSame([200, ['counted' => true]], array_slice($this->post('printed'), 0, 2));
+            $paper = new PaperCounterService();
+            self::assertSame('off', $paper->getStatus()['state']);
+            $paper->setSheets(5);
+            self::assertSame(200, $this->post('printed')[0]);
+            self::assertSame(4, $paper->getStatus()['sheets']);
+            // More than one is not possible.
+            self::assertSame(200, $this->post('printed', ['copies' => '50'])[0]);
+            self::assertSame(3, $paper->getStatus()['sheets']);
+            $totals = (new DailySummaryService())->getSummary('2000-01-01', '2999-12-31')['totals'];
+            self::assertSame([3, 0], [$totals['sheets'], $totals['strips']]);
+            self::assertSame([], glob($this->root . '/data/{printed*,print/*}', GLOB_BRACE) ?: [], 'No print of a guest');
+        } finally {
+            PathUtility::$rootPathCache = $previous;
+        }
+    }
+
+    public function testSeasonalDesignsAndDates(): void
+    {
+        foreach (['christmas-a', 'christmas-a-3'] as $id) {
+            (new Filesystem())->mirror(dirname(__DIR__, 3) . '/resources/strips/' . $id, $this->root . '/resources/strips/' . $id);
+        }
+        $ids = ['christmas-a', 'christmas-a-3'];
+        self::assertRefused(401, 'login', $this->post('seasonal', ['ids' => $ids, 'enabled' => '1']));
+        // The page of the guests needs no login.
+        [$status, $answer] = $this->send('stripMenu.php');
+        self::assertSame([200, []], [$status, $answer['designs']]);
+        self::assertGreaterThan(0, $answer['seconds']);
+        self::assertLessThanOrEqual(25 * 3600, $answer['seconds']);
+
+        $this->send('test-login');
+        self::assertRefused(403, 'csrf', $this->send('strips.php', ['action' => 'seasonal', 'ids' => $ids, 'enabled' => '1']));
+        self::assertSame(200, $this->post('seasonal', ['ids' => $ids, 'season' => ''])[0]);
+        self::assertSame([], $this->send('stripMenu.php')[1]['designs']);
+        self::assertSame(200, $this->post('seasonal', ['ids' => $ids, 'enabled' => '1'])[0]);
+        self::assertSame($ids, array_column($this->send('stripMenu.php')[1]['designs'], 'id'));
+        self::assertSame(405, $this->send('stripMenu.php', ['a' => 'b'])[0]);
+        self::assertRefused(422, 'invalid', $this->post('seasonal', ['ids' => $ids, 'season' => ['from' => '02-30', 'to' => '03-01']]));
+        self::assertRefused(404, 'not_found', $this->post('seasonal', ['ids' => ['x'], 'enabled' => '1']));
+
+        $copy = $this->post('duplicate', ['id' => 'christmas-a'])[1]['design'];
+        $dated = $this->post('season', ['id' => $copy['id'], 'season' => ['from' => '02-29', 'to' => '03-01'], 'token' => $copy['token']])[1]['design'];
+        self::assertSame(['from' => '02-29', 'to' => '03-01'], $dated['season']);
+        self::assertRefused(409, 'stale', $this->post('season', ['id' => $copy['id'], 'season' => '', 'token' => $copy['token']]));
+        self::assertNull($this->post('season', ['id' => $copy['id'], 'season' => '', 'token' => $dated['token']])[1]['design']['season']);
+    }
+
     public function testHolesAreCutAndFound(): void
     {
         $this->send('test-login');
@@ -308,5 +375,42 @@ final class StripDesignsEndpointTest extends TestCase
             self::assertEqualsWithDelta(0xFF, imagecolorat($sheet, $x, 250) >> 8 & 0xFF, 4);
         }
         self::assertSame([], glob($this->root . '/data/{print,images,tmp}/*', GLOB_BRACE) ?: [], 'A test print leaves nothing behind');
+    }
+
+    public function testADesignIsDownloadedChangedAndUploaded(): void
+    {
+        $this->send('test-login');
+        $picture = $this->import();
+        $design = $this->post('save', ['data' => self::data($picture['name'])])[1]['design'];
+        self::assertRefused(404, 'not_found', $this->send('strips.php?action=download&id=' . urlencode('../' . $design['id'])));
+        [$status, , $zip] = $this->send('strips.php?action=download&id=' . $design['id']);
+        self::assertSame([200, 'PK'], [$status, substr($zip, 0, 2)]);
+        self::assertSame(IMAGETYPE_PNG, getimagesizefromstring($this->send('strips.php?action=download&only=picture&id=' . $design['id'])[2])[2] ?? null);
+
+        $file = $this->root . '/design.zip';
+        file_put_contents($file, $zip);
+        [$status, $answer, $body] = $this->post('package', ['template' => new \CURLFile($file, 'application/zip', '../a.php')]);
+        self::assertSame(200, $status, $body);
+        self::assertStringNotContainsString($this->root, $body);
+        ['data' => $data, 'existing' => $existing] = $answer['package'];
+        self::assertSame([200, true], [$this->post('preview', ['data' => $data])[0], $existing['enabled']]);
+        [$status, $answer] = $this->post('save', ['data' => $data, 'token' => $existing['token']]);
+        self::assertSame([200, false], [$status, $answer['design']['enabled']]);
+        self::assertSame(200, $this->post('propose', ['id' => $design['id'], 'picture' => $picture['name']])[0]);
+
+        file_put_contents($file, substr($zip, 0, 500));
+        self::assertRefused(422, 'package_damaged', $this->post('package', ['template' => new \CURLFile($file)]));
+        $other = new \ZipArchive();
+        $other->open($file, \ZipArchive::OVERWRITE);
+        $other->addFromString('evil.php', '<?php');
+        $other->close();
+        $refused = $this->post('package', ['template' => new \CURLFile($file)]);
+        self::assertRefused(422, 'package_extra_file', $refused);
+        self::assertSame('evil.php', $refused[1]['detail']);
+        file_put_contents($file, str_repeat('x', 1100000));
+        self::assertRefused(413, 'upload_limit', $this->post('package', ['template' => new \CURLFile($file)]));
+        file_put_contents($file, str_repeat('x', 2200000));
+        self::assertTooLargeForPhp($this->post('package', ['template' => new \CURLFile($file)]));
+        self::assertRefused(400, 'upload_failed', $this->post('package'));
     }
 }

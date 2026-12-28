@@ -65,7 +65,7 @@ The HiTi P525L prints at 300 DPI on 4x6 inch paper and can cut a sheet into two 
 
 ### Strip layouts
 
-For your own artwork, use **Strip Designs** in the admin panel. It replaces the layouts below as soon as one design is on. See [Strip designs](custom-collage.md#strip-designs).
+For your own artwork, use **Strip Designs** in the admin panel. It replaces the layouts below as soon as one design is on for today. See [Strip designs](custom-collage.md#strip-designs).
 
 Copy one of these files from `template/collage/community/` to `private/collage/layouts/landscape/`, then choose the layout in the admin panel:
 
@@ -100,6 +100,53 @@ The cut setting belongs to the printer entry in Windows, so it applies to every 
 3. Start it with `--kiosk-printing`. Without this option the normal print dialog opens, which is the fallback.
 
 The browser does not report an empty or switched off printer. The booth counts the print anyway, so check the Windows print queue.
+
+## Paper counter
+
+The booth can count the sheets in the printer and warn staff before the paper runs out. One sheet is one 4x6 inch print and makes two strips.
+
+1. Tap the lock on the start page and enter the staff PIN. The staff panel is turned on under **Admin → Login**.
+2. Tap **Count paper** and enter how many sheets are in the printer.
+3. Tap **Warn at** to choose when the booth warns. It starts with 20 sheets.
+
+- **The warning:** the lock on the start page gets a small dot. Guests see no number and no message. The number is only in the staff panel.
+- **New paper loaded** replaces the number. **Correct the number** is for a wrong count, for example after a paper jam.
+- **It never stops a print**, also at 0. It counts what the booth sends to the printer, because it cannot ask the printer. A print from another program is not counted.
+- The dot is updated when the start page loads, which happens after every guest.
+
+## Daily summary
+
+**Daily Summary** at the top of the menu in the admin panel shows the finished strips, printed sheets, photos taken again, and most chosen designs of today, the last 7 or 30 days, or your own dates.
+
+- **Save for Excel** downloads the days as a CSV file.
+- **Delete** removes the counts of the days on the screen after a question. Photos and the paper counter stay.
+- It holds only numbers and the names of designs. The counts stay when photos are deleted, and **Backup Booth** includes them.
+- If a file was damaged, for example by a power cut, the page names the month. The other months are right.
+
+## QR download with mobile data
+
+Guests scan one code on the result page and open their strip with their own mobile data. They do not join your Wi-Fi. The booth uploads each finished strip to a private storage, a Cloudflare R2 bucket in your own account. Photos and prints never wait for it.
+
+1. Turn on the admin login under **Login**. Without it, everyone in your Wi-Fi could change the storage.
+2. In the admin panel, open **QR Download** at the top of the menu and follow the steps there. You need about 15 minutes, an e-mail address, and maybe a payment card. 10 GB are free, which is enough for thousands of strips.
+3. Paste the account ID, the name of the bucket, and both keys. Choose **Save**, then **Test connection**.
+4. Take a strip and scan the code with a phone whose Wi-Fi is off.
+
+| The page shows | Meaning |
+|---|---|
+| Ready in a moment | The strip is being uploaded. The code already works a few seconds later. |
+| Your photos will be online later | There is no internet, for example. Guests take a picture of the code, and it works after the upload. |
+| Online until January 4 | The strip can be downloaded until this day. |
+
+- **Keys:** they are stored in `C:\Apache24\photobooth-private` and never shown again. They are not in the backup, so keep them in a safe place or create a new token after moving to another computer.
+- **Deleting:** the booth deletes each strip online when its code ends, normally after 3 days. You can choose 1 to 7 days. If the booth is off or has no internet then, it does this the next time. The rule in Cloudflare deletes strips too if the booth is off or was replaced. The booth can usually not see this rule, so check it in Cloudflare. The setup page shows how many strips are online and when the next one is deleted.
+- **Other number of days:** it counts only for new strips. Older codes work until the day that guests were told. The rule in Cloudflare also deletes older strips, so change it to fewer days only when the older codes have ended.
+- **Deleting all photos:** **Reset** > **Delete images and videos** in the admin panel cancels waiting uploads and deletes the strips that are online too. Without internet, this happens later, while the booth is open. If the keys are not there any more, the strips stay online until their last day. So reset first, wait until nothing is waiting, and then forget the keys.
+- **Waiting uploads:** the setup page and the staff panel say how many wait and why. They continue by themselves while the booth is open, also after a restart.
+- **Clock:** the links need the right date and time. Turn on **Set time automatically** in Windows. If the clock was ahead when a strip was made, its code starts to work only at that time. Until then, the page says that the photos will be online later.
+- **To stop:** use the switch on the setup page. **Forget keys** deletes them from the booth. Delete the token in Cloudflare too.
+
+Names of buttons at Cloudflare can change. The code was not tested with real phones or a real Cloudflare account yet.
 
 ## QR codes without internet
 
@@ -145,11 +192,78 @@ Chrome, in one line:
 
 In Windows, turn off sleep, notifications, and **USB selective suspend**. Set the update hours outside the event.
 
+## Booth screens
+
+The guest screens can wear a look for Christmas, Halloween, or summer. Open **Booth Screens** in the menu of the admin panel. The first picture is *Sulyap Talâ*, the normal screens. They are used until you choose something else.
+
+- **One look every day:** tap its picture. It is saved at once and marked *In use*. **View large** shows it in large first.
+- **Change by date:** turn on the switch, then tap one look for each season. The page shows the dates and which look guests see today. Outside of the seasons, the booth shows the normal screens.
+
+When guests see it:
+
+- The booth shows a new look within half a minute, when it is on the start page. A reload shows it at once.
+- It never changes while guests take a strip. A booth that stays on over midnight changes its look the next time it is on the start page.
+
+About the dates:
+
+- They are those of the seasonal strips on the **Strip Designs** page, so a change there also changes the screens. If strips of one season have different dates, every day of any strip that is on counts. If none is on, the dates of all strips of the season count.
+- Strips that are offered all year have no dates, so they do not count. Your own designs do not count either.
+- If two seasons overlap, the one that began last is shown.
+
+What stays the same:
+
+- Pop-ups, the PIN page, and the staff panel keep their normal colors, and nothing is drawn on the camera picture or the QR code. The label of the countdown takes the color of the look.
+- Seasonal looks and your own screens are not shown while the camera picture is behind the start page (*Use preview from device cam as background*).
+- Your own logo gets a white card on the dark looks, so it stays readable.
+
+### Your own screens
+
+On **Booth Screens**, make a screen from your own pictures, for example for a fiesta or a wedding:
+
+1. Tap **Download** on any look. The ZIP has its pictures and `screen.json` with its name and colors. **Copy** makes your own version of it on the booth instead.
+2. Change the pictures in a program such as Canva and keep their names. Each picture has 1920 x 1080 px. Larger ones in the same shape work too. The guide pictures under **Make a screen in Canva** show where the logo, the buttons, and the strip are. Leave these places calm.
+3. Tap **Upload screen** and choose the ZIP. Check the picture of every page, then tap **Add screen**. To start with pictures only, tap **New screen**.
+4. Tap the new screen to use it. For a screen that belongs to a season, turn on **Change by date** and choose it there.
+
+What a screen can have:
+
+- **Colors** for the background, the text, the button, and the text on the button. Text that guests could not read cannot be saved. The page says which color to change.
+- **The logo** in its original colors, in cream, in cream and gold, or in cream and orange for dark pictures, or no logo. Its shape always stays the same.
+- **Pictures** for the start page, the strip menu, and the result. The photo review shows only the background color.
+- **Up to six moving layers** on the start page: PNG pictures with a see-through background, in the full size of the page. They can twinkle, fall, swing, float, or move like waves. The **Animations** switch turns the motion off.
+
+Good to know:
+
+- If a file has the name of one of your screens, the page asks if it should replace the screen or add another one. The old version of a replaced or deleted screen stays in `private/screens/.deleted` for 30 days.
+- **Turn off** brings back the normal screens, or the first look of the season with **Change by date**. The screen stays in the list.
+- Your screens are in `private/screens`. Updates never change them, and the backup of the booth includes them.
+- If the files of a screen are broken, guests see the normal *Sulyap Talâ* screens, and the page marks it with *Cannot be used*. The log says which file is the problem.
+- The downloads of the nine looks are made of pictures, so they move a little differently than the looks themselves. The strip menu and the result of *Maligayang Pasko* and *Mistletoe* are red in the download.
+
+### Animations
+
+The switch **Animations** on the same page is on from the start. It turns all movement of the guest screens on or off, and a booth on the start page follows within half a minute.
+
+- **What moves:** at first, screens fade in, cards rise, the countdown runs down, photos glide into the filmstrip, and the strip slides out. On the start page, the button glows softly, and the seasonal looks have slow snow, stars, or waves.
+- **What does not:** the pages work from the first moment, so guests never wait for a movement. Nothing moves around the QR code while it is shown. The code appears when the strip has arrived, about half a second after the result, or one and a half seconds with *Instant photo*.
+- **Rest:** the start page stops moving after 3 minutes without a touch, and behind the attract picture. The next touch starts it again.
+- **Off:** the screens look the same without movement. The light after a photo is off, too, and so is the moving background that you chose.
+
+Choose your own animations below the switch:
+
+- **A set** fills in everything with one tap: *Calm* (from the start), *Playful* with confetti, *Elegant* with quiet stars and a strip that appears like an instant photo, or *Simple* with only short fades and the flash. **Try a visit** plays all sets in small first, and nothing is saved until you tap **Use this set**.
+- **Choose each animation** shows every moment with small pictures: the start page, its button and its background, the strip menu, the countdown, the photo, the filmstrip, and the finished strip. Tap a picture to use it. It plays once and is saved at once. The menu then says *Your own mix*.
+- **Moving background:** *From the screen* moves what the chosen look brings. Snow, stars, confetti, bubbles, hearts, and petals work with every look and take its colors. The look itself then stays still. They keep away from the logo, the button, and a QR code on the start page, and they are not shown while the camera picture is behind it.
+- **Photo is taken:** *White flash*, *White frame*, or *Round shutter*. **Flash on the screen after each photo** in the settings has to be on for all of them.
+- The booth follows on the start page within half a minute. It never changes while guests take a strip.
+
+Turn the switch off if the screen stutters. If nothing moves although the switch is on, look in Windows under **Settings > Accessibility > Visual effects > Animation effects**. The booth follows this setting as well.
+
 ## Updates
 
 Open the folder **Sulyap Talâ Booth** on the desktop and double-click **Update Booth**. It shows the installed and the new version and asks before it installs anything. Photos and settings stay, and the old version comes back if the new one does not work. The booth never updates by itself, and it needs the internet only for this step.
 
-`C:\photobooth\previous-booth.cmd` goes back to the version before the last update. The [setup README](https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md#update) has all steps.
+`C:\photobooth\previous-booth.cmd` goes back to the version before the last update. The [setup README](https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md#update) has all steps.
 
 The setup and one strip work on a Windows laptop with its own webcam. The Mini PC, the Canon, the HiTi, and the updater are not tested on Windows yet.
 
@@ -177,6 +291,8 @@ Run it on the real booth with the internet unplugged.
 - [ ] No print dialog appears with `--kiosk-printing`
 - [ ] The dialog appears without it
 - [ ] Empty the paper and switch the printer off. Note what guests see and what the print queue does afterwards.
+- [ ] Enter 5 sheets in the staff panel and print one strip. The panel shows 4, and the printer used one sheet.
+- [ ] The lock on the start page has a small dot, and staff can see it from where they stand
 
 ### QR code
 
@@ -184,6 +300,9 @@ Run it on the real booth with the internet unplugged.
 - [ ] An iPhone and an Android phone join the Wi-Fi with the first code
 - [ ] Both open and save the photo with the second code, with mobile data on
 - [ ] The admin panel asks a phone for a password
+- [ ] With the QR download on, an iPhone and an Android phone with mobile data only scan the code from the place where guests stand
+- [ ] Both open the page and save the strip
+- [ ] Unplug the internet and take a strip. The page says that the photos come later. Plug it in again, and the same code works.
 - [ ] After a restart of the router and the Mini PC, the code still works
 
 ### Update
@@ -199,6 +318,7 @@ Run it on the real booth with the internet unplugged.
 ### Computer
 
 - [ ] Text and buttons fit at the display scaling you use, for example 100%, 125%, and 150%
+- [ ] Text is easy to read in the seasonal look you use, also in the light of the shop
 - [ ] Pull the power once. The server, the booth page, the camera, and the printer come back.
 - [ ] Take 50 strips in a row. The booth stays fast.
 

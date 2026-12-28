@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>QR download with mobile data check</title>
+    <link rel="stylesheet" href="../../node_modules/normalize.css/normalize.css" />
+    <link rel="stylesheet" href="../../resources/css/framework.css" />
+    <style>
+        body {
+            margin: 0;
+        }
+    </style>
+    <div class="stage" data-stage="start"></div>
+    <div class="stage" data-stage="loader"></div>
+    <div class="stage stage--result rotarygroup" data-stage="result">
+        <div class="stage-inner stage-result">
+            <div class="stage-result__picture"><div class="stage-result__image"></div></div>
+            <div class="stage-result__panel">
+                <div class="stage-result__top"><button type="button" class="button button--secondary">Done</button></div>
+                <div class="stage-result__main">
+                    <button type="button" class="button printbtn button--primary" data-command="printbtn">Print</button>
+                    <div class="stage-result__more">
+                        <button type="button" class="button qrbtn button--secondary" data-command="qrbtn">QR</button>
+                        <button type="button" class="button button--secondary">Filter</button>
+                        <button type="button" class="button button--secondary">Retake</button>
+                    </div>
+                </div>
+                <div class="stage-result__end">
+                    <button type="button" class="button deletebtn button--secondary">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script>
+        const config = {
+            preview: { mode: 'none' },
+            commands: {},
+            picture: { time_to_live: 0 },
+            collage: {},
+            ui: {},
+            screensaver: {},
+            filters: { defaults: 'plain' },
+            get_request: {},
+            icons: {},
+            print: {},
+            delete: { no_request: true },
+            qr: { enabled: true, result: 'left', local_only: false },
+            webserver: { ssid: 'Guests', wifi_qr: false },
+            gallery: { enabled: false },
+            remotebuzzer: {},
+            dev: { loglevel: 0 }
+        };
+        const environment = { publicFolders: { api: 'api', images: 'images', tmp: 'tmp' } };
+        const csrf = { key: 'csrf', token: 'test' };
+        const rotaryController = { focusSet() {} };
+        const remoteBuzzerClient = { inProgress() {} };
+        function initRemoteBuzzerFromDOM() {}
+        function initPhotoSwipeFromDOM() {}
+        $.ajax = () => $.Deferred().promise();
+
+        // Pictures of the booth server: a strip, and a code with 69 modules and its quiet zone, 8 pixels each
+        const draw = (width, height) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+
+            return canvas.toDataURL();
+        };
+        const pictures = { images: draw(600, 1800), code: draw(616, 616) };
+        const codes = [];
+        let hasCode = true;
+        const source = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+        Object.defineProperty(HTMLImageElement.prototype, 'src', {
+            get() {
+                return source.get.call(this);
+            },
+            set(url) {
+                if (url.includes('qrcode.php')) {
+                    codes.push(url);
+                    source.set.call(this, hasCode ? pictures.code : 'data:,');
+                } else {
+                    source.set.call(this, url.startsWith('images/') ? pictures.images : url);
+                }
+            }
+        });
+
+        let answer = { state: 'off', ends: null };
+        let requests = [];
+        const realFetch = window.fetch;
+        window.fetch = async (url, options) => {
+            if (!String(url).includes('downloadStatus.php')) {
+                return realFetch(url, options);
+            }
+            requests.push(url);
+            if (answer === null) {
+                throw new TypeError('No connection');
+            }
+
+            return new Response(JSON.stringify(answer));
+        };
+    </script>
+    <script src="../../assets/js/virtualKeyboard.js"></script>
+    <script src="../../assets/js/tools.js"></script>
+    <script>
+        photoboothTools.initialize = async () => {};
+        photoboothTools.getTranslation = (key) => (key === 'qr_online_until' ? 'until %s' : key);
+        photoboothTools.reloadPage = () => {};
+    </script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const find = (selector) => document.querySelector(selector);
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const until = async (condition, message) => {
+                for (let i = 0; i < 100; i++) {
+                    if (condition()) {
+                        return;
+                    }
+                    await new Promise((resolve) => setTimeout(resolve, 20));
+                }
+                throw new Error(message);
+            };
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const page = find('.stage--result');
+            const isVisible = (element) => Boolean(element) && element.getClientRects().length > 0;
+            const show = (name) => {
+                requests = [];
+                photoBooth.renderPic(name, [name]);
+            };
+            const text = () => find('.download-code__state')?.textContent;
+            const ends = new Date(2027, 0, 4, 12).getTime() / 1000;
+            const setWindow = (width, height, ratio) => {
+                Object.entries({ innerWidth: width, innerHeight: height, devicePixelRatio: ratio }).forEach(([name, value]) =>
+                    Object.defineProperty(window, name, { configurable: true, value })
+                );
+                page.style.width = width + 'px';
+                page.style.height = height + 'px';
+                // renderPic() keeps other styles, but reset() does not
+                window.dispatchEvent(new Event('resize'));
+            };
+
+            try {
+                photoBooth.onlineDownload.CHECK_MS = 60;
+
+                // off: as before
+                show('off.jpg');
+                await until(() => find('#resultQR'), 'Without online download, the local code is shown');
+                await wait(200);
+                check(requests.length === 1, 'Nothing asks again without an online download');
+                check(!find('.download-code') && !page.hasAttribute('data-download'), 'No other code');
+                check(isVisible(find('.qrbtn')), 'The button for the local code stays');
+
+                // queued, uploading, delayed, synced
+                answer = { state: 'queued', ends };
+                codes.length = 0;
+                show('strip 1.jpg');
+                await until(() => isVisible(find('.download-code')), 'The code is shown without a tap');
+                check(codes.length === 1 && codes[0].includes('filename=strip%201.jpg'), 'The code belongs to the strip');
+                check(requests[0] === 'api/downloadStatus.php?file=strip%201.jpg', 'The state belongs to the strip');
+                check(text() === 'qr_online_soon', 'A new strip is on its way');
+                check(!find('#resultQR') && !isVisible(find('.qrbtn')), 'The local code is gone');
+                check(isVisible(find('.printbtn')) && !find('.printbtn').disabled, 'Printing is possible at once');
+                const before = JSON.stringify(find('.download-code__image').getBoundingClientRect());
+                answer = { state: 'uploading', ends };
+                await wait(150);
+                check(text() === 'qr_online_soon', 'Uploading looks the same');
+                answer = null;
+                const count = requests.length;
+                await wait(200);
+                check(requests.length > count && text() === 'qr_online_soon', 'Without an answer, it asks again');
+                answer = { state: 'delayed', ends };
+                await until(() => text() === 'qr_online_later', 'Without internet, the page says so');
+                answer = { state: 'synced', ends };
+                await until(() => /^until .*4/.test(text()), 'The last day is shown');
+                check(
+                    before === JSON.stringify(find('.download-code__image').getBoundingClientRect()),
+                    'The code stays in its place'
+                );
+                const last = requests.length;
+                await wait(250);
+                check(requests.length === last && codes.length === 1, 'Nothing asks again once it is online');
+
+                // Sizes
+                [
+                    [1366, 768, 1, 462],
+                    [1366, 768, 2, 462],
+                    [1920, 1080, 1, 462],
+                    [1024, 600, 1, 385],
+                    [1093, 614, 1.25, 385]
+                ].forEach(([width, height, ratio, smallest]) => {
+                    const name = `${width}x${height} at ${ratio}: `;
+                    setWindow(width, height, ratio);
+                    const image = find('.download-code__image').getBoundingClientRect();
+                    check(image.width >= smallest, name + 'the code has only ' + image.width);
+                    const pixels = (image.width * ratio) / 77;
+                    check(Math.abs(pixels - Math.round(pixels)) < 0.02, name + 'uneven modules ' + pixels);
+                    const card = find('.download-code').getBoundingClientRect();
+                    const picture = find('.stage-result__image').getBoundingClientRect();
+                    const panel = find('.stage-result__panel').getBoundingClientRect();
+                    check(card.top >= 0 && card.bottom <= height + 0.5, name + 'the card is too high');
+                    check(card.left >= picture.right && card.right <= panel.left && panel.right <= width + 6, name + 'overlap');
+                    check(picture.width >= picture.height / 3 - 1, name + 'the strip is too small');
+                    const area = find('.stage-result__panel');
+                    check(area.scrollHeight <= area.clientHeight + 1, name + 'the buttons do not fit');
+                    area.querySelectorAll('button').forEach((button) => {
+                        const { height: size, width: length } = button.getBoundingClientRect();
+                        check(!isVisible(button) || Math.min(size, length) >= 44, name + 'a button is too small');
+                    });
+                });
+                [
+                    [911, 512, 1.5],
+                    [768, 1024, 1],
+                    [390, 844, 3]
+                ].forEach(([width, height, ratio]) => {
+                    const name = `${width}x${height}: `;
+                    setWindow(width, height, ratio);
+                    check(!find('.download-code'), name + 'no small code');
+                    const button = find('.stage-result__main > .download-code-button');
+                    check(button?.offsetHeight >= 80, name + 'a large button instead');
+                    check(document.querySelectorAll('.download-code-button').length === 1, name + 'only one button');
+                });
+
+                // The button opens the code
+                answer = { state: 'queued', ends };
+                find('.download-code-button').click();
+                await until(() => find('.download-dialog .download-code__image')?.naturalWidth > 0, 'The code opens');
+                await until(() => text() === 'qr_online_soon', 'The window asks for the state too');
+                answer = { state: 'synced', ends };
+                await until(() => /^until/.test(text()), 'The window shows the new state');
+                find('.download-dialog .dialog-button').click();
+                await until(() => !find('.download-dialog'), 'The window closes');
+                setWindow(1366, 768, 1);
+                check(find('.download-code') && !find('.download-code-button'), 'A larger window shows the code again');
+
+                // Leaving, filters, and deleting
+                answer = { state: 'uploading', ends };
+                show('strip 2.jpg');
+                await until(() => text() === 'qr_online_soon', 'The next strip has its own state');
+                codes.length = 0;
+                photoBooth.processPic({ file: 'strip 2.jpg' });
+                check(!find('.download-code'), 'A filter takes the code away until the new strip is ready');
+                const stopped = requests.length;
+                await wait(200);
+                check(requests.length === stopped, 'Nothing asks while the page is left');
+                show('strip 2.jpg');
+                await until(() => find('.download-code'), 'After a filter, the code is back');
+                check(codes.length === 1 && codes[0].includes('strip%202.jpg'), 'The code is loaded again');
+                hasCode = false;
+                show('strip 3.jpg');
+                await until(() => codes.length > 3, 'A missing picture of the code is tried again');
+                check(!find('.download-code'), 'No broken picture');
+                hasCode = true;
+                await until(() => find('.download-code'), 'It appears later');
+                answer = { state: 'canceled', ends: null };
+                await until(() => !find('.download-code'), 'A canceled strip has no code');
+                check(!isVisible(find('.qrbtn')), 'And no button');
+                answer = { state: 'synced', ends };
+                show('strip 4.jpg');
+                await until(() => find('.download-code'), 'The code is there');
+                find('.deletebtn').click();
+                await until(() => !find('.download-code'), 'Deleting takes the code away at once');
+                photoBooth.reset();
+                check(!page.hasAttribute('data-download'), 'Nothing stays for the next guest');
+
+                // Gallery: the same window for a strip that is online
+                await photoBooth.showQrCode('strip 1.jpg');
+                check(find('.download-dialog') && !find('.modal'), 'The gallery opens the online code');
+                photoBooth.reset();
+                await until(() => !find('.download-dialog'), 'Leaving closes it');
+                result.textContent = 'PASS: The code for the download is shown for every state and size';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+            }
+        });
+    </script>
+</html>

@@ -30,7 +30,10 @@ const server = http.createServer((request, response) => {
         response.writeHead(404).end();
         return;
     }
-    response.writeHead(200, { 'Cache-Control': 'no-store', 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
+    response.writeHead(200, {
+        'Cache-Control': 'no-store',
+        'Content-Type': types[path.extname(file)] || 'application/octet-stream'
+    });
     fs.createReadStream(file).pipe(response);
 });
 
@@ -44,7 +47,9 @@ async function main() {
     let failed = 0;
 
     for (const name of pages) {
-        const page = await browser.newPage();
+        const page = await browser.newPage({
+            reducedMotion: name.includes('reduced-motion') ? 'reduce' : 'no-preference'
+        });
         const errors = [];
         page.on('pageerror', (error) => errors.push(error.message));
         let text = '';

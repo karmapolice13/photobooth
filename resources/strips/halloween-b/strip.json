@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 2,
+    "id": "halloween-b",
+    "name": "Moonlight",
+    "enabled": false,
+    "group": "halloween-b",
+    "season": {
+        "from": "10-01",
+        "to": "11-02"
+    },
+    "shotCount": 4,
+    "sheetMode": "single-strip",
+    "renderLayer": "overlay",
+    "canvas": {
+        "width": 600,
+        "height": 1800
+    },
+    "templateImage": "template.png",
+    "slots": [
+        {
+            "index": 1,
+            "x": 100,
+            "y": 324,
+            "w": 400,
+            "h": 300,
+            "fit": "cover"
+        },
+        {
+            "index": 2,
+            "x": 100,
+            "y": 634,
+            "w": 400,
+            "h": 300,
+            "fit": "cover"
+        },
+        {
+            "index": 3,
+            "x": 100,
+            "y": 944,
+            "w": 400,
+            "h": 300,
+            "fit": "cover"
+        },
+        {
+            "index": 4,
+            "x": 100,
+            "y": 1254,
+            "w": 400,
+            "h": 300,
+            "fit": "cover"
+        }
+    ]
+}
