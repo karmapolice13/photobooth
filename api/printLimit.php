@@ -7,8 +7,15 @@ use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\EventService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\PrintManagerService;
+use Photobooth\Service\UnfinishedStripService;
 
 header('Content-Type: application/json');
+
+// Only the server of the remote buttons calls it, which runs on the booth. It has no login, so nobody else may.
+if (!UnfinishedStripService::isBooth($_SERVER)) {
+    http_response_code(403);
+    die(json_encode(['error' => 'Only the booth can raise the print limit.']));
+}
 
 $loggerService = LoggerService::getInstance();
 $configurationService = ConfigurationService::getInstance();

@@ -264,6 +264,19 @@ final class EventRequestsTest extends TestCase
         self::assertSame([$id, 45], [$this->send('api/events.php')[1]['events'][0]['id'], $this->send('api/events.php')[1]['events'][0]['print_limit']]);
     }
 
+    public function testOnlyTheBoothRaisesThePrintLimit(): void
+    {
+        $file = $this->root . '/config/my.config.inc.php';
+        $before = file_get_contents($file);
+        $handle = curl_init($this->baseUrl . 'api/printLimit.php?increaseCount=5');
+        // As a proxy on the booth sends it for a phone
+        curl_setopt_array($handle, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => ['X-Forwarded-For: 192.168.1.20'], CURLOPT_TIMEOUT => 60]);
+        curl_exec($handle);
+
+        self::assertSame(403, curl_getinfo($handle, CURLINFO_RESPONSE_CODE));
+        self::assertSame($before, file_get_contents($file));
+    }
+
     public function testTheListOfTheShopCannotHaveTheNameOfAnEvent(): void
     {
         $file = $this->root . '/config/my.config.inc.php';
