@@ -147,6 +147,16 @@ Guests scan one code with their own mobile data. They do not join the shop's Wi-
 - **Seasonal booth screens:** start page, strip menu, capture, review, and result page can wear the same season as the strips, on the same dates. Style is minimal: one motif and one accent color, with today's layout and buttons. Nothing covers the camera picture. Off until staff turn it on. Each season has three looks that match its strips. Staff choose the look, and whether it follows the dates or stays on, in the settings.
 - **Owner:** `print-imaging-hw` for dates and files, `admin-customizer` for the page.
 
+### Designs and screens as files
+
+Asked for by the owner on 2026-12-28, together with the approval of the nine seasonal screens.
+
+- Strip designs and booth screens are files, not code. Staff download them, change the pictures in a program such as Canva, and upload them again. Nobody needs a new version of the app for a new design.
+- **Strip Designs:** download a design as one file, or only its picture, and upload both. The seasonal ones can be downloaded, too.
+- **Booth Screens:** each look is a set of pictures, colors, and a logo. The nine seasonal looks use the same format as those of the owner. Staff download a look, upload it, or make a new one from pictures.
+- A file from another person is checked like any other upload. It can hold pictures and settings, never code.
+- **Owner:** `admin-customizer` for strips, `ui-theme-screens` for screens.
+
 ### Animations and transitions
 
 - **Start page:** logo and button fade in, and the button pulses gently.

@@ -289,3 +289,51 @@ A design may have `dates`, a list with 1 entry for a `single-strip` and up to 2 
 - Counting never delays a guest and never stops a strip or a print. A lost count is logged.
 - The CSV opens in Excel, and names cannot start a formula there.
 
+## Contract: design files
+
+**Planned for 1.3.0.** The [plan](roadmap-phases.md#designs-and-screens-as-files) has the reasons.
+
+### Rules for both kinds
+
+- One design is one ZIP file with a JSON file and its pictures, all at the top level. Names in the ZIP are only `a-z`, `0-9`, `-`, `_`, and `.`. Anything else in it is refused, and nothing is unpacked before all checks pass.
+- Pictures from an upload are PNG or JPG and are saved again by the server. SVG, CSS, HTML, and scripts are never accepted. Only looks that come with the app may use SVG.
+- An upload never overwrites a design without a question. If the ID exists, staff choose between replacing it and adding it under a new name. Designs that come with the app are never replaced. An upload of a changed one is added as an own design.
+- A download has no guest photos, no settings of the booth, and no names of folders or people.
+- Admin login and CSRF token as on the other pages.
+
+### Strips
+
+- `strip-<id>.zip`: `strip.json` as in the strip design contract, and the pictures that it names. It is checked by `StripDesignService` like a saved design.
+- An uploaded design is off until staff turn it on.
+- **Picture only:** the template as PNG or JPG, for editing. Uploading a picture for an existing own design replaces its template and keeps the boxes, if the size fits.
+
+### Screens
+
+Each look has its own folder, `resources/screens/<id>/` for those of the app and `private/screens/<id>/` for own ones, with `screen.json`:
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "fiesta",
+  "name": "Fiesta",
+  "season": "summer",
+  "colors": { "background": "#efe8d2", "text": "#4b3420", "button": "#b8472a", "buttonText": "#ffffff" },
+  "logo": "original",
+  "pictures": { "start": "start.png", "menu": "menu.png", "result": "result.png" },
+  "layers": [{ "picture": "start-stars.png", "motion": "twinkle" }]
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `id`, `name` | As for strips |
+| `season` | Optional: `christmas`, `halloween`, or `summer`. With "Change by date", the look can be chosen for this season. |
+| `colors` | Six hex digits each. Text and buttons need a contrast of at least 4.5:1. The page names the pair that fails. |
+| `logo` | `original`, `cream`, `cream-gold`, `cream-orange`, or `none`. The app has these files, and an upload cannot change the logo. |
+| `pictures` | Optional for each screen. 1920 x 1080 px behind everything else, cut evenly at the edges on other screens. Without one, the background color is shown. |
+| `layers` | Optional, up to 6 see-through PNGs of the same size for the start page, each with one `motion`: `none`, `twinkle`, `fall`, `sway`, `drift`, or `wave` |
+
+- Logo, buttons, texts, and QR code are drawn by the booth and stay where they are. Pictures lie behind them. The QR code stays black on white.
+- A broken or missing look is logged, and the booth shows the normal screens.
+- The normal screens are part of the theme and can be neither replaced nor deleted.
+
