@@ -49,7 +49,9 @@ foreach ($textFields as $section => $fields) {
 $action = $data['type'] ?? null;
 
 if ($action === 'unlockPrint') {
-    echo json_encode(['success' => PrintManagerService::getInstance()->unlockPrint()]);
+    $printManager = PrintManagerService::getInstance();
+    $printManager->unlockPrint();
+    echo json_encode(['success' => !$printManager->isPrintLocked()]);
     exit();
 }
 
@@ -175,7 +177,7 @@ if ($action === 'reset') {
     $refuseSetting = static function (string $name, string $reason) use ($logger): never {
         $logger->debug('Configuration not saved.', ['setting' => $name, 'reason' => $reason]);
         http_response_code(422);
-        echo json_encode(['status' => 'error', 'message' => AdminSettingsCheck::describe($name, $reason)]);
+        echo json_encode(['status' => 'error', 'message' => AdminSettingsCheck::describe($name, $reason), 'setting' => $name]);
         exit;
     };
     $problem = AdminSettingsCheck::findNumberProblem($data, $defaultConfig)
@@ -430,6 +432,7 @@ if ($action === 'reset') {
         echo json_encode([
             'status' => 'success',
             'message' => 'New config saved.',
+            'turnedOff' => AdminSettingsCheck::describeTurnedOff($data, $newConfig),
         ]);
     } catch (InvalidConfigurationException $exception) {
         $logger->error('ERROR: Config can not be saved!', ['error' => $exception->getMessage()]);

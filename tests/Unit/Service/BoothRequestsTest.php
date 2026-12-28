@@ -787,6 +787,7 @@ final class BoothRequestsTest extends TestCase
         foreach ($refused as $setting => $data) {
             [$answer] = $this->saveSettings($data);
             self::assertSame(422, $answer['status'], $setting);
+            self::assertSame(array_key_first($data) . '[' . array_key_first(current($data)) . ']', $answer['data']['setting']);
             self::assertSame($this->label(...explode(':', $setting)), strtok($answer['data']['message'], "\n"));
             self::assertStringNotContainsString('photobooth.', $answer['data']['message']);
         }
@@ -801,6 +802,32 @@ final class BoothRequestsTest extends TestCase
         self::assertSame(-90, $stored['picture']['rotation']);
         self::assertArrayNotHasKey('take_frame', $stored['collage'] ?? [], 'Off is the default');
         self::assertSame([7, 0.5, 'private/screensavers/party'], [$stored['screensaver']['timeout_minutes'], $stored['screensaver']['text_backdrop_opacity'], $stored['screensaver']['folder_source']]);
+    }
+
+    public function testSettingsThatWereTurnedOffAreNamed(): void
+    {
+        [$answer, $stored] = $this->saveSettings([
+            'logo' => ['enabled' => 'true', 'path' => 'private/missing.png'],
+            'filters' => ['enabled' => 'true'],
+            'picture' => ['keep_original' => 'false'],
+            'get_request' => ['countdown' => 'true', 'processed' => 'false', 'server' => ''],
+            'print' => ['print_frame' => 'false', 'frame' => ''],
+        ]);
+        self::assertSame('success', $answer['data']['status'] ?? null, (string) json_encode($answer));
+        self::assertFalse($stored['logo']['enabled']);
+        self::assertSame(
+            [$this->label('frontpage', 'logo_enabled'), $this->label('pictures', 'filters_enabled'), $this->label('get_request', 'get_request_countdown')],
+            array_map(static fn (string $text): string => (string) strtok($text, "\n"), $answer['data']['turnedOff'])
+        );
+        self::assertStringContainsString($this->label('get_request', 'get_request_server'), $answer['data']['turnedOff'][2]);
+
+        [$answer] = $this->saveSettings(['filters' => ['enabled' => 'true'], 'picture' => ['keep_original' => 'true']]);
+        self::assertSame([], $answer['data']['turnedOff']);
+    }
+
+    public function testUnlockingIsASuccessWhenNothingWasLocked(): void
+    {
+        self::assertTrue($this->send([['admin.php', ['type' => 'unlockPrint']]])[0]['data']['success']);
     }
 
     public function testRandomPicturesComeFromTheChosenFolderOnly(): void

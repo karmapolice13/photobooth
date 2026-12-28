@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Admin panel check</title>
+    <style>
+        .adminContent {
+            height: 400px;
+            overflow: auto;
+        }
+        .pageLoader {
+            display: none;
+        }
+    </style>
+    <ul>
+        <li>
+            <a class="navItem" id="nav-first" href="#first"><span class="naviLabel">First</span></a>
+        </li>
+        <li>
+            <a class="navItem" id="nav-long" href="#long"><span class="naviLabel">Long</span></a>
+        </li>
+        <li>
+            <a class="navItem" id="nav-short" href="#short"><span class="naviLabel">Short</span></a>
+        </li>
+        <li>
+            <a class="navItem" id="nav-last" href="#last"><span class="naviLabel">Last</span></a>
+        </li>
+    </ul>
+    <span id="activeTabLabel"></span>
+    <form data-saving="saving" data-save-error="saveerror">
+        <input type="hidden" name="configuration_revision" value="1" />
+        <div class="adminContent">
+            <div class="adminSection visible" id="first" style="height: 300px">
+                <div class="adminSettingCard"><input name="event[textLeft]" value="Old" /></div>
+                <button type="button" id="help" class="adminHelp-button">?</button>
+            </div>
+            <div class="adminSection visible" id="long" style="height: 1500px"></div>
+            <div class="adminSection visible" id="short" style="height: 100px"></div>
+            <div class="adminSection visible" id="last" style="height: 100px">
+                <div class="adminSettingCard"><input name="print[limit]" value="1" /></div>
+            </div>
+        </div>
+        <div id="admin-message" tabindex="-1" hidden>
+            <p></p>
+            <button type="button">Close</button>
+        </div>
+        <button id="save-admin-btn" type="button">Save</button>
+    </form>
+    <button type="button" id="reset-btn">Reset</button>
+    <button type="button" id="databaserebuild-btn">Rebuild</button>
+    <button type="button" id="checkversion-btn">Check</button>
+    <button type="button" id="reset-print-lock-btn">Unlock</button>
+    <button type="button" id="reboot-btn">Reboot</button>
+    <button type="button" id="shutdown-btn">Shutdown</button>
+    <span id="current_version_text"></span>
+    <div class="pageLoader"><label></label></div>
+    <div class="adminToast">
+        <i class="adminToast-icon"></i>
+        <div class="headline"></div>
+    </div>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const environment = { publicFolders: { api: '/api' } };
+        const csrf = { key: 'csrf', token: 'test' };
+        const commands = [];
+        let answer;
+        const photoboothTools = {
+            getTranslation: (key) => key,
+            console: { log() {}, logDev() {} },
+            ajaxWithCsrf: ({ data }) => {
+                commands.push(data.mode);
+                return $.Deferred().resolve(answer);
+            }
+        };
+        const questions = [];
+        let isConfirmed = true;
+        window.confirm = (question) => {
+            questions.push(question);
+            return isConfirmed;
+        };
+        $.ajax = () => (answer === undefined ? $.Deferred().reject({ status: 500 }) : $.Deferred().resolve(answer));
+        window.fetch = async () => answer;
+    </script>
+    <script src="../../assets/js/admin/toast.js"></script>
+    <script src="../../assets/js/admin/index.js"></script>
+    <script src="../../assets/js/admin/buttons.js"></script>
+    <script src="../../assets/js/admin/navi.js"></script>
+    <script>
+        const check = (condition, message) => {
+            if (!condition) {
+                throw new Error(message);
+            }
+        };
+        const wait = (time = 50) => new Promise((resolve) => setTimeout(resolve, time));
+        const find = (selector) => document.querySelector(selector);
+        const isWarned = () => {
+            const event = new Event('beforeunload', { cancelable: true });
+            window.dispatchEvent(event);
+            return event.defaultPrevented;
+        };
+        const active = () => Array.from(document.querySelectorAll('.navItem.isActive'), (item) => item.id).join();
+
+        $(async function () {
+            try {
+                await wait();
+                // Menu
+                const content = find('.adminContent');
+                const entries = history.length;
+                check(active() === 'nav-first', 'The menu starts with ' + active());
+                for (const id of ['last', 'short', 'long', 'first']) {
+                    find('#nav-' + id).click();
+                    await wait();
+                    check(
+                        active() === 'nav-' + id && find('#activeTabLabel').textContent.toLowerCase() === id,
+                        `${id}: ${active()}`
+                    );
+                }
+                const seen = [];
+                for (let top = 0; top <= content.scrollHeight - content.clientHeight; top += 20) {
+                    content.scrollTop = top;
+                    await wait(20);
+                    seen.push(active());
+                }
+                check(
+                    [...new Set(seen)].join() === 'nav-first,nav-long,nav-short,nav-last' && seen.at(-1) === 'nav-last',
+                    'Scrolling marks ' + [...new Set(seen)].join()
+                );
+                check(history.length === entries, 'The menu fills the history');
+
+                // Unsaved changes
+                const field = find('[name="event[textLeft]"]');
+                check(!isWarned(), 'A warning without a change');
+                find('#help').click();
+                find('[name=configuration_revision]').value = '2';
+                check(!isWarned(), 'A warning after help or a new revision');
+                field.value = 'New';
+                field.dispatchEvent(new Event('input', { bubbles: true }));
+                check(isWarned() && find('#save-admin-btn').classList.contains('isDirty'), 'No warning after a change');
+                field.value = 'Old';
+                field.dispatchEvent(new Event('input', { bubbles: true }));
+                check(!isWarned() && !find('#save-admin-btn').classList.contains('isDirty'), 'A warning after undo');
+
+                // A refused save keeps the values and shows the setting
+                field.value = 'New';
+                find('[name="print[limit]"]').value = 'x';
+                content.scrollTop = 0;
+                answer = new Response(
+                    JSON.stringify({ status: 'error', message: '<b>Limit</b>', setting: 'print[limit]' }),
+                    { status: 422 }
+                );
+                find('#save-admin-btn').click();
+                await wait();
+                check(
+                    !find('#admin-message').hidden && find('#admin-message p').textContent === '<b>Limit</b>',
+                    'No message'
+                );
+                check(field.value === 'New' && isWarned() && !find('#save-admin-btn').disabled, 'The values are lost');
+                check(content.scrollTop > 1000 && find('.isRefused [name="print[limit]"]'), 'The setting is not shown');
+                find('#admin-message button').click();
+                check(find('#admin-message').hidden && !find('.isRefused'), 'The message stays');
+
+                // Results of the buttons
+                const toast = find('.adminToast');
+                const press = async (id, result, type, text) => {
+                    answer = result;
+                    find('#' + id).click();
+                    await wait();
+                    check(!find('.pageLoader').classList.contains('isActive'), id + ': the spinner stays');
+                    const shown = ['isSuccess', 'isError', 'isWarning'].filter((name) =>
+                        toast.classList.contains(name)
+                    );
+                    check(shown.join() === type && toast.textContent.trim() === text, `${id}: ${shown} ${toast.textContent}`);
+                };
+                await press('reset-print-lock-btn', undefined, 'isError', 'print:unlock_failed');
+                await press('reset-print-lock-btn', { success: false }, 'isError', 'print:unlock_failed');
+                await press('reset-print-lock-btn', { success: true }, 'isSuccess', 'print:unlocked');
+                await press('checkversion-btn', { checked: false }, 'isWarning', 'update_check_failed');
+                await press(
+                    'checkversion-btn',
+                    { checked: true, updateAvailable: false },
+                    'isSuccess',
+                    'using_latest_version'
+                );
+                await press('checkversion-btn', undefined, 'isWarning', 'update_check_failed');
+                await press('databaserebuild-btn', undefined, 'isError', 'rebuild_failed');
+                await press('databaserebuild-btn', 'success', 'isSuccess', 'success');
+                await press('databaserebuild-btn', 'error', 'isError', 'rebuild_failed');
+                toast.classList.remove('isError');
+                await press('reset-btn', new Response('Fatal error', { status: 500 }), 'isError', 'reset_failed');
+
+                // Reboot and shutdown ask first
+                questions.length = 0;
+                isConfirmed = false;
+                find('#reboot-btn').click();
+                find('#shutdown-btn').click();
+                check(questions.join() === 'reboot_confirm,shutdown_confirm' && commands.length === 0, 'No question');
+                isConfirmed = true;
+                await press('reboot-btn', { success: true }, 'isSuccess', 'reboot_started');
+                await press('shutdown-btn', { success: false }, 'isError', 'command_failed');
+                check(commands.join() === 'reboot,shutdown', 'Commands: ' + commands);
+
+                find('#result').textContent = 'PASS';
+            } catch (error) {
+                find('#result').textContent = 'FAIL: ' + error.message;
+            }
+            // The runner closes the page without a question.
+            find('form').reset();
+        });
+    </script>
+</html>

@@ -1,3 +1,4 @@
+/* eslint n/no-unsupported-features/node-builtins: "off" */
 /**
  * Screensaver module for Photobooth.
  * Exposes createScreensaver(deps) which returns the screensaver API.
@@ -29,8 +30,93 @@
         let screensaverSwitchTimeout;
         let screensaverFlip = false;
         let screensaverLastGallerySource = '';
+        let screensaverRun = 0;
+        let screensaverPicture = '';
+        let isPreview = false;
 
         const api = {};
+
+        const showProblem = function (key, folder = '') {
+            const dialog = document.createElement('dialog');
+            dialog.className = 'dialog rotarygroup';
+            dialog.style.maxWidth = '44rem';
+            const message = document.createElement('div');
+            message.className = 'dialog-message';
+            message.style.whiteSpace = 'pre-line';
+            message.textContent = photoboothTools.getTranslation(key).replace('%s', () => folder);
+            const buttons = document.createElement('div');
+            buttons.className = 'dialog-buttonbar';
+            const button = photoboothTools.button.create('close', 'fa fa-check', 'default', 'dialog-');
+            button.addEventListener('click', () => dialog.close());
+            buttons.append(button);
+            dialog.append(message, buttons);
+            dialog.addEventListener('close', () => dialog.remove());
+            document.body.append(dialog);
+            dialog.showModal();
+        };
+
+        // Guests stay on the start page, and the screensaver tries again later. Staff see the reason in the preview.
+        const giveUp = function (problem, wasPreview = isPreview) {
+            api.hide();
+            api.resetTimer();
+            if (wasPreview) {
+                showProblem(problem, config.screensaver.folder_source || 'private/screensavers');
+            }
+        };
+
+        const showGalleryPicture = function (source) {
+            imageEl
+                .off('error')
+                .one('error', function () {
+                    const fallback = fallbackSource();
+                    if (!fallback || fallback === source) {
+                        giveUp('screensaver:empty_gallery');
+                        return;
+                    }
+                    screensaverLastGallerySource = fallback;
+                    imageEl.one('error', () => giveUp('screensaver:empty_gallery')).attr('src', urlSafe(fallback));
+                })
+                .attr('src', urlSafe(source))
+                .show();
+        };
+
+        /**
+         * Load the picture before it is shown, because every request returns another one.
+         *
+         * @returns {Promise<boolean>} Whether the picture is shown
+         */
+        const showFolderPicture = async function (source) {
+            const run = screensaverRun;
+            const isForStaff = isPreview;
+            let picture = null;
+            let problem = 'screensaver:preview_failed';
+            try {
+                const response = await fetch(source, { cache: 'no-store' });
+                if (response.ok) {
+                    picture = await response.blob();
+                } else if (response.status === 404) {
+                    problem = 'screensaver:empty_folder';
+                }
+            } catch (error) {
+                photoboothTools.console.logDev('Screensaver: ' + error);
+            }
+            const isStopped = run !== screensaverRun;
+            if (picture === null) {
+                // Without a connection the last picture stays. A moved mouse must not hide the reason from staff.
+                if (isStopped ? isForStaff : screensaverPicture === '' || problem === 'screensaver:empty_folder') {
+                    giveUp(problem, isForStaff);
+                }
+                return false;
+            }
+            if (isStopped) {
+                return false;
+            }
+            const previous = screensaverPicture;
+            screensaverPicture = URL.createObjectURL(picture);
+            overlay.css('background-image', `url("${screensaverPicture}")`);
+            URL.revokeObjectURL(previous);
+            return true;
+        };
 
         api.resolveSource = function resolveSource() {
             const base = environment.publicFolders.api;
@@ -68,6 +154,13 @@
             overlay.css('display', 'none');
             startPage.removeClass('stage--screensaver');
             clearInterval(screensaverSwitchTimeout);
+            screensaverRun++;
+            isPreview = false;
+            if (screensaverPicture !== '') {
+                overlay.css('background-image', 'none');
+                URL.revokeObjectURL(screensaverPicture);
+                screensaverPicture = '';
+            }
 
             if (videoEl.length) {
                 const vid = videoEl.get(0);
@@ -75,7 +168,7 @@
                 vid.currentTime = 0;
                 videoEl.attr('src', '');
             }
-            imageEl.hide().attr('src', '');
+            imageEl.off('error').hide().attr('src', '');
             textTop.text('').hide();
             textCenter.text('').hide();
             textBottom.text('').hide();
@@ -194,7 +287,7 @@
 
             let nextSource = api.resolveSource();
             if (!nextSource && mode === 'gallery') {
-                nextSource = galleryFallbackSource();
+                nextSource = fallbackSource();
             }
 
             if (mode === 'gallery' || mode === 'folder') {
@@ -207,28 +300,17 @@
             }
 
             photoboothTools.console.logDev(`Screensaver: next source '${nextSource}'`);
-            if (nextSource) {
-                if (mode === 'folder') {
-                    overlay.css('background-image', nextSource ? `url("${nextSource}")` : 'none');
-                } else if (mode === 'gallery') {
-                    imageEl
-                        .one('error', function () {
-                            const fallback = galleryFallbackSource();
-                            if (fallback && fallback !== nextSource) {
-                                screensaverLastGallerySource = fallback;
-                                $(this).attr('src', urlSafe(fallback));
-                            }
-                        })
-                        .attr('src', urlSafe(nextSource))
-                        .show();
-                }
+            if (nextSource && mode === 'folder') {
+                showFolderPicture(nextSource);
+            } else if (nextSource && mode === 'gallery') {
+                showGalleryPicture(nextSource);
             }
             if (mode === 'gallery') {
                 api.toggleGalleryText();
             }
         };
 
-        api.show = function show(force = false) {
+        api.show = async function show(force = false) {
             if ((!force && !screensaverEnabled) || !overlay.length) {
                 return;
             }
@@ -253,8 +335,12 @@
                 api.resetTimer();
                 return;
             }
+            isPreview = force;
             if (mode === 'gallery') {
                 screensaverLastGallerySource = finalSource;
+            }
+            if (mode === 'folder' && !((await showFolderPicture(finalSource)) && startPage.hasClass('stage--active'))) {
+                return;
             }
 
             if (mode === 'video') {
@@ -270,25 +356,15 @@
             } else if (mode === 'gallery') {
                 videoEl.hide();
                 overlay.css('background-image', 'none');
-                imageEl
-                    .one('error', function () {
-                        const fallback = fallbackSource();
-                        if (fallback && fallback !== finalSource) {
-                            screensaverLastGallerySource = fallback;
-                            $(this).attr('src', urlSafe(fallback));
-                        }
-                    })
-                    .attr('src', urlSafe(finalSource))
-                    .show();
+                showGalleryPicture(finalSource);
                 api.toggleGalleryText();
             } else {
                 videoEl.hide();
                 imageEl.hide();
                 api.toggleGalleryText();
-                overlay.css(
-                    'background-image',
-                    finalSource ? `url("${mode === 'folder' ? finalSource : urlSafe(finalSource)}")` : 'none'
-                );
+                if (mode !== 'folder') {
+                    overlay.css('background-image', `url("${urlSafe(finalSource)}")`);
+                }
                 // Brand artwork must stay fully visible instead of being cropped to fill the screen.
                 const isBrandArtwork = mode === 'image' && finalSource.includes('resources/img/brand/');
                 overlay.css('background-size', isBrandArtwork ? 'contain' : 'cover');

@@ -1,65 +1,114 @@
 /* eslint n/no-unsupported-features/node-builtins: "off" */
-/* globals photoboothTools shellCommand csrf */
+/* globals photoboothTools shellCommand csrf openToast */
 $(function () {
     // Highlight save button on form changes
     const $saveButton = $('#save-admin-btn');
     const $pageLoader = $('.pageLoader');
-    const initialSerialized = $('form').serialize();
+    const $message = $('#admin-message');
+    const noticesKey = 'photoboothAdminNotices';
+    // The model list of the AI settings can renew the revision without a change by the admin.
+    const readForm = () =>
+        $.param(
+            $('form')
+                .serializeArray()
+                .filter(({ name }) => name !== 'configuration_revision')
+        );
+    let savedForm = readForm();
+    let isEdited = false;
+    let isLeaving = false;
 
-    $(document).on('change input', 'form :input', function () {
-        const currentSerialized = $('form').serialize();
+    $(document).on('change input click', 'form', function (event) {
+        isEdited ||= event.type !== 'click' && event.originalEvent?.isTrusted === true;
+        $saveButton.toggleClass('isDirty', readForm() !== savedForm);
+    });
 
-        if (currentSerialized !== initialSerialized) {
-            $saveButton.addClass('isDirty');
-        } else {
-            $saveButton.removeClass('isDirty');
+    // The page fills in the collage layouts by itself after it was opened.
+    document.addEventListener('adminFormReady', function () {
+        if (!isEdited) {
+            savedForm = readForm();
         }
     });
+
+    // Home, links in the menu, the back button, and closing the tab
+    window.addEventListener('beforeunload', function (event) {
+        if ($saveButton.length && !isLeaving && readForm() !== savedForm) {
+            event.preventDefault();
+            event.returnValue = true;
+        }
+    });
+
+    const reload = function () {
+        isLeaving = true;
+        window.location.reload();
+    };
+
+    const showMessage = function (text, isWarning = false) {
+        $message.toggleClass('adminMessage--warning', isWarning).prop('hidden', false).find('p').text(text);
+        $message.trigger('focus');
+    };
+    const hideMessage = function () {
+        $message.prop('hidden', true);
+        $('.adminSettingCard.isRefused').removeClass('isRefused');
+    };
+    $message.find('button').on('click', hideMessage);
+
+    const showSetting = function (name) {
+        const card = Array.from(document.querySelectorAll('.adminSettingCard [name]'))
+            .find((field) => field.name === name)
+            ?.closest('.adminSettingCard');
+        if (card?.offsetParent) {
+            card.classList.add('isRefused');
+            card.scrollIntoView({ block: 'center' });
+        }
+    };
+
+    const showLoader = (text) => $pageLoader.addClass('isActive').find('label').text(text);
+    const hideLoader = () => $pageLoader.removeClass('isActive');
+
+    // Written before the page was loaded again after saving
+    try {
+        const notices = JSON.parse(window.sessionStorage.getItem(noticesKey));
+        window.sessionStorage.removeItem(noticesKey);
+        if ($message.length && Array.isArray(notices) && notices.length > 0) {
+            showMessage(notices.join('\n\n'), true);
+        }
+    } catch (error) {
+        photoboothTools.console.logDev('Error:', error);
+    }
 
     $('#discard-admin-btn').on('click', function () {
         if ($saveButton.prop('disabled') || $pageLoader.is('.isActive, [data-loading-config]')) {
             return;
         }
-        $pageLoader.addClass('isActive').find('label').text(this.form.dataset.loading);
-        window.location.reload();
+        showLoader(this.form.dataset.loading);
+        reload();
     });
 
-    $('#reset-btn').on('click', function (e) {
+    $('#reset-btn').on('click', async function (e) {
         e.preventDefault();
-        const msg = photoboothTools.getTranslation('really_delete');
-        const really = confirm(msg);
-        const elem = $(this);
-        elem.addClass('saving');
-        if (really) {
-            // show loader
-            $('.pageLoader').addClass('isActive');
-            $('.pageLoader').find('label').html(photoboothTools.getTranslation('saving'));
-
-            const data = new FormData(document.querySelector('form'));
-            data.append('type', 'reset');
-            if (typeof csrf !== 'undefined') {
-                data.append(csrf.key, csrf.token);
-            }
-
-            fetch('../api/admin.php', {
-                method: 'POST',
-                body: data
-            })
-                .then((response) => response.json())
-                .then((data) => {
-                    if (data.status === 'success') {
-                        window.location.reload();
-                    } else {
-                        photoboothTools.console.logDev(data.message);
-                        window.location.reload();
-                    }
-                })
-                .catch((error) => {
-                    photoboothTools.console.logDev('Error:', error);
-                });
-        } else {
-            elem.removeClass('saving');
+        if (!confirm(photoboothTools.getTranslation('really_delete'))) {
+            return;
         }
+        showLoader(photoboothTools.getTranslation('saving'));
+
+        const data = new FormData(document.querySelector('form'));
+        data.append('type', 'reset');
+        if (typeof csrf !== 'undefined') {
+            data.append(csrf.key, csrf.token);
+        }
+        try {
+            const response = await fetch('../api/admin.php', { method: 'POST', body: data });
+            const result = await response.json();
+            if (response.ok && result.status === 'success') {
+                reload();
+                return;
+            }
+            photoboothTools.console.logDev(result.message);
+        } catch (error) {
+            photoboothTools.console.logDev('Error:', error);
+        }
+        hideLoader();
+        openToast(photoboothTools.getTranslation('reset_failed'), 'isError', 8000);
     });
 
     $saveButton.on('click', async function (e) {
@@ -70,7 +119,8 @@ $(function () {
         }
 
         const form = this.form;
-        $pageLoader.addClass('isActive').find('label').text(form.dataset.saving);
+        hideMessage();
+        showLoader(form.dataset.saving);
         this.disabled = true;
 
         const request = new AbortController();
@@ -90,7 +140,10 @@ $(function () {
             });
             result = await response.json();
             if (response.ok && result?.status === 'success') {
-                window.location.reload();
+                if (result.turnedOff?.length > 0) {
+                    window.sessionStorage.setItem(noticesKey, JSON.stringify(result.turnedOff));
+                }
+                reload();
                 return;
             }
         } catch (error) {
@@ -99,9 +152,12 @@ $(function () {
             window.clearTimeout(timeout);
         }
 
-        $pageLoader.removeClass('isActive');
+        hideLoader();
         this.disabled = false;
-        alert(result?.message || form.dataset.saveError);
+        showMessage(result?.message || form.dataset.saveError);
+        if (result?.setting) {
+            showSetting(result.setting);
+        }
     });
 
     $('#screensaver-preview-btn').on('click', function (e) {
@@ -625,11 +681,7 @@ $(function () {
 
     $('#test-connection').on('click', function (e) {
         e.preventDefault();
-        const elem = $(this);
-
-        // show loader
-        $('.pageLoader').addClass('isActive');
-        $('.pageLoader').find('label').html(photoboothTools.getTranslation('checking'));
+        showLoader(photoboothTools.getTranslation('checking'));
 
         $.ajax({
             url: '../api/testFtpConnection.php',
@@ -656,23 +708,13 @@ $(function () {
                 photoboothTools.console.log('Error checking FTP connection: ', jqXHR.responseText);
             },
 
-            complete: (jqXHR, textStatus) => {
-                const status = jqXHR.status;
-                let classes = 'isActive isSuccess';
-                let findClasses = '.success span';
-                if (status != 200 || jqXHR.responseJSON.response != 'success' || textStatus != 'success') {
-                    classes = 'isActive isError';
-                    findClasses = '.error span';
+            complete: (jqXHR) => {
+                hideLoader();
+                if (jqXHR.responseJSON?.response === 'success') {
+                    openToast(photoboothTools.getTranslation('success'));
+                } else {
+                    openToast(photoboothTools.getTranslation('saveerror'), 'isError', 6000);
                 }
-
-                $('.pageLoader').removeClass('isActive');
-                $('.adminToast').addClass(classes);
-                const msg = elem.find(findClasses).html();
-                $('.adminToast').find('.headline').html(msg);
-
-                setTimeout(function () {
-                    $('.adminToast').removeClass('isActive');
-                }, 2000);
             }
         });
     });
@@ -684,125 +726,87 @@ $(function () {
         return false;
     });
 
+    const showFailure = function (key) {
+        openToast(photoboothTools.getTranslation(key), 'isError', 8000);
+    };
+
     $('#databaserebuild-btn').on('click', function (e) {
         e.preventDefault();
-        const elem = $(this);
+        showLoader(photoboothTools.getTranslation('busy'));
 
-        // show loader
-        $('.pageLoader').addClass('isActive');
-        $('.pageLoader').find('label').html(photoboothTools.getTranslation('busy'));
-
-        $.ajax({
-            url: '../api/rebuildImageDB.php',
-            data: { [csrf.key]: csrf.token },
-            // eslint-disable-next-line no-unused-vars
-            success: function (resp) {
-                $('.pageLoader').removeClass('isActive');
-                $('.adminToast').addClass('isActive isSuccess');
-                const msg = elem.find('.success span').html();
-                $('.adminToast').find('.headline').html(msg);
-
-                setTimeout(function () {
-                    $('.adminToast').removeClass('isActive');
-                }, 3000);
-            }
-        });
+        $.ajax({ url: '../api/rebuildImageDB.php', data: { [csrf.key]: csrf.token }, dataType: 'json' })
+            .done((result) => {
+                if (result === 'success') {
+                    openToast(photoboothTools.getTranslation('success'));
+                } else {
+                    showFailure('rebuild_failed');
+                }
+            })
+            .fail(() => showFailure('rebuild_failed'))
+            .always(hideLoader);
     });
+
+    const showVersion = function (data) {
+        const $current = $('#current_version_text');
+        const $available = $('#available_version_text, #available_version').empty();
+        if (!data?.checked) {
+            const text = photoboothTools.getTranslation('update_check_failed');
+            $current.text(text);
+            openToast(text, 'isWarning', 6000);
+            return;
+        }
+
+        let text = photoboothTools.getTranslation('update_available');
+        if (!data.updateAvailable) {
+            text = photoboothTools.getTranslation('using_latest_version');
+            $current.text(text);
+        } else if (/^\d+\.\d+\.\d+$/u.test(data.availableVersion)) {
+            $current.text(photoboothTools.getTranslation('current_version'));
+            $('#current_version').text(data.currentVersion);
+            $available.first().text(photoboothTools.getTranslation('available_version'));
+            $available.last().text(data.availableVersion);
+            if (data.canUpdate) {
+                $available.last().append($('<div>').text(photoboothTools.getTranslation('update_available_howto')));
+            }
+        } else {
+            text = photoboothTools.getTranslation('test_update_available');
+            $current.text(text);
+        }
+        openToast(text, 'isSuccess', 4000);
+    };
 
     $('#checkversion-btn').on('click', function (ev) {
         ev.preventDefault();
-        const elem = $(this);
+        showLoader(photoboothTools.getTranslation('checking'));
 
-        // show loader
-        $('.pageLoader').addClass('isActive');
-        $('.pageLoader').find('label').html(photoboothTools.getTranslation('checking'));
-
-        $.ajax({
-            url: '../api/checkVersion.php',
-            method: 'GET',
-            data: { [csrf.key]: csrf.token },
-            success: (data) => {
-                $('#checkVersion').empty();
-                photoboothTools.console.log('data', data);
-                if (!data.checked) {
-                    $('#current_version_text').text(photoboothTools.getTranslation('update_check_failed'));
-                } else if (!data.updateAvailable) {
-                    $('#current_version_text').text(photoboothTools.getTranslation('using_latest_version'));
-                } else if (/^\d+\.\d+\.\d+$/u.test(data.availableVersion)) {
-                    $('#current_version_text').text(photoboothTools.getTranslation('current_version'));
-                    $('#current_version').text(data.currentVersion);
-                    $('#available_version_text').text(photoboothTools.getTranslation('available_version'));
-                    $('#available_version').text(data.availableVersion);
-                    if (data.canUpdate) {
-                        $('#available_version').append(
-                            $('<div>').text(photoboothTools.getTranslation('update_available_howto'))
-                        );
-                    }
-                } else {
-                    $('#current_version_text').text(photoboothTools.getTranslation('test_update_available'));
-                }
-
-                $('.pageLoader').removeClass('isActive');
-                $('.adminToast').addClass('isActive isSuccess');
-                const msg = elem.find('.success span').html();
-                $('.adminToast').find('.headline').html(msg);
-
-                setTimeout(function () {
-                    $('.adminToast').removeClass('isActive');
-                }, 2000);
-            },
-
-            error: (jqXHR) => {
+        $.ajax({ url: '../api/checkVersion.php', data: { [csrf.key]: csrf.token }, dataType: 'json' })
+            .done(showVersion)
+            .fail((jqXHR) => {
                 photoboothTools.console.log('Error checking Version: ', jqXHR.responseText);
-
-                $('.pageLoader').removeClass('isActive');
-                $('.adminToast').addClass('isActive isError');
-                const msg = elem.find('.error span').html();
-                $('.adminToast').find('.headline').html(msg);
-
-                setTimeout(function () {
-                    $('.adminToast').removeClass('isActive');
-                }, 2000);
-            }
-        });
+                showVersion(null);
+            })
+            .always(hideLoader);
     });
 
     $('#reset-print-lock-btn').on('click', function (e) {
         e.preventDefault();
-        const elem = $(this);
-
-        // show loader
-        $('.pageLoader').addClass('isActive');
-        $('.pageLoader').find('label').html(photoboothTools.getTranslation('busy'));
+        showLoader(photoboothTools.getTranslation('busy'));
 
         $.ajax({
             method: 'POST',
             url: '../api/admin.php',
-            data: {
-                type: 'unlockPrint',
-                [csrf.key]: csrf.token
-            },
-            success: (data) => {
-                $('.pageLoader').removeClass('isActive');
-                if (data.success) {
-                    $('.adminToast').addClass('isActive isSuccess');
-                    const msg = elem.find('.success span').html();
-                    $('.adminToast').find('.headline').html(msg);
+            dataType: 'json',
+            data: { type: 'unlockPrint', [csrf.key]: csrf.token }
+        })
+            .done((data) => {
+                if (data.success === true) {
+                    openToast(photoboothTools.getTranslation('print:unlocked'), 'isSuccess', 4000);
                 } else {
-                    $('.adminToast').addClass('isActive isError');
-                    const msg = elem.find('.error span').html();
-                    $('.adminToast').find('.headline').html(msg);
+                    showFailure('print:unlock_failed');
                 }
-                setTimeout(function () {
-                    $('.adminToast').removeClass('isActive');
-                }, 2000);
-            },
-            error: () => {
-                $('.pageLoader').removeClass('isActive');
-                $('.adminToast').addClass('isActive isError').find('.headline').html(elem.find('.error span').html());
-                setTimeout(() => $('.adminToast').removeClass('isActive'), 2000);
-            }
-        });
+            })
+            .fail(() => showFailure('print:unlock_failed'))
+            .always(hideLoader);
     });
 
     $('#reset-print-count-btn').on('click', async function (e) {
@@ -810,8 +814,7 @@ $(function () {
         if (!confirm(photoboothTools.getTranslation('print:reset_count_confirm'))) {
             return;
         }
-        const elem = $(this);
-        $('.pageLoader').addClass('isActive').find('label').html(photoboothTools.getTranslation('busy'));
+        showLoader(photoboothTools.getTranslation('busy'));
         let success = false;
         try {
             const data = await $.ajax({
@@ -824,15 +827,13 @@ $(function () {
         } catch {
             // Shown below
         }
-        $('.pageLoader').removeClass('isActive');
-        const toast = $('.adminToast').addClass('isActive ' + (success ? 'isSuccess' : 'isError'));
+        hideLoader();
         if (success) {
             $(document.getElementById('print:print_count')).find('.adminInfoValue').text('0');
-            toast.find('.headline').html(elem.find('.success span').html());
+            openToast(photoboothTools.getTranslation('success'));
         } else {
-            toast.find('.headline').text(photoboothTools.getTranslation('print:reset_count_failed'));
+            showFailure('print:reset_count_failed');
         }
-        setTimeout(() => toast.removeClass('isActive'), success ? 2000 : 6000);
     });
 
     $('#soundtest-btn').on('click', function (ev) {
@@ -893,14 +894,18 @@ $(function () {
 
     $('#reboot-btn').on('click', function (ev) {
         ev.preventDefault();
-        shellCommand('reboot');
+        if (confirm(photoboothTools.getTranslation('reboot_confirm'))) {
+            shellCommand('reboot');
+        }
 
         return false;
     });
 
     $('#shutdown-btn').on('click', function (ev) {
         ev.preventDefault();
-        shellCommand('shutdown');
+        if (confirm(photoboothTools.getTranslation('shutdown_confirm'))) {
+            shellCommand('shutdown');
+        }
 
         return false;
     });

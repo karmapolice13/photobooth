@@ -93,6 +93,60 @@ body {
   }
 }
 
+/**
+ * Message above the save button
+ */
+.adminMessage {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-height: 40vh;
+  margin-top: 12px;
+  padding: 4px 4px 4px 16px;
+  overflow-y: auto;
+  border: 2px solid #991b1b;
+  border-radius: 12px;
+  background: #fee2e2;
+  color: #7f1d1d;
+
+  &:focus {
+    outline: none;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+
+  &--warning {
+    border-color: #92400e;
+    background: #fef3c7;
+    color: #78350f;
+  }
+
+  p {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+  }
+}
+
+.adminSettingCard.isRefused {
+  outline: 3px solid #b91c1c;
+}
+
+select {
+  text-overflow: ellipsis;
+}
+
 code {
   background: #eee;
   padding: 3px 5px;

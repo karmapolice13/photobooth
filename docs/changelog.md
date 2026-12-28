@@ -44,8 +44,13 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - The version check in the admin panel asks this fork and says so when there is no internet. Releases carry their real version number and a SHA-256 file.
 - Fixed `view.php` and `package-lock.json` missing from release packages. `view.php` is the page behind the QR code.
 - Optional staff panel behind a PIN: tap the hidden corner of the start page six times to restart or choose the camera, print one of the last photos again, send waiting uploads and e-mails, or reload the booth. Turn it on under **Admin → Login**.
+- The admin panel asks before you leave with unsaved changes: with the home button, a link in the menu, the back button of the browser, or when closing the tab.
+- The menu of the admin panel marks the section on the screen, also short sections and the last one. The back button of the browser leaves the page instead of going through all sections.
+- After saving, the admin panel lists the settings that were turned off because they need another setting, for example the logo without a picture.
+- Clear messages in the admin panel: a refused setting is shown and marked in red, deleting a theme, reboot, and shutdown ask first, and a failed reset, rebuild, theme import, or version check says so.
+- With an empty screensaver folder, guests stay on the start page, and the preview explains how to add pictures.
 - The admin panel names the setting when something cannot be saved, for example a login without a password or PIN, a PIN that does not have 4 digits, or a number field without a number. Nothing is saved until it is corrected.
-- The file uploader accepts names with spaces and special characters, videos for the screensaver, and TTF fonts. Files get a safe name, never replace other files, and every refused file shows the reason.
+- The file uploader accepts names with spaces and special characters, videos for the screensaver, and TTF fonts. Files get a safe name, never replace other files, and every refused file shows the reason. The size and the number of files are checked before the upload starts.
 - The admin panel on Windows no longer shows the settings and buttons that only work on Linux: hardware buttons, USB sync, reboot, and shutdown. Stored values stay.
 - The Windows setup takes the time zone from Windows for a new booth. Existing settings stay.
 - Recover from a missing, busy, blocked or frozen device cam. Guests see what is wrong, and an unplugged camera continues by itself, also during a collage.

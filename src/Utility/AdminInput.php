@@ -520,7 +520,7 @@ class AdminInput
         return '
             ' . self::renderHeadline($label) . '
             <div class="flex flex-col gap-2">
-                <div class="flex flex-col md:flex-row gap-2 items-stretch md:items-center">
+                <div class="flex flex-col gap-2">
                     <input
                         type="hidden"
                         name="theme[current]"
@@ -531,12 +531,12 @@ class AdminInput
                         type="text"
                         value="' . htmlspecialchars($currentTheme, ENT_QUOTES) . '"
                         autocomplete="off"
-                        class="flex-1 min-w-0 h-9 border border-solid border-gray-300 focus:border-brand-1 rounded-md px-2 text-sm"
+                        class="w-full h-9 border border-solid border-gray-300 focus:border-brand-1 rounded-md px-2 text-sm"
                         placeholder="' . $languageService->translate('theme_name_placeholder') . '"
                     />
                     <select
                         id="theme-select"
-                        class="flex-1 min-w-0 h-9 border border-solid border-gray-300 focus:border-brand-1 rounded-md px-2 text-sm"
+                        class="w-full h-9 border border-solid border-gray-300 focus:border-brand-1 rounded-md px-2 text-sm"
                     >
                         ' . $options . '
                     </select>
