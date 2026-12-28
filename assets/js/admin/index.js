@@ -1,4 +1,4 @@
-/* globals photoboothTools */
+/* globals photoboothTools openToast */
 $(function () {
     initDirtyTracking();
     initStartpageTextPositionConstraint();
@@ -15,7 +15,7 @@ $(function () {
         $wrapper.find('.adminCheckbox-true').toggleClass('hidden', !this.checked);
         $wrapper.find('.adminCheckbox-false').toggleClass('hidden', this.checked);
     });
-    initCollageLayoutOptions();
+    initCollageLayoutOptions().finally(() => document.dispatchEvent(new Event('adminFormReady')));
 });
 
 // The browser opens, closes, and stacks the help texts (popover). This keeps them inside the window.
@@ -368,6 +368,11 @@ const shellCommand = function ($mode, $filename = '') {
         })
         .done(function (result) {
             photoboothTools.console.log($mode, 'result: ', result);
+            if (result?.success === true) {
+                openToast(photoboothTools.getTranslation($mode + '_started'), 'isSuccess', 10000);
+            } else {
+                openToast(photoboothTools.getTranslation('command_failed'), 'isError', 8000);
+            }
         })
         .fail(function (xhr, status, errorThrown) {
             if (photoboothTools.isCsrfErrorResponse(xhr)) {
@@ -375,6 +380,7 @@ const shellCommand = function ($mode, $filename = '') {
                 return;
             }
             photoboothTools.console.log($mode, 'result: ', errorThrown);
+            openToast(photoboothTools.getTranslation('command_failed'), 'isError', 8000);
         });
 };
 

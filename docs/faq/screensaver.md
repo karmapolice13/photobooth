@@ -15,7 +15,9 @@ The screensaver keeps the start screen fresh and prevents burn‑in when guests 
 2. Choose the folder **screensavers**, select your pictures or MP4 videos, and click **Upload**.
 3. Reload the admin panel. The files are now in the picture and video choosers.
 
-Spaces and special characters in the names are replaced, so `photo (1).jpg` becomes `photo_1.jpg`. If a folder is missing or has no pictures, the screensaver stays empty and the reason is in the main log of the debug panel.
+Spaces and special characters in the names are replaced, so `photo (1).jpg` becomes `photo_1.jpg`. The page checks the size and the number of the files before it sends them, and lists every file that was not saved with the reason.
+
+If the folder is missing or has no pictures, guests keep seeing the start page, and the screensaver starts by itself once there are pictures. **Open preview** in the **Screensaver** section tells you when the folder is empty and how to add pictures. The preview uses the saved settings, so save first.
 
 ## Text overlay and styling
 

@@ -13,7 +13,7 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 - **Updates take one double click.** **Update Booth** downloads, checks, and installs a release, and the old version comes back if the new one fails. It is not tested on Windows yet and needs a first release.
 - **QR on the guest's phone needs a real test.** The network address and the Wi-Fi code are built. A router and real phones are still needed.
 - **Cloud features are optional.** Online galleries, SMS, and remote dashboards are not needed to run an event.
-- **Cost:** LumaBooth for Windows is listed at $17 a month billed yearly (about $204 a year) or $49.99 month to month [1]. This fork has no licence fee. Printing, a router, and optional AI services still cost money.
+- **Cost:** LumaBooth for Windows is listed at $17 a month billed yearly (about $204 a year) or $49.99 month to month [1]. This fork has no licence fee. Printing and a router still cost money.
 
 ## Names and method
 
@@ -38,7 +38,7 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 | GIF and boomerang | Yes [5], [7] | **Partial.** `api/applyVideoEffects.php` needs ffmpeg and a video command. The Windows `take_video` command is empty. | Only with a custom command |
 | Button labels guests understand | Not confirmed | **Partial.** The start button says "Collage", and review offers "Continue" and "Abort" (`resources/lang/en.json`) | Yes |
 | Filters | Yes [4] | **Present.** 25 filters plus "plain" in `src/Enum/ImageFilterEnum.php` | Yes |
-| Green screen | Yes [4] | **Present.** `chroma/`, `assets/js/chromakeying.js` | Yes |
+| Green screen | Yes [4] | **Removed** in 1.2.0 | - |
 
 ### Layouts and print
 
@@ -61,9 +61,9 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 | --- | --- | --- | --- |
 | QR over local Wi-Fi | Yes, in the Windows app and LumaShare [10] | **Present** (`qr.address`, `QrLinkUtility`), untested on real phones. Without an address the QR button still shows, with a note to ask the staff. See [QR without internet](#qr-without-internet). | Yes, with a router |
 | QR to join the Wi-Fi | Yes, in LumaShare [11] | **Present** (`webserver.wifi_qr`), off by default, untested on real phones | Yes, with a router |
-| Online gallery | Yes, fotoShare Cloud [1] | **Partial.** FTP upload to web space you already have (`RemoteStorageService`) | No |
-| Email | Yes [12] | **Present.** `api/sendPic.php`, with your own SMTP account | Needs internet to send |
-| Retry when internet returns | Yes for email and SMS; the Windows source is from 2014 [12] | **Present.** Server outbox for FTP and email (`src/Service/OutboxService.php`) | Yes, it waits |
+| Online gallery | Yes, fotoShare Cloud [1] | **Removed** in 1.2.0. Guests use the local QR code | - |
+| Email | Yes [12] | **Removed** in 1.2.0. Guests use the local QR code | - |
+| Retry when internet returns | Yes for email and SMS; the Windows source is from 2014 [12] | Not needed, because nothing is sent over the internet | - |
 | SMS | $10 a month extra [1] | **Missing** | No |
 
 ### Reliability and kiosk
@@ -76,7 +76,7 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 | Return to start | Not confirmed | **Present.** `api.resetTimeOut` and `api.collageIdle` in `assets/js/core.js` | Yes |
 | No lost or duplicate photos | Not confirmed | **Present.** One capture ID per shot (`CaptureResultService`) | Yes |
 | PIN lock | Yes, with a delay after wrong tries [14] | **Partial.** Admin PIN in `login/index.php` and a separate staff PIN (`StaffAccessService`), both off by default. Leaving the kiosk browser with a keyboard is not covered. | Yes |
-| Operator recovery menu | Not confirmed | **Present.** Staff panel: restart the camera, print again, send waiting items, reload (`assets/js/staffpanel.js`, `api/staff.php`). Off by default. It cannot show paper or printer errors. | Yes |
+| Operator recovery menu | Not confirmed | **Present.** Staff panel: restart the camera, print again, reload (`assets/js/staffpanel.js`, `api/staff.php`). Off by default. It cannot show paper or printer errors. | Yes |
 | Server stops for a moment | Not confirmed | **Present.** `sw.js` shows `offline.html`, then continues. Photos need the server. | Yes |
 | Install and start on Windows | Not confirmed | **Present.** Scripts in `resources/windows/`. The setup worked on the owner's laptop, not yet on the Mini PC. | Yes, with the downloads in `bundle/` |
 | Update | Not confirmed | **Present.** `setup-sulyaptala.ps1` downloads a release, compares its checksum, and restores the old version after a failure. Not tested on Windows yet. | Yes, with a ZIP in Downloads |
@@ -89,10 +89,10 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 | --- | --- | --- | --- |
 | Look per event | Events with settings, synced online [2] | **Present.** Themes with export and import (`ThemeService`) | Yes |
 | Photos separated per event | Yes [6] | **Missing.** One shared image folder, cleared by the reset in `api/admin.php` | - |
-| Consent, disclaimer, survey | Yes [15] | **Missing.** There is only a notice for AI uploads | - |
+| Consent, disclaimer, survey | Yes [15] | **Missing** | - |
 | Automatic delete after N days | Not confirmed | **Missing.** Manual reset only | - |
-| Counters | Sharing status in LumaShare [11] | **Partial.** Print count, file counts, and AI use | Yes |
-| AI portraits | 20 free, then $0.10 each [1] | **Present.** Several paid services, or ComfyUI on your own hardware (`src/Ai/ComfyUiAdapter.php`) | Only with ComfyUI and a strong enough PC |
+| Counters | Sharing status in LumaShare [11] | **Partial.** Print count and file counts | Yes |
+| AI portraits | 20 free, then $0.10 each [1] | **Removed** in 1.2.0 | - |
 
 ## QR without internet
 
@@ -102,7 +102,6 @@ Yes, it can work without internet. The photo page and the download come from the
 2. **A fixed address** for the Mini PC, such as `192.168.8.10`, reserved in the router.
 3. **The network address in the admin panel** under **QR Code**. The booth itself stays on `http://localhost` for the camera. The panel warns when phones cannot open the code.
 4. **A firewall rule** that lets the guest network reach the web server.
-5. **FTP QR turned off** (`ftp.useForQr`), because that link needs the internet.
 
 Guests must join the Wi-Fi first. Phones may warn about "no internet" or use mobile data instead. Test with an iPhone and an Android phone.
 
@@ -110,7 +109,7 @@ Guests must join the Wi-Fi first. Phones may warn about "no internet" or use mob
 
 **Must have, offline and free**
 
-- **Built:** capture, countdown, strips, retake, filters, frames, camera recovery, safe reset, idle screen, branding, doubled print sheets, staff panel, Windows setup, upload and email retry.
+- **Built:** capture, countdown, strips, retake, filters, frames, camera recovery, safe reset, idle screen, branding, doubled print sheets, staff panel, and Windows setup.
 - **Works after manual setup:** QR that opens on phones without internet, the staff panel, and the admin login.
 - **To verify on the real booth:** the Canon, printing, cutting, and copies on the HiTi.
 - **To build:** clear guest screens, a clear message when no print comes out, and a safe one-click update.
@@ -119,12 +118,12 @@ Guests must join the Wi-Fi first. Phones may warn about "no internet" or use mob
 
 | Feature | Free alternative | Decision |
 | --- | --- | --- |
-| fotoShare online gallery | Local QR. Optional FTP upload to web space you already have. | Replace |
-| SMS and WhatsApp | QR or email | Skip |
+| fotoShare online gallery | Local QR | Replace |
+| SMS, WhatsApp, and email | Local QR | Skip |
 | Event sync and web dashboard | Theme export and import | Replace |
 | Template library | Own artwork with JSON layouts | Replace |
 | Direct camera control | USB webcam, or digiCamControl for DSLR | Replace |
-| AI portraits | ComfyUI on a suitable PC, or leave it off | Optional |
+| AI portraits | None | Skip |
 | LumaShare station | The booth gallery opened on a second device | Replace |
 
 ## Backlog
@@ -135,7 +134,6 @@ Effort: S is one small PR, M is one normal PR, L is several. Owners are listed i
 
 | Upgrade | Where |
 | --- | --- |
-| Retry queue for FTP and email | `src/Service/OutboxService.php`, `api/outbox.php` |
 | Local QR and Wi-Fi code | `src/Utility/QrLinkUtility.php`, `api/qrcode.php` |
 | 4x6 sheets, doubled strips, copies, printing without a dialog | `src/Utility/PrintSheetUtility.php`, `photoboothTools.printSheet` |
 | Retake any photo of a strip | `api.collageReview` |

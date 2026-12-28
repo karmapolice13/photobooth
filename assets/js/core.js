@@ -513,8 +513,7 @@ const photoBooth = (function () {
          */
         intercept: function (photoStyle) {
             if (!this.isOpen) {
-                const isNewStrip =
-                    photoStyle === PhotoStyle.COLLAGE && !currentCollageFile && !api.nextCollageNumber;
+                const isNewStrip = photoStyle === PhotoStyle.COLLAGE && !currentCollageFile && !api.nextCollageNumber;
                 if (!isNewStrip || api.isStripDesignChosen || api.stripDesigns.length < 2 || designsPage.length === 0) {
                     return false;
                 }
@@ -2798,11 +2797,7 @@ const photoBooth = (function () {
         });
     }
 
-    if (
-        typeof onStandaloneGalleryView === 'undefined' &&
-        config.collage.enabled &&
-        config.collage.allow_selection
-    ) {
+    if (typeof onStandaloneGalleryView === 'undefined' && config.collage.enabled && config.collage.allow_selection) {
         const collageModal = $('#collageSelectorModal');
         const closeBtn = $('#collageSelectorClose');
         const optionButtons = $('.collageSelector__option');

@@ -207,9 +207,9 @@ Each item is its own step and needs approval first, except the GIF from the stri
 | Feature | Why it waits |
 | --- | --- |
 | Video, 360, and slow motion | Large files, special hardware, and no use for a strip shop |
-| E-mail | The app has it already, off by default. It needs a mail account, and sending needs the internet. |
+| E-mail | Removed in 1.2.0. It needs a mail account and the internet, and the QR code is enough. |
 | SMS and WhatsApp | Need the internet and an outside provider, usually paid. They also store guests' phone numbers. |
 | LED lighting in step with the booth | Needs a controller that is not chosen yet |
 | Cloud template browser | Needs the internet and an online account |
-| AI portraits | The app has optional AI themes. They need paid outside services. |
-| Background removal | The app has a green screen mode and an optional `rembg` command. Speed on the Mini PC is unknown. |
+| AI portraits | Removed in 1.2.0. They need paid outside services. |
+| Background removal | The green screen and the `rembg` option were removed in 1.2.0, because the booth does not use them. |

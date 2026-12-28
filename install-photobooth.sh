@@ -2620,6 +2620,7 @@ function start_git_install() {
 function fix_git_modules() {
     local PHOTOBOOTH_SUBMODULES=(
         'vendor/rpihotspot'
+        'vendor/Seriously'
     )
 
     if [[ -z "$INSTALLFOLDERPATH" ]]; then
@@ -2637,7 +2638,7 @@ function fix_git_modules() {
 
     for submodule in "${PHOTOBOOTH_SUBMODULES[@]}"; do
         if [ -d "${INSTALLFOLDERPATH}/${submodule}" ]; then
-            if grep -q "$submodule" "./.gitmodules"; then
+            if grep -qs "$submodule" "./.gitmodules"; then
                 info "GitHub submodules" "Adding global safe.directory: ${INSTALLFOLDERPATH}/${submodule}"
                 sudo -u www-data git config --global --add safe.directory "$INSTALLFOLDERPATH/$submodule" >/dev/null 2>&1
             else

@@ -1,74 +1,72 @@
 $(function () {
-    // init navi item
-    getInitialNaviItem();
+    const content = document.querySelector('.adminContent');
+    if (!content || !document.querySelector('.navItem')) {
+        return;
+    }
 
-    // item click
-    $('.navItem').on('click', function () {
-        setNaviItem($(this)[0].id.replace('nav-', ''));
+    // The section chosen in the menu stays marked until the page is scrolled, even if a short one cannot reach the top.
+    let chosenPosition = null;
+
+    const mark = function (id) {
+        // Not added to the history, so the back button of the browser leaves the page.
+        window.history.replaceState(null, '', '#' + id);
+        setNaviItem(id);
+    };
+
+    const choose = function (id) {
+        document.getElementById(id).scrollIntoView();
+        chosenPosition = content.scrollTop;
+        mark(id);
+    };
+
+    $('.navItem').on('click', function (event) {
+        event.preventDefault();
+        choose(this.id.replace('nav-', ''));
     });
-});
 
-function isElementInViewport(el) {
-    let offset = 40;
-    if ($('#activeTabLabel').is(':visible')) {
-        offset = 100;
-    }
-    if (typeof jQuery === 'function' && el instanceof jQuery) {
-        el = el[0];
-    }
-    const rect = el.getBoundingClientRect();
-    const isActive = rect.top <= offset && rect.top >= -el.clientHeight;
-
-    if (isActive) {
-        return true;
-    }
-
-    return false;
-}
-$('.adminContent').on('scroll', function () {
-    $('.adminSection.visible').each(function (idx, el) {
-        if (isElementInViewport(el)) {
-            const hash = window.location.hash;
-            const urlHash = '#' + el.id;
-            if (hash != urlHash) {
-                window.history.pushState(null, null, urlHash);
-                setNaviItem(el.id);
-            }
+    content.addEventListener('scroll', function () {
+        if (content.scrollTop === chosenPosition) {
+            return;
+        }
+        chosenPosition = null;
+        const id = findSectionOnScreen(content)?.id;
+        if (id && window.location.hash !== '#' + id) {
+            mark(id);
         }
     });
+
+    const id = window.location.hash.slice(1);
+    if (document.getElementById(id)?.matches('.adminSection.visible') && document.getElementById('nav-' + id)) {
+        choose(id);
+    } else {
+        setNaviItem(document.querySelector('.navItem').id.replace('nav-', ''));
+    }
 });
 
-function getInitialNaviItem() {
-    if ($('.navItem')[0]) {
-        const urlHash = window.location.hash;
-        const hash = urlHash.replace('#', '');
-        if (hash) {
-            setNaviItem(hash);
-            $(urlHash)[0].scrollIntoView();
-        } else {
-            $('.navItem').removeClass('isActive');
-            $('.navItem').first().addClass('isActive');
-            const itemName = $('.navItem.isActive').find('.naviLabel').html();
-            $('#activeTabLabel').html(itemName);
-        }
-    }
+/**
+ * The section in the middle of the window. Near the start and the end the line moves to the edge,
+ * so short sections get their turn there too.
+ */
+function findSectionOnScreen(content) {
+    const { top, height } = content.getBoundingClientRect();
+    const above = content.scrollTop;
+    const below = content.scrollHeight - content.clientHeight - above;
+    const half = height / 2;
+    const line = top + (above < half ? above : height - Math.min(half, below));
+    const sections = Array.from(document.querySelectorAll('.adminSection.visible'));
+
+    return sections.find((section) => section.getBoundingClientRect().bottom > line) ?? sections.at(-1);
 }
 
 function setNaviItem(item) {
     $('.navItem').removeClass('isActive');
-    $('#nav-' + item).addClass('isActive');
-
-    const itemName = $('.navItem.isActive').find('.naviLabel').html();
-    $('#activeTabLabel').html(itemName);
-
-    const top = $('#nav-' + item).offset().top;
-    const height = $(window).height();
-
-    if (top <= height || top >= height) {
-        $('#nav-' + item)
-            .parents()[0]
-            .scrollIntoView({ block: 'end' });
+    const active = document.getElementById('nav-' + item);
+    if (!active) {
+        return;
     }
+    active.classList.add('isActive');
+    $('#activeTabLabel').text(active.querySelector('.naviLabel').textContent);
+    active.scrollIntoView({ block: 'nearest' });
 }
 
 function toggleAdminNavi() {

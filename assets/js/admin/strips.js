@@ -76,12 +76,7 @@ $(function () {
 
         return button;
     };
-    // openToast() writes HTML, and names come from staff.
-    const toast = (message, type = 'isSuccess', duration = 3500) => {
-        const escaped = create('span', '', message).innerHTML;
-        $('.adminToast').removeClass('isSuccess isError isWarning');
-        openToast(escaped, type, duration);
-    };
+    const toast = (message, type = 'isSuccess', duration = 3500) => openToast(message, type, duration);
 
     // ---------------------------------------------------------------- server
 

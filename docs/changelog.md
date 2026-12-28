@@ -43,9 +43,15 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - **Update Booth** in this folder looks for a new release, compares its checksum, and installs it after a confirmation. Photos and settings stay, and the old version comes back if the new one does not work. `previous-booth.cmd` goes back one version.
 - The version check in the admin panel asks this fork and says so when there is no internet. Releases carry their real version number and a SHA-256 file.
 - Fixed `view.php` and `package-lock.json` missing from release packages. `view.php` is the page behind the QR code.
-- Optional staff panel behind a PIN: tap the hidden corner of the start page six times to restart or choose the camera, print one of the last photos again, send waiting uploads and e-mails, or reload the booth. Turn it on under **Admin → Login**.
+- Removed AI styles, the upload to FTP and SFTP servers with its online gallery, e-mail, Magic Greenscreen, and the green screen (chroma keying). Guests get their photos with the QR code, which always uses the address of the booth. A booth with these settings keeps working. They stay in `config/my.config.inc.php` without effect, and your files stay in place. Custom scripts no longer get the photo style `chroma` or `$vars['isChroma']`.
+- Optional staff panel behind a PIN: tap the hidden corner of the start page six times to restart or choose the camera, print one of the last photos again, or reload the booth. Turn it on under **Admin → Login**.
+- The admin panel asks before you leave with unsaved changes: with the home button, a link in the menu, the back button of the browser, or when closing the tab.
+- The menu of the admin panel marks the section on the screen, also short sections and the last one. The back button of the browser leaves the page instead of going through all sections.
+- After saving, the admin panel lists the settings that were turned off because they need another setting, for example the logo without a picture.
+- Clear messages in the admin panel: a refused setting is shown and marked in red, deleting a theme, reboot, and shutdown ask first, and a failed reset, rebuild, theme import, or version check says so.
+- With an empty screensaver folder, guests stay on the start page, and the preview explains how to add pictures.
 - The admin panel names the setting when something cannot be saved, for example a login without a password or PIN, a PIN that does not have 4 digits, or a number field without a number. Nothing is saved until it is corrected.
-- The file uploader accepts names with spaces and special characters, videos for the screensaver, and TTF fonts. Files get a safe name, never replace other files, and every refused file shows the reason.
+- The file uploader accepts names with spaces and special characters, videos for the screensaver, and TTF fonts. Files get a safe name, never replace other files, and every refused file shows the reason. The size and the number of files are checked before the upload starts.
 - The admin panel on Windows no longer shows the settings and buttons that only work on Linux: hardware buttons, USB sync, reboot, and shutdown. Stored values stay.
 - The Windows setup takes the time zone from Windows for a new booth. Existing settings stay.
 - Recover from a missing, busy, blocked or frozen device cam. Guests see what is wrong, and an unplugged camera continues by itself, also during a collage.
@@ -59,11 +65,9 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - Fixed **Retake** after the last photo of a collage, which did nothing.
 - Set the network address of the booth, so QR codes open on phones while the booth itself runs on `localhost`. The admin panel says when phones cannot open the code.
 - Optionally show a second QR code that lets guests join the Wi-Fi. The Wi-Fi name moved from **General** to **QR Code**.
-- Uploads and e-mails wait in an outbox and are sent again when the internet is back. Guests no longer wait for them. The debug panel shows what is waiting.
-- Fixed the e-mail security setting, which was ignored. `SSL` now works, and `TLS` now requires an encrypted connection.
 - Process photos while the shutter animation plays, and process a continuous collage right after its last shot.
 - Returning to the start page reuses downloaded files. The reload button and key still download everything again.
-- The browser only receives the settings it needs. Commands, server paths, access rules, mail and FTP details stay on the server. Custom scripts that read them from `config` need to be adjusted.
+- The browser only receives the settings it needs. Commands, server paths, access rules, and passwords stay on the server. Custom scripts that read them from `config` need to be adjusted.
 - Keep the device cam open between the shots of a collage, retakes, and the next guest, and close it after 3 minutes. A camera that starts slowly no longer repeats a whole countdown without a message.
 - The staff panel notices a camera that is asleep or frozen.
 - The booth stays responsive while a photo is taken or processed. Repeated requests return the same photo or collage, and the single photos are only removed once the collage is saved.

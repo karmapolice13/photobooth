@@ -90,22 +90,72 @@ final class AdminSettingsCheck
     }
 
     /**
+     * Settings that are turned off while saving, because another setting they need is missing.
+     */
+    private const NEEDED_SETTINGS = [
+        'logo[enabled]' => 'logo[path]',
+        'filters[enabled]' => 'picture[keep_original]',
+        'picture[take_frame]' => 'picture[frame]',
+        'collage[take_frame]' => 'collage[frame]',
+        'collage[placeholder]' => 'collage[placeholderposition]',
+        'print[print_frame]' => 'print[frame]',
+        'textonpicture[enabled]' => 'textonpicture[font]',
+        'textoncollage[enabled]' => 'textoncollage[font]',
+        'textonprint[enabled]' => 'textonprint[font]',
+        'get_request[countdown]' => 'get_request[server]',
+        'get_request[processed]' => 'get_request[server]',
+    ];
+
+    /**
+     * Explain which settings the admin turned on and the booth turned off again.
+     *
+     * @param array<int|string, mixed> $posted
+     * @param array<int|string, mixed> $saved
+     * @return list<string>
+     */
+    public static function describeTurnedOff(array $posted, array $saved): array
+    {
+        $languageService = LanguageService::getInstance();
+        $isOn = static function (array $config, string $name): bool {
+            [$section, $key] = explode('[', rtrim($name, ']'));
+            $value = $config[$section][$key] ?? false;
+
+            return !in_array($value, [false, 'false', 'off', ''], true);
+        };
+
+        $messages = [];
+        foreach (self::NEEDED_SETTINGS as $name => $needed) {
+            if ($isOn($posted, $name) && !$isOn($saved, $name)) {
+                $reason = $name === 'logo[enabled]' ? 'settings_check:logo_turned_off' : 'settings_check:turned_off';
+                $messages[] = self::getLabel($name) . "\n" . sprintf($languageService->translate($reason), self::getLabel($needed));
+            }
+        }
+
+        return $messages;
+    }
+
+    /**
      * Message for the admin with the name of the setting as shown in the admin panel.
      */
     public static function describe(string $name, string $reason): string
     {
         $languageService = LanguageService::getInstance();
-        $label = $name;
+
+        return self::getLabel($name) . "\n" . $languageService->translate($reason) . "\n\n" . $languageService->translate('settings_check:not_saved');
+    }
+
+    private static function getLabel(string $name): string
+    {
+        $languageService = LanguageService::getInstance();
         foreach (require dirname(__DIR__, 2) . '/lib/configsetup.inc.php' as $section => $fields) {
             foreach ($fields as $key => $field) {
                 if (is_array($field) && ($field['name'] ?? '') === $name) {
-                    $label = $languageService->translate($section) . ' > ' . $languageService->translate($section . ':' . $key);
-                    break 2;
+                    return $languageService->translate($section) . ' > ' . $languageService->translate($section . ':' . $key);
                 }
             }
         }
 
-        return $label . "\n" . $languageService->translate($reason) . "\n\n" . $languageService->translate('settings_check:not_saved');
+        return $name;
     }
 
     /**
