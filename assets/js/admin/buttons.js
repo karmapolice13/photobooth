@@ -174,6 +174,46 @@ $(function () {
         return false;
     });
 
+    $('#test-connection').on('click', function (e) {
+        e.preventDefault();
+        showLoader(photoboothTools.getTranslation('checking'));
+
+        $.ajax({
+            url: '../api/testFtpConnection.php',
+            dataType: 'json',
+            data: (function () {
+                const formData = $('form').serializeArray();
+                if (typeof csrf !== 'undefined') {
+                    formData.push({ name: csrf.key, value: csrf.token });
+                }
+                return formData;
+            })(),
+            type: 'post',
+            success: (resp) => {
+                photoboothTools.console.log('resp', resp);
+
+                resp.missing.forEach((el) => {
+                    photoboothTools.console.log(el);
+                    $('#ftp\\:' + el).addClass('required');
+                });
+                alert(photoboothTools.getTranslation(resp.message));
+            },
+
+            error: (jqXHR) => {
+                photoboothTools.console.log('Error checking FTP connection: ', jqXHR.responseText);
+            },
+
+            complete: (jqXHR) => {
+                hideLoader();
+                if (jqXHR.responseJSON?.response === 'success') {
+                    openToast(photoboothTools.getTranslation('success'));
+                } else {
+                    openToast(photoboothTools.getTranslation('saveerror'), 'isError', 6000);
+                }
+            }
+        });
+    });
+
     $('#diskusage-btn').on('click', function (e) {
         e.preventDefault();
         location.assign('../admin/diskusage');

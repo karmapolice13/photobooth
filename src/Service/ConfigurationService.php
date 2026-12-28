@@ -19,7 +19,7 @@ class ConfigurationService
      * Sections of features that no longer exist. They have no effect, but saving keeps them in
      * the file, so the owner loses no accounts or keys and can go back to an older version.
      */
-    private const REMOVED_SECTIONS = ['ai', 'chromaCapture', 'ftp', 'keying', 'mail', 'rembg'];
+    private const REMOVED_SECTIONS = ['ai', 'chromaCapture', 'keying', 'mail', 'rembg'];
 
     protected array $defaultConfiguration;
     protected array $configuration;

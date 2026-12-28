@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Photobooth\Utility;
 
+use Photobooth\Service\RemoteStorageService;
+
 /**
  * Links and Wi-Fi details for the QR codes that guests scan.
  */
@@ -18,6 +20,12 @@ final class QrLinkUtility
     public static function forPhoto(array $config, string $filename): string
     {
         $url = (string) $config['qr']['url'];
+        if ($config['ftp']['enabled'] && $config['ftp']['useForQr']) {
+            $url = RemoteStorageService::getInstance()->getWebpageUri();
+            if ($config['qr']['append_filename']) {
+                $url .= '/images/';
+            }
+        }
         if ($config['qr']['append_filename']) {
             $url .= $filename;
         }

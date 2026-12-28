@@ -9,6 +9,7 @@ use Photobooth\FileDelete;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
+use Photobooth\Service\OutboxService;
 use Photobooth\Utility\FileLock;
 use Photobooth\Utility\PathUtility;
 
@@ -103,6 +104,10 @@ foreach ($filesToDelete as $fileName) {
     if ($config['database']['enabled']) {
         $database = DatabaseManagerService::getInstance();
         $database->deleteContentFromDB($fileName);
+    }
+
+    if ($config['ftp']['enabled'] && $config['ftp']['delete']) {
+        OutboxService::getInstance()->addDeletion($fileName);
     }
 }
 

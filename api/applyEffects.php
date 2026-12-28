@@ -13,6 +13,7 @@ use Photobooth\Service\CaptureResultService;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
+use Photobooth\Service\OutboxService;
 use Photobooth\Service\StripDesignService;
 use Photobooth\Utility\FileLock;
 use Photobooth\Utility\ImageUtility;
@@ -317,6 +318,11 @@ try {
         // insert into database
         if ($config['database']['enabled']) {
             $database->appendContentToDB($vars['singleImageFile']);
+        }
+
+        // Store images on remote storage
+        if ($config['ftp']['enabled']) {
+            OutboxService::getInstance()->addUpload($vars['singleImageFile']);
         }
 
         // Change permissions

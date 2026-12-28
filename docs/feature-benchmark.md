@@ -61,9 +61,9 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 | --- | --- | --- | --- |
 | QR over local Wi-Fi | Yes, in the Windows app and LumaShare [10] | **Present** (`qr.address`, `QrLinkUtility`), untested on real phones. Without an address the QR button still shows, with a note to ask the staff. See [QR without internet](#qr-without-internet). | Yes, with a router |
 | QR to join the Wi-Fi | Yes, in LumaShare [11] | **Present** (`webserver.wifi_qr`), off by default, untested on real phones | Yes, with a router |
-| Online gallery | Yes, fotoShare Cloud [1] | **Removed** in 1.2.0. Guests use the local QR code | - |
+| Online gallery | Yes, fotoShare Cloud [1] | **Partial.** FTP upload to web space you already have (`RemoteStorageService`) | No |
 | Email | Yes [12] | **Removed** in 1.2.0. Guests use the local QR code | - |
-| Retry when internet returns | Yes for email and SMS; the Windows source is from 2014 [12] | Not needed, because nothing is sent over the internet | - |
+| Retry when internet returns | Yes for email and SMS; the Windows source is from 2014 [12] | **Present.** Server outbox for the FTP upload (`src/Service/OutboxService.php`) | Yes, it waits |
 | SMS | $10 a month extra [1] | **Missing** | No |
 
 ### Reliability and kiosk
@@ -76,7 +76,7 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 | Return to start | Not confirmed | **Present.** `api.resetTimeOut` and `api.collageIdle` in `assets/js/core.js` | Yes |
 | No lost or duplicate photos | Not confirmed | **Present.** One capture ID per shot (`CaptureResultService`) | Yes |
 | PIN lock | Yes, with a delay after wrong tries [14] | **Partial.** Admin PIN in `login/index.php` and a separate staff PIN (`StaffAccessService`), both off by default. Leaving the kiosk browser with a keyboard is not covered. | Yes |
-| Operator recovery menu | Not confirmed | **Present.** Staff panel: restart the camera, print again, reload (`assets/js/staffpanel.js`, `api/staff.php`). Off by default. It cannot show paper or printer errors. | Yes |
+| Operator recovery menu | Not confirmed | **Present.** Staff panel: restart the camera, print again, send waiting uploads, reload (`assets/js/staffpanel.js`, `api/staff.php`). Off by default. It cannot show paper or printer errors. | Yes |
 | Server stops for a moment | Not confirmed | **Present.** `sw.js` shows `offline.html`, then continues. Photos need the server. | Yes |
 | Install and start on Windows | Not confirmed | **Present.** Scripts in `resources/windows/`. The setup worked on the owner's laptop, not yet on the Mini PC. | Yes, with the downloads in `bundle/` |
 | Update | Not confirmed | **Present.** `setup-sulyaptala.ps1` downloads a release, compares its checksum, and restores the old version after a failure. Not tested on Windows yet. | Yes, with a ZIP in Downloads |
@@ -102,6 +102,7 @@ Yes, it can work without internet. The photo page and the download come from the
 2. **A fixed address** for the Mini PC, such as `192.168.8.10`, reserved in the router.
 3. **The network address in the admin panel** under **QR Code**. The booth itself stays on `http://localhost` for the camera. The panel warns when phones cannot open the code.
 4. **A firewall rule** that lets the guest network reach the web server.
+5. **FTP QR turned off** (`ftp.useForQr`), because that link needs the internet.
 
 Guests must join the Wi-Fi first. Phones may warn about "no internet" or use mobile data instead. Test with an iPhone and an Android phone.
 
@@ -109,7 +110,7 @@ Guests must join the Wi-Fi first. Phones may warn about "no internet" or use mob
 
 **Must have, offline and free**
 
-- **Built:** capture, countdown, strips, retake, filters, frames, camera recovery, safe reset, idle screen, branding, doubled print sheets, staff panel, and Windows setup.
+- **Built:** capture, countdown, strips, retake, filters, frames, camera recovery, safe reset, idle screen, branding, doubled print sheets, staff panel, Windows setup, and upload retry.
 - **Works after manual setup:** QR that opens on phones without internet, the staff panel, and the admin login.
 - **To verify on the real booth:** the Canon, printing, cutting, and copies on the HiTi.
 - **To build:** clear guest screens, a clear message when no print comes out, and a safe one-click update.
@@ -118,7 +119,7 @@ Guests must join the Wi-Fi first. Phones may warn about "no internet" or use mob
 
 | Feature | Free alternative | Decision |
 | --- | --- | --- |
-| fotoShare online gallery | Local QR | Replace |
+| fotoShare online gallery | Local QR. Optional FTP upload to web space you already have. | Replace |
 | SMS, WhatsApp, and email | Local QR | Skip |
 | Event sync and web dashboard | Theme export and import | Replace |
 | Template library | Own artwork with JSON layouts | Replace |
@@ -134,6 +135,7 @@ Effort: S is one small PR, M is one normal PR, L is several. Owners are listed i
 
 | Upgrade | Where |
 | --- | --- |
+| Retry queue for the FTP upload | `src/Service/OutboxService.php`, `api/outbox.php` |
 | Local QR and Wi-Fi code | `src/Utility/QrLinkUtility.php`, `api/qrcode.php` |
 | 4x6 sheets, doubled strips, copies, printing without a dialog | `src/Utility/PrintSheetUtility.php`, `photoboothTools.printSheet` |
 | Retake any photo of a strip | `api.collageReview` |

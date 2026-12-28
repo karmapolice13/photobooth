@@ -5,6 +5,8 @@
 require_once __DIR__ . '/../admin/admin_boot.php';
 
 use Photobooth\Logger\ProtectedStreamHandler;
+use Photobooth\Service\LanguageService;
+use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Utility\PathUtility;
 
@@ -19,6 +21,12 @@ function handleDebugPanel(string $content, array $config): string|false
             return readFileContents(PathUtility::getAbsolutePath('var/log/remotebuzzer.log.php'));
         case 'nav-synctodrivelog':
             return readFileContents(PathUtility::getAbsolutePath('var/log/synctodrive.log.php'));
+        case 'nav-outbox':
+            return getOutboxHtml();
+        case 'nav-outboxlog':
+            return readFileContents(PathUtility::getAbsolutePath('var/log/outbox.log.php'));
+        case 'nav-remotestoragelog':
+            return readFileContents(PathUtility::getAbsolutePath('var/log/remotestorage.log.php'));
         case 'nav-myconfig':
             return json_encode(maskedConfig($config), JSON_PRETTY_PRINT);
         case 'nav-serverprocesses':
@@ -51,6 +59,46 @@ function handleDebugPanel(string $content, array $config): string|false
             http_response_code(400);
             return json_encode(['error' => 'Unknown debug panel parameter']);
     }
+}
+
+function getOutboxHtml(): string
+{
+    $languageService = LanguageService::getInstance();
+    $jobs = OutboxService::getInstance()->getJobs();
+    if ($jobs === []) {
+        return htmlspecialchars($languageService->translate('outbox:empty'), ENT_QUOTES);
+    }
+
+    $cell = 'padding: 0.25rem 0.75rem; border-bottom: 1px solid #e5e7eb; vertical-align: top; text-align: left;';
+    $row = static function (array $values, string $tag) use ($cell): string {
+        $html = '<tr>';
+        foreach ($values as $value) {
+            $html .= '<' . $tag . ' style="' . $cell . '">' . htmlspecialchars((string) $value, ENT_QUOTES) . '</' . $tag . '>';
+        }
+
+        return $html . '</tr>';
+    };
+
+    $html = '<table style="width: 100%; border-collapse: collapse; word-break: normal; white-space: normal;">';
+    $html .= $row(array_map(
+        static fn (string $column): string => $languageService->translate('outbox:' . $column),
+        ['type', 'photo', 'added', 'state', 'error']
+    ), 'th');
+    foreach ($jobs as $job) {
+        $state = match (true) {
+            $job['attempts'] > 0 => sprintf($languageService->translate('outbox:retrying'), $job['attempts']),
+            default => $languageService->translate('outbox:waiting'),
+        };
+        $html .= $row([
+            $languageService->translate('outbox:type_' . $job['type']),
+            $job['file'],
+            date('Y-m-d H:i', $job['created']),
+            $state,
+            $job['error'],
+        ], 'td');
+    }
+
+    return $html . '</table>';
 }
 
 /**

@@ -33,6 +33,7 @@
         };
         const environment = { publicFolders: { api: 'api', tmp: '../../resources/img/demo' } };
         const events = [];
+        let outboxRequests = 0;
         let processingFails = false;
         let reloads = 0;
         const photoboothTools = {
@@ -41,6 +42,10 @@
             isCsrfErrorResponse: () => false,
             reloadPage: () => reloads++,
             ajaxWithCsrf: ({ url, data }) => {
+                if (url.endsWith('outbox.php')) {
+                    outboxRequests++;
+                    return $.Deferred().resolve({ pending: 0 }).promise();
+                }
                 if (url.endsWith('applyEffects.php')) {
                     events.push(document.querySelector('.shutter') ? 'processing behind shutter' : 'processing late');
                     return processingFails
@@ -82,10 +87,14 @@
                 photoBooth.renderPic = show('result');
                 photoBooth.errorPic = show('error');
 
+                outboxRequests = 0;
                 photoBooth.photoStyle = 'photo';
                 photoBooth.callTakePicApi({ style: 'photo' });
                 await wait(1500);
                 expectEvents(['processing behind shutter', 'result'], 'Photo');
+                if (outboxRequests !== 1) {
+                    throw new Error('A finished photo should start the upload');
+                }
 
                 photoBooth.photoStyle = 'collage';
                 photoBooth.callTakePicApi({ style: 'collage', collageNumber: 3 });

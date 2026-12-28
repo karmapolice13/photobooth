@@ -88,6 +88,7 @@
             const process = () => photoBooth.processPic({ file: 'a.jpg' });
             try {
                 photoBooth.photoStyle = 'collage';
+                photoBooth.sendOutbox = () => {};
                 photoBooth.errorPic = ({ error }) => errors.push(error);
                 photoBooth.renderPic = (file) => pictures.push(file);
 

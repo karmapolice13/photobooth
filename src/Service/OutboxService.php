@@ -1,0 +1,281 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Photobooth\Service;
+
+use Photobooth\Enum\FolderEnum;
+use Photobooth\Logger\NamedLogger;
+use Photobooth\Utility\ProtectedJsonFile;
+
+/**
+ * Uploads and remote deletions that still have to be sent.
+ *
+ * Every job is a file of its own in var/outbox, so jobs survive a restart and
+ * a damaged file affects one job only. Sending happens in api/outbox.php, which
+ * the booth calls in the background.
+ */
+class OutboxService
+{
+    private const TYPE_UPLOAD = 'upload';
+    private const TYPE_DELETE = 'delete';
+
+    private const FIRST_DELAY = 30;
+    private const MAX_DELAY = 300;
+
+    private readonly string $directory;
+    private readonly NamedLogger $logger;
+
+    public function __construct(private readonly ?RemoteStorageService $remoteStorage = null)
+    {
+        $this->directory = FolderEnum::VAR->absolute() . DIRECTORY_SEPARATOR . 'outbox';
+        $this->logger = LoggerService::getInstance()->getLogger('outbox');
+    }
+
+    public function addUpload(string $file): bool
+    {
+        return $this->add(['type' => self::TYPE_UPLOAD, 'file' => $file, 'folder' => $this->remoteStorage()->getStorageFolder()]);
+    }
+
+    public function addDeletion(string $file): bool
+    {
+        return $this->add(['type' => self::TYPE_DELETE, 'file' => $file, 'folder' => $this->remoteStorage()->getStorageFolder()]);
+    }
+
+    /**
+     * @param array<string, string> $job
+     */
+    private function add(array $job): bool
+    {
+        // The name starts with the time, so an alphabetical list is in order.
+        $id = sprintf('job-%016d-%s', (int) (microtime(true) * 1000000), bin2hex(random_bytes(4)));
+        try {
+            // Version 1.1.0 needs "failed", if the booth goes back to it.
+            $this->write($id, $job + ['created' => time(), 'next' => 0, 'attempts' => 0, 'error' => '', 'failed' => false]);
+
+            return true;
+        } catch (\Throwable $e) {
+            $this->logger->error('Could not add a job to the outbox.', ['type' => $job['type'], 'file' => $job['file'], 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /**
+     * Write a complete file first and rename it, so a power cut leaves no half-written job.
+     *
+     * @param array<string, mixed> $job
+     */
+    private function write(string $id, array $job): void
+    {
+        if (!is_dir($this->directory) && !@mkdir($this->directory, 0770, true) && !is_dir($this->directory)) {
+            throw new \RuntimeException('Failed to create ' . $this->directory);
+        }
+        $temporaryFile = $this->path('new-' . bin2hex(random_bytes(8)));
+        try {
+            (new ProtectedJsonFile($temporaryFile))->update(static fn (): array => $job);
+            if (!rename($temporaryFile, $this->path($id))) {
+                throw new \RuntimeException('Failed to save ' . $id);
+            }
+        } finally {
+            if (is_file($temporaryFile)) {
+                unlink($temporaryFile);
+            }
+        }
+    }
+
+    /**
+     * @return array<string, array<string, mixed>> Oldest first
+     */
+    public function getJobs(): array
+    {
+        $jobs = [];
+        foreach (glob($this->directory . DIRECTORY_SEPARATOR . 'job-*.php') ?: [] as $path) {
+            try {
+                $job = (new ProtectedJsonFile($path))->read();
+            } catch (\RuntimeException $e) {
+                // Another request may have finished the job in the meantime.
+                if (is_file($path)) {
+                    $this->logger->error('Could not read a job.', ['job' => basename($path), 'error' => $e->getMessage()]);
+                }
+                continue;
+            }
+            // E-mails of version 1.1.0 stay in the folder, but are never sent.
+            if (isset($job['file'], $job['folder']) && in_array($job['type'] ?? '', [self::TYPE_UPLOAD, self::TYPE_DELETE], true)) {
+                $jobs[basename($path, '.php')] = $job;
+            }
+        }
+
+        return $jobs;
+    }
+
+    public function countPending(): int
+    {
+        return count($this->getJobs());
+    }
+
+    /**
+     * Send everything that is due. Returns at once when another request is already sending.
+     */
+    public function process(int $maxSeconds = 60): void
+    {
+        $lock = @fopen($this->directory . '.lock', 'c');
+        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+            return;
+        }
+        try {
+            $end = time() + $maxSeconds;
+            do {
+                $jobs = $this->getDueJobs();
+                foreach ($jobs as $id => $job) {
+                    // The job may have been cancelled since the list was read.
+                    if (!is_file($this->path($id))) {
+                        continue;
+                    }
+                    if (time() >= $end) {
+                        return;
+                    }
+                    if (!$this->send($id, $job)) {
+                        // Do not wait for the same dead connection again. The other jobs stay due.
+                        return;
+                    }
+                }
+            } while ($jobs !== []);
+        } finally {
+            fclose($lock);
+        }
+    }
+
+    /**
+     * Let the next run try everything again at once.
+     *
+     * @return bool False when another request is sending right now
+     */
+    public function makeDue(): bool
+    {
+        $lock = @fopen($this->directory . '.lock', 'c');
+        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+            return false;
+        }
+        try {
+            foreach ($this->getJobs() as $id => $job) {
+                if ($job['next'] > 0 && is_file($this->path($id))) {
+                    $this->write($id, ['next' => 0] + $job);
+                }
+            }
+
+            return true;
+        } finally {
+            fclose($lock);
+        }
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function getDueJobs(): array
+    {
+        $jobs = $this->getJobs();
+
+        // Only the latest upload or deletion of a photo counts.
+        $latest = [];
+        foreach ($jobs as $id => $job) {
+            $key = $job['folder'] . '/' . $job['file'];
+            if (isset($latest[$key])) {
+                $this->remove($latest[$key]);
+                unset($jobs[$latest[$key]]);
+            }
+            $latest[$key] = $id;
+        }
+
+        if (!ConfigurationService::getInstance()->getConfiguration()['ftp']['enabled']) {
+            return [];
+        }
+        $now = time();
+        // A longer wait than possible means that the clock was changed.
+        $jobs = array_filter($jobs, static fn (array $job): bool => $job['next'] <= $now || $job['next'] > $now + self::MAX_DELAY);
+        // Jobs that failed before go last, so one bad file cannot hold up the others.
+        uasort($jobs, static fn (array $a, array $b): int => $a['next'] <=> $b['next']);
+
+        return $jobs;
+    }
+
+    /**
+     * @param array<string, mixed> $job
+     * @return bool False when the server could not be used
+     */
+    private function send(string $id, array $job): bool
+    {
+        $image = FolderEnum::IMAGES->absolute() . DIRECTORY_SEPARATOR . $job['file'];
+        if ($job['type'] !== self::TYPE_DELETE && !is_file($image)) {
+            $this->logger->info('The photo was deleted, so it is not sent.', ['type' => $job['type'], 'file' => $job['file']]);
+            $this->remove($id);
+
+            return true;
+        }
+
+        try {
+            match ($job['type']) {
+                self::TYPE_UPLOAD => $this->remoteStorage()->upload($job['file'], $image, FolderEnum::THUMBS->absolute() . DIRECTORY_SEPARATOR . $job['file'], $job['folder']),
+                self::TYPE_DELETE => $this->remoteStorage()->deletePhoto($job['file'], $job['folder']),
+            };
+            $this->remove($id);
+
+            return true;
+        } catch (\Throwable $e) {
+        }
+
+        // Keep account names that look like an address out of the log.
+        $error = (string) preg_replace('/[^\s<>()\[\]"\':,;]+@[^\s<>()\[\]"\':,;]+/', '…', strip_tags(mb_scrub($e->getMessage())));
+        $job['attempts']++;
+        $job['error'] = mb_substr(trim($error), 0, 300);
+        $job['next'] = time() + min(self::MAX_DELAY, self::FIRST_DELAY * 2 ** min($job['attempts'] - 1, 10));
+        $this->logger->error('Sending failed, it is tried again later.', [
+            'type' => $job['type'],
+            'file' => $job['file'],
+            'attempts' => $job['attempts'],
+            'error' => $job['error'],
+        ]);
+        // Do not bring back a job that was cancelled while it was sent.
+        if (is_file($this->path($id))) {
+            $this->write($id, $job);
+        }
+
+        return false;
+    }
+
+    public function clearUploads(): void
+    {
+        foreach ($this->getJobs() as $id => $job) {
+            if ($job['type'] === self::TYPE_UPLOAD) {
+                $this->remove($id);
+            }
+        }
+    }
+
+    private function remove(string $id): void
+    {
+        if (is_file($this->path($id)) && !@unlink($this->path($id)) && is_file($this->path($id))) {
+            throw new \RuntimeException('Failed to remove ' . $id);
+        }
+    }
+
+    private function path(string $id): string
+    {
+        return $this->directory . DIRECTORY_SEPARATOR . $id . '.php';
+    }
+
+    private function remoteStorage(): RemoteStorageService
+    {
+        return $this->remoteStorage ?? RemoteStorageService::getInstance();
+    }
+
+    public static function getInstance(): self
+    {
+        if (!isset($GLOBALS[self::class])) {
+            $GLOBALS[self::class] = new self();
+        }
+
+        return $GLOBALS[self::class];
+    }
+}

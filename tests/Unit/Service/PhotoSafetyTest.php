@@ -2,11 +2,15 @@
 
 namespace Photobooth\Tests\Unit\Service;
 
+use League\Flysystem\Filesystem;
+use League\Flysystem\FilesystemAdapter;
+use League\Flysystem\UnableToWriteFile;
 use Photobooth\Enum\FolderEnum;
 use Photobooth\Image;
 use Photobooth\Service\CaptureResultService;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\LoggerService;
+use Photobooth\Service\RemoteStorageService;
 use Photobooth\Utility\FileLock;
 use Photobooth\Utility\PathUtility;
 use PHPUnit\Framework\TestCase;
@@ -138,5 +142,25 @@ final class PhotoSafetyTest extends TestCase
             touch(FolderEnum::TEMP->absolute() . '/' . date('Ymd_His', time() + $i) . '-0.jpg');
         }
         self::assertStringEndsWith('_2.jpg', Image::createUniqueFilename('dateformatted'));
+    }
+
+    public function testFailedUploadIsReportedWithoutThrowing(): void
+    {
+        $photo = $this->root . '/photo.jpg';
+        file_put_contents($photo, 'photo');
+        $adapter = $this->createStub(FilesystemAdapter::class);
+        $adapter->method('write')->willThrowException(UnableToWriteFile::atLocation('images/photo.jpg', 'offline'));
+
+        $service = new class (new Filesystem($adapter)) extends RemoteStorageService {
+            public function __construct(Filesystem $filesystem)
+            {
+                $this->config = ['folder' => 'photobooth', 'title' => 'party', 'create_webpage' => false];
+                $this->logger = LoggerService::getInstance()->getLogger('remotestorage');
+                $this->filesystem = $filesystem;
+            }
+        };
+
+        self::assertFalse($service->uploadPhoto('photo.jpg', $photo, $photo));
+        self::assertStringContainsString('offline', (string) file_get_contents($this->root . '/var/log/remotestorage.log.php'));
     }
 }

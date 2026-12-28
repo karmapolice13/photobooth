@@ -11,6 +11,7 @@ use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
+use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Service\ThemeService;
 use Photobooth\Service\ProcessService;
@@ -112,6 +113,11 @@ if ($action === 'reset') {
         // Clear gallery image metadata cache as media has been removed
         ImageMetadataCacheService::getInstance()->clear();
         $logger->debug('Image metadata cache cleared.');
+    }
+
+    // Without the photos there is nothing left to send
+    if ($resetOptions['remove_media']) {
+        OutboxService::getInstance()->clearUploads();
     }
 
     // Remove print database

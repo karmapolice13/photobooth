@@ -34,7 +34,7 @@ One owner per file. Send changes for another agent's file to its owner.
 
 | Agent | Owns |
 | --- | --- |
-| `queue-resilience` | Service worker (`sw.js`, `offline.html`), IndexedDB queue and its module, `api/capture.php`, `api/applyEffects.php`, `api/applyVideoEffects.php`, `api/selfie.php`, `src/PhotoboothCapture.php`, `lib/boot.php`, `api/staff.php`, `src/Service/StaffAccessService.php` |
+| `queue-resilience` | Service worker (`sw.js`, `offline.html`), IndexedDB queue and its module, server outbox (`api/outbox.php`, `src/Service/OutboxService.php`, `src/Service/RemoteStorageService.php`), `api/capture.php`, `api/applyEffects.php`, `api/applyVideoEffects.php`, `api/selfie.php`, `src/PhotoboothCapture.php`, `lib/boot.php`, `api/staff.php`, `src/Service/StaffAccessService.php` |
 | `camera-recovery` | `assets/js/preview.js`, camera modules, `src/Configuration/Section/PreviewConfiguration.php` |
 | `ui-theme-screens` | `assets/sass/`, `template/` except `template/collage/`, `index.php`, `src/Utility/ThemeUtility.php`, `assets/js/admin/`, `assets/js/screensaver.js`, `assets/js/staffpanel.js`, `assets/js/adminshortcut.js`, `initialize` in `assets/js/tools.js`, `resources/img/site.webmanifest`, `lib/configsetup.inc.php`, `resources/lang/en.json` |
 | `print-imaging-hw` | `template/collage/`, `src/Image.php`, `src/Collage.php`, `src/Service/StripDesignService.php`, `src/Service/StripDesignEditorService.php`, `src/Utility/StripTemplateUtility.php`, `src/Exception/StripDesignException.php`, `src/Utility/PrintSheetUtility.php`, `src/Service/PrintManagerService.php`, `src/Configuration/Section/PrintConfiguration.php`, `api/print.php`, `api/printDB.php`, `resources/windows/`, `src/Service/ApplicationService.php`, `api/checkVersion.php` |
@@ -49,7 +49,7 @@ One owner per file. Send changes for another agent's file to its owner.
 
 | Agent | Parts |
 | --- | --- |
-| `queue-resilience` | Capture IDs and retries (`captureId`, `retryTakePic`, `callTakePicApi`), `reloadPage`, `navigate`, reconnecting screen |
+| `queue-resilience` | `sendOutbox`, capture IDs and retries (`captureId`, `retryTakePic`, `callTakePicApi`), `reloadPage`, `navigate`, reconnecting screen |
 | `camera-recovery` | `api.camera`, `stopPreviewAndCaptureFromVideo`, calls to `photoboothPreview` |
 | `ui-theme-screens` | Markup, labels, and button order of the countdown, review, and result screens, `api.stripMenu`, and `overlay`, `button`, `modal`, `confirm`, `askCopies`, `askPin` |
 | `print-imaging-hw` | `printSheet`, `printImage` |
@@ -64,6 +64,7 @@ One owner per file. Send changes for another agent's file to its owner.
 - Delete a queued blob only after the server confirms it is stored.
 - Never retry prints automatically.
 - Strip designs are `private/strips/<id>/strip.json`, as defined in the booth workflow. `StripDesignService` is the only code that reads, checks, and translates them. The page sends a design ID, never a layout or a number of photos that the server trusts.
+- FTP uploads and remote deletions go through `OutboxService`. Do not contact that server in a request that a guest waits for.
 - `photoboothPreview.pausePreview()` hides the camera and keeps it open for 3 minutes. `stopPreview()` closes it. Ask `hasPicture()` right before each shot, because an open camera can still be asleep.
 - `photobooth:camera` reports `status` (`idle`, `starting`, `live`, `failed`) and `error`. `api.camera` in `core.js` shows the messages.
 - `applyEffects.php` returns the first result when the same request is repeated, so the browser may send it again after a lost answer.

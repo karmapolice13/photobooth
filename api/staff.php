@@ -7,6 +7,7 @@ require_once '../lib/boot.php';
 use Photobooth\Enum\FolderEnum;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\LoggerService;
+use Photobooth\Service\OutboxService;
 use Photobooth\Service\StaffAccessService;
 
 header('Content-Type: application/json');
@@ -30,11 +31,20 @@ try {
     } elseif ($action === 'lock') {
         $staff->lock();
         die(json_encode(['success' => true]));
-    } else {
+    } elseif (!$staff->isUnlocked()) {
+        throw new \DomainException('staff_panel_locked', 403);
+    }
+
+    $outbox = OutboxService::getInstance();
+    $result = ['success' => true];
+    if ($action === 'retry') {
+        // Only makes the items due. The page sends them with api/outbox.php afterwards.
+        $result['busy'] = !$outbox->makeDue();
+    } elseif (!in_array($action, ['unlock', 'status'], true)) {
         throw new \DomainException('Invalid action.', 400);
     }
 
-    $result = ['success' => true];
+    $result['outbox'] = ['enabled' => $config['ftp']['enabled'], 'pending' => $outbox->countPending()];
     $result['photos'] = array_map(static function (array $photo): array {
         $folder = is_file(FolderEnum::THUMBS->absolute() . DIRECTORY_SEPARATOR . $photo['name']) ? FolderEnum::THUMBS : FolderEnum::IMAGES;
 

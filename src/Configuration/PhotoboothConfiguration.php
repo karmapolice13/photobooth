@@ -15,6 +15,7 @@ use Photobooth\Configuration\Section\DevConfiguration;
 use Photobooth\Configuration\Section\DownloadConfiguration;
 use Photobooth\Configuration\Section\EventConfiguration;
 use Photobooth\Configuration\Section\FilterConfiguration;
+use Photobooth\Configuration\Section\FtpConfiguration;
 use Photobooth\Configuration\Section\GalleryConfiguration;
 use Photobooth\Configuration\Section\GetRequestConfiguration;
 use Photobooth\Configuration\Section\IconsConfiguration;
@@ -78,6 +79,7 @@ class PhotoboothConfiguration implements ConfigurationInterface
                 ->append(TextOnCollageConfiguration::getNode())
                 ->append(QualityConfiguration::getNode())
                 ->append(LoginConfiguration::getNode())
+                ->append(FtpConfiguration::getNode())
                 ->append(PhotoSwipeConfiguration::getNode())
                 ->append(VideoConfiguration::getNode())
                 ->append(GalleryConfiguration::getNode())

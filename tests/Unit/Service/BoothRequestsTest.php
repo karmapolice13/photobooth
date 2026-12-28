@@ -98,6 +98,7 @@ final class BoothRequestsTest extends TestCase
             'dev' => ['loglevel' => 0],
             'picture' => ['keep_original' => false, 'take_frame' => false],
             'jpeg_quality' => ['image' => 100],
+            'ftp' => ['enabled' => false],
         ], $config);
         file_put_contents($this->root . '/config/my.config.inc.php', '<?php $config = ' . var_export($config, true) . ';');
     }

@@ -122,12 +122,11 @@ final class ConfigurationServiceTest extends TestCase
         $removed = [
             'ai' => ['enabled' => true, 'api_key' => 'key', 'active_themes' => ['comic']],
             'chromaCapture' => ['enabled' => true],
-            'ftp' => ['enabled' => true, 'type' => 'sftp', 'password' => 'secret', 'useForQr' => true],
             'keying' => ['enabled' => true, 'variant' => 'marvinj'],
             'mail' => ['enabled' => true, 'secure' => 'ssl', 'host' => 'smtp.example.com'],
             'rembg' => ['enabled' => true],
         ];
-        $kept = ['print' => ['time' => 7000, 'from_result' => true], 'event' => ['textLeft' => 'Ana']];
+        $kept = ['ftp' => ['enabled' => true, 'type' => 'sftp', 'password' => 'secret'], 'print' => ['time' => 7000, 'from_result' => true], 'event' => ['textLeft' => 'Ana']];
         $old = array_replace_recursive($removed, $kept, [
             'print' => ['from_chromakeying' => true],
             'background' => ['chroma' => 'private/images/background/old.jpg'],
@@ -150,6 +149,7 @@ final class ConfigurationServiceTest extends TestCase
                 $saved = require $file;
                 $this->assertSame($removed, array_intersect_key($saved, $removed));
                 $this->assertSame(['Ana', 'Ben ' . $i], [$saved['event']['textLeft'], $saved['event']['textRight']]);
+                $this->assertSame($kept['ftp'], $saved['ftp']);
                 $this->assertSame([7000, true], [$saved['print']['time'], $saved['print']['from_result']]);
                 $service = new ConfigurationService();
             }

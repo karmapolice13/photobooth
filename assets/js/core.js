@@ -806,6 +806,7 @@ const photoBooth = (function () {
     });
 
     let galleryCloseTimeout;
+    let outboxTimer = null;
     const galleryAutoCloseEvents = ['click', 'touchstart', 'pointerdown', 'keydown', 'input', 'wheel', 'scroll'];
     const maxGalleryAutoCloseSeconds = 2147483;
 
@@ -881,8 +882,21 @@ const photoBooth = (function () {
         photoboothTools.modal.close();
     };
 
+    // The server sends uploads while this request runs, so guests never wait for it.
+    api.sendOutbox = function () {
+        clearTimeout(outboxTimer);
+
+        return photoboothTools
+            .ajaxWithCsrf({ method: 'POST', url: environment.publicFolders.api + '/outbox.php', dataType: 'json' })
+            .always((data) => {
+                clearTimeout(outboxTimer);
+                outboxTimer = setTimeout(api.sendOutbox, data?.pending === 0 ? 5 * 60 * 1000 : 30 * 1000);
+            });
+    };
+
     api.init = function () {
         api.reset();
+        api.sendOutbox();
         startPage.addClass('stage--active');
         api.stripMenu.preload();
         if (usesBackgroundPreview) {
@@ -1994,6 +2008,7 @@ const photoBooth = (function () {
 
         send()
             .done(async (data) => {
+                api.sendOutbox();
                 try {
                     await animation;
                     api.clearLoaderImage();
@@ -2513,6 +2528,7 @@ const photoBooth = (function () {
                 if (data.success) {
                     const msg = data.file + ' ' + photoboothTools.getTranslation('deleted_successfully') + reloadMsg;
                     photoboothTools.console.log('Deleted ' + data.file);
+                    api.sendOutbox();
                     photoboothTools.overlay.showSuccess(msg);
                 } else {
                     photoboothTools.console.log('Error while deleting ' + data.file);

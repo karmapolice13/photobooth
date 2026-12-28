@@ -19,7 +19,12 @@
         const csrf = { key: 'csrf', token: 'token' };
         const calls = [];
         const photoBooth = {
-            takingPic: false
+            takingPic: false,
+            sendOutbox: () => {
+                calls.push('outbox');
+                waiting = 0;
+                return $.Deferred().reject({}).promise();
+            }
         };
         const photoboothPreview = {
             state: { status: 'idle', error: null },
@@ -40,6 +45,8 @@
         };
         const rotaryController = { focusSet() {} };
 
+        let waiting = 2;
+        let locked = false;
         $.ajax = ({ url, data }) => {
             const answer = $.Deferred();
             const fail = (status, error) => answer.reject({ status, responseJSON: { error } }, 'error', '');
@@ -49,9 +56,12 @@
             calls.push(data.action);
             if (data.action === 'unlock' && data.pin !== '2468') {
                 fail(403, 'print_unlock_pin_invalid');
+            } else if (locked && data.action !== 'unlock') {
+                fail(403, 'staff_panel_locked');
             } else {
                 answer.resolve({
                     success: true,
+                    outbox: { enabled: true, pending: waiting },
                     photos: [{ name: 'new.jpg', thumb: 'data:,', time: 1767225600 }]
                 });
             }
@@ -116,6 +126,12 @@
                 select.dispatchEvent(new Event('change'));
                 check(calls.includes('restart') && calls.some((call) => call.startsWith('camera a')), 'Camera buttons work');
 
+                button('staff_outbox_retry').click();
+                await wait();
+                check(calls.indexOf('retry') < calls.indexOf('outbox'), 'Items are made due, then sent');
+                check(calls.at(-1) === 'status', 'The new state is loaded after sending');
+                check(button('staff_outbox_retry').disabled, 'There is nothing left to send');
+
                 // Printing: a question first, then the panel makes room for the print messages.
                 panel().querySelector('.staff-panel__photo').click();
                 await wait();
@@ -144,6 +160,15 @@
                 panel().dispatchEvent(new Event('cancel'));
                 check(!panel() && !calls.includes('stop'), 'A camera used by guests stays on');
                 photoBooth.takingPic = false;
+
+                await enterPin('2468');
+                waiting = 1;
+                locked = true;
+                button('staff_outbox_retry').disabled = false;
+                button('staff_outbox_retry').click();
+                await wait();
+                check(!panel(), 'Expired access closes the panel');
+                locked = false;
 
                 await enterPin('2468');
                 button('staff_settings').click();

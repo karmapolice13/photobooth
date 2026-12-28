@@ -1,10 +1,12 @@
 <?php
 
 use Photobooth\Enum\ImageFilterEnum;
+use Photobooth\Enum\RemoteStorageTypeEnum;
 use Photobooth\Enum\TimezoneEnum;
 use Photobooth\Service\ApplicationService;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\LanguageService;
+use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\StartpageTextPosition;
@@ -2597,6 +2599,118 @@ return [
             'value' => htmlentities($config['get_request']['video'] ?? ''),
         ],
     ],
+    'ftp' => [
+        'view' => 'advanced',
+        'enabled' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'ftp[enabled]',
+            'value' => $config['ftp']['enabled'],
+        ],
+        'type' => [
+            'view' => 'advanced',
+            'type' => 'select',
+            'name' => 'ftp[type]',
+            'placeholder' => $defaultConfig['ftp']['type'],
+            'options' => RemoteStorageTypeEnum::cases(),
+            'value' => $config['ftp']['type'],
+        ],
+        'baseURL' => [
+            'view' => 'advanced',
+            'type' => 'input',
+            'placeholder' => 'ftp.photobooth.com',
+            'name' => 'ftp[baseURL]',
+            'value' => $config['ftp']['baseURL'],
+        ],
+        'port' => [
+            'view' => 'advanced',
+            'type' => 'input',
+            'placeholder' => $defaultConfig['ftp']['port'],
+            'name' => 'ftp[port]',
+            'value' => $config['ftp']['port'],
+        ],
+        'username' => [
+            'view' => 'advanced',
+            'type' => 'input',
+            'placeholder' => '',
+            'name' => 'ftp[username]',
+            'value' => $config['ftp']['username'],
+        ],
+        'password' => [
+            'view' => 'advanced',
+            'type' => 'input',
+            'placeholder' => '',
+            'name' => 'ftp[password]',
+            'value' => $config['ftp']['password'],
+        ],
+        'test_connection' => [
+            'view' => 'basic',
+            'type' => 'button',
+            'placeholder' => 'test_connection',
+            'name' => 'TESTCONNECTION',
+            'value' => 'test-connection',
+        ],
+        'baseFolder' => [
+            'view' => 'advanced',
+            'type' => 'input',
+            'placeholder' => 'mysite',
+            'name' => 'ftp[baseFolder]',
+            'value' => $config['ftp']['baseFolder'],
+        ],
+        'folder' => [
+            'view' => 'advanced',
+            'type' => 'input',
+            'placeholder' => 'photobooth',
+            'name' => 'ftp[folder]',
+            'value' => $config['ftp']['folder'],
+        ],
+        'title' => [
+            'view' => 'advanced',
+            'type' => 'input',
+            'placeholder' => '',
+            'name' => 'ftp[title]',
+            'value' => $config['ftp']['title'],
+        ],
+        'useForQr' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'ftp[useForQr]',
+            'value' => $config['ftp']['useForQr'],
+        ],
+        'website' => [
+            'view' => 'advanced',
+            'type' => 'input',
+            'placeholder' => 'https://photobooth.com',
+            'name' => 'ftp[website]',
+            'value' => $config['ftp']['website'],
+        ],
+        'urlTemplate' => [
+            'view' => 'advanced',
+            'type' => 'input',
+            'placeholder' => '%website%/%folder%/%title%',
+            'name' => 'ftp[urlTemplate]',
+            'value' => $config['ftp']['urlTemplate'],
+        ],
+        'create_webpage' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'ftp[create_webpage]',
+            'value' => $config['ftp']['create_webpage'],
+        ],
+        'template_location' => [
+            'view' => 'advanced',
+            'type' => 'input',
+            'placeholder' => 'resources/template/index.php',
+            'name' => 'ftp[template_location]',
+            'value' => $config['ftp']['template_location'],
+        ],
+        'delete' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'ftp[delete]',
+            'value' => $config['ftp']['delete'],
+        ],
+    ],
     'authentication' => [
         'view' => 'basic',
         'login_enabled' => [
@@ -3664,7 +3778,7 @@ return [
                 $mediaCounts['framed'],
                 $mediaCounts['printed'],
                 $mediaCounts['videos']
-            ),
+            ) . ' | ' . $languageService->translate('outbox:waiting') . ': ' . OutboxService::getInstance()->countPending(),
         ],
         'reset_remove_print_db' => [
             'view' => 'expert',
