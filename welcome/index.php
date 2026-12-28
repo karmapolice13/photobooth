@@ -16,18 +16,11 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
 
 ?>
 
-<div class="w-full h-full grid place-items-center fixed bg-brand-2 overflow-x-hidden overflow-y-auto">
-        <div class="w-full flex items-center justify-center flex-col px-6 py-12">
-
-            <div class="w-full max-w-4xl rounded-lg bg-white flex flex-col shadow-xl">
-
-                <div class="p-4 md:p-8">
-                    <div class="w-full flex items-center pb-3 mb-4 border-b border-solid border-gray-200 justify-center">
-                        <h2 class="text-brand-1 text-xl text-center font-bold">
-                            Welcome to your own Photobooth
-                        </h2>
-                    </div>
-
+<div class="qr-setup">
+    <?= getAdminBar('Welcome to your own Photobooth') ?>
+    <main class="qr-setup__main">
+        <div class="max-w-4xl mx-auto grid gap-4">
+            <div class="qr-card">
                     <div>
                         <p>OpenSource Photobooth web interface for Linux and Windows.</p>
                         <p></p>
@@ -41,7 +34,7 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
                             <a class="underline hover:text-brand-1" href="https://t.me/PhotoboothGroup" target="_blank" rel="noopener noreferrer">Telegram group</a>.
                         </p>
                         </p>
-                        <h3 class="text-brand-1 font-bold mb-2 mt-4">Here are some basic information for you:</h3>
+                        <h3 class="mb-2 mt-4">Here are some basic information for you:</h3>
                         <p class="mb-2">
                             <b class="flex mb-1">Location of your Photobooth installation:</b>
                             <code class="break-all"><?=PathUtility::getRootPath()?></code><br>
@@ -82,20 +75,18 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
                             you can translate Photobooth at <a class="underline hover:text-brand-1" href="https://crowdin.com/project/photobooth" target="_blank" rel="noopener noreferrer">Crowdin</a>.
                         </p>
                     </div>
+            </div>
 
-                </div>
-
-                <div class="p-4 md:px-8 md:py-4 bg-yellow-300 text-sm">
-                    <b class="flex mb-2 text-red-500">Security advice</b>
+            <div class="qr-card qr-card--warning text-sm">
+                    <h2>Security advice</h2>
+                    <p>
                     Photobooth is not hardened against any kind of <i>targeted</i> attacks.<br>
                     It uses user defined commands for tasks like taking photos and is allowed to replace its own files for easy updating.<br>
                     Because of this it's not advised to operate Photobooth in an untrusted network and<br>
-                    <b class="text-red-500">you should absolutely not make Photobooth accessible through the internet without heavy modifications!</b></p>
-                    <p></p>
-                </div>
+                    <b>you should absolutely not make Photobooth accessible through the internet without heavy modifications!</b></p>
+            </div>
 
-
-                <div class="p-4 md:p-8">
+            <div class="qr-card">
                     <p class="text-center">Thanks for the reading!</p>
 <?php
 $healthCheck = new HealthCheck();
@@ -106,13 +97,10 @@ if ($healthCheck->healthStatus) {
 }
 echo $healthCheck->renderReport();
 ?>
-                    </div>
-                </div>
-
             </div>
-
         </div>
-    </div>
+    </main>
+</div>
 
     <?php
     if ($healthCheck->healthStatus) {

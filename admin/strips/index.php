@@ -71,11 +71,12 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
 
     <!-- All designs -->
     <div class="strips-page" data-page="list" hidden>
-        <header class="strips-bar">
-            <a class="strips-button strips-button--plain" href="<?= PathUtility::getPublicPath('admin') ?>#collage"><i class="fa fa-arrow-left"></i> <?= $t('back_to_settings') ?></a>
-            <h1><?= $t('title') ?></h1>
-            <button type="button" class="strips-button" data-action="import"><i class="fa fa-upload"></i> <?= $t('import') ?></button>
-        </header>
+        <?= getAdminBar(
+            $languageService->translate('strips:title'),
+            PathUtility::getPublicPath('admin') . '#collage',
+            $languageService->translate('strips:back_to_settings'),
+            '<button type="button" class="qr-button" data-action="import"><i class="fa fa-upload" aria-hidden="true"></i> ' . $t('import') . '</button>'
+        ) ?>
         <main class="strips-list">
             <div class="strips-note strips-note--warning" id="strips-draft" hidden>
                 <i class="fa fa-triangle-exclamation"></i>
@@ -114,6 +115,7 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
     <!-- One design -->
     <div class="strips-page" data-page="editor" hidden>
         <header class="strips-bar">
+            <?= getAdminLogo() ?>
             <button type="button" class="strips-button strips-button--plain" data-action="close"><i class="fa fa-arrow-left"></i> <?= $t('all_designs') ?></button>
             <label class="strips-name"><span><?= $t('name') ?></span><input type="text" id="strips-name" maxlength="40" autocomplete="off"></label>
             <span class="strips-saved" id="strips-saved" role="status"></span>
@@ -354,7 +356,7 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
 </div>
 
 <?php
-include PathUtility::getAbsolutePath('admin/components/footer.scripts.php');
+        include PathUtility::getAbsolutePath('admin/components/footer.scripts.php');
 $assetService = AssetService::getInstance();
 echo '<script src="' . $assetService->getUrl('resources/js/admin/stripsMath.js') . '"></script>';
 echo '<script src="' . $assetService->getUrl('resources/js/admin/strips.js') . '"></script>';

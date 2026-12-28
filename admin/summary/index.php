@@ -27,10 +27,7 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
 ?>
 
 <div class="qr-setup summary" id="summary" data-settings="<?= htmlspecialchars(json_encode($settings, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES) ?>">
-    <header class="qr-setup__bar">
-        <a class="qr-button qr-button--plain" href="<?= PathUtility::getPublicPath('admin') ?>#print"><i class="fa fa-arrow-left" aria-hidden="true"></i> <?= $t('back_to_settings') ?></a>
-        <h1><?= $t('title') ?></h1>
-    </header>
+    <?= getAdminBar($languageService->translate('summary:title'), PathUtility::getPublicPath('admin') . '#print', $languageService->translate('summary:back_to_settings')) ?>
 
     <main class="qr-setup__main">
         <div class="summary__periods" role="group" aria-label="<?= $t('period') ?>">

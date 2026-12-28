@@ -118,123 +118,14 @@ $font_styles .= '</style>';
 
 ?>
 
-<div class="w-full h-screen bg-brand-2 px-3 md:px-6 py-6 md:py-12 overflow-x-hidden overflow-y-auto">
+<div class="qr-setup">
+    <?= getAdminBar('Collage Layout Generator', PathUtility::getPublicPath('admin') . '#collage', $languageService->translate('admin_panel'), '<button type="button" class="qr-button" onclick="saveConfiguration()"><i class="fa fa-save" aria-hidden="true"></i> ' . $languageService->translate('save') . '</button>') ?>
 	<?= $font_styles ?>
-    <style>
-        :root {
-            --modal-backdrop: rgba(0, 0, 0, 0.8);
-            --modal-color: #313131;
-            --modal-background: #fff;
-            --modal-font-size: inherit;
-            --modal-line-height: inherit;
-            --modal-padding: 2rem;
-            --modal-spacing: 2rem;
-            --modal-button-color: var(--button-font-color);
-            --modal-button-background: var(--primary-color);
-            --modal-button-font-size: 1rem;
-            --modal-button-font-weight: 400;
-            --modal-button-icon-size: 1rem;
-            --modal-button-padding-y: 1rem;
-            --modal-button-padding-x: 1rem;
-            --modal-button-border-width: 0;
-            --modal-button-border-color: var(--border-color);
-            --modal-button-border-radius: 0;
-            --modal-button-height: auto;
-            --modal-button-width: auto;
-            --modal-button-gap: 0.25rem;
-            --modal-button-direction: row;
-            --modal-button-focus-background: color-mix(in srgb, var(--modal-button-background), var(--modal-button-color) 20%);
-        }
-        .modal {
-            display: flex;
-            position: fixed;
-            top: 0;
-            right: 0;
-            bottom: 0;
-            left: 0;
-            background: var(--modal-backdrop);
-            justify-content: center;
-            align-items: center;
-            z-index: 16777372;
-        }
-        .modal-inner {
-            flex-direction: column;
-            display: flex;
-            position: relative;
-            color: var(--modal-color);
-            background: var(--modal-background);
-            max-width: calc(100dvw - var(--modal-spacing) * 2);
-            max-height: calc(100dvh - var(--modal-spacing) * 2);
-        }
-        .modal-body {
-            overflow-y: scroll;
-            font-size: var(--modal-font-size);
-            line-height: var(--modal-line-height);
-            padding: var(--modal-padding);
-        white-space: pre;
-        }
-        .modal-body img {
-            display: block;
-            margin: 0 auto;
-            height: auto;
-            max-width: 100%;
-        }
-        .modal-body > *:first-child {
-            margin-top: 0;
-        }
-        .modal-body > *:last-child {
-            margin-bottom: 0;
-        }
-        .modal-buttonbar {
-            display: flex;
-            background: color-mix(in srgb, var(--modal-button-background), var(--modal-button-color) 40%);
-            gap: 1px;
-        }
-        .modal-button {
-            flex-grow: 1;
-            display: inline-flex;
-            flex-direction: var(--modal-button-direction);
-            padding: var(--modal-button-padding-y) var(--modal-button-padding-x);
-            gap: var(--modal-button-gap);
-            font-size: var(--modal-button-font-size);
-            font-weight: var(--modal-button-font-weight);
-            color: var(--modal-button-color);
-            text-align: center;
-            text-decoration: none;
-            vertical-align: middle;
-            cursor: pointer;
-            user-select: none;
-            height: var(--modal-button-height);
-            width: var(--modal-button-width);
-            border: var(--modal-button-border-width) solid var(--modal-button-border-color);
-            border-radius: var(--modal-button-border-radius);
-            background: var(--modal-button-background);
-            justify-content: center;
-            align-items: center;
-            white-space: nowrap;
-            line-height: 1;
-        }
-        .modal-button.focused, .modal-button:hover, .modal-button:focus {
-            --modal-button-background: var(--modal-button-focus-background);
-        }
-        .modal-button[disabled] {
-            opacity: 0.5;
-        }
-        .modal-button--icon {
-            font-size: var(--modal-button-icon-size);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-    </style>
     <style id="fontselectedStyle"></style>
-    <div class="w-full flex items-center justify-center flex-col">
-        <div class="w-full max-w-[1500px] rounded-lg p-4 md:p-8 bg-white flex flex-col shadow-xl place-items-center relative">
-            <div class="w-full text-center flex flex-col items-center justify-center text-2xl font-bold text-brand-1 mb-2">
-                Collage Layout Generator
-            </div>
-            <div class="result_section mt-4 w-full flex gap-4 flex-col md:flex-row">
-                <div class="result_positions md:max-h-[75vh] p-2 md:p-4 overflow-y-auto overflow-x-hidden flex-1">
+    <main class="qr-setup__main px-4!">
+        <div class="w-full max-w-[1500px] mx-auto flex flex-col">
+            <div class="result_section w-full flex gap-4 flex-col md:flex-row">
+                <div class="result_positions qr-card md:max-h-[calc(100dvh-7.5rem)] overflow-y-auto overflow-x-hidden flex-1 md:flex-none md:w-[23rem]">
                     <div class="general_settings">
                         <input id="current_config" type="hidden" value='<?= json_encode($collageJson) ?>' />
                         <input id="can_submit" type="hidden" value='<?= $permitSubmit ?>' />
@@ -251,7 +142,7 @@ $font_styles .= '</style>';
                         <?php } ?>
                         <div class="grid gap-2">
                         <div>
-                            <span class="w-full flex flex-col text-xl font-bold text-brand-1 mb-2">
+                            <span class="w-full flex flex-col text-lg font-bold text-brand-1 mb-2">
                                 <?= $languageService->translate('general') ?>
                             </span>
                         </div>
@@ -372,7 +263,7 @@ $font_styles .= '</style>';
                             </div>
                         </div>
                         <div>
-                            <span class="w-full flex flex-col text-xl font-bold text-brand-1 mb-2">
+                            <span class="w-full flex flex-col text-lg font-bold text-brand-1 mb-2">
                                 <?= $languageService->translate('collage:generator:placeholder_settings') ?>
                             </span>
                         </div>
@@ -425,7 +316,7 @@ $font_styles .= '</style>';
                             </div>
                         </div>
                         <div>
-                            <span class="w-full flex flex-col text-xl font-bold text-brand-1 mb-2">
+                            <span class="w-full flex flex-col text-lg font-bold text-brand-1 mb-2">
                                 <?= $languageService->translate('text_settings') ?>
                             </span>
                         </div>
@@ -590,7 +481,7 @@ AdminInput::renderColor(
                         </div>
                     </div>
                 </div>
-                <hr>
+                <hr class="my-6 border-gray-200">
                 <div class="images_settings flex flex-col gap-4">
                     <div id="layout_containers" class="flex gap-4 overflow-x-auto">
                         <?php for ($i = 0; $i < count($demoImages); $i++) {
@@ -599,11 +490,11 @@ AdminInput::renderColor(
                                 $hidden_class = '';
                             }
                             $computed_style = 'background-image: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.5)), url(\'' . PathUtility::getPublicPath($demoImages[$i]) . '\')';
-                            $computed_classes = 'image_layout relative p-3 md:p-5 grid grid-cols-[repeat(auto-fit,_minmax(100px,_1fr))] gap-2 bg-cover bg-center min-w-72 h-fit ' . $hidden_class;
+                            $computed_classes = 'image_layout relative p-3 md:p-5 grid grid-cols-[repeat(auto-fit,_minmax(100px,_1fr))] gap-2 bg-cover bg-center rounded-xl min-w-72 h-fit ' . $hidden_class;
                             ?>
                             <div data-picture="picture-<?=$i?>" style="<?=$computed_style?>" class="<?=$computed_classes?>">
                                 <div class="absolute top-1 right-1 z-10 hidden">
-                                    <button class="bg-white p-1 rounded-md" onclick="hideImage(\'picture-<?=$i?>\')"><i class="fa fa-minus fa-lg"></i></button>
+                                    <button class="w-11 h-11 bg-white rounded-full" onclick="hideImage(\'picture-<?=$i?>\')"><i class="fa fa-minus fa-lg"></i></button>
                                 </div>
                                 <div>
                                     <?=
@@ -699,8 +590,8 @@ AdminInput::renderColor(
                     </div>
                 </div>
             </div>
-            <div class="result_images md:max-h-[75vh] flex-1 relative lg:flex-[3_1_0%] p-4 md:p-8 bg-slate-300">
-                <div id="result_canvas" class="relative m-0 left-[50%] top-[50%] right-0 bottom-0 translate-y-[0%] md:translate-y-[-50%] translate-x-[-50%] max-w-full max-h-full shadow-xl">
+            <div class="result_images qr-card md:max-h-[calc(100dvh-7.5rem)] flex-1 relative min-w-0 md:p-8! bg-gray-100!">
+                <div id="result_canvas" class="relative m-0 left-[50%] top-[50%] right-0 bottom-0 translate-y-[0%] md:translate-y-[-50%] translate-x-[-50%] max-w-full max-h-full shadow-lg">
                     <div id="collage_background" class="absolute h-full">
                         <img class="h-full hidden object-contain object-top" src="" alt="Choose the background">
                     </div>
@@ -727,16 +618,11 @@ for ($i = 0; $i < count($demoImages); $i++) {
                 </div>
             </div>
         </div>
-        <button onclick="saveConfiguration()" class="absolute left-[50%] translate-x-[-50%] bottom-[-30px] w-20 h-20 rounded-full bg-blue-300 flex flex-row items-center justify-center">
-            <i class="fa fa-save fa-2xl"></i>
-        </button>
         <form id="configuration_form" action="<?php echo $_SERVER['PHP_SELF']; ?>" method="POST" enctype="multipart/form-data" class="hidden">
             <input type="hidden" name="new-configuration" value="" />
         </form>
-    </div>
-    <div class="w-full max-w-xl my-12 border-b border-solid border-white border-opacity-20"></div>
-        <div class="w-full max-w-xl rounded-lg py-8 bg-white flex flex-col shadow-xl relative">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 px-4 ">
+        <div class="qr-card w-full max-w-3xl mx-auto mt-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <?php
                     echo getMenuBtn(PathUtility::getPublicPath('admin'), 'admin_panel', $config['icons']['admin']);
 
@@ -750,7 +636,7 @@ if (isset($_SESSION['auth']) && $_SESSION['auth'] === true) {
 ?>
             </div>
         </div>
-    </div>
+    </main>
 </div>
 <?php
 $assetService = AssetService::getInstance();

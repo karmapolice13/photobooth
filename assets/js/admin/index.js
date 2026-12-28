@@ -303,7 +303,7 @@ function setupAllowSelectionGuard(container) {
     if (!warning && allowWrapper) {
         warning = document.createElement('div');
         warning.id = warningId;
-        warning.className = 'mt-2 text-xs text-red-600';
+        warning.className = 'text-sm text-(--bad)';
         warning.style.display = 'none';
         if (typeof photoboothTools !== 'undefined' && photoboothTools.getTranslation) {
             warning.textContent = photoboothTools.getTranslation('collage_select_min_two_layouts');
@@ -425,7 +425,7 @@ function updateDirtyState($el) {
     }
 
     if (isDirty) {
-        $card.addClass('ring-2 ring-indigo-200 shadow-indigo-200');
+        $card.addClass('isChanged');
         $el.data('dirty', true);
         ensureRevertButton($card);
     } else {
@@ -435,7 +435,7 @@ function updateDirtyState($el) {
                 return $(this).data('dirty');
             }).length
         ) {
-            $card.removeClass('ring-2 ring-indigo-200 shadow-indigo-200');
+            $card.removeClass('isChanged');
             removeRevertButton($card);
         }
     }
@@ -446,8 +446,8 @@ function ensureRevertButton($card) {
         return;
     }
     const btn = $(
-        '<button type="button" class="adminSettingCard-revert h-7 w-7 absolute -left-3 -top-3 text-xs font-semibold text-amber-700 border border-amber-400 rounded-full bg-amber-50 hover:bg-amber-100" title="Revert">' +
-            '<i class="fa fa-undo"></i>' +
+        '<button type="button" class="adminSettingCard-revert" title="Revert" aria-label="Revert">' +
+            '<span><i class="fa fa-undo" aria-hidden="true"></i></span>' +
             '</button>'
     );
     $card.append(btn);
@@ -464,7 +464,7 @@ function revertCard($card) {
         restoreFieldValue($el, initial);
         $el.data('dirty', false);
     });
-    $card.removeClass('ring-2 ring-indigo-400 shadow-indigo-200');
+    $card.removeClass('isChanged');
     removeRevertButton($card);
 }
 

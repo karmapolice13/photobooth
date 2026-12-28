@@ -34,7 +34,7 @@ $configurationRevision = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
                 <span data-axis-value="locationy"><?=$positionY?></span>
             </span>
         <?php endif; ?>
-        <div class="test-print-guides relative border border-solid border-black overflow-hidden" style="--print-guide-vertical-bleed: <?=Image::PRINT_GUIDE_VERTICAL_BLEED * 100?>%">
+        <div class="test-print-guides relative border border-solid border-gray-400 overflow-hidden" style="--print-guide-vertical-bleed: <?=Image::PRINT_GUIDE_VERTICAL_BLEED * 100?>%">
             <img data-preview-image data-x="<?=$positionX?>" data-y="<?=$positionY?>" src="<?=htmlspecialchars($previewImageUrl)?>" alt="<?=htmlspecialchars($languageService->translate($positionPage === 'photo' ? 'pictureTest' : 'collageTest'))?>" draggable="false" style="display:block;<?=$positionEditable ? 'cursor:grab;touch-action:none;' : ''?>">
             <?php if ($positionEditable && isset($previewTextUrl)): ?>
                 <img data-preview-text src="<?=htmlspecialchars($previewTextUrl)?>" alt="" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">
@@ -42,7 +42,7 @@ $configurationRevision = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
             <?php if ($positionEditable): ?>
                 <div class="absolute inset-0 z-20 pointer-events-none" data-preview-loading data-busy="<?=htmlspecialchars($languageService->translate('busy'))?>" data-saving="<?=htmlspecialchars($languageService->translate('saving'))?>" data-loading="<?=htmlspecialchars($languageService->translate('configuration_loading'))?>" hidden>
                     <div class="grid h-full place-items-center bg-black/30">
-                        <div class="flex items-center gap-2 rounded-md bg-white px-4 py-2 text-sm text-brand-1">
+                        <div class="flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm text-brand-1">
                             <?=getLoader()?>
                             <span role="status"><?=$languageService->translate('busy')?></span>
                         </div>
@@ -62,8 +62,8 @@ $configurationRevision = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
             <?php [$min, $max] = $textNumberLimits['location' . $axis]; ?>
             <div class="flex gap-2 items-center my-2">
                 <label for="test-position-range-<?=$axis?>"><?=strtoupper($axis)?></label>
-                <input class="w-full" id="test-position-range-<?=$axis?>" type="range" min="0" max="<?=$imageSize - 1?>" value="<?=$coordinate?>" data-coordinate="location<?=$axis?>">
-                <input class="border rounded px-2 py-1 w-24" aria-label="<?=strtoupper($axis)?>" type="number" name="location<?=$axis?>" required min="<?=$min?>" max="<?=$max?>" value="<?=$coordinate?>">
+                <input class="adminRange" id="test-position-range-<?=$axis?>" type="range" min="0" max="<?=$imageSize - 1?>" value="<?=$coordinate?>" data-coordinate="location<?=$axis?>">
+                <input class="adminField w-24!" aria-label="<?=strtoupper($axis)?>" type="number" name="location<?=$axis?>" required min="<?=$min?>" max="<?=$max?>" value="<?=$coordinate?>">
             </div>
         <?php endforeach; ?>
     <?php endif; ?>
@@ -77,7 +77,7 @@ $configurationRevision = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
                 'bottom' => ['Bottom', 'vertical_align_bottom'],
             ] as $position => [$direction, $icon]): ?>
                 <?php $label = htmlspecialchars($languageService->translate('testCenterText' . $direction)); ?>
-                <button class="<?=ADMIN_BUTTON_CLASSES?> w-12" type="button" data-center-text="<?=$position?>" aria-label="<?=$label?>" title="<?=$label?>">
+                <button class="<?=ADMIN_BUTTON_CLASSES?> qr-button--round" type="button" data-center-text="<?=$position?>" aria-label="<?=$label?>" title="<?=$label?>">
                     <span class="material-icons" aria-hidden="true"><?=$icon?></span>
                 </button>
             <?php endforeach; ?>
@@ -85,7 +85,7 @@ $configurationRevision = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
         <?php $printGuidesLabel = htmlspecialchars($languageService->translate('testShowPrintGuides')); ?>
         <div>
             <input class="sr-only" type="checkbox" id="test-show-print-guides" autocomplete="off" aria-label="<?=$printGuidesLabel?>">
-            <label class="<?=ADMIN_BUTTON_CLASSES?> w-12" for="test-show-print-guides" title="<?=$printGuidesLabel?>">
+            <label class="<?=ADMIN_BUTTON_CLASSES?> qr-button--round" for="test-show-print-guides" title="<?=$printGuidesLabel?>">
                 <span class="material-icons" aria-hidden="true">grid_on</span>
             </label>
         </div>
@@ -94,7 +94,7 @@ $configurationRevision = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
         <?php foreach ($textLines as $index => $line): ?>
             <label class="flex flex-col my-2">
                 <?=$languageService->translate('pictures:textonpicture_line' . ($index + 1))?>
-                <input class="border rounded px-2 py-1" type="text" name="line<?=$index + 1?>" maxlength="500" value="<?=htmlspecialchars((string) $line)?>">
+                <input class="adminField" type="text" name="line<?=$index + 1?>" maxlength="500" value="<?=htmlspecialchars((string) $line)?>">
             </label>
         <?php endforeach; ?>
         <div class="flex flex-wrap gap-2 my-2">
@@ -103,15 +103,15 @@ $configurationRevision = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
                 <label class="flex flex-col">
                     <?=$languageService->translate('pictures:textonpicture_' . $key)?>
                     <?=$key === 'rotation' ? '(°)' : ''?>
-                    <input class="border rounded px-2 py-1 w-24" type="number" name="<?=$key?>" required min="<?=$min?>" max="<?=$max?>" value="<?=$value?>">
+                    <input class="adminField w-24!" type="number" name="<?=$key?>" required min="<?=$min?>" max="<?=$max?>" value="<?=$value?>">
                 </label>
             <?php endforeach; ?>
         </div>
         <?php if ($positionPage === 'photo'): ?>
-            <label class="inline-flex items-center gap-2 cursor-pointer my-2">
+            <label class="adminCheckbox my-2">
                 <input type="hidden" name="picture[extend_by_frame]" value="false">
-                <input class="sr-only peer" type="checkbox" role="switch" name="picture[extend_by_frame]" value="true" data-extend-by-frame <?=$picture['extend_by_frame'] ? 'checked' : ''?>>
-                <span class="relative w-11 h-6 rounded-full bg-gray-300 peer-checked:bg-blue-600 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-300 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:after:translate-x-full" aria-hidden="true"></span>
+                <input class="sr-only" type="checkbox" role="switch" name="picture[extend_by_frame]" value="true" data-extend-by-frame <?=$picture['extend_by_frame'] ? 'checked' : ''?>>
+                <span class="adminSwitch" aria-hidden="true"></span>
                 <span><?=$languageService->translate('pictures:picture_extend_by_frame')?></span>
             </label>
             <div class="flex flex-wrap gap-2 my-2">
@@ -119,7 +119,7 @@ $configurationRevision = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
                     <?php $key = 'frame_' . $side . '_percentage'; ?>
                     <label class="flex flex-col">
                         <?=$languageService->translate('testPictureFrame' . ucfirst($side))?> (%)
-                        <input class="border rounded px-2 py-1 w-24" type="number" name="picture[<?=$key?>]" required min="0" max="<?=max(TEST_PICTURE_FRAME_MAX, $picture[$key])?>" value="<?=$picture[$key]?>">
+                        <input class="adminField w-24!" type="number" name="picture[<?=$key?>]" required min="0" max="<?=max(TEST_PICTURE_FRAME_MAX, $picture[$key])?>" value="<?=$picture[$key]?>">
                     </label>
                 <?php endforeach; ?>
             </div>
@@ -129,7 +129,7 @@ $configurationRevision = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
             <a class="<?=ADMIN_SECONDARY_BUTTON_CLASSES?>" data-discard-position href="<?=htmlspecialchars(PathUtility::getPublicPath('test/' . $positionPage . '.php'))?>">
                 <?=htmlspecialchars($languageService->translate('configuration_discard_changes'))?>
             </a>
-            <button class="<?=ADMIN_BUTTON_CLASSES?> px-4 disabled:opacity-60 disabled:cursor-not-allowed" type="submit" data-save-position><?=$languageService->translate('save')?></button>
+            <button class="<?=ADMIN_BUTTON_CLASSES?>" type="submit" data-save-position><?=$languageService->translate('save')?></button>
         </div>
         <?php if (http_response_code() === 409): ?>
             <p class="mt-2" role="alert">
