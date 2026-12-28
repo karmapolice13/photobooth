@@ -79,7 +79,11 @@ $t = static fn (string $id): string => htmlspecialchars($languageService->transl
     <?php endif; ?>
     <div class="adminSide-menu" id="admin-menu">
         <?php if ($sidebarPages !== ''): ?>
-            <ul class="adminMenu adminMenu--pages"><?=$sidebarPages?></ul>
+            <div class="adminSide-pages">
+                <h2 class="adminMenu-title"><?=$t('admin_menu_tools')?></h2>
+                <ul class="adminMenu adminMenu--pages"><?=$sidebarPages?></ul>
+            </div>
+            <h2 class="adminMenu-title"><?=$t('admin_menu_settings')?></h2>
         <?php endif; ?>
         <ul class="adminMenu"><?=$sidebarItems?></ul>
     </div>

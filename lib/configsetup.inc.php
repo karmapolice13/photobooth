@@ -46,6 +46,8 @@ use Photobooth\Utility\QrLinkUtility;
  **                              by platform. Missing parameter defaults to 'all'
  **   - Settings: Key / Array pairs define a setting (see next)
  **
+ ** * Groups with a heading are in lib/settingsgroups.inc.php. A setting that is not listed there is shown at the end of its section.
+ **
  ** * Settings descriptor
  **   - Is a key / array pair where the key string is distinct across the entire admin panel. Even with different sections, no
  **     duplicate setting keys are allowed across the file.

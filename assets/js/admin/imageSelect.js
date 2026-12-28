@@ -17,7 +17,7 @@ function adminImageSelect(element, path) {
         previewElement.parentElement.classList.add('hidden');
     }
 
-    const event = new Event('change');
+    const event = new Event('change', { bubbles: true });
     inputElement.dispatchEvent(event);
 
     const toggleGeneralCheckbox = (checkboxName) => {

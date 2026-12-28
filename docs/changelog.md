@@ -13,6 +13,9 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 **Features**
 
+- The settings of the admin panel are a list that is easy to read instead of a grid of boxes: one column, related settings together under small headings, the name and a short description on the left, and the control on the right. **More** shows the rest of a long description, and **Show descriptions** at the top turns all of them on or off on this computer. The bar at the bottom says how many settings are changed and not saved yet. The menu has the two parts **Booth tools** and **Settings**. All settings keep their names and values. See [Settings in the admin panel](faq/windows-booth.md#settings-in-the-admin-panel).
+- Taking back a change with the yellow arrow also works for chosen layouts, lists, and pictures.
+
 ## 1.3.0 (28.12.2026)
 
 **Features**

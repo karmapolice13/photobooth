@@ -45,12 +45,13 @@
             <ul class="adminSearch-results" id="admin-search-results" role="listbox" hidden></ul>
             <p class="adminSearch-empty" id="admin-search-empty" hidden>Nothing found</p>
             <div class="adminSide-menu" id="admin-menu">
-                <ul class="adminMenu adminMenu--pages">
+                <div class="adminSide-pages"><h2 class="adminMenu-title">Booth tools</h2><ul class="adminMenu adminMenu--pages">
                     <li><a class="adminMenu__item" href="#page-strips" data-admin-page="strips">Strip Designs</a></li>
                     <li><a class="adminMenu__item" href="#page-screens" data-admin-page="screens">Booth Screens</a></li>
                     <li><a class="adminMenu__item" href="#page-download" data-admin-page="download">QR Download</a></li>
                     <li><a class="adminMenu__item" href="#page-summary" data-admin-page="summary">Daily Summary</a></li>
-                </ul>
+                </ul></div>
+                <h2 class="adminMenu-title">Settings</h2>
                 <ul class="adminMenu" id="sections"></ul>
             </div>
         </nav>
@@ -64,6 +65,7 @@
     <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
     <script>
         const requests = [];
+        const photoboothTools = { getTranslation: (key) => key, console: { log() {}, logDev() {} } };
         window.fetch = (url) => requests.push(url);
         $.ajax = ({ url }) => requests.push(url);
 
@@ -109,10 +111,11 @@
         document.getElementById('content').innerHTML = sections
             .map(
                 ([id, title, hidden, settings]) => `<div class="adminSection ${hidden || 'visible'}" ${hidden ? '' : `id="${id}"`} style="min-height: 500px">
-                    <h1>${title}</h1>${settings
+                    <h2>${title}</h2>${settings
                         .map(
                             ([key, name, help, needs]) => `<div class="adminSettingCard ${needs ? 'hidden' : ''}" id="${id}:${key}" ${needs && needs !== 'never' ? `data-needs="${needs}"` : ''}>
-                            <div class="adminSettingCard-header"><label>${name}</label><div class="adminHelp-text" popover><strong>${name}</strong><div>${help}</div></div></div>
+                            <div class="adminSettingCard-header"><label>${name}</label></div>
+                            <div class="adminSettingCard-help"><span>${help.split('. ')[0]}</span> <span hidden>${help.split('. ')[1] ?? ''}</span> <button type="button">More</button></div>
                             ${
                                 key === 'adminpanel_view'
                                     ? '<select name="adminpanel[view]"><option value="basic">Basic View</option><option value="expert">Expert View</option></select>'
@@ -128,6 +131,7 @@
             .join('');
     </script>
     <script src="../../assets/js/admin/index.js"></script>
+    <script src="../../assets/js/admin/buttons.js"></script>
     <script src="../../assets/js/admin/navi.js"></script>
     <script src="../../assets/js/admin/search.js"></script>
     <script>
@@ -173,7 +177,7 @@
                 // Order: name, other words, help
                 let names = type('countdown');
                 check(names.slice(0, 5).join() === 'Countdown before photo 1:,Countdown before the other photos:,Countdown font,Countdown color,Countdown sounds', names.join());
-                check(names[5] === 'Booth Screens' && names.at(-1) === 'Allow strips' && names.length === 7, 'help: ' + names.join());
+                check(names[5] === 'Booth Screens' && names.at(-1) === 'Allow strips' && !type('more').includes('Allow strips') && type('countdown') && names.length === 7, 'help: ' + names.join());
                 check(list.children[6].textContent.includes('countdown starts'), 'No part of the help text');
                 check(list.children[0].children[1].textContent === 'Strips and collages', 'No section');
                 check(menu.hidden && !list.hidden && field.getAttribute('aria-expanded') === 'true', 'The list is closed');

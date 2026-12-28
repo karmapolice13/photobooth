@@ -259,6 +259,15 @@ Choose your own animations below the switch:
 
 Turn the switch off if the screen stutters. If nothing moves although the switch is on, look in Windows under **Settings > Accessibility > Visual effects > Animation effects**. The booth follows this setting as well.
 
+## Settings in the admin panel
+
+The settings are one long list. The menu on the left has the **Booth tools**, such as **Strip Designs**, at the top, and all sections of the **Settings** below them. The green entry shows where you are.
+
+- **Find a setting:** type a word into **Search settings**. The page opens the section and marks the setting.
+- **Descriptions:** the gray text below a name says what the setting does. **More** shows the rest. When you know the settings, turn off **Show descriptions** at the top for a shorter list. This computer remembers it.
+- **Changes:** a yellow line marks each changed setting, and the bar at the bottom says how many are not saved yet. The yellow arrow takes back one change, **Discard changes** takes back all, and **Save** saves all. The page asks before you leave it with changes.
+- **More settings:** **Admin Options** in **General** chooses how many settings you see. Save after you change it.
+
 ## Updates
 
 Open the folder **Sulyap Talâ Booth** on the desktop and double-click **Update Booth**. It shows the installed and the new version and asks before it installs anything. Photos and settings stay, and the old version comes back if the new one does not work. The booth never updates by itself, and it needs the internet only for this step.
@@ -314,6 +323,12 @@ Run it on the real booth with the internet unplugged.
 - [ ] Close the window during "Switching the version". The booth works again within two minutes.
 - [ ] Do the same with the power switch. The booth works after the restart.
 - [ ] Without internet, the updater says so and changes nothing
+
+### Settings
+
+- [ ] The settings are easy to read and to tap on the touchscreen, also at 125% and 150% display scaling
+- [ ] A changed setting is counted at the bottom, and it is still changed after **Save**
+- [ ] **Show descriptions** stays off after the browser was closed
 
 ### Computer
 

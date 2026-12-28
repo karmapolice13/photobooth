@@ -41,6 +41,7 @@
                         <div id="full" class="adminVersion-full" popover><strong>Test build of 1.1.1</strong>1.1.1-a-very-long-name-of-a-branch-that-somebody-chose-for-the-work-on-the-booth-SNAPSHOT.20261228031839855</div>
                     </div>
                     <div class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto">
+                        <h2 class="adminMenu-title">Booth tools</h2>
                         <ul class="adminMenu adminMenu--pages">
                             <li><a class="adminMenu__item" href="#">Strip Designs<span class="fa ml-auto">></span></a></li>
                         </ul>
@@ -53,45 +54,131 @@
                 </nav>
                 <main class="flex flex-1 flex-col min-w-0 min-h-0">
                     <div class="adminContent w-full min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 px-4">
+                        <div class="adminSettings">
+                            <button type="button" class="adminHelpSwitch qr-switch" role="switch" aria-checked="true"><span>Show descriptions</span><span class="qr-switch__track"></span></button>
+                            <h2 class="adminSection-title">General</h2>
+                            <h3 class="adminGroup-title">Language and time</h3>
+                            <div class="adminPair">
                             <div class="adminSettingCard isChanged">
+                                <div class="adminSettingCard-text">
+                                    <div class="adminSettingCard-header"><label>Benachrichtigungseinstellungen</label><span class="adminSettingCard-theme">Theme</span></div>
+                                    <div class="adminSettingCard-help"><span>A short text.</span> <button type="button" class="adminSettingCard-more">More</button></div>
+                                </div>
+                                <div class="adminSettingCard-control">
+                                    <label class="adminCheckbox mt-auto">
+                                        <input type="hidden" name="a" value="false" />
+                                        <input class="sr-only" type="checkbox" name="a" value="true" id="switch" />
+                                        <div class="adminSwitch"></div>
+                                        <span class="font-medium">Off</span>
+                                    </label>
+                                </div>
                                 <button type="button" class="adminSettingCard-revert"><span>r</span></button>
-                                <button type="button" class="adminHelp-button"><span>?</span></button>
-                                <label class="adminCheckbox mt-auto">
-                                    <input type="hidden" name="a" value="false" />
-                                    <input class="sr-only" type="checkbox" name="a" value="true" id="switch" />
-                                    <div class="adminSwitch"></div>
-                                    <span class="font-medium">Off</span>
-                                </label>
                             </div>
                             <div class="adminSettingCard">
-                                <label class="block font-bold"><span>5</span> second(s)</label>
-                                <input type="range" class="adminRangeInput adminRange" min="0" max="10" />
-                                <div class="w-full flex text-sm text-gray-500"><span>0</span><span class="ml-auto">10</span></div>
+                                <div class="adminSettingCard-text">
+                                    <div class="adminSettingCard-header"><label>Benachrichtigungseinstellungen</label><span class="adminSettingCard-theme">Theme</span></div>
+                                    <div class="adminSettingCard-help"><span>A short text.</span> <button type="button" class="adminSettingCard-more">More</button></div>
+                                </div>
+                                <div class="adminSettingCard-control">
+                                    <label class="adminCheckbox mt-auto"><input class="sr-only" type="checkbox" /><div class="adminSwitch"></div><span>Deaktiviert</span></label>
+                                </div>
                             </div>
-                            <div class="adminSettingCard"><input class="adminField mt-auto" type="input" placeholder="Text left" /></div>
-                            <div class="adminSettingCard"><input class="adminField mt-auto" type="number" value="4" /></div>
-                            <div class="adminSettingCard"><input class="adminField mt-auto" type="color" value="#ffffff" /></div>
+                            </div>
+                            <div class="adminSettingCard isChanged">
+                                <div class="adminSettingCard-text">
+                                    <div class="adminSettingCard-header"><label>Benachrichtigungseinstellungen</label><span class="adminSettingCard-theme">Theme</span></div>
+                                    <div class="adminSettingCard-help"><span>A short text.</span> <button type="button" class="adminSettingCard-more">More</button></div>
+                                </div>
+                                <div class="adminSettingCard-control">
+                                    <div class="adminRangeBox"><label class="block font-bold"><span>5</span> second(s)</label><input type="range" class="adminRangeInput adminRange" min="0" max="10" /><div class="adminRangeBox-ends"><span>0</span><span>10</span></div></div>
+                                </div>
+                                <button type="button" class="adminSettingCard-revert"><span>r</span></button>
+                            </div>
                             <div class="adminSettingCard">
-                                <select class="adminField mt-auto">
-                                    <option>A very long name of a layout for landscape pictures that does not fit into the card</option>
-                                </select>
+                                <div class="adminSettingCard-text">
+                                    <div class="adminSettingCard-header"><label>Benachrichtigungseinstellungen</label><span class="adminSettingCard-theme">Theme</span></div>
+                                    <div class="adminSettingCard-help"><span>A short text.</span> <button type="button" class="adminSettingCard-more">More</button></div>
+                                </div>
+                                <div class="adminSettingCard-control">
+                                    <input class="adminField mt-auto" type="input" placeholder="Text left" />
+                                </div>
                             </div>
                             <div class="adminSettingCard">
-                                <select class="min-h-11 h-32 resize-y adminField mt-auto" multiple>
-                                    <option>One</option>
-                                </select>
+                                <div class="adminSettingCard-text">
+                                    <div class="adminSettingCard-header"><label>Benachrichtigungseinstellungen</label><span class="adminSettingCard-theme">Theme</span></div>
+                                    <div class="adminSettingCard-help"><span>A short text.</span> <button type="button" class="adminSettingCard-more">More</button></div>
+                                </div>
+                                <div class="adminSettingCard-control">
+                                    <input class="adminField mt-auto" type="number" value="4" />
+                                </div>
                             </div>
-                            <div class="adminSettingCard"><textarea class="adminField font-mono" rows="8"></textarea></div>
-                            <div class="adminSettingCard"><button type="button" class="qr-button w-full">Open Strip Designs</button></div>
-                            <div class="adminSettingCard adminList-item">
-                                <input type="text" class="adminField" />
-                                <button type="button" class="qr-button qr-button--danger qr-button--round">x</button>
-                                <button type="button" class="qr-button qr-button--plain mt-3">+ Add</button>
+                            <div class="adminSettingCard">
+                                <div class="adminSettingCard-text">
+                                    <div class="adminSettingCard-header"><label>Benachrichtigungseinstellungen</label><span class="adminSettingCard-theme">Theme</span></div>
+                                    <div class="adminSettingCard-help"><span>A short text.</span> <button type="button" class="adminSettingCard-more">More</button></div>
+                                </div>
+                                <div class="adminSettingCard-control">
+                                    <input class="adminField mt-auto" type="color" value="#ffffff" />
+                                </div>
+                            </div>
+                            <div class="adminSettingCard">
+                                <div class="adminSettingCard-text">
+                                    <div class="adminSettingCard-header"><label>Benachrichtigungseinstellungen</label><span class="adminSettingCard-theme">Theme</span></div>
+                                    <div class="adminSettingCard-help"><span>A short text.</span> <button type="button" class="adminSettingCard-more">More</button></div>
+                                </div>
+                                <div class="adminSettingCard-control">
+                                    <select class="adminField mt-auto"><option>A very long name of a layout for landscape pictures that does not fit into the row</option></select>
+                                </div>
+                            </div>
+                            <div class="adminSettingCard">
+                                <div class="adminSettingCard-text">
+                                    <div class="adminSettingCard-header"><label>Benachrichtigungseinstellungen</label><span class="adminSettingCard-theme">Theme</span></div>
+                                    <div class="adminSettingCard-help"><span>A short text.</span> <button type="button" class="adminSettingCard-more">More</button></div>
+                                </div>
+                                <div class="adminSettingCard-control">
+                                    <select class="min-h-11 h-32 resize-y adminField mt-auto" multiple><option>One</option></select>
+                                </div>
+                            </div>
+                            <div class="adminSettingCard adminSettingCard--wide">
+                                <div class="adminSettingCard-text">
+                                    <div class="adminSettingCard-header"><label>Benachrichtigungseinstellungen</label><span class="adminSettingCard-theme">Theme</span></div>
+                                    <div class="adminSettingCard-help"><span>A short text.</span> <button type="button" class="adminSettingCard-more">More</button></div>
+                                </div>
+                                <div class="adminSettingCard-control">
+                                    <textarea class="adminField font-mono" rows="8"></textarea>
+                                </div>
+                            </div>
+                            <div class="adminSettingCard">
+                                <div class="adminSettingCard-text">
+                                    <div class="adminSettingCard-header"><label>Benachrichtigungseinstellungen</label><span class="adminSettingCard-theme">Theme</span></div>
+                                    <div class="adminSettingCard-help"><span>A short text.</span> <button type="button" class="adminSettingCard-more">More</button></div>
+                                </div>
+                                <div class="adminSettingCard-control">
+                                    <div><button type="button" class="qr-button w-full">Open Strip Designs</button></div>
+                                </div>
+                            </div>
+                            <div class="adminSettingCard">
+                                <div class="adminSettingCard-text">
+                                    <div class="adminSettingCard-header"><label>Benachrichtigungseinstellungen</label><span class="adminSettingCard-theme">Theme</span></div>
+                                    <div class="adminSettingCard-help"><span>A short text.</span> <button type="button" class="adminSettingCard-more">More</button></div>
+                                </div>
+                                <div class="adminSettingCard-control">
+                                    <div class="group adminImageSelection"><div class="adminPicker"><div class="adminPicker-preview"></div></div><button type="button" class="adminPicker-button qr-button">Choose an image</button><input type="text" class="adminField" /></div>
+                                </div>
+                            </div>
+                            <div class="adminSettingCard adminSettingCard--wide">
+                                <div class="adminSettingCard-text">
+                                    <div class="adminSettingCard-header"><label>Benachrichtigungseinstellungen</label><span class="adminSettingCard-theme">Theme</span></div>
+                                    <div class="adminSettingCard-help"><span>A short text.</span> <button type="button" class="adminSettingCard-more">More</button></div>
+                                </div>
+                                <div class="adminSettingCard-control">
+                                    <div class="adminList-item flex gap-2"><input type="text" class="adminField" /><button type="button" class="qr-button qr-button--danger qr-button--round">x</button></div><button type="button" class="qr-button qr-button--plain mt-3">+ Add</button>
+                                </div>
                             </div>
                         </div>
                     </div>
                     <div class="shrink-0 px-4 lg:px-6 py-3 bg-white flex flex-wrap items-center justify-end gap-3" id="actions">
+                        <p class="adminChanges">12 settings changed, not saved yet</p>
                         <button type="button" class="qr-button qr-button--plain">Discard changes</button>
                         <div class="w-36 sm:w-44"><button type="button" class="qr-button w-full" id="save">Save</button></div>
                     </div>
@@ -162,6 +249,19 @@
                         `${size}: ${style.fontFamily}`
                     );
                 }
+            }
+            // One readable column. The controls line up at the right, and nothing lies on something else.
+            const column = page.querySelector('.adminSettings').getBoundingClientRect();
+            check(column.width <= 960, `${size}: the column is ${column.width} wide`);
+            const isWide = window.innerWidth >= 900;
+            for (const card of page.querySelectorAll('.adminSettingCard:not(.adminPair *)')) {
+                const text = card.querySelector('.adminSettingCard-text').getBoundingClientRect();
+                const control = card.querySelector('.adminSettingCard-control').getBoundingClientRect();
+                const isBeside = control.left >= text.right && isWide && !card.matches('.adminSettingCard--wide');
+                check(isBeside || control.top >= text.bottom, `${size}: ${card.textContent.trim()} overlaps`);
+                check(!isWide || Math.abs(control.right - card.getBoundingClientRect().right) < 1, `${size}: the right side`);
+                const revert = card.querySelector('.adminSettingCard-revert')?.getBoundingClientRect();
+                check(!revert || !isBeside || (revert.right <= control.left && revert.left >= text.right), `${size}: Revert`);
             }
             const actions = page.getElementById('actions').getBoundingClientRect();
             check(actions.bottom <= window.innerHeight + 0.5 && actions.height >= 44, `${size}: Save is not in the window`);
