@@ -177,17 +177,17 @@
             <div class="section" itemprop="articleBody">
               
                 <h1 id="screensaver-function">Screensaver function</h1>
-<p>The screensaver keeps the start screen fresh and prevents burn‑in when guests are idle. Configure it in the Admin Panel under <strong>General → Screensaver</strong>.</p>
+<p>The screensaver keeps the start page fresh and prevents burn‑in when guests are idle. Open <strong>Screensaver</strong> in the admin panel to set it up.</p>
 <h2 id="what-it-can-show">What it can show</h2>
 <ul>
-<li><strong>Image</strong>: Display a single image. Use <code>Screensaver image path</code>.</li>
-<li><strong>Video</strong>: Loop a single video. Use <code>Screensaver video path</code>.</li>
+<li><strong>Image</strong>: Display a single image. Use <strong>Image path</strong>.</li>
+<li><strong>Video</strong>: Loop a single video. Use <strong>Video path</strong>.</li>
 <li><strong>Folder</strong>: Cycle through images in the configured folder. Set <strong>Folder path</strong> to a directory relative to the Photobooth root, for example <code>private/screensavers/</code> (the default) or <code>private/event/screensavers/</code>. Supported: <code>.jpg</code>, <code>.jpeg</code>, <code>.png</code>, <code>.gif</code>. Backslashes and the full path also work.</li>
 <li><strong>Gallery</strong>: Cycle through gallery photos guests already took; falls back to the image path if the gallery is empty.</li>
 </ul>
 <h2 id="add-pictures-and-videos">Add pictures and videos</h2>
 <ol>
-<li>Open <strong>General</strong> in the admin panel and choose <strong>Open Photobooth files uploader</strong>.</li>
+<li>Open <strong>General</strong> in the admin panel and choose <strong>Upload your own files</strong>.</li>
 <li>Choose the folder <strong>screensavers</strong>, select your pictures or MP4 videos, and click <strong>Upload</strong>.</li>
 <li>Reload the admin panel. The files are now in the picture and video choosers.</li>
 </ol>
@@ -195,16 +195,16 @@
 <p>If the folder is missing or has no pictures, guests keep seeing the start page, and the screensaver starts by itself once there are pictures. <strong>Open preview</strong> in the <strong>Screensaver</strong> section tells you when the folder is empty and how to add pictures. The preview uses the saved settings, so save first.</p>
 <h2 id="text-overlay-and-styling">Text overlay and styling</h2>
 <ul>
-<li>Optional <strong>Screensaver text</strong> shows on top of the media.</li>
+<li>Optional <strong>Text</strong> shows on top of the media.</li>
 <li>Choose <strong>Text position</strong> (<code>top</code>, <code>bottom</code>, <code>center</code>) to avoid covering key visuals.</li>
-<li>Adjust <strong>Text backdrop color</strong> and <strong>Backdrop opacity</strong> (0 = fully transparent, 1 = solid) if the text needs contrast; set opacity to <code>0</code> to turn the backdrop off.</li>
-<li>Use <strong>Text color</strong> and <strong>Custom font file</strong> for branding; upload fonts into <code>private/fonts/</code> and select them from the picker.</li>
+<li>Adjust <strong>Text backdrop</strong> and <strong>Backdrop opacity</strong> (0 = fully transparent, 1 = solid) if the text needs contrast; set opacity to <code>0</code> to turn the backdrop off.</li>
+<li>Choose the font and its color with <strong>Screensaver font</strong> and <strong>Screensaver color</strong> under <strong>Fonts</strong>. Upload your own fonts to the folder <strong>fonts</strong> first.</li>
 <li>In Gallery mode the overlay alternates between your text and event text to avoid screen burn.</li>
 </ul>
 <h2 id="timing">Timing</h2>
 <ul>
-<li><strong>Timeout before screensaver</strong>: minutes of no interaction before it starts. Set to <code>0</code> to keep the screensaver off even if enabled.</li>
-<li><strong>Slide change interval</strong>: minutes between media switches in Folder or Gallery mode (minimum <code>1</code>). Has no effect for single image/video modes.</li>
+<li><strong>Start after (min)</strong>: minutes of no interaction before it starts. Set to <code>0</code> to keep the screensaver off even if enabled.</li>
+<li><strong>Change interval (sec)</strong>: seconds between pictures in Folder or Gallery mode (minimum <code>1</code>). Has no effect for single image/video modes.</li>
 <li>Any click or touch hides the screensaver and resets the timer.</li>
 </ul>
               

@@ -274,16 +274,17 @@ Changed options are stored inside <code>config/my.config.inc.php</code> to preve
 <p>See <a href="webcam/">Webcam recovery</a> for the messages, the camera picker, and how to allow the camera permanently on a Windows kiosk.</p>
 <hr />
 <h2 id="how-can-staff-fix-the-booth-without-the-admin-password">How can staff fix the booth without the admin password?</h2>
-<p>Turn on <strong>Staff panel</strong> under <strong>Admin → Login</strong> and set a <strong>Staff PIN</strong> with 4 digits. Then tap the hidden corner of the start page six times within five seconds and enter the PIN.</p>
-<p>Staff can restart or choose the device camera, print one of the last eight photos again, send waiting uploads at once, and reload the booth. The PIN does not open the admin panel, but <strong>Settings</strong> leads to the login page, so also turn on <strong>Login enabled</strong> with a password.</p>
+<p>Turn on <strong>Staff panel</strong> under <strong>Admin → Login</strong> and set a <strong>Staff PIN</strong> with 4 digits. Then tap the small lock on the start page and enter the PIN. You can also tap the hidden corner of the start page six times within five seconds.</p>
+<p>Staff can restart or choose the device camera, print one of the last eight photos again, count the paper, send waiting uploads at once, and reload the booth. The PIN does not open the admin panel, but <strong>Settings</strong> leads to the login page, so also turn on <strong>Login enabled</strong> with a password.</p>
 <ul>
-<li>The corner is set with <strong>Admin Shortcut position</strong> under <strong>Admin → Frontpage</strong>. <strong>Show Admin Shortcut</strong> must be on.</li>
+<li>The <a href="windows-booth/#paper-counter">paper counter</a> shows how many sheets are left. The lock gets a small dot when the paper runs low.</li>
+<li>The hidden corner is set with <strong>Admin Shortcut position</strong> under <strong>Admin → Frontpage</strong>. <strong>Show Admin Shortcut</strong> must be on. The lock does not need these settings.</li>
 <li>The panel closes after two minutes without a touch. The PIN prompt closes after 30 seconds.</li>
 <li>After ten wrong PINs, a device has to wait up to five minutes. To reset this at once, delete <code>var/run/staff_attempts.php</code>.</li>
 </ul>
 <hr />
 <h2 id="how-do-i-set-up-the-screensaver">How do I set up the screensaver?</h2>
-<p>Use the Admin Panel → General → Screensaver and follow <a href="screensaver/">Screensaver function</a> for modes, file locations, and timing tips.</p>
+<p>Open <strong>Screensaver</strong> in the admin panel and follow <a href="screensaver/">Screensaver function</a> for modes, file locations, and timing tips.</p>
 <hr />
 <h2 id="how-to-change-the-language">How to change the language?</h2>
 <p>Open <a href="http://localhost/admin">http://localhost/admin</a> (
@@ -363,7 +364,7 @@ your video in "Background video path".</p>
 <p>Yes you can. There's different ways depending on your needs and personal setup:</p>
 <ol>
 <li>
-<p>On Photobooth v2.4.0 and newer you can use the option "Use stream from device cam as background" inside admin panel.</p>
+<p>On Photobooth v2.4.0 and newer you can use the option "Use preview from device cam as background" inside admin panel.</p>
 <ul>
 <li>If enabled, a stream from your device cam is used as background on start screen. It's still possible to use preview from your device cam as background on countdown. It is <strong>not possible</strong> capturing via <code>raspistill</code> / <code>libcamera-still</code> / <code>rpicam-still</code> for Pi Camera.</li>
 </ul>
@@ -381,15 +382,15 @@ your video in "Background video path".</p>
 <p>Open <a href="http://localhost/gallery">http://localhost/gallery</a> (or <a href="http://localhost/photobooth/gallery">http://localhost/photobooth/gallery</a>) in your browser (you can replace <code>localhost</code> with your IP adress).</p>
 <hr />
 <h2 id="how-to-adjust-the-phpini-file">How to adjust the <code>php.ini</code> file?</h2>
-<p>Open <a href="http://localhost/phpinfo.php">http://localhost/phpinfo.php</a> (or <a href="http://localhost/photobooth/phpinfo.php">http://localhost/photobooth/phpinfo.php</a>) in your browser.</p>
+<p>Open <a href="http://localhost/test/phpinfo.php">http://localhost/test/phpinfo.php</a> (or <a href="http://localhost/photobooth/test/phpinfo.php">http://localhost/photobooth/test/phpinfo.php</a>) in your browser.</p>
 <p>Take a look for "Loaded Configuration File" to get the path of your php.ini, you need <em>sudo</em> rights to edit the file.</p>
 <hr />
 <h2 id="usb-sync-move2usb-syncing-pictures-to-a-usb-stick">USB Sync &amp; Move2USB — syncing pictures to a USB stick</h2>
 <p>Photobooth can <strong>automatically sync</strong> new pictures and videos to a USB stick at regular intervals (<strong>USB Sync</strong>), or you can trigger a <strong>one-time copy or move</strong> of all media via HTTP/socket.io/hardware button (<strong>Move2USB</strong>).</p>
 <p>Both features require mount permissions for <code>www-data</code> (Polkit + sudoers). Use the <a href="https://photoboothproject.github.io/install/setup_wizard">Photobooth Setup Wizard</a> → <strong>Permissions → USB Sync policy</strong> to set them up.</p>
 <p>See the full guide: <strong><a href="usb-sync/">USB Sync &amp; Move2USB</a></strong> — setup, configuration, mount strategy, and troubleshooting.</p>
-<p>Debugging: Check the server logs for errors at the Debug panel: <a href="http://localhost/admin/debugpanel">http://localhost/admin/debugpanel</a> (
-or <a href="http://localhost/photobooth/admin/debugpanel">http://localhost/photobooth/admin/debugpanel</a>).</p>
+<p>Debugging: Check the server logs for errors at the Debug panel: <a href="http://localhost/admin/debug">http://localhost/admin/debug</a> (
+or <a href="http://localhost/photobooth/admin/debug">http://localhost/photobooth/admin/debug</a>).</p>
 <hr />
 <h2 id="raspberry-touchpanel-dsi-simultaneously-with-hdmi">Raspberry Touchpanel DSI simultaneously with HDMI</h2>
 <p>When using a touchscreen on DSI and an HDMI screen simultaneously, the touch input is offset. This is because both monitors are recognized as one screen.</p>
@@ -471,20 +472,20 @@ The variable to manage this feature are the following:</p>
 <p>In the end you can enable the <code>delete</code> functionality that will delete photos (and collages) from the ftp server when they are deleted from the photobooth gallery (no admin reset)</p>
 <hr />
 <h2 id="what-happens-to-uploads-when-the-internet-is-down">What happens to uploads when the internet is down?</h2>
-<p>They wait in the outbox on the Photobooth server. Guests can keep taking photos, and the result screen does not wait for the upload. This also works after a restart.</p>
+<p>They wait in the outbox on the Photobooth server. This is the same for uploads to your website (FTP) and for <a href="windows-booth/#qr-download-with-mobile-data">QR Download</a>. Guests can keep taking photos, and the result screen does not wait for the upload. This also works after a restart.</p>
 <ul>
 <li>The booth sends new photos right away. After a failure it tries again after 30 seconds, then less often, and at least about every 5 minutes.</li>
 <li>The start page has to stay open on the booth, because it starts the sending. Keep the Photobooth server running until the outbox is empty, for example after an event at a place without internet.</li>
-<li><code>Debug panel</code> &gt; <code>Outbox</code> in the admin panel shows what is waiting and the last error. For example, a wrong FTP password shows up here. Correct the setting and the outbox continues by itself.</li>
+<li><code>Debug panel</code> &gt; <code>Outbox</code> in the admin panel shows what is waiting and the last error. For example, a wrong FTP password shows up here. Correct the setting and the outbox continues by itself. For QR Download, its own page in the admin panel also says what is wrong.</li>
 <li>A photo that is deleted before it was sent is not sent. An admin reset with <code>Delete images and videos</code> also removes the waiting uploads. The reset page shows how many are waiting.</li>
-<li>A QR code that points to your website works only after the photo was uploaded.</li>
+<li>A QR code that points to your website works only after the photo was uploaded. With QR Download, guests can scan the code at once and open the strip after the upload.</li>
 </ul>
 <hr />
 <h2 id="i-get-the-error-message-something-went-wrong-while-taking-a-picure-what-can-i-do">I get the error message "Something went wrong." while taking a picure, what can i do?</h2>
 <p>There's different reasons if you get the error "Something went wrong. Please try it again. Photobooth reloads automatically." while taking an image.</p>
-<p>First of all, please set the <strong>Loglevel</strong> to <strong>2</strong> via admin panel (GENERAL section, <a href="http://localhost/admin">http://localhost/admin</a>
+<p>First of all, please set <strong>Details in the log files</strong> to <strong>2</strong> via admin panel (GENERAL section, <a href="http://localhost/admin">http://localhost/admin</a>
 or <a href="http://localhost/photobooth/admin">http://localhost/photobooth/admin</a>) and try again. You'll still see the error message, but we make sure to log enough information to see what's wrong.</p>
-<p>Now open the Debug panel (<a href="http://localhost/admin/debugpanel">http://localhost/admin/debugpanel</a> or <a href="http://localhost/photobooth/admin/debugpanel">http://localhost/photobooth/admin/debugpanel</a>) and
+<p>Now open the Debug panel (<a href="http://localhost/admin/debug">http://localhost/admin/debug</a> or <a href="http://localhost/photobooth/admin/debug">http://localhost/photobooth/admin/debug</a>) and
 check the Photobooth log for error messages. You should see something like this:</p>
 <pre><code>2023-01-03T08:34:37+01:00:
 Array
@@ -552,12 +553,18 @@ Array
 </code></pre>
 <p>You can now use the URL with which you can access your remote server from the internet and paste it into the QR code field in the Photobox admin panel. Now using the QR code your pictures can be downloaded from your remote server.</p>
 <h2 id="how-do-i-use-qr-codes-for-downloads">How do I use QR codes for downloads?</h2>
+<p>There are two ways:</p>
+<ul>
+<li><strong>With mobile data:</strong> guests open their strip with their own mobile data and do not join your Wi-Fi. The booth needs internet and uploads each strip to your own online storage. Set it up under <strong>QR Download</strong> in the admin panel. See <a href="windows-booth/#qr-download-with-mobile-data">QR download with mobile data</a>.</li>
+<li><strong>In the same Wi-Fi:</strong> guests join the Wi-Fi of the booth and open the photo from the booth itself. This works without internet. See <a href="windows-booth/#qr-codes-without-internet">QR codes without internet</a>.</li>
+</ul>
+<p>With <strong>QR Download</strong> on, new strips get the code for mobile data. The settings below are for all other photos.</p>
 <ul>
 <li>Touch-friendly viewer page: <code>view.php?image=&lt;filename&gt;</code> shows the photo/video with a large download button.</li>
 <li>Direct file download (no UI): <code>api/download.php?image=&lt;filename&gt;</code>.</li>
 <li>Set the QR target in the admin config under <code>qr[url]</code>; a good default is <code>view.php?image=</code> so guests open the viewer after scanning.</li>
 <li>If the booth runs on <code>localhost</code>, enter its <strong>Network address</strong> in the QR settings. It is used for every QR URL that does not start with <code>http</code>.</li>
-<li><strong>Show a QR code to join the Wi-Fi</strong> adds a second code to the QR window. See <a href="windows-booth/#qr-codes-without-internet">Windows booth</a> for a setup without internet.</li>
+<li><strong>Show a QR code to join the Wi-Fi</strong> adds a second code to the QR window.</li>
 <li>Network reminder: guests must reach the URL in the QR. Either put them on the same Wi-Fi/LAN as the Photobooth (no internet needed) or point the QR to a public endpoint that serves the image.</li>
 </ul>
 <h2 id="how-to-use-the-image-randomizer">How to use the image randomizer</h2>

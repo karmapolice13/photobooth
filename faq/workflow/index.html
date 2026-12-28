@@ -175,6 +175,51 @@
 <li>Each part is marked <strong>Built</strong>, <strong>Next</strong>, or <strong>Phase 2</strong>. Only <strong>Built</strong> describes the code today.</li>
 </ul>
 <p>Settings are written as in the config, for example <code>collage.cntdwn_time</code>. The <a href="../roadmap-phases/">roadmap</a> has the order of work, and <a href="../faq/windows-booth/">Windows booth</a> the devices and the test plan.</p>
+<h2 id="where-the-booth-is-used">Where the booth is used</h2>
+<ul>
+<li><strong>In the shop:</strong> the daily use, Tuesday to Sunday, 12PM to 7PM. This page describes it.</li>
+<li><strong>At events (planned):</strong> the owner also wants to offer the booth for weddings, baptisms, birthdays, and similar events. Asked for on 2026-12-28.</li>
+</ul>
+<p>The guest flow stays the same at events. Everything must work there without internet. Only the QR download waits until a connection is back.</p>
+<table>
+<thead>
+<tr>
+<th>Need of an event</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Own strip design with names and date</td>
+<td>Built: <strong>Strip Designs</strong>, from Canva or as a design file</td>
+</tr>
+<tr>
+<td>Own guest screens</td>
+<td>Built for 1.3.0: <strong>Booth Screens</strong></td>
+</tr>
+<tr>
+<td>Limit of prints for the event and for each guest</td>
+<td>Built: <code>print.limit</code>, <code>print.session_limit</code></td>
+</tr>
+<tr>
+<td>Number of strips and prints</td>
+<td>Built for 1.3.0: <strong>Daily Summary</strong>, by day. For each event: approved for 1.5.0</td>
+</tr>
+<tr>
+<td>Buttons on the start page for the event</td>
+<td>Approved for 1.4.0: start screen switches</td>
+</tr>
+<tr>
+<td>Photos of the event for its guests or its host</td>
+<td>Approved for 1.5.0: copy on a USB stick for the host. Later, if needed: gallery in the booth's Wi-Fi</td>
+</tr>
+<tr>
+<td>One step to change between shop and event, and back</td>
+<td>Approved for 1.5.0: <a href="../roadmap-phases/#event-mode">event mode</a></td>
+</tr>
+</tbody>
+</table>
+<p>New features should keep events in mind: no fixed shop texts on guest screens, and photos of one event never appear at the next one.</p>
 <h2 id="overview">Overview</h2>
 <pre><code class="language-text">IDLE ──tap──&gt; SELECT ──design chosen──&gt; CAPTURE ──last photo──&gt; REVIEW ──Looks good──&gt; PROCESS ──&gt; RESULT ──Done──&gt; IDLE
   ^             │ only one design:         │  ^                    │  ^                                 │
@@ -259,6 +304,7 @@
 <li>The camera opens, or continues if it is still open. It stays open between photos and for 3 minutes afterwards.</li>
 <li>The countdown ring runs in the top right corner, away from faces. Photo 1 uses <code>collage.first_cntdwn_time</code>. The others and all retakes use <code>collage.cntdwn_time</code>. With 0, photo 1 uses the same time as the others.</li>
 <li>The booth takes the photo and sends it to the server with its own <code>captureId</code>.</li>
+<li>A short, soft white flash shows that the photo was taken (<code>ui.shutter_animation</code>). It needs <code>ui.animations</code>, too.</li>
 <li>
 <p>The photo is shown for <code>collage.continuous_time</code>, and its place in the filmstrip fills.</p>
 </li>
@@ -314,7 +360,7 @@
 <li><strong>A session</strong> ends with Done, X, Start over, Delete, or an automatic return to the start. It does not end with a reload or <strong>Retake</strong>.</li>
 <li><strong>Automatic print:</strong> with <code>print.auto</code>, each strip prints once, without the filter that guests choose later.</li>
 <li><strong>Print sheet:</strong> 1200 x 1800 px at 300 DPI with two identical 600 x 1800 px strips. <code>PrintSheetUtility</code> is the only place that builds it, and prints are never repeated automatically.</li>
-<li><strong>QR code:</strong> opens the photo over the local Wi-Fi. The button appears only when <code>qr.address</code> gives phones an address they can open.</li>
+<li><strong>QR code:</strong> with <strong>QR Download</strong> on, the code beside the strip opens it with mobile data (<a href="#contract-qr-download-with-mobile-data">contract</a>). Without it, the code opens the photo over the local Wi-Fi, and its button appears only when <code>qr.address</code> gives phones an address they can open.</li>
 <li><strong>Done</strong> returns to the start. <strong>Filter</strong> and <strong>Retake</strong> are smaller. <strong>Delete</strong> is set apart and asks first.</li>
 <li>A standing line sends guests to the staff if no strip comes out, because the browser cannot see an empty paper tray.</li>
 </ul>
@@ -358,7 +404,7 @@
 </table>
 <ul>
 <li><strong>Reload and navigation:</strong> the booth asks the server first. If it does not answer, the page stays and shows a waiting screen.</li>
-<li><strong>Staff panel:</strong> restart or choose the camera, print one of the last strips again, send waiting items, reload, open the settings. It locks itself 10 minutes after the last action, or with <strong>Lock</strong>.</li>
+<li><strong>Staff panel:</strong> restart or choose the camera, print one of the last strips again, send waiting items, reload, change the paper counter, open the settings. It closes 2 minutes after the last action, or with <strong>Lock</strong>. The server also ends the access 10 minutes after the last request.</li>
 <li><strong>Leaving the booth:</strong> Alt+F4 on a keyboard, then <strong>Booth Setup</strong>.</li>
 <li><strong>Updates:</strong> only with <strong>Update Booth</strong>, never by themselves. The old version comes back if the new one does not work.</li>
 </ul>
@@ -496,12 +542,20 @@
 <td><code>slots[].filter</code></td>
 <td>Optional, one of the filters of the app. This slot keeps it, even if guests choose another filter.</td>
 </tr>
+<tr>
+<td><code>season</code></td>
+<td>Optional. When the design is offered, see <a href="#contract-seasons">seasons</a>.</td>
+</tr>
+<tr>
+<td><code>dates</code></td>
+<td>Optional. Boxes for the date, see <a href="#contract-date-on-the-strip">date on the strip</a>.</td>
+</tr>
 </tbody>
 </table>
 <ul>
 <li>Unknown fields are refused, so typing mistakes are noticed. <code>strip.json</code> may have 64 KB and each picture 10 MB.</li>
 <li>With an <code>overlay</code>, at least a tenth of each slot must be see-through.</li>
-<li>If two designs share <code>group</code> and <code>shotCount</code>, only the first one by <code>id</code> is used.</li>
+<li>If two designs share <code>group</code> and <code>shotCount</code>, only one is used. Only designs that are on for today count. Own designs come before seasonal ones, then the first <code>id</code> wins.</li>
 <li>The first photo decides. The booth copies the design to <code>var/strips</code>, so changing or deleting it does not affect a strip that is being taken.</li>
 <li>The settings for frame, background, placeholder, polaroid effect, and text do not change a design. Filters, flipping, and turning by 90 degrees do.</li>
 <li>Drawing order: white canvas, then photos and template as <code>renderLayer</code> says. Nothing is ever drawn into the template file.</li>
@@ -521,7 +575,281 @@
 <li><strong>Preview:</strong> drawn by the real renderer with sample photos, plus a test print.</li>
 <li><strong>Save:</strong> checked by the same server code that reads the file. The admin login and CSRF token are required.</li>
 <li><strong>Manage:</strong> turn on or off, rename, duplicate, and delete after a question. A deleted design stays in <code>private/strips/.deleted</code> for 30 days. The built-in strip stays as the fallback and cannot be deleted.</li>
+<li><strong>Seasonal designs:</strong> turn a season or a single design on or off, change its dates, or copy it to change it.</li>
+<li><strong>Date:</strong> place the date of the visit on the strip.</li>
+<li><strong>Files:</strong> download a design as a ZIP or as a picture, upload it again, or replace only its picture. See <a href="#contract-design-files">design files</a>.</li>
 <li><strong>Artwork:</strong> an imported picture is never redrawn or recolored.</li>
+</ul>
+<h2 id="contract-qr-download-with-mobile-data">Contract: QR download with mobile data</h2>
+<p><strong>Built for 1.3.0.</strong> The <a href="../roadmap-phases/#qr-download-with-mobile-data">plan</a> has the reasons.</p>
+<h3 id="order">Order</h3>
+<ol>
+<li>The strip is finished. The result page shows it at once, and guests can print.</li>
+<li>The server gives the strip a random folder name with at least 128 bits, builds the signed link on the booth PC, and puts the upload into the outbox. No request that a guest waits for contacts the internet.</li>
+<li>The code can be shown at once, because the same link works as soon as the upload is done. Until then, the page says that the download is on its way.</li>
+<li>The outbox uploads the picture first and the small page last. So a page that opens is always complete.</li>
+</ol>
+<h3 id="states">States</h3>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+<th>Result page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>off</code></td>
+<td>Not set up, or no test succeeded</td>
+<td>As today: local code if <code>qr.address</code> is set, or no button</td>
+</tr>
+<tr>
+<td><code>queued</code>, <code>uploading</code></td>
+<td>Waiting or on its way</td>
+<td>Code with "Ready in a moment"</td>
+</tr>
+<tr>
+<td><code>delayed</code></td>
+<td>A try failed, for example without internet</td>
+<td>Code with "Your photos will be online later. Take a picture of this code."</td>
+</tr>
+<tr>
+<td><code>synced</code></td>
+<td>Online</td>
+<td>Code with the last day of the download</td>
+</tr>
+<tr>
+<td><code>canceled</code></td>
+<td>Deleted by the guest</td>
+<td>No code</td>
+</tr>
+</tbody>
+</table>
+<p>A failure never stops the strip, the print, or the next guest. Waiting uploads survive a restart. An upload that can no longer be done before its link ends is dropped and counted for the staff.</p>
+<h3 id="files-online">Files online</h3>
+<ul>
+<li><code>&lt;random&gt;/strip.jpg</code> and <code>&lt;random&gt;/index.html</code>, later also <code>&lt;random&gt;/strip.gif</code>. Nothing else, and no list of files.</li>
+<li>The page has the logo, the strip, a <strong>Download</strong> button, and the last day. It uses no outside files, no tracking, and asks search engines to stay away. Its links to the picture are signed, too, and end at the same time.</li>
+<li>The link is an S3 signature version 4 for <code>&lt;account&gt;.r2.cloudflarestorage.com</code>. The number of days is 1 to 7, and 3 by default. A change counts only for new strips.</li>
+<li>The booth deletes both files when the link has ended by the clock of the storage, or at the next chance. The rule of the bucket is the safety net for a booth that is off. The setup page explains it and checks the rule where the key allows it.</li>
+<li>The booth forgets a strip only when its deletion is done or impossible. A reset of the photos deletes online strips, too.</li>
+<li>If the clock of the booth was ahead, an upload waits as <code>delayed</code> until its link works. If the link starts more than 7 days ahead, the upload is dropped and counted.</li>
+</ul>
+<h3 id="safety">Safety</h3>
+<ul>
+<li>Account ID, bucket, access key, and secret key are stored outside of the web folder. The secret is never sent to a browser, also not to the admin panel, and never appears in logs, themes, or exports. The setup page only says that a key is stored.</li>
+<li>Only the host of R2 over checked HTTPS. No other address can be entered.</li>
+<li>The signed link is a key to one guest's photos. It is not written to logs.</li>
+<li>Only staff with the admin login can change, test, or turn off the storage.</li>
+</ul>
+<h2 id="contract-seasons">Contract: seasons</h2>
+<p><strong>Built for 1.3.0.</strong> The <a href="../roadmap-phases/#seasonal-designs">plan</a> has the designs.</p>
+<ul>
+<li><strong>Shipped designs</strong> are in <code>resources/strips/&lt;id&gt;/</code>, in the format of the <a href="#contract-strip-design">strip design contract</a>. An update may replace them. They are never written to <code>private/strips/</code>.</li>
+<li><strong>On or off:</strong> shipped designs are off until staff turn them on in <strong>Strip Designs</strong>. This choice and changed dates are kept in <code>private/strips/seasonal.json</code>, so they survive updates. To change a shipped design, staff make a copy, and the copy is theirs.</li>
+<li><strong>Dates:</strong> a design may have <code>"season": {"from": "MM-DD", "to": "MM-DD"}</code>. Both days count, every year, in the time zone of the booth. <code>from</code> after <code>to</code> goes past New Year. Without it, a design is offered all year. An own design can have dates, too.</li>
+<li><strong>During a strip</strong> nothing changes. The dates count when a guest opens the menu. A page that stays open over midnight gets the designs of the new day from <code>api/stripMenu.php</code>. If no design is left, the booth uses <code>collage.layout</code> as without designs.</li>
+<li><strong>Screens:</strong> a setting has the values <code>off</code>, <code>auto</code>, one look (<code>christmas-a</code> to <code>summer-c</code>), or an own screen (<code>own:&lt;id&gt;</code>). With <code>auto</code>, the look follows the dates of the season, and staff choose the look for each season. The server decides and writes it as <code>data-season</code> on <code>&lt;html&gt;</code>. <code>off</code> is the default and changes nothing.</li>
+<li><strong>Animations:</strong> <code>ui.animations</code> is on by default. It turns all movement of the guest screens and the flash after a photo on or off. Nothing waits for an animation, and nothing moves around the QR code while it is shown.</li>
+</ul>
+<h2 id="contract-date-on-the-strip">Contract: date on the strip</h2>
+<p><strong>Built for 1.3.0.</strong> The <a href="../roadmap-phases/#date-on-the-strip">plan</a> has the reasons.</p>
+<p>A design may have <code>dates</code>, a list with 1 entry for a <code>single-strip</code> and up to 2 for a <code>two-up-sheet</code>. Without it, no date is drawn.</p>
+<pre><code class="language-json">&quot;dates&quot;: [{ &quot;x&quot;: 60, &quot;y&quot;: 1700, &quot;w&quot;: 480, &quot;h&quot;: 48, &quot;font&quot;: &quot;dosis&quot;, &quot;color&quot;: &quot;#4b3420&quot;, &quot;align&quot;: &quot;center&quot;, &quot;format&quot;: &quot;long&quot; }]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x</code>, <code>y</code>, <code>w</code>, <code>h</code></td>
+<td>Whole pixels, inside the canvas, <code>w</code> at least 100 and <code>h</code> from 24 to 200. A box must not cross the cut at x = 600.</td>
+</tr>
+<tr>
+<td><code>font</code></td>
+<td><code>dosis</code> or <code>script</code> (Great Vibes). Both come with the app.</td>
+</tr>
+<tr>
+<td><code>color</code></td>
+<td><code>#</code> and six hex digits</td>
+</tr>
+<tr>
+<td><code>align</code></td>
+<td><code>left</code>, <code>center</code>, or <code>right</code></td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td><code>long</code> (December 28, 2026), <code>short</code> (12.28.2026), or <code>day</code> (28 Dec 2026)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The server draws it last, over photos and template, as large as the box allows and never cut off.</li>
+<li>The date is the day of the first photo in the time zone of the booth. It is stored with the strip that is being taken, so midnight, a filter, or a reprint does not change it.</li>
+<li>Month names are English on every PC.</li>
+<li>A problem with the date never stops a strip. It is logged, and the strip comes without the date.</li>
+</ul>
+<h2 id="contract-paper-counter-and-daily-summary">Contract: paper counter and daily summary</h2>
+<p><strong>Built for 1.3.0.</strong> The <a href="../roadmap-phases/#paper-counter">plan</a> has the reasons.</p>
+<h3 id="paper-counter">Paper counter</h3>
+<ul>
+<li>One sheet is one 4x6 inch print, so one copy is one sheet with two strips.</li>
+<li>It counts where <code>PrintManagerService</code> records a print, under the same lock. That covers guests, automatic prints, staff reprints, and test prints from Strip Designs. A print that is taken back gives its sheets back.</li>
+<li>States: <code>off</code> (no number entered), <code>ok</code>, <code>low</code> (at or below the warning number), <code>empty</code> (0). It never goes below 0 and never stops a print. A problem with the counter never stops a print either.</li>
+<li>Only an open staff panel or the admin can read or change it. Guests see nothing.</li>
+<li>Resetting the print limit or the photos does not change it.</li>
+</ul>
+<h3 id="daily-summary">Daily summary</h3>
+<ul>
+<li>One entry for each day in the time zone of the booth: finished strips, printed sheets, retakes, and strips for each design. Each design is kept with its name, so it can still be read after the design is deleted.</li>
+<li>A strip counts once, on the day it is finished, also when the request is repeated or a filter is chosen later. A single photo that is taken again counts as a retake.</li>
+<li>Printed sheets are those of the paper counter, also while that counter is off.</li>
+<li>Counts only: no file names, times, links, or session IDs. They stay when photos are deleted. Staff with the admin login can read, export, and delete them.</li>
+<li>Counting never delays a guest and never stops a strip or a print. A lost count is logged.</li>
+<li>The CSV opens in Excel, and names cannot start a formula there.</li>
+</ul>
+<h2 id="contract-animation-menu">Contract: animation menu</h2>
+<p><strong>Built for 1.3.0.</strong> The owner asked for it and approved the result on 2026-12-28. The animations are part of the app, and staff choose from them. Nothing can be uploaded.</p>
+<p>The menu is on the <strong>Booth Screens</strong> page, under the switch <strong>Animations</strong>. Each choice shows its movement in a small preview. The first value is the default and equals the animations that the owner approved.</p>
+<table>
+<thead>
+<tr>
+<th>Moment</th>
+<th>Setting</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Logo and start button appear</td>
+<td><code>ui.motion_start</code></td>
+<td><code>fade</code>, <code>rise</code>, <code>zoom</code>, <code>none</code></td>
+</tr>
+<tr>
+<td>Start button invites to tap</td>
+<td><code>ui.motion_button</code></td>
+<td><code>glow</code>, <code>pulse</code>, <code>bounce</code>, <code>shine</code>, <code>none</code></td>
+</tr>
+<tr>
+<td>Moving background of the start page</td>
+<td><code>ui.motion_scene</code></td>
+<td><code>screen</code> (what the chosen screen brings), <code>snow</code>, <code>stars</code>, <code>confetti</code>, <code>bubbles</code>, <code>hearts</code>, <code>petals</code>, <code>none</code></td>
+</tr>
+<tr>
+<td>Cards of the strip menu</td>
+<td><code>ui.motion_cards</code></td>
+<td><code>rise</code>, <code>fade</code>, <code>slide</code>, <code>flip</code>, <code>none</code></td>
+</tr>
+<tr>
+<td>Countdown number</td>
+<td><code>ui.motion_countdown</code></td>
+<td><code>pop</code>, <code>fade</code>, <code>drop</code>, <code>flip</code>, <code>none</code></td>
+</tr>
+<tr>
+<td>Moment of the photo</td>
+<td><code>ui.motion_photo</code></td>
+<td><code>flash</code>, <code>frame</code> (a white frame that closes in), <code>circle</code> (soft shutter in cream), <code>none</code></td>
+</tr>
+<tr>
+<td>Photo goes to the filmstrip</td>
+<td><code>ui.motion_filmstrip</code></td>
+<td><code>glide</code>, <code>pop</code>, <code>none</code></td>
+</tr>
+<tr>
+<td>Finished strip</td>
+<td><code>ui.motion_strip</code></td>
+<td><code>slide</code>, <code>develop</code> (appears slowly like an instant photo), <code>unroll</code>, <code>none</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Sets:</strong> four buttons fill in all choices at once: <strong>Calm</strong> (the default), <strong>Playful</strong>, <strong>Elegant</strong>, and <strong>Simple</strong>. A set only fills in the values. Changing one afterwards is shown as "Your own mix".</li>
+<li><strong>The switch stays.</strong> Off, or less motion set in the computer, wins over every choice and keeps the choices.</li>
+<li><strong>Existing setting:</strong> <code>ui.shutter_animation</code> off still means no effect at the moment of the photo.</li>
+<li><strong>Unknown values</strong> in the settings count as the default. The server writes the choices as <code>data-motion-*</code> on <code>&lt;html&gt;</code>.</li>
+<li><strong>Rules for all of them:</strong> only <code>transform</code> and <code>opacity</code> change. Nothing delays a tap, the countdown, the photo, or printing. Nothing moves near a QR code, over a face during the countdown, or on the start page after its rest time. No more than three flashes in one second. The logo moves as a whole and keeps its colors and shape.</li>
+<li>A tap plays and saves a choice. <strong>Try a visit</strong> plays a whole visit without saving.</li>
+<li>With <code>develop</code>, the QR code appears after about 1.5 seconds, when the strip is complete.</li>
+<li>Moving backgrounds are hidden while the camera or a QR code is on the start page.</li>
+<li><code>snow</code> and the others use the colors of the chosen screen and stay behind logo, texts, and buttons. They never appear on photos or strips.</li>
+</ul>
+<h2 id="contract-design-files">Contract: design files</h2>
+<p><strong>Built for 1.3.0.</strong> The <a href="../roadmap-phases/#designs-and-screens-as-files">plan</a> has the reasons.</p>
+<h3 id="rules-for-both-kinds">Rules for both kinds</h3>
+<ul>
+<li>One design is one ZIP file with a JSON file and its pictures, all at the top level. Names in the ZIP are only <code>a-z</code>, <code>0-9</code>, <code>-</code>, <code>_</code>, and <code>.</code>. Anything else in it is refused, and nothing is unpacked before all checks pass.</li>
+<li>Pictures from a design file are PNG or JPG and are saved again as PNG by the server. A single picture in the right size stays as it is, so artwork does not change. SVG, CSS, HTML, and scripts are never accepted. Only looks that come with the app may use SVG.</li>
+<li>An upload never overwrites a design without a question. If the ID exists, staff choose between replacing it and adding it under a new name. Designs that come with the app are never replaced. An upload of a changed one is added as an own design.</li>
+<li>A download has no guest photos, no settings of the booth, and no names of folders or people.</li>
+<li>Admin login and CSRF token as on the other pages.</li>
+</ul>
+<h3 id="strips">Strips</h3>
+<ul>
+<li><code>strip-&lt;id&gt;.zip</code>: <code>strip.json</code> as in the strip design contract, and the pictures that it names. It is checked by <code>StripDesignService</code> like a saved design.</li>
+<li>An uploaded design is off until staff turn it on.</li>
+<li><strong>Picture only:</strong> the template as PNG or JPG, for editing. Uploading a picture for an existing own design replaces its template and keeps the boxes, if the size fits.</li>
+</ul>
+<h3 id="screens">Screens</h3>
+<p>Each look has its own folder, <code>resources/screens/&lt;id&gt;/</code> for those of the app and <code>private/screens/&lt;id&gt;/</code> for own ones, with <code>screen.json</code>:</p>
+<pre><code class="language-json">{
+  &quot;schemaVersion&quot;: 1,
+  &quot;id&quot;: &quot;fiesta&quot;,
+  &quot;name&quot;: &quot;Fiesta&quot;,
+  &quot;season&quot;: &quot;summer&quot;,
+  &quot;colors&quot;: { &quot;background&quot;: &quot;#efe8d2&quot;, &quot;text&quot;: &quot;#4b3420&quot;, &quot;button&quot;: &quot;#b8472a&quot;, &quot;buttonText&quot;: &quot;#ffffff&quot; },
+  &quot;logo&quot;: &quot;original&quot;,
+  &quot;pictures&quot;: { &quot;start&quot;: &quot;start.png&quot;, &quot;menu&quot;: &quot;menu.png&quot;, &quot;result&quot;: &quot;result.png&quot; },
+  &quot;layers&quot;: [{ &quot;picture&quot;: &quot;start-stars.png&quot;, &quot;motion&quot;: &quot;twinkle&quot; }]
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code>, <code>name</code></td>
+<td>As for strips</td>
+</tr>
+<tr>
+<td><code>season</code></td>
+<td>Optional: <code>christmas</code>, <code>halloween</code>, or <code>summer</code>. With "Change by date", the look can be chosen for this season.</td>
+</tr>
+<tr>
+<td><code>colors</code></td>
+<td>Six hex digits each. Text and buttons need a contrast of at least 4.5:1. The page names the pair that fails.</td>
+</tr>
+<tr>
+<td><code>logo</code></td>
+<td><code>original</code>, <code>cream</code>, <code>cream-gold</code>, <code>cream-orange</code>, or <code>none</code>. The app has these files, and an upload cannot change the logo.</td>
+</tr>
+<tr>
+<td><code>pictures</code></td>
+<td>Optional for each screen. 1920 x 1080 px behind everything else, cut evenly at the edges on other screens. Without one, the background color is shown.</td>
+</tr>
+<tr>
+<td><code>layers</code></td>
+<td>Optional, up to 6 see-through PNGs of the same size for the start page, each with one <code>motion</code>: <code>none</code>, <code>twinkle</code>, <code>fall</code>, <code>sway</code>, <code>drift</code>, or <code>wave</code>. A layer needs its own picture.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>schemaVersion</code> is <code>1</code>. <code>season</code>, <code>pictures</code>, and <code>layers</code> are optional, everything else is required, and unknown fields are refused.</li>
+<li>A replaced or deleted screen stays in <code>private/screens/.deleted</code> for 30 days.</li>
+<li>Logo, buttons, texts, and QR code are drawn by the booth and stay where they are. Pictures lie behind them. The QR code stays black on white.</li>
+<li>The review shows only the background color, so the photos stay the center.</li>
+<li><strong>Turn off</strong> returns to the normal screens. There is no field for it.</li>
+<li>Downloads of the app's looks are pictures that match them. Some motions differ from the original.</li>
+<li>A broken or missing look is logged, and the booth shows the normal screens.</li>
+<li>The normal screens are part of the theme and can be neither replaced nor deleted.</li>
 </ul>
               
             </div>
