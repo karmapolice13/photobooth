@@ -397,4 +397,3 @@ Each look has its own folder, `resources/screens/<id>/` for those of the app and
 - Downloads of the app's looks are pictures that match them. Some motions differ from the original.
 - A broken or missing look is logged, and the booth shows the normal screens.
 - The normal screens are part of the theme and can be neither replaced nor deleted.
-
