@@ -13,6 +13,7 @@ use Photobooth\Service\DownloadSettingsService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\RemoteStorageService;
+use Photobooth\Tests\Unit\Utility\AnimatedGifTest;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\PrivateJsonFile;
 use Photobooth\Utility\QrCodeUtility;
@@ -46,7 +47,7 @@ final class DownloadServiceTest extends TestCase
         $this->previousRoot = PathUtility::$rootPathCache;
         $this->root = sys_get_temp_dir() . '/pb-download-' . bin2hex(random_bytes(6));
         PathUtility::$rootPathCache = $this->root . '/web/';
-        foreach ([FolderEnum::IMAGES, FolderEnum::THUMBS, FolderEnum::VAR] as $folder) {
+        foreach ([FolderEnum::IMAGES, FolderEnum::THUMBS, FolderEnum::TEMP, FolderEnum::VAR] as $folder) {
             mkdir($folder->absolute(), 0700, true);
         }
         mkdir($this->root . '/cloud/objects', 0700, true);
@@ -648,7 +649,7 @@ final class DownloadServiceTest extends TestCase
 
         $this->makeOlder(60 + $late);
         $this->outbox->process();
-        self::assertSame(['DELETE ' . $folder . '/index.html', 'DELETE ' . $folder . '/strip.jpg'], $this->takeLog());
+        self::assertSame(['DELETE ' . $folder . '/index.html', 'DELETE ' . $folder . '/strip.gif', 'DELETE ' . $folder . '/strip.jpg'], $this->takeLog());
         self::assertFileDoesNotExist($this->getRecordFile());
         self::assertSame(['index.html', 'photo.jpg', 'strip.jpg'], $this->getOnlineFiles());
         self::assertSame(['count' => 1, 'next' => $this->time - 600 + 7 * 86400], $this->downloads->getOnline());
@@ -690,7 +691,7 @@ final class DownloadServiceTest extends TestCase
         $this->downloads->register('b.jpg');
         $this->outbox->process();
 
-        self::assertSame(['PUT', 'PUT', 'DELETE', 'DELETE'], array_map(static fn (string $line): string => explode(' ', $line)[0], $this->takeLog()));
+        self::assertSame(['PUT', 'PUT', 'DELETE', 'DELETE', 'DELETE'], array_map(static fn (string $line): string => explode(' ', $line)[0], $this->takeLog()));
     }
 
     public function testClockThatIsAheadDeletesNothingBeforeTheEnd(): void
@@ -772,7 +773,7 @@ final class DownloadServiceTest extends TestCase
         $this->uploadStrip();
         $this->downloads->cancel('a.jpg');
         $this->outbox->process();
-        self::assertCount(2, $this->takeLog());
+        self::assertCount(3, $this->takeLog());
         self::assertSame('canceled', $this->getState(), 'The page still knows it');
         self::assertSame(['count' => 0, 'next' => null], $this->downloads->getOnline());
 
@@ -793,7 +794,7 @@ final class DownloadServiceTest extends TestCase
         }
         $this->outbox->process();
 
-        self::assertCount(24, $this->takeLog());
+        self::assertCount(36, $this->takeLog());
         self::assertSame(0, $this->outbox->countPending());
         self::assertCount(1, glob(dirname($this->getRecordFile()) . '/strip-*') ?: []);
     }
@@ -1057,6 +1058,294 @@ final class DownloadServiceTest extends TestCase
         } finally {
             pcntl_waitpid($child, $status);
         }
+    }
+
+    /**
+     * Takes three photos and notes them for the GIF, as api/applyEffects.php does.
+     */
+    private function registerWithGif(string $file = 'a.jpg', int $color = 0xE0AC69, bool $isAgain = false): void
+    {
+        $photos = [];
+        for ($i = 0; $i < 3; $i++) {
+            $name = basename($file, '.jpg') . '-' . $i . '.jpg';
+            $path = FolderEnum::TEMP->absolute() . '/' . $name;
+            if (!$isAgain) {
+                $photo = imagecreatetruecolor(600, 400);
+                imagefill($photo, 0, 0, $color + $i * 0x10);
+                imagejpeg($photo, $path);
+            }
+            clearstatcache();
+            $photos[] = [
+                'folder' => 'tmp',
+                'file' => $name,
+                'version' => filesize($path) . '-' . filemtime($path),
+                'slot' => ['w' => 540, 'h' => 360, 'fit' => 'cover', 'zoom' => 1, 'panX' => 0, 'panY' => 0, 'rotation' => 0, 'flip' => 'none', 'filter' => null],
+            ];
+        }
+        $this->downloads->register($file, ['filter' => $isAgain ? 'negate' : null, 'flip' => 'off', 'rotation' => 0, 'photos' => $photos]);
+    }
+
+    private function openPage(string $file = 'a.jpg'): string
+    {
+        $page = $this->openLikeAPhone((string) $this->downloads->getLink($file));
+        self::assertSame(200, $page['status']);
+
+        return $page['body'];
+    }
+
+    /**
+     * Opens the GIF from the page of the guest.
+     */
+    private function getGifColor(string $file = 'a.jpg'): string
+    {
+        self::assertSame(1, preg_match('/<img class="gif" src="([^"]+)"/', $this->openPage($file), $matches));
+        $answer = $this->openLikeAPhone(html_entity_decode($matches[1] ?? ''));
+        self::assertSame(200, $answer['status'], 'The page never shows a broken picture');
+        self::assertSame('image/gif', $answer['headers']['content-type']);
+        self::assertSame('attachment; filename="sulyap-tala-' . date('Y-m-d', $this->time) . '.gif"', $answer['headers']['content-disposition']);
+        $gif = AnimatedGifTest::read($answer['body']);
+        self::assertSame([480, 320, 0, 3], [$gif['width'], $gif['height'], $gif['loop'], count($gif['pictures'])]);
+        $picture = imagecreatefromstring($gif['pictures'][0]['gif']);
+        self::assertInstanceOf(\GdImage::class, $picture);
+
+        return imagecolorsforindex($picture, (int) imagecolorat($picture, 240, 160))['red'] > 128 ? 'light' : 'dark';
+    }
+
+    /**
+     * @return list<string> Without the random folder
+     */
+    private function takeShortLog(): array
+    {
+        return array_map(static fn (string $line): string => (string) preg_replace('# \S+/#', ' ', $line), $this->takeLog());
+    }
+
+    public function testGifComesAfterThePageAndThenIsOnIt(): void
+    {
+        $this->setUpStorage();
+        $this->registerWithGif();
+        self::assertSame([], $this->takeLog());
+        $this->outbox->process();
+
+        self::assertSame(['PUT strip.jpg', 'PUT index.html', 'PUT strip.gif', 'PUT index.html'], $this->takeShortLog());
+        self::assertSame('light', $this->getGifColor());
+        self::assertSame(['synced', 0], [$this->getState(), $this->outbox->countPending()]);
+        $objects = array_filter(glob($this->root . '/cloud/objects/*') ?: [], static fn (string $file): bool => !str_ends_with($file, '.json'));
+        self::assertGreaterThan(array_sum(array_map(filesize(...), $objects)), $this->downloads->getSummary()['month']['bytes'], 'The GIF and both pages count');
+
+        $this->downloads->register('b.jpg');
+        $this->outbox->process();
+        self::assertStringNotContainsString('strip.gif', $this->openPage('b.jpg'), 'A strip with one photo');
+        self::assertStringNotContainsString('moving', $this->openPage('b.jpg'));
+    }
+
+    public function testStripsOfOtherGuestsGoBeforeGifs(): void
+    {
+        $this->setUpStorage();
+        $this->registerWithGif();
+        $this->registerWithGif('b.jpg');
+        $this->outbox->process();
+
+        self::assertSame(['PUT strip.jpg', 'PUT index.html', 'PUT strip.jpg', 'PUT index.html', 'PUT strip.gif', 'PUT index.html', 'PUT strip.gif', 'PUT index.html'], $this->takeShortLog());
+    }
+
+    public function testFilterThatIsChosenLaterChangesTheGifToo(): void
+    {
+        $this->setUpStorage();
+        $this->registerWithGif();
+        $this->outbox->process();
+        $this->takeLog();
+        file_put_contents(FolderEnum::IMAGES->absolute() . '/a.jpg', 'with a filter');
+        $this->registerWithGif(isAgain: true);
+
+        // The first step: the old GIF leaves the page before the new strip is online.
+        $this->setMode(['fail' => 'PUT */strip.jpg']);
+        $this->outbox->process();
+        self::assertStringNotContainsString('strip.gif', $this->openPage());
+        $this->setMode(['fail' => 'PUT */strip.gif']);
+        $this->makeEverythingDue();
+        $this->outbox->process();
+        self::assertSame('synced', $this->getState(), 'The strip does not need the GIF');
+        self::assertStringNotContainsString('strip.gif', $this->openPage());
+        $this->setMode([]);
+        $this->makeEverythingDue();
+        $this->takeLog();
+        $this->outbox->process();
+        self::assertSame(['PUT strip.gif', 'PUT index.html'], array_values(array_diff($this->takeShortLog(), ['GET ?'])));
+        self::assertSame('dark', $this->getGifColor());
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function changesDuringTheGif(): array
+    {
+        return [
+            'deleted while the GIF is uploaded' => ['PUT */strip.gif', 'cancel'],
+            'deleted while the page is changed' => ['PUT */index.html', 'cancel'],
+            'reset while the GIF is uploaded' => ['PUT */strip.gif', 'reset'],
+            'filter while the GIF is uploaded' => ['PUT */strip.gif', 'filter'],
+            'filter while the page is changed' => ['PUT */index.html', 'filter'],
+        ];
+    }
+
+    #[DataProvider('changesDuringTheGif')]
+    public function testChangeDuringTheGif(string $slow, string $change): void
+    {
+        $this->setUpStorage();
+        $this->registerWithGif();
+        // Only the strip
+        $this->setMode(['fail' => 'PUT */strip.gif']);
+        $this->outbox->process();
+        $this->makeEverythingDue();
+        $this->setMode(['sleep' => $slow]);
+        $record = (string) json_encode(PrivateJsonFile::read($this->getRecordFile())['gif']);
+        $this->runInParallel('usleep(700000);' . match ($change) {
+            'cancel' => '$downloads->cancel("a.jpg");',
+            'reset' => '$outbox->clearUploads();',
+            default => '$downloads->register("a.jpg", [\'filter\' => \'negate\'] + json_decode(' . var_export($record, true) . ', true));',
+        });
+        $this->outbox->process();
+        // A deletion can arrive after the last look at the list. The booth looks again soon.
+        usleep(300000);
+        $this->outbox->process();
+
+        self::assertSame(0, $this->outbox->countPending());
+        if ($change === 'filter') {
+            self::assertSame('dark', $this->getGifColor());
+        } else {
+            self::assertSame([], $this->getOnlineFiles());
+            self::assertSame('canceled', $this->getState());
+        }
+    }
+
+    /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function interruptedSteps(): array
+    {
+        return ['GIF' => ['PUT */strip.gif', false], 'page' => ['PUT */index.html', true]];
+    }
+
+    #[DataProvider('interruptedSteps')]
+    public function testGifContinuesAfterARestart(string $slow, bool $isGifOnline): void
+    {
+        $this->setUpStorage();
+        $this->registerWithGif();
+        $this->setMode(['fail' => 'PUT */strip.gif']);
+        $this->outbox->process();
+        $this->makeEverythingDue();
+        $this->setMode(['sleep' => $slow]);
+        $this->takeLog();
+        $process = $this->runInParallel('$outbox->process();');
+        for ($i = 0; $i < 200 && !str_contains((string) @file_get_contents($this->root . '/cloud/log.txt'), substr($slow, 5)); $i++) {
+            usleep(20000);
+        }
+        proc_terminate($process, 9);
+        proc_close($process);
+        usleep(1200000);
+        self::assertSame(['synced', 1], [$this->getState(), $this->outbox->countPending()]);
+        self::assertSame($isGifOnline, in_array('strip.gif', $this->getOnlineFiles(), true) && str_contains($this->openPage(), 'strip.gif'));
+
+        $this->setMode([]);
+        $this->outbox->process();
+        self::assertSame('light', $this->getGifColor());
+        self::assertSame(0, $this->outbox->countPending());
+    }
+
+    public function testWithoutThePhotosTheStripStaysOnlineWithoutAGif(): void
+    {
+        $this->setUpStorage();
+        $this->registerWithGif();
+        unlink(FolderEnum::TEMP->absolute() . '/a-1.jpg');
+        $this->outbox->process();
+
+        self::assertSame(['index.html', 'strip.jpg'], $this->getOnlineFiles());
+        self::assertSame(['synced', 0], [$this->getState(), $this->outbox->countPending()]);
+        self::assertNull($this->downloads->getSummary()['error']);
+        self::assertStringContainsString('A photo was deleted or changed.', $this->readLogs());
+    }
+
+    public function testOldGifIsDeletedWhenTheChangedStripGetsNone(): void
+    {
+        $this->setUpStorage();
+        $this->registerWithGif();
+        $this->outbox->process();
+        $this->registerWithGif(isAgain: true);
+        unlink(FolderEnum::TEMP->absolute() . '/a-1.jpg');
+        $this->outbox->process();
+        self::assertSame(['index.html', 'strip.jpg'], $this->getOnlineFiles());
+        self::assertStringNotContainsString('strip.gif', $this->openPage());
+
+        $this->registerWithGif();
+        $this->outbox->process();
+        self::assertContains('strip.gif', $this->getOnlineFiles());
+        $this->downloads->register('a.jpg');
+        $this->outbox->process();
+        self::assertSame(['index.html', 'strip.jpg'], $this->getOnlineFiles(), 'The switch was turned off in between');
+    }
+
+    public function testSwitchAlsoStopsWaitingGifs(): void
+    {
+        $this->setUpStorage();
+        $this->registerWithGif();
+        $configuration = $this->createStub(ConfigurationService::class);
+        $configuration->method('getConfiguration')->willReturn(['download' => ['gif' => false]] + ConfigurationService::getInstance()->getConfiguration());
+        $GLOBALS[ConfigurationService::class] = $configuration;
+        $this->outbox->process();
+
+        self::assertSame(['index.html', 'strip.jpg'], $this->getOnlineFiles());
+        self::assertSame(0, $this->outbox->countPending());
+    }
+
+    public function testPhotoThatStopsPhpIsNotTriedForever(): void
+    {
+        $this->setUpStorage();
+        $this->registerWithGif();
+        $file = $this->getRecordFile();
+        PrivateJsonFile::write($file, ['gif_tries' => 3] + PrivateJsonFile::read($file));
+        $this->outbox->process();
+
+        self::assertSame(['index.html', 'strip.jpg'], $this->getOnlineFiles());
+        self::assertSame(0, $this->outbox->countPending());
+    }
+
+    public function testWaitingUploadOfAnOlderVersionHasNoGif(): void
+    {
+        $this->setUpStorage();
+        $this->downloads->register('a.jpg');
+        $file = $this->getRecordFile();
+        PrivateJsonFile::write($file, array_diff_key(PrivateJsonFile::read($file), ['gif' => 0, 'gif_tries' => 0]));
+        $this->outbox->process();
+        self::assertSame(['PUT strip.jpg', 'PUT index.html'], $this->takeShortLog());
+
+        // A filter is chosen after the update.
+        $this->registerWithGif();
+        $this->outbox->process();
+        self::assertSame('light', $this->getGifColor());
+    }
+
+    public function testGifIsDeletedWithItsStripAtTheEnd(): void
+    {
+        $this->setUpStorage();
+        $this->registerWithGif();
+        $this->outbox->process();
+        $this->registerWithGif('b.jpg');
+        $this->setMode(['fail' => 'PUT */strip.gif']);
+        $this->outbox->process();
+        self::assertSame(1, $this->outbox->countPending());
+
+        $this->makeOlder(7 * 86400);
+        $this->makeOlder(7 * 86400, 'b.jpg');
+        $this->makeEverythingDue();
+        $this->outbox->process();
+        self::assertSame([], $this->getOnlineFiles(), 'Also with a GIF that still waits');
+        self::assertSame(0, $this->outbox->countPending());
+        self::assertSame(0, $this->downloads->getSummary()['month']['dropped']);
+    }
+
+    private function readLogs(): string
+    {
+        return implode('', array_map(file_get_contents(...), glob(FolderEnum::VAR->absolute() . '/log/*') ?: []));
     }
 
     /**

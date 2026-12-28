@@ -76,6 +76,14 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
                 </button>
             </div>
             <p class="qr-note qr-note--error" id="qr-error" hidden></p>
+            <div class="qr-status__option" id="qr-gif-option" hidden>
+                <p id="qr-gif-help"><?= $t('gif_help') ?></p>
+                <button type="button" class="qr-switch" id="qr-gif" role="switch" aria-checked="false" aria-describedby="qr-gif-help">
+                    <span class="qr-switch__label"><?= $t('gif') ?></span>
+                    <span class="qr-switch__track" aria-hidden="true"></span>
+                    <span class="qr-switch__value" aria-hidden="true"></span>
+                </button>
+            </div>
             <dl class="qr-facts" id="qr-facts" hidden>
                 <div>
                     <dt><?= $t('pending') ?></dt>

@@ -14,6 +14,8 @@ final class DownloadConfiguration
             ->children()
                 ->booleanNode('enabled')->defaultValue(true)->end()
                 ->booleanNode('thumbs')->defaultValue(false)->end()
+                // On the page of the QR download. The setup page (admin/download) saves it.
+                ->booleanNode('gif')->defaultValue(true)->end()
             ->end();
     }
 }

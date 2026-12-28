@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Photobooth\Tests\Unit\Service;
 
+use Photobooth\Tests\Unit\Utility\AnimatedGifTest;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -192,15 +193,19 @@ final class DownloadEndpointsTest extends TestCase
             $this->request('downloadStorage.php')['data']['storage']['online']
         );
         $files = $this->getStoredFiles();
-        self::assertCount(2, $files, 'No single photos');
-        self::assertFileEquals($this->root . '/web/data/images/strip.jpg', $files[1]);
+        self::assertCount(3, $files, 'No single photos');
+        self::assertFileEquals($this->root . '/web/data/images/strip.jpg', $files[2]);
         self::assertLessThan(150000, filesize($files[0]));
+        $gif = (string) file_get_contents($files[1]);
+        self::assertCount(4, AnimatedGifTest::read($gif)['pictures']);
+        self::assertStringContainsString('strip.gif', (string) file_get_contents($files[0]));
 
-        $this->makeStrip('gray');
+        $this->makeStrip('grayscale');
         self::assertSame('queued', $this->request('downloadStatus.php?file=strip.jpg')['data']['state']);
         $this->request('outbox.php', []);
         self::assertSame($files, $this->getStoredFiles());
-        self::assertFileEquals($this->root . '/web/data/images/strip.jpg', $files[1]);
+        self::assertFileEquals($this->root . '/web/data/images/strip.jpg', $files[2]);
+        self::assertNotSame($gif, file_get_contents($files[1]), 'With the filter');
 
         self::assertTrue($this->request('deletePhoto.php', ['file' => 'strip.jpg'])['data']['success']);
         self::assertSame('canceled', $this->request('downloadStatus.php?file=strip.jpg')['data']['state']);
@@ -221,7 +226,7 @@ final class DownloadEndpointsTest extends TestCase
         $this->request('downloadStorage.php', ['action' => 'test']);
         $this->makeStrip();
         $this->request('outbox.php', []);
-        self::assertCount(2, $this->getStoredFiles());
+        self::assertCount(3, $this->getStoredFiles());
 
         // The keys are gone, for example after moving to another computer.
         $keys = $this->root . '/photobooth-private/download-storage.php';
@@ -261,6 +266,28 @@ final class DownloadEndpointsTest extends TestCase
         self::assertSame('success', $this->request('admin.php', $reset)['data']['status'] ?? null);
         self::assertSame(['pending' => 0], $this->request('outbox.php', [])['data']);
         self::assertSame([], $this->getStoredFiles());
+    }
+
+    public function testSwitchForTheGifIsKeptByTheOtherSettings(): void
+    {
+        $this->request('test-login');
+        self::assertTrue($this->request('downloadStorage.php')['data']['storage']['gif'], 'On by default');
+        self::assertFalse($this->request('downloadStorage.php', ['action' => 'gif', 'enabled' => '0'])['data']['storage']['gif']);
+        self::assertSame(400, $this->request('downloadStorage.php', ['action' => 'gif', 'enabled' => 'no'])['status']);
+        self::assertFalse($this->request('downloadStorage.php')['data']['storage']['gif']);
+
+        // The form of the admin panel does not have this switch.
+        $file = $this->root . '/web/config/my.config.inc.php';
+        $saved = $this->request('admin.php', ['type' => 'config', 'configuration_revision' => hash_file('sha256', $file), 'download' => ['enabled' => 'true'], 'login' => ['enabled' => 'true']]);
+        self::assertSame(200, $saved['status'], $saved['text']);
+        self::assertFalse($this->request('downloadStorage.php')['data']['storage']['gif']);
+
+        $this->request('downloadStorage.php', self::SETTINGS);
+        $this->request('downloadStorage.php', ['action' => 'test']);
+        $this->makeStrip();
+        $this->request('outbox.php', []);
+        self::assertCount(2, $this->getStoredFiles());
+        self::assertTrue($this->request('downloadStorage.php', ['action' => 'gif', 'enabled' => '1'])['data']['storage']['gif']);
     }
 
     public function testOnlyTheOwnerChangesTheStorage(): void

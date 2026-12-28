@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Photobooth\Utility;
 
 /**
- * The small page that guests open with the QR code. One file without scripts, tracking, or other files than the strip.
+ * The small page that guests open with the QR code. One file without scripts, tracking, or other files than the strip and its GIF.
  */
 final class DownloadPage
 {
@@ -15,8 +15,9 @@ final class DownloadPage
     /**
      * @param string $pictureLink Signed link. The storage sends the picture as a download, and pages can still show it.
      * @param string $logo Data URI, or empty to show the title instead
+     * @param string $gifLink Signed link, or empty without a GIF. It has to be online before the page.
      */
-    public static function create(string $title, string $pictureLink, int $end, string $logo = '', string $color = ''): string
+    public static function create(string $title, string $pictureLink, int $end, string $logo = '', string $color = '', string $gifLink = ''): string
     {
         $escape = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $title = $escape($title);
@@ -24,6 +25,14 @@ final class DownloadPage
         $head = $logo === '' ? '<h1>' . $title . '</h1>' : '<h1><img class="logo" src="' . $escape($logo) . '" alt="' . $title . '"></h1>';
         $until = $escape(date('F j, Y, g:i A', $end));
         $color = preg_match('/^#[0-9a-f]{6}$/iD', $color) === 1 ? $color : '#3b2a1e';
+        $gifLink = $escape($gifLink);
+        $gif = $gifLink === '' ? '' : <<<HTML
+            <h2>Your photos as a moving picture</h2>
+            <img class="gif" src="{$gifLink}" alt="Your photos, one after the other">
+            <a class="button" href="{$gifLink}" aria-label="Download the moving picture">Download</a>
+            <p>On an iPhone, press and hold the moving picture to save it to your photos. On other phones, use Download.</p>
+
+            HTML;
 
         return <<<HTML
             <!DOCTYPE html>
@@ -39,9 +48,11 @@ final class DownloadPage
             <style>
             body { margin: 0; padding: 1.5rem 1rem 3rem; background: #efe8d3; color: #2b2119; font: 1.125rem/1.5 system-ui, sans-serif; text-align: center; }
             h1 { margin: 0 0 1rem; font-size: 1.75rem; }
+            h2 { margin: 2.5rem 0 1rem; font-size: 1.375rem; }
             img { max-width: 100%; height: auto; }
             .logo { width: 12rem; mix-blend-mode: multiply; }
             .strip { display: block; margin: 0 auto 1.5rem; max-height: 75vh; width: auto; box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.25); }
+            .gif { display: block; margin: 0 auto 1.5rem; max-height: 75vh; box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.25); }
             .button { display: inline-block; padding: 1rem 2.5rem; border-radius: 2rem; background: {$color}; color: #fff; font-size: 1.25rem; font-weight: 700; text-decoration: none; }
             .button:focus-visible { outline: 0.25rem solid #2b2119; outline-offset: 0.25rem; }
             </style>
@@ -51,7 +62,7 @@ final class DownloadPage
             <img class="strip" src="{$link}" alt="Your photo strip">
             <a class="button" href="{$link}">Download</a>
             <p>On an iPhone, you can also press and hold the picture to save it to your photos.</p>
-            <p>Available until <strong>{$until}</strong>.</p>
+            {$gif}<p>Available until <strong>{$until}</strong>.</p>
             </body>
             </html>
 
