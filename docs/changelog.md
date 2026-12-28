@@ -38,6 +38,7 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - Paper counter in the staff panel: staff enter how many sheets are loaded, and every counted print subtracts its copies. A print that fails gives its sheets back. The counter warns at a chosen number and never stops a print. It is off until the first number is entered. While paper is low, the lock on the start page has a small dot, and guests never see a number. See [Paper counter](faq/windows-booth.md#paper-counter).
 - New page **Daily Summary** in the admin panel: finished strips, printed sheets, photos taken again, and the chosen designs of each day, with a CSV for Excel. It holds only numbers and names of designs, stays when photos are deleted, and is kept in `data/counts`, so updates and **Backup Booth** include it. See [Daily summary](faq/windows-booth.md#daily-summary).
 - The staff panel fits on small screens without scrolling, also while uploads wait. The last eight photos are in one row.
+- Updates are about half as large, because the release no longer contains tools for developers.
 
 ## 1.2.0 (28.12.2026)
 
