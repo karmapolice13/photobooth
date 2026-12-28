@@ -1,114 +1,93 @@
 # Copy and schema audit
 
-Texts, settings, and guides compared with the code. First audit, 2026-12-28, at `ff23726`. Everything since `v1.2.0` (`6b8acbb`) was checked in depth, the rest of the project more lightly.
+Texts, settings, and guides compared with the code. Second audit, 2026-12-28, at `77190f7`, before the test build of 1.3.0. The first one was at `ff23726`.
 
-Each group starts with what misleads guests or staff most. Every row was checked in the code of that commit, so line numbers can move later. Work that was still in progress is left out: animations, and the new look and search of the admin panel.
-
-| Owner | Findings |
+| Result | Findings |
 | --- | ---: |
-| `ui-theme-screens` | 17 |
-| `release-ci` | 15 |
-| main session | 11 |
-| `print-imaging-hw` | 2 |
-| `perf-speed-audit` | 1 |
-| `feature-benchmark` | 1 |
+| First audit: closed | 47 of 47, one with a small rest that is deferred |
+| New, open | 20 |
+| New, deferred | 3 |
 
-## ui-theme-screens
+## First audit
 
-All rows are in `resources/lang/en.json` unless another file is named.
+Checked again in the current code.
 
-| # | File, line, key | Current text | Required update |
+| Findings | State | Note |
+| --- | --- | --- |
+| U1 to U16 | Closed | |
+| U17 | Closed, rest deferred | The unused texts are gone from `en.json`, and `ui.rounded_corners` is removed. `login_invalid` is used again. Other languages still have some of the old keys. They are never shown, so they can go with the next translation update. |
+| R1 | Closed | The release and package workflows build the offline FAQ fresh. The build was tried here with the same version and `--strict`, without a warning, and the old AI page is gone. The copy in the repository stays old until the next merge into `dev`. |
+| R2 to R15 | Closed | |
+| M1 to M11 | Closed | M10 needs an addition for the new screen files, see N16 |
+| P1, P2 | Closed | |
+| O1, O2 | Closed | O2 has new lines that are out of date, see N17 |
+
+## New findings
+
+What misleads staff most comes first in each group. All of them are open.
+
+### ui-theme-screens and admin-customizer
+
+| # | File, line | Problem | New text |
 | ---: | --- | --- | --- |
-| U1 | `:64` `collage_idle_warning`, `:34` `busyCollage` | Guests read "continue your collage" and "Processing collage ..." (`assets/js/core.js:191`, `:2097`) | Say "strip" when the booth makes strips, as on the other guest screens |
-| U2 | `:716` `manual:reset:reset_remove_config` | "Deletes all settings of this booth" | The reset removes `config/my.config.inc.php` only. Say that the QR Download keys, strip designs and their dates, the paper counter, and the daily summary stay |
-| U3 | `:717` `manual:reset:reset_remove_media` | Says nothing about strips online | Add: strips that are already online stay there until their last day. Uploads that still wait are canceled. Also correct "videos gets removed" to "videos are removed" |
-| U4 | `admin/upload/index.php:109` `invalid_session` | The key does not exist, so the page shows `invalid_session` | Add it, for example "The page was open too long. Load it again and try once more." |
-| U5 | `:362` `manual:authentication:login_staff_panel` | Names only the hidden corner, and four tasks | Add the small lock on the start page and the paper counter |
-| U6 | `:690` `manual:qr:qr_enabled` | "the button stays hidden while the address works only on this computer" | Add that with **QR Download** on, the code for the internet appears next to the strip without this address (`assets/js/core.js`, `api.onlineDownload`) |
-| U7 | `:561` `manual:general:local_timezone` | "for example in the print list and in photo names" | Add the date on the strip, the day when seasonal designs and looks change, and the days of the daily summary |
-| U8 | `:386` `manual:collage:collage_layout`, `:420` `manual:collage:strip_designs` | "while no strip design is on", "As soon as one design is on" | A design can be on and still wait for its dates. Say "while no strip design is on for today" |
-| U9 | `:572` `manual:general:theme_manager`, `:747` `manual:theme_title` | "for example the look for Christmas" | Seasonal looks now have their own page, Booth Screens. Use another example, such as a wedding |
-| U10 | `:1706` `summary:error_server` | "look at the log in the admin panel" | "in the debug panel", as in `strips:error_server` (`:1465`) and `qr_download:reason_booth` (`:1076`) |
-| U11 | `:1460` `strips:error_picture_damaged`, `:1461` `strips:error_picture_missing` | "Import it again" | The buttons say "Upload picture or design" and "Use another picture". Say "Upload it again" |
-| U12 | Login: `qr_download:login_title` `:1061`, `strips:error_login_title` `:1453`, `screens:login_title` `:1218`, `summary:login_title` `:1714`, `strips:login` `:1519`, `screens:login` `:1216`, `summary:login` `:1712` | Two titles ("You are logged out", "Please log in again") and three buttons ("Open login", "Log in", "Open the login") for one situation | One title and one button for all four pages |
-| U13 | `:1212` `screens:error_title`, `:1243` `screens:use` | "This did not work", "Use this screen" | "That did not work" as on the other pages, and "Use this look", because the page calls it a look |
-| U14 | `:117` `collage:strip_designs`, `:1804` `userinterface:booth_screens` | "Strip designs", "Booth screens" | The pages are called "Strip Designs" and "Booth Screens" (`:1656`, `:1242`) |
-| U15 | "start screen" and "start page", for example `:320`, `:497`, `:1199`, `:1322` | Both names for the same page | Use "start page" everywhere, as all new texts do |
-| U16 | `:1721` `summary:retakes` | "Retakes" counts single photos, but the guest button "Retake" (`:1193`) starts a whole new strip | "Photos taken again" |
-| U17 | Unused texts and settings, listed [below](#unused-texts-and-settings) | Not shown anywhere | Remove, or keep on purpose |
+| N1 | `assets/js/admin/search.js:57`, `:47`, `:69`, `:84` | The changelog says that the search finds the old names. "Open Photobooth files uploader", "Shutter animation", and "Start screen (title)" find nothing. "canva" does not find Strip Designs or Booth Screens, and "snow" finds nothing. | Line 57: add `snow canva own`. Line 47: add `canva`. Line 69: add `start screen`. Line 84: add `open photobooth`. New line: `['shutter animation circle flash', ['userinterface:ui_shutter_animation', 'userinterface:ui_shutter_cheese_img']],` |
+| N2 | `resources/lang/en.json:1225` `screens:error_server` | "The choice could not be saved" also appears when an upload, a download, or saving a screen fails | "The booth has a problem. Please try again, or look at the log in the debug panel." |
+| N3 | `en.json:1201` `screens:camera_behind` | Own screens are hidden then, too (`SeasonLookService::getLook()`) | "Seasonal looks and your own screens are not shown at the moment, because the camera picture is behind the start page. Turn off “Use preview from device cam as background” in the settings under Live preview." |
+| N4 | `en.json:807` `manual:userinterface:ui_shutter_animation` | The flash also needs the switch **Animations** (`api.shutter.play` in `assets/js/core.js`) | "Shows a short, soft white flash when a photo was taken. It appears only while Animations is on, on the page Booth Screens." |
+| N5 | `en.json:1193` `screens:animations_text` | Does not say that the flash goes off, too | Last sentence: "The booth is then the same without movement and without the white flash after a photo." |
+| N6 | `en.json:746` `manual:userinterface:booth_screens` | Own screens and animations are missing | "Choose the look of the screens that guests see: the normal Sulyap Talâ screens, a look for Christmas, Halloween, or summer, or a screen of your own. You can also turn the animations on or off there." |
+| N7 | `admin/helper/brand.php:8`, `:22` | A test build after 1.2.0 is named 1.2.1 by `git-tag-version`, so the admin panel says "Test build of 1.2.1", not 1.3.0. The comment names 1.3.0. | Comment: `"1.2.1-HEAD-SNAPSHOT.20261228031839855"`. Show only "Test build" for every snapshot, or tell the owner that the number is right only in the release. |
 
-### Unused texts and settings
+### docs/changelog.md
 
-No use was found for these keys, neither written out nor built from parts:
+The heading `## 4.x development` (`:12`) mixes 1.3.0, 1.2.0, and the original project.
 
-- `adminpanel_back`, `choose_background`, `choose_frame`, `download_zip`, `image_rotation`, `login_invalid`, `toggleFullscreen`, `ftp:missing_parameters`
-- With their `manual:` texts: `collage:generator:portrait`, `collage:generator:rotate_after_creation`, `collage:generator:add_image`, `collage:generator:general_settings`, `collage:generator:text_settings`, `qr:qr_ecLevel`, `screensaver:screensaver_text_color`, `screensaver:screensaver_text_font`, `userinterface:background_admin`, `userinterface:colors_button_font`, `userinterface:colors_countdown`, `userinterface:colors_start_font`
-
-Settings:
-
-- `ui.rounded_corners` (`src/Configuration/Section/UiConfiguration.php:92`) has no field, and nothing reads it.
-- `background.admin`, `screensaver.text_color`, and `screensaver.text_font` have no field but are still read, for old settings files. Keep them.
-- All other settings and fields match. Every field has a label and a help text.
-
-## release-ci
-
-| # | File, line | Current text | Required update |
+| # | Line | Problem | New text |
 | ---: | --- | --- | --- |
-| R1 | `faq/` (the offline FAQ in the release ZIP, `scripts/pack-build.js`) | Built from old docs. It still has the page `faq/faq/ai-themes/` and "AI Themes" in the menu, and lacks QR Download, seasonal designs, and the paper counter | Build it again before the release and remove old pages. `.github/workflows/build-faq.yml` runs only on `dev` |
-| R2 | `docs/install/windows-kiosk-setup.md:349` | Only the hidden corner: "Nothing is visible in that corner" | Add the small lock on the start page |
-| R3 | `docs/install/windows-kiosk-setup.md:351-359` | The table of buttons lacks the paper counter. "The panel cannot see paper" | Add **Paper**, and say that it counts sheets but cannot look into the printer |
-| R4 | `docs/install/windows-kiosk-setup.md:309`, `:315`, `:409` | QR codes only through the Wi-Fi of the booth. "Without QR codes, skip steps 3 and 4" | Name QR Download with mobile data, which needs neither step. In Troubleshooting, separate the two kinds of code |
-| R5 | `docs/faq/index.md:51`, `:53` | Staff panel without the small lock and the paper counter | Add both |
-| R6 | `docs/faq/index.md:237`, `:238`, `:380`, `docs/faq/usb-sync.md:187` | `admin/debugpanel` | `admin/debug`. The old address does not exist |
-| R7 | `docs/faq/index.md:223` | `phpinfo.php` | `test/phpinfo.php` |
-| R8 | `README.md:54` | Offline FAQ at `localhost/manual/faq` | `localhost/faq` |
-| R9 | `docs/faq/screensaver.md:33` | "**Slide change interval**: minutes between media switches" | The setting counts seconds: "Change interval (sec)" |
-| R10 | `docs/faq/screensaver.md:3`, `:24`, `:26`, `:32`, `docs/faq/index.md:63` | "General → Screensaver", "Screensaver text", "Text backdrop color", "Timeout before screensaver" | Screensaver is its own section. The labels are "Text", "Text backdrop", and "Start after (min)" |
-| R11 | `docs/faq/index.md:460` | "How do I use QR codes for downloads?" describes only the local address | Add QR Download with a link to `windows-booth.md` |
-| R12 | `docs/faq/index.md:367` | Waiting uploads are explained for FTP only | QR Download uses the same list |
-| R13 | `docs/faq/windows-booth.md:68` | "as soon as one design is on" | "as soon as one design is on for today", as in U8 |
-| R14 | `docs/faq/index.md:202` | "Use stream from device cam as background" | "Use preview from device cam as background" |
-| R15 | `docs/faq/custom-collage.md:351`, `README.md` | The date box has no sizes. The README never names the strip booth or its Windows setup | Add "at least 100 px wide, 24 to 200 px high". Link to `resources/windows/README.md` |
+| N8 | `:12` | No heading for 1.3.0 or 1.2.0, so a shop owner cannot see what is new | Add `## 1.3.0` above it with lines 20 to 23, 28 to 46, and 55 to 57. They are exactly what came after `v1.2.0`. Everything else is older. |
+| N9 | `:105-109`, `:110`, `:113`, `:115` | They announce AI themes, an AI button, e-mail, keying backgrounds, chroma capture, and Rembg. Line 72 says that these are removed. | Keep them under `## 4.x development` with one sentence below the heading: "AI, e-mail, and green screen in this list were removed in 1.2.0." |
+| N10 | `:33` | "The Sulyap Talâ logo and a short version are at the top." | "The Sulyap Talâ logo and the version number are at the top." |
+| N11 | `:36` | "The search still finds the old names" is only true after N1. **Shutter animation** and "start screen" are not in the list of new names. | Before "The search": "**Shutter animation** is **Flash on the screen after each photo**, and the start screen is now called the start page everywhere." |
+| N12 | `:44` | The license of a font says nothing to a shop owner | Remove the line |
 
-## Main session
+Otherwise the entries for 1.3.0 are complete and agree with the code and with each other.
 
-| # | File, line | Current text | Required update |
+### docs/workflow.md (main session)
+
+| # | Line | Problem | New text |
 | ---: | --- | --- | --- |
-| M1 | `docs/workflow.md:204`, `:240`, `:250`, `:273` | "**Planned for 1.3.0.**" at QR download, seasons, date on the strip, and paper counter with daily summary | "Built". All four are in the code |
-| M2 | `docs/workflow.md:294` | "**Planned for 1.3.0.**" for all design files | "Built" for the rules and strips. Only "Screens" (`:310`) is planned |
-| M3 | `docs/workflow.md:114` | The staff panel "locks itself 10 minutes after the last action" | It closes after 2 minutes, the PIN prompt after 30 seconds (`assets/js/staffpanel.js:7-8`). 10 minutes is only the limit on the server. Add the paper counter |
-| M4 | `docs/workflow.md:97` | The QR code "opens the photo over the local Wi-Fi" | With QR Download on, the code for the internet comes first. The local code is the fallback |
-| M5 | `docs/workflow.md:278` | The paper counter covers "guests, automatic prints, and staff reprints" | Add test prints from Strip Designs |
-| M6 | `docs/workflow.md:179` | "only the first one by `id` is used" | Only designs that are on for today count, and own designs come before seasonal ones |
-| M7 | `docs/workflow.md:154-177` | The field table lacks `season` and `dates`, but says that unknown fields are refused | Add both rows with a link to their contracts |
-| M8 | `docs/workflow.md:187-200` | The Strip Designs page imports only PNG or JPG | Add design files (ZIP), download, Replace picture, dates, and the seasonal part |
-| M9 | `docs/roadmap-phases.md:9-10` | 1.2.0 "Being built", 1.3.0 "Approved, starts after 1.2.0" | 1.2.0 is released, 1.3.0 is being built |
-| M10 | `.agents/docs/kiosk-agents.md:35-68` | No owner for `admin/screens/`, `api/screens.php`, and the services for looks, downloads, design files, the paper counter, and the summary | Add them to the table |
-| M11 | `.claude/agents/feature-benchmark.md:32`, `:44` | "QR/email" handoff, and "AI themes" as a feature that the fork has | Remove both, they are gone since 1.2.0 |
+| N13 | `:251` | The setting also takes own screens | "a setting has the values `off`, `auto`, one look (`christmas-a` to `summer-c`), or an own screen (`own:<id>`)." |
+| N14 | `:67` | The page never mentions the flash or the animations | New step before it: "A short, soft white flash shows that the photo was taken (`ui.shutter_animation`)." Below the list of screens at `:251`: "**Animations:** `ui.animations` is on by default. It turns all movement of the guest screens and the flash on or off. Nothing waits for an animation, and nothing moves around the QR code while it is shown." |
+| N15 | `:339`, `:343` | Rules of `ScreenDesignService` are missing | `layers`: add "A layer needs its own picture." Below the table: "`schemaVersion` is `1`. `season`, `pictures`, and `layers` are optional, everything else is required, and unknown fields are refused. A replaced or deleted screen stays in `private/screens/.deleted` for 30 days." |
 
-## print-imaging-hw
+### Other guides
 
-| # | File, line | Current text | Required update |
-| ---: | --- | --- | --- |
-| P1 | `resources/windows/README.md:118`, `resources/windows/backup-booth.cmd` | The backup "copies photos, settings, and private files" | Add that the keys of QR Download are not in the backup, as `docs/faq/windows-booth.md:141` says |
-| P2 | `resources/windows/README.md:39-50` | The table of changed folders lacks `C:\Apache24\photobooth-private` | Add it: keys of QR Download, made by the booth and not touched by updates |
+| # | Owner | File, line | Problem | New text |
+| ---: | --- | --- | --- | --- |
+| N16 | main session | `.agents/docs/kiosk-agents.md:41` | No owner for the new files | Add to `admin-customizer`: `api/screenStyle.php`, `src/Service/ScreenDesignService.php`, `src/Exception/ScreenDesignException.php`, `resources/screens/`, `assets/screens/` |
+| N17 | `feature-benchmark` | `docs/feature-benchmark.md:13`, `:68`, `:69`, `:93`, `:151` | Screens as files, animations, search, and the shared look are "Being built" | "Present" |
+| N18 | `release-ci` | `docs/faq/windows-booth.md:119`, `:131` | The pages are at the top of the menu, not "below **Print**" or "below **QR Code**" | "**Daily Summary** at the top of the menu in the admin panel shows ..." and "In the admin panel, open **QR Download** at the top of the menu and follow the steps there." |
+| N19 | `release-ci` | `docs/faq/windows-booth.md:214`, `:229`, `:231` | Own screens are hidden behind the camera, too. The page offers four logo versions. "sway" and "drift" are called "Swing" and "Float" there. | `:214`: "Seasonal looks and your own screens are not shown while ..." `:229`: "**The logo** in its original colors, in cream, in cream and gold, or in cream and orange for dark pictures, or no logo. Its shape always stays the same." `:231`: "They can twinkle, fall, swing, float, or move like waves." |
+| N20 | `release-ci` | `docs/faq/windows-booth.md:256`, `docs/install/windows-kiosk-setup.md:16`, `:20`, `:198`, `:396` | Links go to the working branch `claude/festive-galileo-601v3q` and break when it is deleted | `dev` instead of the branch name, once 1.3.0 is merged |
 
-## Other owners
+## Deferred
 
-| # | Owner | File, line | Required update |
-| ---: | --- | --- | --- |
-| O1 | `perf-speed-audit` | `docs/performance-audit.md:85` | Remove the sentence about chroma photos and `keying.show_all`. Both are gone |
-| O2 | `feature-benchmark` | `docs/feature-benchmark.md:51`, `:65-67`, `:79`, `:189` | Date on the print is built, not missing. Add QR Download with mobile data and the paper counter |
+- **Old keys in other languages**, see U17.
+- **`docs/performance-audit.md:56`, `:66`, `:68`** still count a shutter of 1 second. The flash takes half a second. `perf-speed-audit` runs again before the release and measures it.
+- **"start screen" in older guides:** `docs/customizing/styles.md:27`, `:31`, `:33`, and `docs/faq/index.md:205`. The meaning is clear, so it can wait for the next change of these pages.
 
 ## Checked and fine
 
-- No text for AI, e-mail, Magic Greenscreen, or chroma is left in any language file.
-- `strip.json`: `StripDesignService`, `strips.js`, and `custom-collage.md` use the same fields, apart from R15.
-- Every reason that the QR download and the design files can report has a text.
-- The other messages in `resources/windows/*.ps1` and `*.cmd` use the right names and paths.
+- `screen.json`: the service, `screens.js`, the nine files in `resources/screens/`, the contract, and the guide use the same fields, choices, sizes, and limits, apart from N15 and N19.
+- Every message that `screens.js` can show has a text, some from Strip Designs.
+- All targets in the word list of the search exist, and all "wifi", "copies", and "paper" examples find the right setting.
+- All six passwords and PINs in the settings use the hidden field with the eye button.
+- The flash takes 500 ms instead of 1000 ms, as the changelog says.
+- Every other renamed setting has the same name in its field, in the help texts, and in the guides.
 
 ## Not checked
 
 - The app was not started, and nothing was tried on Windows, a phone, or a printer.
-- Texts in languages other than English were searched only for removed features.
-- Guides for Linux, Raspberry Pi, and gphoto2 were only searched for old names and paths.
+- The search was tried with its own code and the English texts, not in the browser.
+- The workflows were read, and only the FAQ step was run, without `pipx`.
+- Texts in other languages were searched only for removed keys.
