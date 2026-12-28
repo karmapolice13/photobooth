@@ -44,7 +44,7 @@ jobs:
 
       # Some browser tests check the compiled styles.
       - name: Build styles
-        run: npm run build:sass
+        run: npx gulp sass tailwind-admin
 
       # Uses the Chrome that is already on the runner.
       - name: Install Playwright
