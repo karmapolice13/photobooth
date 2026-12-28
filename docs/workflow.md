@@ -320,7 +320,7 @@ A design may have `dates`, a list with 1 entry for a `single-strip` and up to 2 
 
 ## Contract: animation menu
 
-**Planned for 1.3.0.** The owner asked for it on 2026-12-28. The animations are part of the app, and staff choose from them. Nothing can be uploaded.
+**Built for 1.3.0.** The owner asked for it on 2026-12-28. The animations are part of the app, and staff choose from them. Nothing can be uploaded.
 
 The menu is on the **Booth Screens** page, under the switch **Animations**. Each choice shows its movement in a small preview. The first value is the default and equals the animations that the owner approved.
 
@@ -340,6 +340,9 @@ The menu is on the **Booth Screens** page, under the switch **Animations**. Each
 - **Existing setting:** `ui.shutter_animation` off still means no effect at the moment of the photo.
 - **Unknown values** in the settings count as the default. The server writes the choices as `data-motion-*` on `<html>`.
 - **Rules for all of them:** only `transform` and `opacity` change. Nothing delays a tap, the countdown, the photo, or printing. Nothing moves near a QR code, over a face during the countdown, or on the start page after its rest time. No more than three flashes in one second. The logo moves as a whole and keeps its colors and shape.
+- A tap plays and saves a choice. **Try a visit** plays a whole visit without saving.
+- With `develop`, the QR code appears after about 1.5 seconds, when the strip is complete.
+- Moving backgrounds are hidden while the camera or a QR code is on the start page.
 - `snow` and the others use the colors of the chosen screen and stay behind logo, texts, and buttons. They never appear on photos or strips.
 
 ## Contract: design files
