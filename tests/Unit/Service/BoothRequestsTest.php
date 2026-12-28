@@ -597,6 +597,7 @@ final class BoothRequestsTest extends TestCase
         $shoot(2, $file, 'b2');
         self::assertSame(['strips' => 0, 'retakes' => 2], $totals());
         // Start over
+        $this->send([['unfinishedStrip.php', ['action' => 'end']]]);
         self::assertNotSame($file, $shoot(0, '', 'c0')['file']);
         self::assertSame(['strips' => 0, 'retakes' => 2], $totals());
 
@@ -613,6 +614,51 @@ final class BoothRequestsTest extends TestCase
         $designs = $this->read('summary.php')[1]['totals']['designs'];
         self::assertSame([['test-3', 1]], array_map(static fn (array $design): array => [$design['id'], $design['strips']], $designs));
         self::assertStringNotContainsString(substr($file, 0, -4), implode('', array_map(file_get_contents(...), glob($this->root . '/data/counts/*.php') ?: [])));
+    }
+
+    /**
+     * @phpstan-impure
+     * @return array<string, mixed>|null
+     */
+    private function askForStrip(string $action = 'status', string $file = ''): ?array
+    {
+        return $this->send([['unfinishedStrip.php', ['action' => $action, 'file' => $file]]], 0)[0]['data']['strip'];
+    }
+
+    public function testAStripIsOfferedUntilItIsMadeOrLeft(): void
+    {
+        $this->useStripDesigns('test-3', 'test-4');
+        self::assertNull($this->askForStrip());
+        self::assertSame(405, $this->sendGet('unfinishedStrip.php'));
+        self::assertSame(400, $this->send([['unfinishedStrip.php', ['action' => 'unknown']]], 0)[0]['status']);
+
+        $file = $this->takeStripPhoto(0, '', 'test-3')['file'];
+        $this->takeStripPhoto(1, $file, 'test-3');
+        self::assertSame([$file, 2, 3], array_slice(array_values($this->askForStrip() ?? []), 0, 3));
+        self::assertSame([0, 1], $this->askForStrip('continue', $file)['photos'] ?? null);
+        $this->takeStripPhoto(2, $file, 'test-3');
+        self::assertSame(3, $this->askForStrip()['taken'] ?? null);
+
+        // A crash while the strip is made: the question waits for it, and then there is none.
+        [, $status] = $this->send([
+            ['applyEffects.php', ['file' => $file, 'style' => 'collage', 'filter' => 'plain', 'stripDesign' => 'test-3']],
+            ['unfinishedStrip.php', ['action' => 'status']],
+        ], 50000);
+        self::assertSame(['strip' => null], $status['data']);
+        self::assertFileExists($this->root . '/data/images/' . $file);
+
+        $file = $this->takeStripPhoto(0, '', 'test-3')['file'];
+        $this->askForStrip('end');
+        self::assertNull($this->askForStrip());
+        self::assertFileExists($this->root . '/data/tmp/' . substr($file, 0, -4) . '-0.jpg');
+
+        // The next guests were faster than the question.
+        $file = $this->takeStripPhoto(0, '', 'test-3')['file'];
+        $next = $this->takeStripPhoto(0, '', 'test-4')['file'];
+        self::assertFileDoesNotExist($this->root . '/data/tmp/' . substr($file, 0, -4) . '-0.jpg');
+        self::assertSame([$next, 1, 4], array_slice(array_values($this->askForStrip() ?? []), 0, 3));
+        $this->askForStrip('discard', $next);
+        self::assertFileDoesNotExist($this->root . '/data/tmp/' . substr($next, 0, -4) . '-0.jpg');
     }
 
     public function testStripsAreMadeWhenNothingCanBeCounted(): void

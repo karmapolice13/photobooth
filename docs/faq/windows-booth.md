@@ -203,6 +203,18 @@ Chrome, in one line:
 
 In Windows, turn off sleep, notifications, and **USB selective suspend**. Set the update hours outside the event.
 
+### If the booth stops in the middle of a strip
+
+After a crash, a power cut, or a reload, the start page asks: "Continue your strip? 2 of 4 photos are taken."
+
+- **Continue** takes the next photo, or shows all photos if none is missing.
+- **Start again** deletes these photos. The same happens if nobody answers within 30 seconds. While **Keep original images in tmp folder** is on, they are moved to `data/tmp/deleted` instead, like other deleted photos.
+- The question ends 5 minutes after the last photo. Change this under **Strips and collages**, **Continue a strip or collage after a crash for**. 0 turns it off.
+- There is no question if the design was changed or turned off, or if the clock of the computer went back.
+- The lock for staff works while the question is open. **Reload** in the staff panel keeps the question.
+- If the strip was already finished, there is no question. Print it again from the staff panel.
+- Only the booth itself asks, never a phone. Open the booth with `http://localhost`, as in the command above.
+
 ## Booth screens
 
 The guest screens can wear a look for Christmas, Halloween, or summer. Open **Booth Screens** in the menu of the admin panel. The first picture is *Sulyap Talâ*, the normal screens. They are used until you choose something else.
@@ -332,6 +344,7 @@ Run it on the real booth with the internet unplugged.
 - [ ] Text and buttons fit at the display scaling you use, for example 100%, 125%, and 150%
 - [ ] Text is easy to read in the seasonal look you use, also in the light of the shop
 - [ ] Pull the power once. The server, the booth page, the camera, and the printer come back.
+- [ ] Pull the power after the second photo of a strip and start again within 5 minutes. The start page asks to continue, and the finished strip has the right photos in the right order.
 - [ ] Take 50 strips in a row. The booth stays fast.
 
 ## Sources

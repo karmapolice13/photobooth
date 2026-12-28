@@ -442,7 +442,8 @@ const staffPanel = (function () {
     const reload = async () => {
         await lock();
         // Staff can free a booth whose last guest left without "Done".
-        photoboothTools.reloadPage(true, { endPrintSession: true });
+        // A strip that guests want to continue after a crash is still offered.
+        photoboothTools.reloadPage(true, { endPrintSession: true, endStrip: false });
     };
 
     const build = () => {

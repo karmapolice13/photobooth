@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Continue after a crash check</title>
+    <link rel="stylesheet" href="../../node_modules/normalize.css/normalize.css" />
+    <link rel="stylesheet" href="../../resources/css/framework.css" />
+    <style>
+        :root {
+            --primary-color: #4c371c;
+            --button-font-color: #faf6ec;
+            --secondary-font-color: #4c371c;
+            --box-color: #faf6ec;
+            --background-countdown-color: #efe8d3;
+        }
+        #result {
+            position: fixed;
+            bottom: 0;
+        }
+    </style>
+    <div class="stage rotarygroup" data-stage="start">
+        <div class="stage-inner">
+            <div class="stage-start__actions">
+                <div class="buttonbar"><button type="button" class="takeCollage rotaryfocus">Start</button></div>
+            </div>
+        </div>
+        <button type="button" class="staff-lock staff-lock--bottom-left rotaryfocus">Staff</button>
+        <div id="screensaver-overlay"></div>
+    </div>
+    <div class="stage stage--designs rotarygroup" data-stage="designs">
+        <h2 class="strip-menu__title" tabindex="-1"></h2>
+        <div class="strip-menu__view"></div>
+        <div class="strip-menu__message"></div>
+    </div>
+    <div class="stage rotarygroup" data-stage="loader">
+        <div class="stage-inner">
+            <div class="stage-image"></div>
+            <div class="stage-message"></div>
+            <div class="buttonbar"></div>
+        </div>
+    </div>
+    <div class="stage" data-stage="result"></div>
+    <div id="filternav" class="sidenav"></div>
+    <canvas id="video--sensor"></canvas>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script>
+        const config = {
+            strip_designs: [
+                { id: 'a', name: 'A', shotCount: 3, canvas: { width: 600, height: 1800 }, slots: [] },
+                { id: 'b', name: 'B', shotCount: 4, canvas: { width: 600, height: 1800 }, slots: [] }
+            ],
+            preview: { mode: 'none' },
+            commands: {},
+            picture: { time_to_live: 0, retry_on_error: 0, cntdwn_time: 1 },
+            collage: {
+                enabled: true,
+                key: 66,
+                limit: 4,
+                layout: '1x4-02',
+                first_cntdwn_time: 9,
+                cntdwn_time: 5,
+                continuous: true,
+                continuous_time: 0,
+                review: true,
+                review_time: 60,
+                idle_timeout: 0,
+                resume_minutes: 5
+            },
+            custom: {},
+            video: {},
+            ui: {},
+            login: {},
+            screensaver: {},
+            filters: { defaults: 'plain' },
+            get_request: {},
+            icons: { refresh: 'fa fa-undo' },
+            print: { session_limit: 2 },
+            qr: {},
+            gallery: {},
+            sound: {},
+            dev: {},
+            reload: {},
+            remotebuzzer: { usebuttons: true, userotary: true }
+        };
+        const environment = { publicFolders: { api: 'api', tmp: '../../resources/img/demo' } };
+        const csrf = { key: 'csrf', token: 'test' };
+        const photoboothPreview = {
+            startVideo() {},
+            stopVideo() {},
+            stopPreview() {},
+            pausePreview() {},
+            initializeMedia() {},
+            hasPicture: () => true
+        };
+        let isStaffOpen = false;
+        // eslint-disable-next-line no-unused-vars
+        const staffPanel = { isOpen: () => isStaffOpen };
+        function initPhotoSwipeFromDOM() {}
+
+        // The server
+        let offer = null;
+        let continued = null;
+        let isOffline = false;
+        const requests = [];
+        window.fetch = async () => new Response('{"token":"test"}');
+        $.ajax = ({ url, data }) => {
+            const name = url.replace('api/', '').replace('.php', '');
+            requests.push({ name, ...data });
+            if (isOffline && name === 'unfinishedStrip') {
+                return $.Deferred().reject({ status: 0 }, 'error').promise();
+            }
+            const strip = { status: offer, continue: continued }[data.action] ?? null;
+
+            return $.Deferred()
+                .resolve(name === 'unfinishedStrip' ? { strip } : {})
+                .promise();
+        };
+    </script>
+    <script src="../../assets/js/tools.js"></script>
+    <script src="../../assets/js/remotebuzzer-client.js"></script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const isActive = (stage) =>
+                document.querySelector(`.stage[data-stage="${stage}"]`).classList.contains('stage--active');
+            const card = () => document.querySelector('.unfinished-strip');
+            const button = (index) => card().querySelectorAll('button')[index];
+            const actions = () =>
+                requests
+                    .filter(({ name }) => name === 'unfinishedStrip')
+                    .map(({ action, file }) => action + (file ? ':' + file : ''))
+                    .join();
+            const { unfinishedStrip } = photoBooth;
+            const countdowns = [];
+            const ask = async (changes = {}) => {
+                photoBooth.shot.stop();
+                photoBooth.takingPic = false;
+                photoBooth.reset();
+                document.querySelector('.stage[data-stage="start"]').classList.add('stage--active');
+                offer = { file: 'x.jpg', taken: 2, shots: 4, seconds: 200, ...changes };
+                requests.length = countdowns.length = 0;
+                await unfinishedStrip.ask();
+                await wait(650);
+            };
+            const press = (keyCode) =>
+                document.dispatchEvent(Object.assign(new Event('keyup', { bubbles: true }), { keyCode }));
+
+            try {
+                await photoboothTools.ready;
+                photoboothTools.translations = {
+                    strip_resume_title: 'Continue your strip?',
+                    strip_resume_count: '%taken of %shots photos are taken.',
+                    strip_resume_count_one: '%taken of %shots photos is taken.'
+                };
+                photoBooth.countdown.start = (seconds) => {
+                    countdowns.push([seconds, photoBooth.nextCollageNumber, photoBooth.collageLimit].join());
+
+                    return new Promise(() => {});
+                };
+                await wait(50);
+                check(actions() === 'status' && !card(), 'The page asks once, and nothing is shown without a strip');
+
+                // The question
+                offer = { file: 'x.jpg', taken: 1, shots: 4, seconds: 200 };
+                await unfinishedStrip.ask();
+                check(card().textContent.includes('1 of 4 photos is taken.'), card().textContent);
+                button(1).click();
+                check(actions() === 'status,status', 'A tap for the start button does not delete photos');
+                unfinishedStrip.hide();
+                await ask();
+                check(card().textContent.includes('2 of 4 photos are taken.'), card().textContent);
+                check(!card().querySelector('img'), 'It shows no photos');
+                check(!$('.takeCollage').is(':visible'), 'It takes the place of the start button');
+                const lock = document.querySelector('.staff-lock').getBoundingClientRect();
+                const target = document.elementFromPoint(lock.x + lock.width / 2, lock.y + lock.height / 2);
+                check(target.closest('.staff-lock'), 'Staff reach their lock');
+                [0, 1].forEach((index) => check(button(index).offsetHeight >= 44, 'The buttons are large enough'));
+
+                // Only a tap answers.
+                press(66);
+                await photoBooth.thrill('collage');
+                check(card() && isActive('start') && actions() === 'status', 'A key or buzzer chooses nothing');
+
+                // Continue with a design that is not in the menu any more
+                continued = { file: 'x.jpg', shots: 4, photos: [0, 1], design: 'gone', layout: '1x4-02' };
+                button(0).click();
+                button(0)?.click();
+                await wait(20);
+                check(actions() === 'status,continue:x.jpg', actions());
+                check(!card() && isActive('loader') && !isActive('designs'), 'The strip goes on without the menu');
+                check(countdowns.join('|') === '5,2,4', 'Photo 3 has the normal countdown: ' + countdowns);
+                check(photoBooth.stripDesign === 'gone', 'The strip keeps its design');
+                check(document.querySelectorAll('.filmstrip__slot--done').length === 2, 'The filmstrip has two photos');
+
+                // Photos in the middle were damaged.
+                await ask();
+                continued = { file: 'x.jpg', shots: 4, photos: [1, 3], design: 'b', layout: '1x4-02' };
+                button(0).click();
+                await wait(20);
+                check(countdowns.join() === '5,0,4', 'Photo 1 comes first: ' + countdowns);
+                photoBooth.cheese.destroy = () => {};
+                const shots = [];
+                const { ajaxWithCsrf } = photoboothTools;
+                const { thrill } = photoBooth;
+                photoBooth.thrill = () => shots.push(photoBooth.nextCollageNumber);
+                photoboothTools.ajaxWithCsrf = ({ data }) => {
+                    const current = data.collageNumber;
+
+                    return $.Deferred()
+                        .resolve({
+                            success: 'collage',
+                            file: 'x.jpg',
+                            collage_file: `x-${current}.jpg`,
+                            current,
+                            limit: 4,
+                            stripDesign: 'b'
+                        })
+                        .promise();
+                };
+                photoBooth.callTakePicApi({ style: 'collage', collageNumber: 0 });
+                await wait(50);
+                check(shots.join() === '2', 'Photo 3 is next: ' + shots);
+                photoBooth.callTakePicApi({ style: 'collage', collageNumber: 2 });
+                await wait(50);
+                check(shots.join() === '2', 'No photo is taken twice: ' + shots);
+                check(document.querySelectorAll('.collage-review__photo').length === 4, 'The review follows');
+                photoBooth.collageReview.stop();
+                photoBooth.thrill = thrill;
+                photoboothTools.ajaxWithCsrf = ajaxWithCsrf;
+
+                // All photos are there.
+                await ask({ taken: 3, shots: 3 });
+                continued = { file: 'x.jpg', shots: 3, photos: [0, 1, 2], design: 'a', layout: '1x4-02' };
+                button(0).click();
+                await wait(20);
+                check(countdowns.length === 0 && isActive('loader') && !isActive('start'), 'The review opens');
+                check(document.querySelectorAll('.collage-review__photo').length === 3, 'It shows all photos');
+                document.getElementById('btnCollageProcess').click();
+                const made = requests.find(({ name }) => name === 'applyEffects');
+                check(made.file === 'x.jpg' && made.stripDesign === 'a', 'The strip is made from them');
+
+                // The server cannot be reached, and then the offer is over.
+                await ask();
+                isOffline = true;
+                button(0).click();
+                await wait(20);
+                check(card() && !button(0).disabled, 'Guests can try again');
+                isOffline = false;
+                continued = null;
+                button(0).click();
+                await wait(20);
+                check(!card() && isActive('start') && $('.takeCollage').is(':visible'), 'Back to the start page');
+
+                // Nobody answers.
+                unfinishedStrip.SECONDS = 1;
+                await ask();
+                isStaffOpen = true;
+                await wait(1500);
+                check(card(), 'The time waits for staff');
+                isStaffOpen = false;
+                await wait(700);
+                document.dispatchEvent(new PointerEvent('pointerdown'));
+                await wait(700);
+                check(card(), 'A tap starts the time again');
+                await wait(700);
+                check(!card() && isActive('start'), 'The question goes away');
+                check(actions() === 'status,discard:x.jpg', actions());
+                check(
+                    requests.some(({ name, action }) => name === 'printDB' && action === 'endSession'),
+                    'The next guest starts with a new print limit'
+                );
+                unfinishedStrip.SECONDS = 30;
+                await ask({ seconds: 1 });
+                await wait(700);
+                check(!card() && actions() === 'status,discard:x.jpg', 'The end of the offer ends the question');
+
+                // Leaving tells the server, but only while there can be a strip.
+                requests.length = 0;
+                await photoboothTools.endStrip();
+                check(actions() === '', 'The result page needs no request');
+                await ask();
+                await photoboothTools.endStrip();
+                check(actions() === 'status,end', actions());
+                unfinishedStrip.hide();
+
+                // A guest was faster, or it is turned off.
+                offer = { file: 'x.jpg', taken: 2, shots: 4, seconds: 200 };
+                photoBooth.takingPic = true;
+                await unfinishedStrip.ask();
+                check(!card(), 'A new strip is not disturbed');
+                photoBooth.takingPic = false;
+                config.collage.resume_minutes = 0;
+                requests.length = 0;
+                await unfinishedStrip.ask();
+                check(!card() && actions() === '', '0 minutes turn it off');
+                result.textContent = 'PASS: Guests can continue their strip after a crash';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

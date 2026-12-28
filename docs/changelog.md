@@ -14,6 +14,7 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 **Features**
 
 - Guests also get a small moving picture (GIF) of their strip photos: it is below the strip on the page that the QR code opens, with its own **Download** button. It shows each photo for half a second, with the chosen filter and without the frame of the design. The booth makes it after the strip is online, so the strip, the print, and the code never wait for it, and deletes it together with the strip. The switch **Moving picture (GIF)** on the **QR Download** page turns it off. See [Moving picture](faq/windows-booth.md#moving-picture).
+- Continue after a crash: if the booth stops in the middle of a strip, the start page asks "Continue your strip?" and guests go on with the next photo. The photos, the design, and the print limit of the guest stay. It works for 5 minutes after the last photo, or 0 to 15 as you choose in **Strips and collages**. Photos that a power cut damaged are taken again. See [If the booth stops in the middle of a strip](faq/windows-booth.md#if-the-booth-stops-in-the-middle-of-a-strip).
 
 ## 1.3.0 (28.12.2026)
 

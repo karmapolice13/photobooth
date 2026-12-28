@@ -207,6 +207,26 @@ class PrintManagerService
     }
 
     /**
+     * The same guest goes on with a new session, for example after the browser was started again.
+     */
+    public function moveSession(string $from, string $to): void
+    {
+        $lock = FileLock::acquire(self::LOCK);
+        try {
+            $this->updateSessions(static function (array $sessions) use ($from, $to): array {
+                if (isset($sessions[$from]) && $from !== $to) {
+                    $sessions[$to] = ['count' => ($sessions[$from]['count'] ?? 0) + ($sessions[$to]['count'] ?? 0)] + $sessions[$from];
+                    unset($sessions[$from]);
+                }
+
+                return $sessions;
+            });
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
      * Start counting at 0 and unlock printing. The print list is kept under a new name.
      */
     public function resetCounter(): bool

@@ -6,6 +6,8 @@ const photoboothTools = (function () {
         api = {};
 
     api.translations = null;
+    // Ends when the texts are loaded.
+    api.ready = null;
     api.sounds = null;
     api.isPrinting = false;
     // Ends once the running print has reached the printer or failed.
@@ -14,6 +16,8 @@ const photoboothTools = (function () {
     api.csrfRefreshPromise = null;
     api.csrfReloadScheduled = false;
     api.isNavigating = false;
+    // True while the server may keep an unfinished strip of this guest, set by core.js
+    api.hasUnfinishedStrip = false;
 
     api.hasCsrf = function () {
         return typeof csrf !== 'undefined' && typeof csrf.key === 'string' && typeof csrf.token === 'string';
@@ -261,7 +265,7 @@ const photoboothTools = (function () {
      * Leave the page only while the server answers. A kiosk would otherwise be stuck on
      * the error page of the browser. Leaving would also stop a print that was just started.
      */
-    api.navigate = async function (url, { endPrintSession = false } = {}) {
+    api.navigate = async function (url, { endPrintSession = false, endStrip = endPrintSession } = {}) {
         if (api.isNavigating) {
             return;
         }
@@ -274,9 +278,7 @@ const photoboothTools = (function () {
             await new Promise((resolve) => setTimeout(resolve, 3000));
         }
         clearTimeout(slowTimer);
-        if (endPrintSession) {
-            await api.endPrintSession();
-        }
+        await Promise.all([endPrintSession && api.endPrintSession(), endStrip && api.endStrip()]);
         window.location.href = url;
     };
 
@@ -584,6 +586,28 @@ const photoboothTools = (function () {
                 return;
             } catch {
                 api.console.log('ERROR: The print session could not be ended.');
+            }
+        }
+    };
+
+    // Tells the server that guests left their strip, so it is not offered to the next ones.
+    api.endStrip = async function () {
+        if (!api.hasUnfinishedStrip) {
+            return;
+        }
+        for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+                await api.ajaxWithCsrf({
+                    method: 'POST',
+                    url: environment.publicFolders.api + '/unfinishedStrip.php',
+                    timeout: 5000,
+                    data: { action: 'end' }
+                });
+                api.hasUnfinishedStrip = false;
+
+                return;
+            } catch {
+                api.console.log('ERROR: The unfinished strip could not be ended.');
             }
         }
     };
@@ -1108,7 +1132,7 @@ const photoboothTools = (function () {
 
 // Init on domready
 $(function () {
-    photoboothTools.initialize().then(() => {
+    photoboothTools.ready = photoboothTools.initialize().then(() => {
         photoboothTools.console.log('PhotoboothTools: initialized');
         photoboothTools.console.log('Loglevel: ' + config.dev.loglevel);
     });

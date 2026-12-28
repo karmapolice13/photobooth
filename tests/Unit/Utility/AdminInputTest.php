@@ -138,7 +138,7 @@ final class AdminInputTest extends TestCase
     {
         $texts = json_decode((string) file_get_contents(dirname(__DIR__, 3) . '/resources/lang/en.json'), true, 512, JSON_THROW_ON_ERROR);
 
-        foreach (['collage', 'collage:collage_continuous', 'collage:collage_review', 'collage:collage_idle_timeout'] as $key) {
+        foreach (['collage', 'collage:collage_continuous', 'collage:collage_review', 'collage:collage_idle_timeout', 'collage:collage_resume_minutes'] as $key) {
             self::assertMatchesRegularExpression('/strip.*collage/i', $texts[$key]);
         }
         foreach (['collage_idle_warning', 'busyCollage', 'processPhoto'] as $key) {
