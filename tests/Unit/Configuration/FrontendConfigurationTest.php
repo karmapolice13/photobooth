@@ -13,8 +13,9 @@ final class FrontendConfigurationTest extends TestCase
         $config = (new ConfigurationService())->getDefaultConfiguration();
         $secret = 'private-value';
         $config['login'] = ['username' => $secret, 'password' => $secret, 'pin' => $secret, 'rental_pin' => $secret, 'staff_panel' => true, 'staff_pin' => $secret];
+        $config['ftp'] = array_merge($config['ftp'], ['baseURL' => $secret, 'username' => $secret, 'password' => $secret]);
         // Sections that only older versions used
-        foreach (['ftp', 'mail', 'ai'] as $section) {
+        foreach (['mail', 'ai'] as $section) {
             $config[$section] = ['enabled' => true, 'password' => $secret];
         }
         $config['commands'] = ['take_picture' => $secret, 'preview' => $secret, 'post_photo' => ''];
