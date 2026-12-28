@@ -11,6 +11,25 @@ How the **Sulyap Talâ** booth works from the first tap to the printed strip. Th
 
 Settings are written as in the config, for example `collage.cntdwn_time`. The [roadmap](roadmap-phases.md) has the order of work, and [Windows booth](faq/windows-booth.md) the devices and the test plan.
 
+## Where the booth is used
+
+- **In the shop:** the daily use, Tuesday to Sunday, 12PM to 7PM. This page describes it.
+- **At events (planned):** the owner also wants to offer the booth for weddings, baptisms, birthdays, and similar events. Asked for on 2026-12-28.
+
+The guest flow stays the same at events. Everything must work there without internet. Only the QR download waits until a connection is back.
+
+| Need of an event | Status |
+| --- | --- |
+| Own strip design with names and date | Built: **Strip Designs**, from Canva or as a design file |
+| Own guest screens | Built for 1.3.0: **Booth Screens** |
+| Limit of prints for the event and for each guest | Built: `print.limit`, `print.session_limit` |
+| Number of strips and prints | Built for 1.3.0: **Daily Summary**, by day and not by event |
+| Buttons on the start page for the event | Approved for 1.4.0: start screen switches |
+| Photos of the event for its guests or its host | Not planned in detail: gallery in the booth's Wi-Fi, or all photos on a USB stick |
+| One step to change between shop and event, and back | Idea, not approved |
+
+New features should keep events in mind: no fixed shop texts on guest screens, and photos of one event never appear at the next one.
+
 ## Overview
 
 ```text

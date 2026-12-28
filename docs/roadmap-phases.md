@@ -22,6 +22,10 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 - Printing never repeats by itself.
 - Canon EOS 2000D, HiTi P525L, and the Mini PC count as tested only after a test on the real devices.
 
+## Events
+
+The owner plans to offer the booth for weddings, baptisms, and similar events, too. The [workflow](workflow.md#where-the-booth-is-used) lists what an event needs and what exists. An "event mode" is an idea and needs approval before building.
+
 ## Phase 1: guest flow and print controls
 
 ### Capture screen (`ui-theme-screens`)
@@ -244,7 +248,7 @@ Each item is its own step and needs approval first, except the GIF from the stri
 
 ### Local event gallery
 
-- **Status:** not now. The owner may want it later for a private event.
+- **Status:** not now. The owner may want it later for a private event, see [Events](#events).
 - **What:** guests on the booth's Wi-Fi open the photos of the event on their phone. Optional password, and an optional "Download all".
 - **Exists already:** a gallery on the booth, and single photos by QR code.
 - **Must have:** off by default. The password is checked on the server. Guests on the network cannot delete photos, print, or open the booth page.
