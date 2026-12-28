@@ -7,9 +7,9 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 | 1 | Guest flow, timing, and print controls | Merged into `dev` |
 | 1b | Desktop folder with icons, and strip designs for guests to choose | Merged into `dev` |
 | 2 | Strip designs page, help buttons, and admin fixes (1.2.0) | Released on 2026-12-28 |
-| 2b | QR download with mobile data, paper counter, daily summary, date on the strip, seasonal designs and screens, and animations (1.3.0) | Being built |
-| 2c | Continue after a crash, photo cleanup, GIF from the strip photos, and start screen switches, Canva sheets, print alignment, get ready page, and settings as a list (1.4.0) | Built, waits for tests on the laptop and the Mini PC |
-| 2d | Event mode and a USB copy for the host (1.5.0) | Being built. The [rules](workflow.md#contract-event-mode) are written |
+| 2b | QR download with mobile data, paper counter, daily summary, date on the strip, seasonal designs and screens, and animations (1.3.0) | Released on 2026-12-28 |
+| 2c | Continue after a crash, photo cleanup, GIF from the strip photos, start screen switches, Canva sheets, print alignment, get ready page, and settings as a list (1.4.0) | Released on 2026-12-28. Camera and printer are not tested yet |
+| 2d | Event mode, a USB copy for the host, and random screens of a theme (1.5.0) | Built, waits for tests on the laptop |
 | 2, later | Screen customizer, local event gallery | Planned, needs approval before building |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
 

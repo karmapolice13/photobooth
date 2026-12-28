@@ -14,7 +14,7 @@ Settings are written as in the config, for example `collage.cntdwn_time`. The [r
 ## Where the booth is used
 
 - **In the shop:** the daily use, Tuesday to Sunday, 12PM to 7PM. This page describes it.
-- **At events (planned):** the owner also wants to offer the booth for weddings, baptisms, birthdays, and similar events. Asked for on 2026-12-28.
+- **At events:** the owner also wants to offer the booth for weddings, baptisms, birthdays, and similar events. Asked for on 2026-12-28.
 
 The guest flow stays the same at events. Everything must work there without internet. Only the QR download waits until a connection is back.
 
@@ -23,10 +23,10 @@ The guest flow stays the same at events. Everything must work there without inte
 | Own strip design with names and date | Built: **Strip Designs**, from Canva or as a design file |
 | Own guest screens | Built for 1.3.0: **Booth Screens** |
 | Limit of prints for the event and for each guest | Built: `print.limit`, `print.session_limit` |
-| Number of strips and prints | Built for 1.3.0: **Daily Summary**, by day. For each event: approved for 1.5.0 |
+| Number of strips and prints | Built for 1.3.0: **Daily Summary**, by day. For each event, built for 1.5.0: **Events** |
 | Buttons on the start page for the event | Built for 1.4.0: [start page switches](#contract-start-page-switches) |
-| Photos of the event for its guests or its host | Approved for 1.5.0: copy on a USB stick for the host. Later, if needed: gallery in the booth's Wi-Fi |
-| One step to change between shop and event, and back | Approved for 1.5.0: [event mode](roadmap-phases.md#event-mode) |
+| Photos of the event for its guests or its host | Built for 1.5.0: [copy on a USB stick](#contract-usb-copy-for-the-host) for the host. Later, if needed: gallery in the booth's Wi-Fi |
+| One step to change between shop and event, and back | Built for 1.5.0: [event mode](#contract-event-mode) |
 
 New features should keep events in mind: no fixed shop texts on guest screens, and photos of one event never appear at the next one.
 
@@ -476,7 +476,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 
 ## Contract: event mode
 
-**Next, for 1.5.0.** Staff start an event with one tap and end it with one tap. The [plan](roadmap-phases.md#event-mode) has the reasons.
+**Built for 1.5.0.** Staff start an event with one tap and end it with one tap. The [plan](roadmap-phases.md#event-mode) has the reasons.
 
 ### Data
 
@@ -532,7 +532,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 
 ## Contract: USB copy for the host
 
-**Next, for 1.5.0.** For Windows, without extra programs or internet, and only with the admin login.
+**Built for 1.5.0,** not yet tested with a real stick. For Windows, without extra programs or internet, and only with the admin login.
 
 - Staff choose the event, the stick, and **Strips**, **Single photos**, or both. The page names each stick with its letter, name, and free space. Only USB drives are offered, never the disk of the booth or a network drive. The server checks that again for every step.
 - **Folder:** `<date> <name>` with `Strips` and `Photos` in it. Characters that Windows does not allow are replaced. Print sheets and thumbnails are not copied. Single photos of a strip are the originals without a filter, unless `collage.keep_single_images` is on.
