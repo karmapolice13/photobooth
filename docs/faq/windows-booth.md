@@ -148,6 +148,17 @@ Guests scan one code on the result page and open their strip with their own mobi
 
 Names of buttons at Cloudflare can change. The code was not tested with real phones or a real Cloudflare account yet.
 
+### Moving picture
+
+The page that the QR code opens also has a small moving picture (GIF) of the strip photos, one after the other. It is on from the start and needs nothing else than the QR download.
+
+- It comes a few seconds after the strip. A guest who opened the page before that loads it again to see the moving picture.
+- **To save it on an iPhone**, press and hold the moving picture. The **Download** button puts it into the app *Files*. On Android, use **Download**.
+- It has the photos as they are on the strip, with the filter that the guest chose, but without the frame. It cannot be printed. A strip with one photo has none.
+- It is deleted together with its strip, on the booth and online.
+- **Moving picture (GIF)** on the **QR Download** page turns it off for new strips. Strips from before the update stay as they are.
+- If the booth cannot make it, guests still get their strip, and the reason is in the log of the outbox. This happens, for example, if the single photos were deleted before the internet came back.
+
 ## QR codes without internet
 
 Guests join a Wi-Fi that needs no internet, then open their photo from the Mini PC.
@@ -302,6 +313,7 @@ Run it on the real booth with the internet unplugged.
 - [ ] The admin panel asks a phone for a password
 - [ ] With the QR download on, an iPhone and an Android phone with mobile data only scan the code from the place where guests stand
 - [ ] Both open the page and save the strip
+- [ ] Below the strip, the photos play as a moving picture. Both phones save it, and it still moves in their photo app. Choose a filter, load the page again, and the moving picture has the filter too.
 - [ ] Unplug the internet and take a strip. The page says that the photos come later. Plug it in again, and the same code works.
 - [ ] After a restart of the router and the Mini PC, the code still works
 

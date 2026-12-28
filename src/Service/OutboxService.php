@@ -23,7 +23,9 @@ class OutboxService
     /** For the QR download. Other names than for FTP, so version 1.2.0 leaves these jobs alone after a step back. */
     public const TYPE_ONLINE_UPLOAD = 'online_upload';
     public const TYPE_ONLINE_DELETE = 'online_delete';
-    private const ONLINE_TYPES = [self::TYPE_ONLINE_UPLOAD, self::TYPE_ONLINE_DELETE];
+    /** Version 1.3.0 leaves these jobs alone after a step back. */
+    public const TYPE_ONLINE_GIF = 'online_gif';
+    private const ONLINE_TYPES = [self::TYPE_ONLINE_UPLOAD, self::TYPE_ONLINE_GIF, self::TYPE_ONLINE_DELETE];
 
     private const FIRST_DELAY = 30;
     private const MAX_DELAY = 300;
@@ -55,6 +57,14 @@ class OutboxService
     public function addOnlineUpload(string $file, string $folder, int $revision): bool
     {
         return $this->add(['type' => self::TYPE_ONLINE_UPLOAD, 'file' => $file, 'folder' => $folder, 'revision' => $revision]);
+    }
+
+    /**
+     * Makes and uploads the GIF of a strip that is online. Only DownloadService calls this, too.
+     */
+    public function addOnlineGif(string $file, string $folder, int $revision): bool
+    {
+        return $this->add(['type' => self::TYPE_ONLINE_GIF, 'file' => $file, 'folder' => $folder, 'revision' => $revision]);
     }
 
     /**
@@ -181,6 +191,10 @@ class OutboxService
                         // Do not wait for the same dead connection again. Its other jobs stay due.
                         $dead[] = self::isOnline($job);
                     }
+                    // The next guest may wait for a strip since then.
+                    if ($job['type'] === self::TYPE_ONLINE_GIF) {
+                        break;
+                    }
                     if ($job['type'] === self::TYPE_ONLINE_DELETE && ++$deletions === self::DELETIONS_AT_ONCE) {
                         break;
                     }
@@ -249,9 +263,10 @@ class OutboxService
         $now = time();
         // A longer wait than possible means that the clock was changed.
         $jobs = array_filter($jobs, static fn (array $job): bool => $job['next'] <= $now || $job['next'] > $now + self::MAX_DELAY);
-        // Online deletions go last, because guests wait for the uploads. Then jobs that failed before, so one bad file
+        // Online deletions go last and GIFs before them, because guests wait for the uploads. Then jobs that failed before, so one bad file
         // cannot hold up the others.
-        $order = static fn (array $job): array => [$job['type'] === self::TYPE_ONLINE_DELETE, $job['next']];
+        $ranks = [self::TYPE_ONLINE_GIF => 1, self::TYPE_ONLINE_DELETE => 2];
+        $order = static fn (array $job): array => [$ranks[$job['type']] ?? 0, $job['next']];
         uasort($jobs, static fn (array $a, array $b): int => $order($a) <=> $order($b));
 
         return $jobs;
@@ -320,6 +335,8 @@ class OutboxService
                 $this->remove($id);
             } elseif ($job['type'] === self::TYPE_ONLINE_UPLOAD) {
                 $this->downloads()->cancel($job['file']);
+                $this->remove($id);
+            } elseif ($job['type'] === self::TYPE_ONLINE_GIF) {
                 $this->remove($id);
             }
         }

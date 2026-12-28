@@ -13,6 +13,8 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 **Features**
 
+- Guests also get a small moving picture (GIF) of their strip photos: it is below the strip on the page that the QR code opens, with its own **Download** button. It shows each photo for half a second, with the chosen filter and without the frame of the design. The booth makes it after the strip is online, so the strip, the print, and the code never wait for it, and deletes it together with the strip. The switch **Moving picture (GIF)** on the **QR Download** page turns it off. See [Moving picture](faq/windows-booth.md#moving-picture).
+
 ## 1.3.0 (28.12.2026)
 
 **Features**

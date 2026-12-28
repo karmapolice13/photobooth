@@ -7,6 +7,7 @@ declare(strict_types=1);
 require_once '../lib/boot.php';
 
 use Photobooth\Exception\DownloadStorageException;
+use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\DownloadService;
 use Photobooth\Service\DownloadSettingsService;
 use Photobooth\Service\LoggerService;
@@ -15,11 +16,11 @@ use Photobooth\Service\LoggerService;
  * The setup page of the online storage for the QR download.
  *
  * GET
- * POST action=save (account, bucket, key_id, secret, days), test, enable (enabled=1|0), forget
+ * POST action=save (account, bucket, key_id, secret, days), test, enable (enabled=1|0), gif (enabled=1|0), forget
  *
- * Empty keys in "save" keep the stored ones. Every answer has "storage", see DownloadService::getSummary() and getOnline(), and
- * "test" adds "test", see DownloadService::test(). Keys are never sent back. Errors have "error" for the log and
- * "reason" for the page: a constant of DownloadStorageException, or login_off, login, csrf, method, request, or server.
+ * Empty keys in "save" keep the stored ones. Every answer has "storage", see DownloadService::getSummary() and getOnline(),
+ * with "gif" for the setting download.gif, and "test" adds "test", see DownloadService::test(). Keys are never sent back. Errors have "error" for the log and
+ * "reason" for the page: a constant of DownloadStorageException, or login_off, login, csrf, method, request, changed, or server.
  */
 
 header('Cache-Control: no-store');
@@ -41,7 +42,10 @@ if (($_SESSION['auth'] ?? false) !== true) {
 }
 
 $downloads = DownloadService::getInstance();
-$getStorage = static fn (): array => $downloads->getSummary() + ['online' => $downloads->getOnline()];
+$hasGif = (bool) $config['download']['gif'];
+$getStorage = static function () use ($downloads, &$hasGif): array {
+    return $downloads->getSummary() + ['online' => $downloads->getOnline(), 'gif' => $hasGif];
+};
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($method === 'GET') {
     session_write_close();
@@ -76,6 +80,18 @@ try {
                 $fail(400, 'request', 'enabled is not valid.');
             }
             $settings->setEnabled($text('enabled') === '1');
+            break;
+        case 'gif':
+            if (!in_array($text('enabled'), ['0', '1'], true)) {
+                $fail(400, 'request', 'enabled is not valid.');
+            }
+            $configuration = ConfigurationService::getInstance();
+            $data = $configuration->getProcessedConfiguration();
+            $data['download']['gif'] = $text('enabled') === '1';
+            if (!$configuration->update($data, $configuration->getConfigurationRevision())) {
+                $fail(409, 'changed', 'The settings changed at the same time.');
+            }
+            $hasGif = $data['download']['gif'];
             break;
         case 'forget':
             $downloads->forget();

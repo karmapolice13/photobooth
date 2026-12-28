@@ -188,6 +188,9 @@ if ($action === 'reset') {
         $newConfig['ui'][MotionUtility::PREFIX . $moment] = $value;
     }
 
+    // The QR Download page saves this one.
+    $newConfig['download']['gif'] = $config['download']['gif'];
+
     $rootPath = PathUtility::getRootPath();
 
     $normalizePath = static function (?string $path) use ($rootPath): ?string {

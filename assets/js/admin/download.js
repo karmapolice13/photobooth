@@ -267,6 +267,11 @@ $(function () {
         toggle.setAttribute('aria-checked', String(isOn));
         toggle.querySelector('.qr-switch__value').textContent = text(isOn ? 'on' : 'off');
 
+        const gif = byId('gif');
+        byId('gif-option').hidden = !isComplete();
+        gif.setAttribute('aria-checked', String(storage.gif));
+        gif.querySelector('.qr-switch__value').textContent = text(storage.gif ? 'on' : 'off');
+
         const error = byId('error');
         error.hidden = !storage.error || !isComplete();
         error.textContent = storage.error
@@ -395,6 +400,14 @@ $(function () {
         run(event.currentTarget, async () => {
             show(await request({ action: 'enable', enabled }), false);
             openToast(text(enabled === '1' ? 'turned_on' : 'turned_off'), 'isSuccess', 3000);
+        });
+    });
+
+    byId('gif').addEventListener('click', (event) => {
+        const enabled = event.currentTarget.getAttribute('aria-checked') === 'true' ? '0' : '1';
+        run(event.currentTarget, async () => {
+            show(await request({ action: 'gif', enabled }), false);
+            openToast(text(enabled === '1' ? 'gif_turned_on' : 'gif_turned_off'), 'isSuccess', 3000);
         });
     });
 

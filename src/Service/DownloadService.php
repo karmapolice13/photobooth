@@ -37,6 +37,13 @@ class DownloadService
     private const WAITING = ['queued', 'uploading', 'delayed'];
     /** The outbox has the deletion. "ended" is only for this class, pages see "off". */
     private const DELETING = ['canceled', 'ended'];
+    /** How far the GIF of a strip is ("gif_step" in the record). It only gets on the page when it is online. */
+    private const GIF_NONE = 0;
+    private const GIF_ONLINE = 1;
+    private const GIF_ON_PAGE = 2;
+    private const GIF_DONE = 3;
+    /** A photo that stops PHP, for example because it needs too much memory, must not do so forever. */
+    private const GIF_TRIES = 3;
 
     private readonly string $directory;
     private readonly NamedLogger $logger;
@@ -58,8 +65,10 @@ class DownloadService
     /**
      * Gives a finished strip its link and queues the upload. A changed strip keeps its link.
      * Never throws, because the strip and the print do not depend on it.
+     *
+     * @param array<string, mixed>|null $gif From StripGifService::describe(), or null for a strip without a GIF
      */
-    public function register(string $file): void
+    public function register(string $file, ?array $gif = null): void
     {
         try {
             $now = $this->now();
@@ -87,6 +96,9 @@ class DownloadService
                     'touched' => false,
                 ];
             }
+            // The photos or the filter changed, so an older GIF does not count any more.
+            $record['gif'] = $gif;
+            $record['gif_tries'] = 0;
             $record['revision']++;
             $record['state'] = 'queued';
             // The job first: without a record it does nothing, but a record without a job would wait forever.
@@ -316,11 +328,14 @@ class DownloadService
             if (($job['after'] ?? 0) > 0 && $client->getServerTime() < $job['after']) {
                 throw new DownloadStorageException(DownloadStorageException::CLOCK, 'the link still works', true);
             }
-            // Only the two files that the booth has uploaded.
+            // Only the files that the booth has uploaded. The page goes first, because it shows the others.
             $client->delete($job['folder'] . '/index.html');
+            $client->delete($job['folder'] . '/strip.gif');
             $client->delete($job['folder'] . '/strip.jpg');
             $this->finishDeletion($job);
             $this->markHealthy();
+        } elseif ($job['type'] === OutboxService::TYPE_ONLINE_GIF) {
+            $this->addGif($job);
         } else {
             $this->upload($job);
         }
@@ -378,6 +393,14 @@ class DownloadService
             return;
         }
 
+        // The strip was changed, for example with a filter. The page must not show the old GIF next to the new strip.
+        $hasPage = self::getGifStep($record) >= self::GIF_ON_PAGE;
+        if ($hasPage) {
+            $this->putPage($client, $record);
+            if ($this->change($job, static fn (array $record): array => ['gif_step' => self::GIF_ONLINE] + $record) === null) {
+                return;
+            }
+        }
         $client->put($record['folder'] . '/strip.jpg', $picture, $this->getPictureHeaders($record['signed_at']));
         $this->count(strlen($picture));
         // The clock may still be some minutes ahead. The storage told its time with the picture.
@@ -385,10 +408,117 @@ class DownloadService
         if ($this->change($job, static fn (array $record): array => $record) === null) {
             return;
         }
-        $page = $this->createPage($client, $record);
+        if (!$hasPage) {
+            $this->putPage($client, $record);
+        }
+        // Its own job, so the code works now and the strips of other guests go first. An old GIF is replaced or deleted.
+        if (($record['gif'] ?? null) !== null || self::getGifStep($record) !== self::GIF_NONE) {
+            OutboxService::getInstance()->addOnlineGif($record['file'], $record['folder'], $record['revision']);
+        }
+        $this->change($job, static fn (array $record): array => ['state' => 'synced'] + $record);
+    }
+
+    /**
+     * @param array<string, mixed> $record
+     */
+    private function putPage(DownloadClient $client, array $record, bool $withGif = false): void
+    {
+        $page = $this->createPage($client, $record, $withGif);
         $client->put($record['folder'] . '/index.html', $page, self::getPageHeaders());
         $this->count(strlen($page));
-        $this->change($job, static fn (array $record): array => ['state' => 'synced'] + $record);
+    }
+
+    /**
+     * Makes the GIF of a strip that is online, uploads it, and then puts it on the page. Every step is noted before or
+     * after it, so the job can stop anywhere and be done again. Without a GIF, the page stays as it is.
+     *
+     * @param array<string, mixed> $job
+     */
+    private function addGif(array $job): void
+    {
+        $change = fn (array $changes): ?array => $this->change($job, static fn (array $record): array => $changes + $record, ['synced']);
+        $record = $change([]);
+        $settings = $this->settings()->get();
+        if (
+            $record === null
+            || self::getGifStep($record) === self::GIF_DONE
+            || $record['account'] !== $settings['account']
+            || $record['bucket'] !== $settings['bucket']
+            || $this->now() >= self::getEnd($record)
+        ) {
+            return;
+        }
+        $client = $this->client();
+        if ($job['attempts'] > 0) {
+            // Without a connection, it is not worth making the GIF again.
+            $client->getServerTime();
+        }
+
+        if (self::getGifStep($record) < self::GIF_ON_PAGE) {
+            $gif = $this->createGif($record, $change);
+            if ($gif === null) {
+                if (self::getGifStep($record) === self::GIF_ONLINE && $change([]) !== null) {
+                    $client->delete($record['folder'] . '/strip.gif');
+                    $change(['gif_step' => self::GIF_NONE]);
+                }
+
+                return;
+            }
+            if ($change(['gif_step' => self::GIF_ONLINE, 'gif_tries' => 0]) === null) {
+                return;
+            }
+            $client->put($record['folder'] . '/strip.gif', $gif, ['content-type' => 'image/gif'] + $this->getPictureHeaders($record['signed_at'], 'gif'));
+            $this->count(strlen($gif));
+        }
+        // A deletion by the guest or another filter in the meantime has its own job, which comes after this one.
+        if ($change(['gif_step' => self::GIF_ON_PAGE]) === null) {
+            return;
+        }
+        $this->putPage($client, $record, true);
+        $change(['gif_step' => self::GIF_DONE]);
+    }
+
+    /**
+     * @param array<string, mixed> $record
+     * @param callable(array<string, mixed>): ?array<string, mixed> $change
+     * @return string|null Null without a GIF. The reason is in the log.
+     */
+    private function createGif(array $record, callable $change): ?string
+    {
+        if (($record['gif'] ?? null) === null || !self::wantsGif()) {
+            return null;
+        }
+        $tries = $record['gif_tries'] ?? 0;
+        $error = 'It stopped the booth ' . $tries . ' times.';
+        if ($tries < self::GIF_TRIES && $change(['gif_tries' => $tries + 1]) !== null) {
+            try {
+                return (new StripGifService())->create($record['gif'], static fn (): bool => $change([]) !== null);
+            } catch (\Throwable $e) {
+                $error = $e->getMessage();
+            }
+        }
+        // Nothing is wrong if the guest deleted or changed the strip.
+        if ($change([]) !== null) {
+            $this->logger->error('A strip stays online without a GIF.', ['file' => $record['file'], 'error' => $error]);
+        }
+
+        return null;
+    }
+
+    /**
+     * The switch on the setup page.
+     */
+    public static function wantsGif(): bool
+    {
+        return (bool) (ConfigurationService::getInstance()->getConfiguration()['download']['gif'] ?? true);
+    }
+
+    /**
+     * @param array<string, mixed> $record Records of version 1.3.0 have no step.
+     */
+    private static function getGifStep(array $record): int
+    {
+        return $record['gif_step'] ?? self::GIF_NONE;
     }
 
     /**
@@ -549,9 +679,10 @@ class DownloadService
      *
      * @param array<string, mixed> $job
      * @param callable(array<string, mixed>): array<string, mixed> $callback
+     * @param list<string> $states The job is only for a strip in one of these states
      * @return array<string, mixed>|null
      */
-    private function change(array $job, callable $callback): ?array
+    private function change(array $job, callable $callback, array $states = self::WAITING): ?array
     {
         $lock = FileLock::acquire('downloads');
         $record = $this->readRecord($job['file']);
@@ -559,7 +690,7 @@ class DownloadService
             $record === null
             || $record['folder'] !== $job['folder']
             || $record['revision'] !== ($job['revision'] ?? null)
-            || !in_array($record['state'], self::WAITING, true)
+            || !in_array($record['state'], $states, true)
         ) {
             return null;
         }
@@ -601,9 +732,9 @@ class DownloadService
     /**
      * @return array<string, string>
      */
-    private function getPictureHeaders(int $time): array
+    private function getPictureHeaders(int $time, string $extension = 'jpg'): array
     {
-        $name = SlugUtility::create(ApplicationService::getInstance()->getTitle()) . '-' . date('Y-m-d', $time + self::HEAD_START) . '.jpg';
+        $name = SlugUtility::create(ApplicationService::getInstance()->getTitle()) . '-' . date('Y-m-d', $time + self::HEAD_START) . '.' . $extension;
 
         // Kept with the file, so the link needs nothing extra and the QR code stays small.
         return [
@@ -624,7 +755,7 @@ class DownloadService
     /**
      * @param array<string, mixed> $record
      */
-    private function createPage(DownloadClient $client, array $record): string
+    private function createPage(DownloadClient $client, array $record, bool $withGif = false): string
     {
         $config = ConfigurationService::getInstance()->getConfiguration();
         $logo = '';
@@ -640,7 +771,8 @@ class DownloadService
             $client->createLink($record['folder'] . '/strip.jpg', $record['signed_at'], $record['seconds']),
             self::getEnd($record),
             $logo,
-            (string) ($config['colors']['primary'] ?? '')
+            (string) ($config['colors']['primary'] ?? ''),
+            $withGif ? $client->createLink($record['folder'] . '/strip.gif', $record['signed_at'], $record['seconds']) : ''
         );
     }
 

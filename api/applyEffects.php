@@ -17,6 +17,7 @@ use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\StripDesignService;
+use Photobooth\Service\StripGifService;
 use Photobooth\Utility\FileLock;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\JpegUtility;
@@ -364,7 +365,16 @@ if (is_array($imageHandler->errorLog) && !empty($imageHandler->errorLog)) {
 
 // Only the finished strip gets a link for guests. Its single photos stay on the booth.
 if ($vars['isCollage']) {
-    DownloadService::getInstance()->register($vars['fileName']);
+    $stripGif = null;
+    if ($config['download']['gif'] ?? true) {
+        try {
+            // Only notes which photos it needs. The outbox makes it later.
+            $stripGif = (new StripGifService())->describe($config, $vars['collageSrcImagePaths'], $vars['imageFilter']);
+        } catch (\Throwable $e) {
+            $logger->error('This strip gets no GIF.', ['file' => $vars['fileName'], 'error' => $e->getMessage()]);
+        }
+    }
+    DownloadService::getInstance()->register($vars['fileName'], $stripGif);
     // Once for each strip, also if a filter is chosen later or it has to be made again.
     if (!$captureResults->isDone('strip', $requestedFile) && (new DailySummaryService())->addStrip($stripDesign)) {
         $captureResults->markDone('strip', $requestedFile);
