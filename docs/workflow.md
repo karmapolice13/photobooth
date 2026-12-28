@@ -320,7 +320,7 @@ A design may have `dates`, a list with 1 entry for a `single-strip` and up to 2 
 
 ## Contract: animation menu
 
-**Built for 1.3.0.** The owner asked for it on 2026-12-28. The animations are part of the app, and staff choose from them. Nothing can be uploaded.
+**Built for 1.3.0.** The owner asked for it and approved the result on 2026-12-28. The animations are part of the app, and staff choose from them. Nothing can be uploaded.
 
 The menu is on the **Booth Screens** page, under the switch **Animations**. Each choice shows its movement in a small preview. The first value is the default and equals the animations that the owner approved.
 
