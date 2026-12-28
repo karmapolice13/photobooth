@@ -1,6 +1,11 @@
 <?php
 
-function isElementHidden($element_class, $setting)
+use Photobooth\Environment;
+
+/**
+ * Tell which class a section, setting, or menu entry gets. Hidden settings stay in the form, so saving keeps their values.
+ */
+function isElementHidden($element_class, $setting, ?string $operatingSystem = null)
 {
     global $config;
     if (empty($setting['view'])) {
@@ -30,8 +35,9 @@ function isElementHidden($element_class, $setting)
             break;
     }
 
-    if (isset($fields['platform']) && $fields['platform'] != 'all' && $fields['platform'] != $os) {
-        $setting['type'] = $element_class = 'hidden';
+    $platform = $setting['platform'] ?? 'all';
+    if ($platform !== 'all' && $platform !== ($operatingSystem ?? Environment::getOperatingSystem())) {
+        $element_class = 'hidden';
     }
 
     if (isset($setting['type']) && $setting['type'] == 'hidden') {

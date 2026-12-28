@@ -1,5 +1,6 @@
 <?php
 
+use Photobooth\Service\LoggerService;
 use Photobooth\Utility\ImageUtility;
 
 require_once '../lib/boot.php';
@@ -11,24 +12,18 @@ require_once '../lib/boot.php';
 // pictures taken are "funnier" and an element
 // of "surprise".
 
-$directory = 'demoframes';
-if (isset($_GET['dir']) && !empty($_GET['dir'])) {
-    $candidate = $_GET['dir'];
-    // Strip traversal and normalize
-    $candidate = str_replace(['..', '\\'], '', $candidate);
-    $candidate = ltrim($candidate, '/');
+$directory = $_GET['dir'] ?? '';
 
-    // Allow only paths under private/, resources/, or data/
-    if (str_starts_with($candidate, 'private/')
-        || str_starts_with($candidate, 'resources/')
-        || str_starts_with($candidate, 'data/')
-        || $candidate === 'demoframes'
-    ) {
-        $directory = $candidate;
-    }
+try {
+    $filename = ImageUtility::getRandomImageFromPath(is_string($directory) ? $directory : '');
+} catch (\Exception $exception) {
+    LoggerService::getInstance()->getLogger('main')->error('No random image.', ['error' => $exception->getMessage()]);
+    http_response_code(404);
+    header('Content-Type: text/plain; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo $exception->getMessage();
+    exit();
 }
-
-$filename = ImageUtility::getRandomImageFromPath($directory);
 $file_extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
 
 switch ($file_extension) {

@@ -35,6 +35,16 @@ final class FrontendConfigurationTest extends TestCase
         self::assertSame($config['picture'], $public['picture']);
     }
 
+    public function testOnlyTheDeviceCamTakesPhotosInTheBrowser(): void
+    {
+        $config = (new ConfigurationService())->getDefaultConfiguration();
+        $config['preview']['camTakesPic'] = true;
+        foreach (['none' => false, 'url' => false, 'device_cam' => true] as $mode => $expected) {
+            $config['preview']['mode'] = $mode;
+            self::assertSame($expected, FrontendConfiguration::create($config)['preview']['camTakesPic'], $mode);
+        }
+    }
+
     /**
      * Browser scripts fail on missing sections, so every setting they read has to be sent.
      */

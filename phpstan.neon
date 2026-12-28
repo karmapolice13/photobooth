@@ -17,6 +17,7 @@ parameters:
         - %currentWorkingDirectory%/lib/boot.php
         - %currentWorkingDirectory%/lib/test-text-position.php
         - %currentWorkingDirectory%/admin/admin_boot.php
+        - %currentWorkingDirectory%/admin/helper/hiddenElement.php
 
     paths:
         - %currentWorkingDirectory%/api/

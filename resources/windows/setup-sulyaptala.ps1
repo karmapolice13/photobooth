@@ -120,6 +120,35 @@ $config = [
 ];
 '@
 
+# Time zones of Windows and their names in the booth settings, for the regions where this booth may be used.
+# Windows has one zone for Singapore, Kuala Lumpur, and Manila. The shop is in the Philippines.
+$TimeZones = @{
+    'Singapore Standard Time'        = 'Asia/Manila'
+    'China Standard Time'            = 'Asia/Shanghai'
+    'Taipei Standard Time'           = 'Asia/Taipei'
+    'W. Australia Standard Time'     = 'Australia/Perth'
+    'SE Asia Standard Time'          = 'Asia/Bangkok'
+    'Tokyo Standard Time'            = 'Asia/Tokyo'
+    'Korea Standard Time'            = 'Asia/Seoul'
+    'India Standard Time'            = 'Asia/Kolkata'
+    'Arabian Standard Time'          = 'Asia/Dubai'
+    'Arab Standard Time'             = 'Asia/Kuwait'
+    'AUS Eastern Standard Time'      = 'Australia/Sydney'
+    'E. Australia Standard Time'     = 'Australia/Brisbane'
+    'GMT Standard Time'              = 'Europe/London'
+    'Romance Standard Time'          = 'Europe/Paris'
+    'W. Europe Standard Time'        = 'Europe/Berlin'
+    'Central Europe Standard Time'   = 'Europe/Prague'
+    'Central European Standard Time' = 'Europe/Warsaw'
+    'E. Europe Standard Time'        = 'Europe/Chisinau'
+    'GTB Standard Time'              = 'Europe/Athens'
+    'Eastern Standard Time'          = 'America/New_York'
+    'Central Standard Time'          = 'America/Chicago'
+    'Mountain Standard Time'         = 'America/Denver'
+    'Pacific Standard Time'          = 'America/Los_Angeles'
+}
+$DefaultTimeZone = 'Asia/Manila'
+
 # ---------------------------------------------------------------- Messages
 
 function Write-Step([string]$Text) { Write-Host "`n== $Text" -ForegroundColor Cyan }
@@ -514,6 +543,16 @@ function Set-ApacheConfig {
     Write-Done "Added the Photobooth block to $HttpdConf"
 }
 
+function Get-WindowsTimeZone { return [TimeZoneInfo]::Local.Id }
+
+function Get-BoothTimeZone {
+    $name = Get-WindowsTimeZone
+    if ($TimeZones.ContainsKey($name)) { return $TimeZones[$name] }
+    Write-Note "The time zone '$name' is not known here. The booth uses $DefaultTimeZone. You can change it in the admin panel under General."
+
+    return $DefaultTimeZone
+}
+
 function Set-BoothSettings {
     $layoutDir = "$BoothDir\private\collage\layouts\landscape"
     if (Test-Path -LiteralPath "$layoutDir\1x4-02.json") {
@@ -529,8 +568,10 @@ function Set-BoothSettings {
         Write-Skip 'Your booth settings'
     } else {
         New-Item -ItemType Directory -Force "$BoothDir\config" | Out-Null
-        [IO.File]::WriteAllText($config, "$BoothConfig`r`n")
-        Write-Done 'Booth settings for strips'
+        $zone = Get-BoothTimeZone
+        $text = $BoothConfig.Replace("'skip_welcome' => true", "'skip_welcome' => true, 'local_timezone' => '$zone'")
+        [IO.File]::WriteAllText($config, "$text`r`n")
+        Write-Done "Booth settings for strips, time zone $zone"
     }
 }
 

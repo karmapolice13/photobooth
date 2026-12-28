@@ -64,6 +64,7 @@ use Photobooth\Utility\QrLinkUtility;
  **     * 'view' (optional): Accepted values are 'basic', 'advanced' or 'expert'. Defines in which admin panel view mode
  **                          the section is shown or not. Missing parameter defaults to 'expert'.
  **     * 'name': Matches the name of the config variable or array. For type 'button' this has no effect.
+ **     * 'platform' (optional): Same as for sections. Missing parameter defaults to 'all'
  **     * 'data-theme-field'
  **     * 'type': Values are 'input', 'textarea', 'number', 'range', 'color', 'hidden', 'checkbox', 'multi-select', 'select', 'button'. Defines the actual
  **               input type in the admin panel for this setting.
@@ -2410,9 +2411,9 @@ return [
                 'bottomRight' => 'bottom right',
                 'bottom' => 'bottom',
                 'bottomLeft' => 'bottom left',
-                'data-theme-field' => 'true',
                 'left' => 'left',
             ],
+            'data-theme-field' => 'true',
             'value' => $config['print']['qrPosition'],
         ],
         'print_qrOffset' => [
@@ -4246,12 +4247,14 @@ return [
             'value' => htmlentities($config['commands']['preview_kill'] ?? ''),
         ],
         'preview_simpleExec' => [
+            'platform' => 'linux',
             'view' => 'expert',
             'type' => 'checkbox',
             'name' => 'preview[simpleExec]',
             'value' => $config['preview']['simpleExec'],
         ],
         'preview_bsm' => [
+            'platform' => 'linux',
             'type' => 'checkbox',
             'name' => 'preview[bsm]',
             'value' => $config['preview']['bsm'],
@@ -4264,6 +4267,7 @@ return [
             'value' => htmlentities($config['commands']['take_video'] ?? ''),
         ],
         'nodebin_cmd' => [
+            'platform' => 'linux',
             'view' => 'expert',
             'type' => 'input',
             'placeholder' => $defaultConfig['commands']['nodebin'],
@@ -4271,6 +4275,7 @@ return [
             'value' => htmlentities($config['commands']['nodebin'] ?? ''),
         ],
         'reboot_cmd' => [
+            'platform' => 'linux',
             'view' => 'expert',
             'type' => 'input',
             'placeholder' => $defaultConfig['commands']['reboot'],
@@ -4278,6 +4283,7 @@ return [
             'value' => htmlentities($config['commands']['reboot'] ?? ''),
         ],
         'shutdown_cmd' => [
+            'platform' => 'linux',
             'view' => 'expert',
             'type' => 'input',
             'placeholder' => $defaultConfig['commands']['shutdown'],

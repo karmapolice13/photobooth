@@ -81,7 +81,7 @@ final class PictureConfiguration
                     ->end()
                 ->integerNode('rotation')
                     ->defaultValue(0)
-                    ->min(0)
+                    ->min(-359)
                     ->max(359)
                     ->beforeNormalization()
                         ->ifString()

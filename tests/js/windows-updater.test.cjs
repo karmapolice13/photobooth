@@ -200,6 +200,27 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         assert.match((await run(await booth(), 'lock')).output, /True False\s+True/);
     });
 
+    test('a new booth gets the time zone of Windows, and an existing one keeps its settings', async () => {
+        const zones = {
+            'Singapore Standard Time': 'Asia/Manila',
+            'Tokyo Standard Time': 'Asia/Tokyo',
+            'Tonga Standard Time': 'Asia/Manila'
+        };
+        await parallel(Object.entries(zones), async ([windows, expected]) => {
+            const root = fs.mkdtempSync(path.join(base, 'pc-'));
+            const config = path.join(root, 'Apache24/htdocs/config/my.config.inc.php');
+            const first = await run(root, 'settings', { Zone: windows });
+            assert.equal(first.code, 0, first.output);
+            assert.ok(text(config).includes(`'ui' => ['skip_welcome' => true, 'local_timezone' => '${expected}'],`));
+            assert.equal(/is not known here/.test(first.output), windows === 'Tonga Standard Time', first.output);
+
+            const saved = text(config);
+            const second = await run(root, 'settings', { Zone: 'GMT Standard Time' });
+            assert.match(second.output, /Your booth settings/);
+            assert.equal(text(config), saved);
+        });
+    });
+
     test('downloads, checks, and installs a release, and renews its own files', async () => {
         const root = await booth();
         latest = release('1.1.0');

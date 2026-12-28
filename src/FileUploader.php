@@ -16,7 +16,7 @@ class FileUploader
     private array $uploadedFiles;
     // Path to the folder on the server
     private string $folderPath;
-    // Supported MIME types for each folder
+    /** @var array<string, array<string, string[]>> MIME types for each file extension, by folder */
     private array $typeChecker;
     // Array to store general error messages
     private array $errors = [];
@@ -24,8 +24,10 @@ class FileUploader
     private array $failedFiles = [];
     // Logger instance for debugging
     private Logger\NamedLogger $logger;
-    // Hard size limit per file (bytes) to prevent abuse; capped below php.ini limits
-    private int $maxFileSize = 50 * 1024 * 1024; // 50 MB
+    // Hard size limit per file (bytes) to prevent abuse. PHP may allow less.
+    private const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
+    // Windows does not allow files with these names.
+    private const RESERVED_NAMES = '/^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i';
 
     // Predefined error messages for various scenarios
     private array $errorMessages = [
@@ -33,7 +35,9 @@ class FileUploader
         'upload_file_already_exists' => 'The file already exists in the folder',
         'upload_unable_to_write_folder' => 'Unable to upload the file to the folder. Enable write access!',
         'upload_folder_invalid' => 'The folder is not valid',
-        'upload_file_too_large' => 'The file is too large or the size is missing',
+        'upload_file_too_large' => 'The file is too large',
+        'upload_file_empty' => 'The file is empty',
+        'upload_wrong_content' => 'The content does not match the type of the file, or the file is damaged',
     ];
 
     public function __construct(string $folderName, array $uploadedFiles, Logger\NamedLogger $logger)
@@ -42,20 +46,36 @@ class FileUploader
         $this->uploadedFiles = $uploadedFiles;
         $this->logger = $logger;
 
-        // Initialize supported MIME types for folders
+        $images = array_fill_keys(ImageUtility::supportedFileExtensionsSelect, ImageUtility::supportedMimeTypesSelect);
+        $videos = array_fill_keys(VideoUtility::supportedFileExtensionsSelect, VideoUtility::supportedMimeTypesSelect);
+        $fonts = array_fill_keys(FontUtility::supportedFileExtensionsSelect, FontUtility::supportedMimeTypesSelect);
         $this->typeChecker = [
-            'data/tmp' => ImageUtility::supportedMimeTypesSelect,
-            'private/images/background' => ImageUtility::supportedMimeTypesSelect,
-            'private/images/keyingBackgrounds' => ImageUtility::supportedMimeTypesSelect,
-            'private/images/frames' => ImageUtility::supportedMimeTypesSelect,
-            'private/images/logo' => ImageUtility::supportedMimeTypesSelect,
-            'private/images/placeholder' => ImageUtility::supportedMimeTypesSelect,
-            'private/images/cheese' => ImageUtility::supportedMimeTypesSelect,
-            'private/images/demo' => ImageUtility::supportedMimeTypesSelect,
-            'private/fonts' => FontUtility::supportedMimeTypesSelect,
-            'private/videos/background' => VideoUtility::supportedMimeTypesSelect,
-            'private/screensavers' => array_merge(ImageUtility::supportedMimeTypesSelect, VideoUtility::supportedMimeTypesSelect),
+            'data/tmp' => $images,
+            'private/images/background' => $images,
+            'private/images/keyingBackgrounds' => $images,
+            'private/images/frames' => $images,
+            'private/images/logo' => $images,
+            'private/images/placeholder' => $images,
+            'private/images/cheese' => $images,
+            'private/images/demo' => $images,
+            'private/fonts' => $fonts,
+            'private/videos/background' => $videos,
+            'private/screensavers' => $images + $videos,
         ];
+    }
+
+    /**
+     * Largest file in bytes that can be uploaded, with the limits of PHP.
+     */
+    public static function getMaxFileSize(): int
+    {
+        $limits = [self::MAX_FILE_SIZE];
+        foreach (['upload_max_filesize', 'post_max_size'] as $setting) {
+            // 0 turns the limit off.
+            $limits[] = ini_parse_quantity((string) ini_get($setting)) ?: PHP_INT_MAX;
+        }
+
+        return min($limits);
     }
 
     public function uploadFiles(): array
@@ -63,11 +83,11 @@ class FileUploader
         $this->logger->debug('Received folderName', [$this->folderName]);
 
         if (!$this->isFolderValid()) {
-            return $this->getResponse(false, $this->errorMessages['upload_folder_invalid'], [], []);
+            return $this->getResponse(false, $this->errorMessages['upload_folder_invalid'], [], $this->failedFiles);
         }
 
         if (!$this->prepareFolder()) {
-            return $this->getResponse(false, $this->errorMessages['upload_unable_to_write_folder'], [], []);
+            return $this->getResponse(false, $this->errorMessages['upload_unable_to_write_folder'], [], $this->failedFiles);
         }
 
         $uploadedFileNames = $this->processFiles();
@@ -94,9 +114,13 @@ class FileUploader
 
     private function prepareFolder(): bool
     {
-        FileUtility::createDirectory($this->folderPath);
+        try {
+            FileUtility::createDirectory($this->folderPath);
+        } catch (\Exception $exception) {
+            $this->logger->error($exception->getMessage());
+        }
 
-        if (!is_writable($this->folderPath)) {
+        if (!is_dir($this->folderPath) || !is_writable($this->folderPath)) {
             $this->addError($this->folderName, 'upload_unable_to_write_folder');
             return false;
         }
@@ -117,54 +141,45 @@ class FileUploader
 
             $fileError = $this->uploadedFiles['error'][$index];
 
-            if ($fileError === UPLOAD_ERR_OK) {
-                $fileTmpName = $this->uploadedFiles['tmp_name'][$index] ?? '';
-                $fileSize = (int) ($this->uploadedFiles['size'][$index] ?? 0);
+            if ($fileError !== UPLOAD_ERR_OK) {
+                $isTooLarge = in_array($fileError, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true);
+                $this->addError($fileName, $isTooLarge ? 'upload_file_too_large' : FileUtility::getErrorMessage((int) $fileError));
+                continue;
+            }
 
-                // Normalize and guard against path traversal
-                $sanitizedFileName = preg_replace('/\s+/', '_', $fileName);
-                if ($sanitizedFileName === null) {
-                    $this->addError($fileName, 'upload_wrong_type');
-                    continue;
-                }
+            $this->logger->debug('Processing file', [$fileName]);
+            $fileTmpName = $this->uploadedFiles['tmp_name'][$index] ?? '';
+            $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+            if (!$this->validateFile($fileName, $extension, $fileTmpName, (int) ($this->uploadedFiles['size'][$index] ?? 0))) {
+                continue;
+            }
 
-                $sanitizedFileName = str_replace(['\\', '/'], '_', $sanitizedFileName);
-                $sanitizedFileName = basename($sanitizedFileName);
-
-                // Reject if filename becomes empty or contains disallowed chars
-                if ($sanitizedFileName === '' || !preg_match('/^[A-Za-z0-9._-]+$/', $sanitizedFileName)) {
-                    $this->addError($fileName, 'upload_wrong_type');
-                    continue;
-                }
-
-                $filePath = $this->folderPath . '/' . $sanitizedFileName;
-
-                $this->logger->debug('Processing file', [$fileName]);
-
-                if ($this->validateFile($fileName, $fileTmpName, $fileSize, $filePath)) {
-                    $this->moveFile($fileTmpName, $filePath);
-                    $uploadedFileNames[] = $sanitizedFileName;
-                }
-            } else {
-                $this->addError($fileName, $this->getFileErrorMessage($fileError));
+            $savedName = $this->saveFile($fileName, $extension, $fileTmpName);
+            if ($savedName !== null) {
+                $uploadedFileNames[] = $savedName;
             }
         }
 
         return $uploadedFileNames;
     }
 
-    private function validateFile(string $fileName, string $tmpPath, int $fileSize, string $filePath): bool
+    private function validateFile(string $fileName, string $extension, string $tmpPath, int $fileSize): bool
     {
+        if ($fileSize <= 0) {
+            $this->addError($fileName, 'upload_file_empty');
+
+            return false;
+        }
+
         // Enforce size limit early using the provided size field
-        if ($fileSize <= 0 || $fileSize > $this->maxFileSize) {
+        if ($fileSize > self::MAX_FILE_SIZE) {
             $this->addError($fileName, 'upload_file_too_large');
 
             return false;
         }
 
-        // Extension check aligned with allowed list
-        $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-        if (!in_array($extension, $this->getAllowedExtensionsForFolder($this->folderName), true)) {
+        $mimeTypes = $this->typeChecker[$this->folderName][$extension] ?? null;
+        if ($mimeTypes === null) {
             $this->addError($fileName, 'upload_wrong_type');
 
             return false;
@@ -177,29 +192,94 @@ class FileUploader
             $detectedMime = $finfo ? finfo_file($finfo, $tmpPath) : null;
         }
 
-        if (!$detectedMime || !in_array($detectedMime, $this->typeChecker[$this->folderName], true)) {
-            $this->addError($fileName, 'upload_wrong_type');
-            return false;
-        }
+        if (!$detectedMime || !in_array($detectedMime, $mimeTypes, true) || !$this->isReadable($extension, $tmpPath)) {
+            $this->addError($fileName, 'upload_wrong_content');
 
-        if (file_exists($filePath)) {
-            $this->addError($fileName, 'upload_file_already_exists');
             return false;
         }
 
         return true;
     }
 
-    private function moveFile(string $fileTmpName, string $filePath): void
+    /**
+     * Open pictures and fonts, because their first bytes alone do not make them usable.
+     */
+    private function isReadable(string $extension, string $path): bool
     {
-        if (move_uploaded_file($fileTmpName, $filePath)) {
-            if (!@chmod($filePath, 0644)) {
-                $this->logger->debug('Warning: Failed to change moved file permissions', [$filePath]);
-            }
-            $this->logger->debug('File uploaded successfully', [$filePath]);
-        } else {
-            $this->addError(basename($filePath), 'Failed to move the file to the target folder.');
+        if (in_array($extension, FontUtility::supportedFileExtensionsSelect, true)) {
+            return @imagettfbbox(12, 0, $path, 'A') !== false;
         }
+
+        return $extension === 'svg'
+            || !in_array($extension, ImageUtility::supportedFileExtensionsSelect, true)
+            || @getimagesize($path) !== false;
+    }
+
+    /**
+     * Name of letters, digits, "-", and "_" with one extension, for example "photo_1.jpg" for "photo (1).jpg"
+     */
+    private static function createSafeName(string $fileName): string
+    {
+        // The browser may send a path.
+        $name = basename(str_replace('\\', '/', $fileName));
+        $name = pathinfo($name, PATHINFO_FILENAME);
+        // Keep the letter of characters such as "\u{00F1}".
+        $name = (string) preg_replace('/\p{Mn}+/u', '', \Normalizer::normalize($name, \Normalizer::FORM_D) ?: '');
+        $name = trim((string) preg_replace('/[^A-Za-z0-9-]+/', '_', $name), '_-');
+        $name = rtrim(substr($name, 0, 100), '_-');
+
+        return match (true) {
+            $name === '' => 'file',
+            preg_match(self::RESERVED_NAMES, $name) === 1 => 'file_' . $name,
+            default => $name,
+        };
+    }
+
+    /**
+     * Save the file under a free name. Existing files are never replaced.
+     *
+     * @return string|null The name in the folder
+     */
+    private function saveFile(string $fileName, string $extension, string $fileTmpName): ?string
+    {
+        $safeName = self::createSafeName($fileName);
+        $savedName = $safeName . '.' . $extension;
+        $filePath = $this->folderPath . DIRECTORY_SEPARATOR . $savedName;
+        // Creating the file reserves its name, also when another upload runs at the same time.
+        $number = 1;
+        while (($handle = @fopen($filePath, 'x')) === false) {
+            if (!file_exists($filePath)) {
+                $this->addError($fileName, 'upload_unable_to_write_folder');
+
+                return null;
+            }
+            if (is_file($filePath) && hash_file('sha256', $filePath) === hash_file('sha256', $fileTmpName)) {
+                $this->addError($fileName, 'upload_file_already_exists');
+
+                return null;
+            }
+            $savedName = $safeName . '-' . ++$number . '.' . $extension;
+            $filePath = $this->folderPath . DIRECTORY_SEPARATOR . $savedName;
+        }
+        fclose($handle);
+
+        if (!$this->moveFile($fileTmpName, $filePath)) {
+            @unlink($filePath);
+            $this->addError($fileName, 'file_upload:error_cant_write');
+
+            return null;
+        }
+        if (!@chmod($filePath, 0644)) {
+            $this->logger->debug('Warning: Failed to change moved file permissions', [$filePath]);
+        }
+        $this->logger->debug('File uploaded successfully', [$filePath]);
+
+        return $savedName;
+    }
+
+    protected function moveFile(string $fileTmpName, string $filePath): bool
+    {
+        return move_uploaded_file($fileTmpName, $filePath);
     }
 
     private function addError(string $identifier, string $errorKey): void
@@ -219,43 +299,5 @@ class FileUploader
             'uploadedFiles' => $uploadedFileNames,
             'failedFiles' => $failedFiles
         ];
-    }
-
-    private function isImageFolder(string $folderName): bool
-    {
-        return str_starts_with($folderName, 'data/tmp') || str_starts_with($folderName, 'private/images/');
-    }
-
-    private function getAllowedExtensionsForFolder(string $folderName): array
-    {
-        if ($this->isImageFolder($folderName)) {
-            return ImageUtility::supportedFileExtensionsSelect;
-        }
-
-        if ($folderName === 'private/videos/background') {
-            return VideoUtility::supportedFileExtensionsSelect;
-        }
-
-        if ($folderName === 'private/fonts') {
-            return FontUtility::supportedFileExtensionsSelect;
-        }
-
-        // Fallback: images only
-        return ImageUtility::supportedFileExtensionsSelect;
-    }
-
-    private function getFileErrorMessage(int $errorCode): string
-    {
-        $errorMessages = [
-            UPLOAD_ERR_INI_SIZE => 'The uploaded file exceeds the upload_max_filesize directive in php.ini.',
-            UPLOAD_ERR_FORM_SIZE => 'The uploaded file exceeds the MAX_FILE_SIZE directive that was specified in the HTML form.',
-            UPLOAD_ERR_PARTIAL => 'The uploaded file was only partially uploaded.',
-            UPLOAD_ERR_NO_FILE => 'No file was uploaded.',
-            UPLOAD_ERR_NO_TMP_DIR => 'Missing a temporary folder.',
-            UPLOAD_ERR_CANT_WRITE => 'Failed to write file to disk.',
-            UPLOAD_ERR_EXTENSION => 'A PHP extension stopped the file upload.'
-        ];
-
-        return $errorMessages[$errorCode] ?? 'An unknown error occurred during the file upload.';
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Photobooth\Tests\Unit\Service;
 
 use Photobooth\Utility\JpegUtility;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -666,5 +667,165 @@ final class BoothRequestsTest extends TestCase
         self::assertCount(1, $lists);
         self::assertCount(2, file($lists[0]) ?: []);
         self::assertSame('ok', $this->printOnce()['status']);
+    }
+
+    /**
+     * Save settings like the admin panel, and return the answer with the settings that are stored afterwards.
+     *
+     * @param array<string, mixed> $data
+     * @return array{array{status: int, time: float, data: array<string, mixed>}, array<string, mixed>}
+     */
+    private function saveSettings(array $data): array
+    {
+        $file = $this->root . '/config/my.config.inc.php';
+        $data += ['type' => 'config', 'configuration_revision' => hash_file('sha256', $file)];
+        $answer = $this->send([['admin.php', $data]], 0)[0];
+
+        return [$answer, (static function () use ($file): array {
+            $config = [];
+            $stored = include $file;
+
+            return is_array($stored) ? $stored : $config;
+        })()];
+    }
+
+    /**
+     * Name of a setting as shown in the admin panel
+     */
+    private function label(string $section, string $key): string
+    {
+        $texts = (array) json_decode((string) file_get_contents($this->root . '/resources/lang/en.json'), true);
+
+        return $texts[$section] . ' > ' . $texts[$section . ':' . $key];
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, string}>
+     */
+    public static function refusedLogins(): array
+    {
+        return [
+            'login without a password or PIN' => [['enabled' => 'true'], 'login_enabled'],
+            'login with a short PIN' => [['enabled' => 'true', 'keypad' => 'true', 'pin' => '123'], 'login_pin'],
+            'login with letters as PIN' => [['enabled' => 'true', 'keypad' => 'true', 'pin' => 'true'], 'login_pin'],
+            'login by PIN without a PIN' => [['enabled' => 'true', 'password' => 'secret', 'keypad' => 'true'], 'login_keypad'],
+            'short PIN for later' => [['pin' => '123'], 'login_pin'],
+            'rental PIN without a PIN' => [['rental_keypad' => 'true'], 'login_rental_keypad'],
+            'rental PIN like the admin PIN' => [['pin' => '1234', 'rental_keypad' => 'true', 'rental_pin' => '1234'], 'login_rental_pin'],
+            'staff panel without a PIN' => [['staff_panel' => 'true'], 'login_staff_panel'],
+            'staff panel with a wrong PIN' => [['staff_panel' => 'true', 'staff_pin' => '12a4'], 'login_staff_pin'],
+        ];
+    }
+
+    /**
+     * @param array<string, string> $login
+     */
+    #[DataProvider('refusedLogins')]
+    public function testLoginThatCannotWorkIsRefused(array $login, string $setting): void
+    {
+        $before = file_get_contents($this->root . '/config/my.config.inc.php');
+
+        [$answer] = $this->saveSettings(['login' => $login, 'event' => ['textLeft' => 'Party']]);
+
+        self::assertSame([422, 'error'], [$answer['status'], $answer['data']['status'] ?? null]);
+        self::assertSame($this->label('authentication', $setting), strtok($answer['data']['message'], "\n"));
+        self::assertSame($before, file_get_contents($this->root . '/config/my.config.inc.php'));
+    }
+
+    public function testStoredLoginStaysWhenOtherSettingsAreSaved(): void
+    {
+        $login = ['keypad' => 'true', 'pin' => '1234', 'rental_keypad' => 'true', 'rental_pin' => '5678', 'staff_panel' => 'true', 'staff_pin' => '2468'];
+        [$answer, $stored] = $this->saveSettings(['login' => $login]);
+        self::assertSame('success', $answer['data']['status'] ?? null, (string) json_encode($answer));
+        self::assertTrue(password_verify('1234', $stored['login']['pin']));
+
+        // The page shows empty fields for PINs.
+        $empty = ['pin' => '', 'rental_pin' => '', 'staff_pin' => ''];
+        [$answer, $after] = $this->saveSettings(['login' => $empty + $login, 'event' => ['textLeft' => 'Party']]);
+        self::assertSame('success', $answer['data']['status'] ?? null, (string) json_encode($answer));
+        self::assertSame($stored['login'], $after['login']);
+        self::assertSame('Party', $after['event']['textLeft']);
+
+        // The new admin PIN is the stored rental PIN.
+        [$answer] = $this->saveSettings(['login' => ['pin' => '5678'] + $empty + $login]);
+        self::assertSame(422, $answer['status']);
+    }
+
+    public function testSettingsCanBeSavedWhileTheStoredLoginCannotWork(): void
+    {
+        $this->configure(['login' => ['rental_keypad' => true, 'staff_panel' => true]]);
+
+        $login = ['rental_keypad' => 'true', 'staff_panel' => 'true', 'staff_pin' => ''];
+        [$answer, $stored] = $this->saveSettings(['login' => $login, 'event' => ['textLeft' => 'Party']]);
+        self::assertSame('success', $answer['data']['status'] ?? null, (string) json_encode($answer));
+        self::assertSame(['rental_keypad' => true, 'staff_panel' => true], $stored['login']);
+        self::assertSame('Party', $stored['event']['textLeft']);
+
+        [$answer] = $this->saveSettings(['login' => ['enabled' => 'true'] + $login]);
+        self::assertSame(422, $answer['status']);
+    }
+
+    public function testPhotosFromThePreviewComeBackWithTheDeviceCam(): void
+    {
+        foreach (['none', 'url', 'device_cam'] as $mode) {
+            [, $stored] = $this->saveSettings(['preview' => ['mode' => $mode, 'camTakesPic' => 'true']]);
+            self::assertTrue($stored['preview']['camTakesPic'], $mode);
+        }
+        [, $stored] = $this->saveSettings(['preview' => ['mode' => 'device_cam', 'camTakesPic' => 'false']]);
+        self::assertArrayNotHasKey('camTakesPic', $stored['preview'] ?? [], 'Another command takes the photos');
+    }
+
+    public function testRefusedValuesNameTheSetting(): void
+    {
+        $refused = [
+            'screensaver:screensaver_timeout_minutes' => ['screensaver' => ['timeout_minutes' => '']],
+            'preview:preview_videoWidth' => ['preview' => ['videoWidth' => 'wide']],
+            'screensaver:screensaver_text_backdrop_opacity' => ['screensaver' => ['text_backdrop_opacity' => 'half']],
+            'pictures:picture_rotation' => ['picture' => ['rotation' => '360']],
+        ];
+        $before = file_get_contents($this->root . '/config/my.config.inc.php');
+        foreach ($refused as $setting => $data) {
+            [$answer] = $this->saveSettings($data);
+            self::assertSame(422, $answer['status'], $setting);
+            self::assertSame($this->label(...explode(':', $setting)), strtok($answer['data']['message'], "\n"));
+            self::assertStringNotContainsString('photobooth.', $answer['data']['message']);
+        }
+        self::assertSame($before, file_get_contents($this->root . '/config/my.config.inc.php'));
+
+        [$answer, $stored] = $this->saveSettings([
+            'picture' => ['rotation' => '-90'],
+            'collage' => ['take_frame' => 'always', 'frame' => ''],
+            'screensaver' => ['timeout_minutes' => '7', 'text_backdrop_opacity' => '0.5', 'folder_source' => 'private\\screensavers\\party\\'],
+        ]);
+        self::assertSame('success', $answer['data']['status'] ?? null, (string) json_encode($answer));
+        self::assertSame(-90, $stored['picture']['rotation']);
+        self::assertArrayNotHasKey('take_frame', $stored['collage'] ?? [], 'Off is the default');
+        self::assertSame([7, 0.5, 'private/screensavers/party'], [$stored['screensaver']['timeout_minutes'], $stored['screensaver']['text_backdrop_opacity'], $stored['screensaver']['folder_source']]);
+    }
+
+    public function testRandomPicturesComeFromTheChosenFolderOnly(): void
+    {
+        mkdir($this->root . '/private/screensavers/party', 0775, true);
+        mkdir($this->root . '/private/empty');
+        mkdir($this->root . '/resources/img/frames', 0775, true);
+        foreach (['config', 'resources/img/frames', 'private/screensavers/party'] as $folder) {
+            imagepng(imagecreatetruecolor(2, 2), $this->root . '/' . $folder . '/1.png');
+        }
+        $statuses = [
+            '' => 200,
+            'demoframes' => 200,
+            'private/screensavers/party' => 200,
+            'private\\screensavers\\party\\' => 200,
+            $this->root . '/private/screensavers/party' => 200,
+            'private/missing' => 404,
+            'private/empty' => 404,
+            'private/../config' => 404,
+            '..\\config' => 404,
+            'config' => 404,
+            '/etc' => 404,
+        ];
+        foreach ($statuses as $folder => $status) {
+            self::assertSame($status, $this->send([['randomImg.php?dir=' . rawurlencode($folder), []]], 0)[0]['status'], $folder);
+        }
     }
 }

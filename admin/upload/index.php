@@ -29,7 +29,13 @@ $folderName = null;
 $labelClass = 'w-full flex flex-col mb-1';
 $inputClass = 'w-full h-10 border border-solid border-gray-300 focus:border-brand-1 rounded-md px-3 mb-3 mt-auto';
 $btnClass = 'w-full h-12 rounded-full bg-brand-1 text-white flex items-center justify-center relative ml-auto border-2 border-solid border-brand-1 hover:bg-white hover:text-brand-1 transition font-bold px-4';
-$max_file_size = ini_get('upload_max_filesize');
+$max_file_size = round(FileUploader::getMaxFileSize() / 1024 / 1024, 1) . ' MB';
+$savedFiles = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $_POST === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+    // PHP drops the whole form when all files together are above "post_max_size".
+    $errors['size'] = 'upload_request_too_large';
+}
 
 if (isset($_POST['submit'])) {
     if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
@@ -37,13 +43,13 @@ if (isset($_POST['submit'])) {
     }
 
     $folderName = $_POST['folder_name'];
-    $uploadedFiles = $_FILES['files'];
+    $uploadedFiles = $_FILES['files'] ?? ['name' => []];
 
     if (!isset($errors['csrf'])) {
         $uploader = new FileUploader($folderName, $uploadedFiles, $logger);
         $response = $uploader->uploadFiles();
 
-        list($success, $message, $errors, $uploadedFiles, $failedFiles) = [
+        list($success, $message, $errors, $savedFiles, $failedFiles) = [
             $response['success'],
             $response['message'],
             $response['errors'],
@@ -81,17 +87,23 @@ if (isset($_POST['submit'])) {
                     <input class="<?= $labelClass ?>" type="file" name="files[]" id="files" multiple accept="image/*, video/*, .ttf" required>
                     <div class="my-2"><?= $languageService->translate('file_upload_max_size') ?> <?= $max_file_size ?></div>
                     <?php
-                        if (isset($errors['csrf'])) {
-                            echo '<div class="flex flex-col justify-between p-2 rounded-sm bg-red-300 text-red-800 border-2 border-red-800">' . $languageService->translate('invalid_session') . '</div>';
+                        if (isset($errors['size'])) {
+                            echo '<div class="flex flex-col justify-between p-2 rounded-sm bg-red-300 text-red-800 border-2 border-red-800">' . sprintf($languageService->translate('upload_request_too_large'), round(ini_parse_quantity((string) ini_get('post_max_size')) / 1024 / 1024, 1) . ' MB') . '</div>';
                         }
+if (isset($errors['csrf'])) {
+    echo '<div class="flex flex-col justify-between p-2 rounded-sm bg-red-300 text-red-800 border-2 border-red-800">' . $languageService->translate('invalid_session') . '</div>';
+}
 ?>
                 </div>
 
                 <?php
+if (count($savedFiles) > 0) {
+    echo '<div class="uploadedFiles p-2 mb-2 rounded-sm bg-green-100 text-green-900 border-2 border-green-800 break-all">' . $languageService->translate('upload_saved_as') . ' ' . implode(', ', $savedFiles) . '</div>';
+}
 if (count($failedFiles) > 0) {
     echo '<div class="flex flex-col gap-2">';
     foreach ($failedFiles as $fileName => $reason) {
-        echo '<div class="flex flex-col justify-between p-2 rounded-sm bg-red-300 text-red-800 border-2 border-red-800"><div class="col-span-1">' . $fileName . '</div><div class="col-span-1">' . $languageService->translate($reason) . '</div></div>';
+        echo '<div class="flex flex-col justify-between p-2 rounded-sm bg-red-300 text-red-800 border-2 border-red-800"><div class="col-span-1">' . htmlspecialchars((string) $fileName, ENT_QUOTES | ENT_SUBSTITUTE) . '</div><div class="col-span-1">' . $languageService->translate($reason) . '</div></div>';
     }
     echo '</div>';
 }

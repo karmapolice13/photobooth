@@ -539,18 +539,18 @@ or [http://localhost/photobooth/admin/upload](http://localhost/photobooth/admin/
 
 1. Upload / Copy all the (transparent) frames you want to `private/images/{FrameFolder}`
 2. Enable picture_take_frame
-3. specify picture_frame url : `http://localhost/api/randomImg.php?dir={FrameFolder}` (or `http://localhost/photobooth/api/randomImg.php?dir={FrameFolder}`)
+3. specify picture_frame url : `http://localhost/api/randomImg.php?dir=private/images/{FrameFolder}` (or `http://localhost/photobooth/api/randomImg.php?dir=private/images/{FrameFolder}`)
 
 ### Use for COLLAGE FRAMES:
 
 1. Upload / Copy all the (transparent) frames you want to `private/images/{FrameFolder}`
 2. Enable collage_take_frame (always or once)
-3. specify collage_frame url : `http://localhost/api/randomImg.php?dir={FrameFolder}` (or `http://localhost/photobooth/api/randomImg.php?dir={FrameFolder}`)
+3. specify collage_frame url : `http://localhost/api/randomImg.php?dir=private/images/{FrameFolder}` (or `http://localhost/photobooth/api/randomImg.php?dir=private/images/{FrameFolder}`)
 
 ### Use for BACKGROUNDS:
 
 1. Upload / Copy all the backgrounds you want to `private/images/{BgFolder}`
-2. specify collage_background url : `http://localhost/api/randomImg.php?dir={BgFolder}` (or `http://localhost/photobooth/api/randomImg.php?dir={BgFolder}`)
+2. specify collage_background url : `http://localhost/api/randomImg.php?dir=private/images/{BgFolder}` (or `http://localhost/photobooth/api/randomImg.php?dir=private/images/{BgFolder}`)
 
 **NOTES:**
 

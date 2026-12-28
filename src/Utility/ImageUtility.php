@@ -75,8 +75,25 @@ class ImageUtility
         return FileUtility::getFilesFromPath($path, $allowedExtensions);
     }
 
+    /**
+     * Write a folder as "private/screensavers", also if it has backslashes or is a full path inside Photobooth.
+     */
+    public static function normalizeFolder(string $path): string
+    {
+        $path = (string) preg_replace('#/+#', '/', str_replace('\\', '/', trim($path)));
+
+        return trim(PathUtility::toProjectRelative($path), '/');
+    }
+
+    /**
+     * @throws Exception If the folder is not allowed, does not exist, or has no images
+     */
     public static function getRandomImageFromPath(string $path): string
     {
+        $path = self::normalizeFolder($path);
+        if (in_array('..', explode('/', $path), true)) {
+            throw new Exception('Path ' . $path . ' is not allowed.');
+        }
         if ($path === '' || $path === 'demoframes') {
             $path = 'resources/img/frames';
         }
@@ -85,6 +102,9 @@ class ImageUtility
             $path = 'private/' . $path;
         }
 
+        if (!is_dir(PathUtility::getAbsolutePath($path))) {
+            throw new Exception('Path ' . $path . ' does not exist.');
+        }
         $files = self::getImagesFromPath($path);
         if (count($files) === 0) {
             throw new Exception('Path ' . $path . ' does not contain images.');

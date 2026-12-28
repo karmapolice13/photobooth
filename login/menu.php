@@ -1,5 +1,6 @@
 <?php
 
+use Photobooth\Environment;
 use Photobooth\Service\LanguageService;
 use Photobooth\Utility\LoginMenuUtility;
 use Photobooth\Utility\PathUtility;
@@ -49,13 +50,9 @@ if (!$config['protect']['manual'] || (!$config['protect']['localhost_manual'] &&
     echo getMenuBtn('https://t.me/PhotoboothGroup', 'telegram', $config['icons']['telegram']);
 }
 
-// reboot
-if ($menuSessionActive) {
+// The commands run with sudo, which Windows does not have.
+if ($menuSessionActive && !Environment::isWindows()) {
     echo getMenuBtn('reboot-btn', 'reboot_button');
-}
-
-// shutdown
-if ($menuSessionActive) {
     echo getMenuBtn('shutdown-btn', 'shutdown_button');
 }
 

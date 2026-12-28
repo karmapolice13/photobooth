@@ -92,6 +92,16 @@ test('The updater can find everything it needs in a release', () => {
     }
 });
 
+test('The booth knows every time zone of the setup', () => {
+    const [, map] = read('setup-sulyaptala.ps1').match(/\$TimeZones = @\{\r\n([\s\S]*?)\r\n\}/);
+    const zones = [...map.matchAll(/^ {4}'[\w. ]+' += '([\w/]+)'\r?$/gm)].map(([, zone]) => zone);
+    assert.equal(zones.length, map.split('\r\n').length);
+    const known = fs.readFileSync(path.join(root, 'src/Enum/TimezoneEnum.php'), 'utf8');
+    for (const zone of zones) {
+        assert.ok(known.includes(`'${zone}'`), zone);
+    }
+});
+
 test('The setup writes the same settings as the guide', () => {
     const guide = fs.readFileSync(path.join(root, 'docs/install/windows-kiosk-setup.md'), 'utf8');
     const setup = read('setup-sulyaptala.ps1').replaceAll('\r\n', '\n');

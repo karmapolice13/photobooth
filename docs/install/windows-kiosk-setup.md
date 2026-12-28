@@ -119,7 +119,9 @@ $config = [
 '@
 ```
 
-This sets up strips of four photos, retakes, browser printing, and the check for a sleeping camera. Single photos and the gallery are off. You can change everything later in the admin panel.
+This sets up strips of four photos, retakes, browser printing, and the check for a sleeping camera. Single photos and the gallery are off. You can change everything later in the admin panel. Tap **?** on a setting to read what it does.
+
+The setup script also takes the time zone from Windows. If you use this block instead, choose **General → Timezone** in the admin panel after step 1.6. Windows has one time zone for Singapore, Kuala Lumpur, and Manila. The setup script uses `Asia/Manila` for it.
 
 Use this block only for a new installation. It replaces existing settings.
 

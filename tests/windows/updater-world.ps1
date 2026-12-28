@@ -5,13 +5,14 @@ tests/js/windows-updater.test.cjs starts it. It needs PowerShell 7 and says noth
 #>
 param(
     [string]$Root,
-    [ValidateSet('create', 'release', 'update', 'back', 'repair', 'launchers', 'install', 'show', 'compare', 'lock')][string]$Action,
+    [ValidateSet('create', 'release', 'update', 'back', 'repair', 'launchers', 'install', 'show', 'compare', 'lock', 'settings')][string]$Action,
     [string]$Version,
     [string]$Answers = '',
     [string]$Api = 'http://127.0.0.1:9/latest',
     [string]$Files = 'http://127.0.0.1:9/',
     [string]$Target,
     [string]$Broken = '',
+    [string]$Zone = '',
     [string]$Locked = '',
     [long]$Free = 100GB,
     [int]$KillAt = 0,
@@ -146,7 +147,7 @@ $script = "$Root/photobooth/setup-sulyaptala.ps1"
 if ($Action -eq 'launchers') { $script = "$Root/Apache24/htdocs/resources/windows/setup-sulyaptala.ps1" }
 # Without a kit, the owner starts the setup in C:\photobooth again.
 if ($Action -eq 'install' -and (Test-Path -LiteralPath "$Root/kit")) { $script = "$Root/kit/resources/windows/setup-sulyaptala.ps1" }
-if ($Action -eq 'compare') { Write-Text "$Root/setup.ps1" (Get-LinuxScript 'x'); $script = "$Root/setup.ps1" }
+if ($Action -in 'compare', 'settings') { Write-Text "$Root/setup.ps1" (Get-LinuxScript 'x'); $script = "$Root/setup.ps1" }
 . $script -Task 'Update' -NoPause -Force:$Force -Downloads "$Root/Downloads" -Desktop "$Root/windows" -Startup "$Root/windows/startup"
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $ReleaseApi = $Api
@@ -164,6 +165,13 @@ if ($Action -eq 'compare') {
         $first, $second = $pair.Split('=')
         "$(Compare-BoothVersion $first $second)"
     }
+    exit 0
+}
+
+if ($Action -eq 'settings') {
+    Write-Text "$BoothDir/template/collage/community/1x4-02.json" 'layout'
+    function Get-WindowsTimeZone { return $World.Zone }
+    Set-BoothSettings
     exit 0
 }
 

@@ -78,6 +78,10 @@ final class FrontendConfiguration
     {
         $public = array_intersect_key($config, array_flip(self::PUBLIC_SECTIONS));
         unset($public['ui']['custom_css']);
+        // Only the device cam delivers photos to the browser. The setting is kept while another preview is chosen.
+        if (isset($public['preview']['camTakesPic'])) {
+            $public['preview']['camTakesPic'] = $public['preview']['camTakesPic'] && ($public['preview']['mode'] ?? '') === 'device_cam';
+        }
 
         foreach (self::PUBLIC_SETTINGS as $section => $settings) {
             $public[$section] = array_intersect_key($config[$section] ?? [], array_flip($settings));

@@ -16,6 +16,9 @@ class FontUtility
 
     public const supportedMimeTypesSelect = [
         'font/ttf',
+        'font/sfnt',
+        'application/font-sfnt',
+        'application/x-font-ttf',
         'application/octet-stream',
     ];
 

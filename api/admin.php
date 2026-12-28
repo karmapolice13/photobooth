@@ -7,7 +7,6 @@ require_once __DIR__ . '/../admin/admin_boot.php';
 
 use Photobooth\Collage;
 use Photobooth\Enum\FolderEnum;
-use Photobooth\Environment;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\ImageMetadataCacheService;
@@ -20,7 +19,10 @@ use Photobooth\Service\ProcessService;
 use Photobooth\Service\LanguageService;
 use Photobooth\Utility\ArrayUtility;
 use Photobooth\Utility\AdminKeypad;
+use Photobooth\Utility\AdminSettingsCheck;
+use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\PathUtility;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Finder;
 
@@ -35,9 +37,13 @@ $configurationService = ConfigurationService::getInstance();
 $defaultConfig = $configurationService->getDefaultConfiguration();
 
 $data = ArrayUtility::replaceBooleanValues($_POST);
-foreach (['printer', 'unlock_notice'] as $field) {
-    if (is_string($_POST['print'][$field] ?? null)) {
-        $data['print'][$field] = $_POST['print'][$field];
+// Text stays text, even if it is "true" or "false".
+$textFields = ['print' => ['printer', 'unlock_notice'], 'login' => ['username', 'password', 'pin', 'rental_pin', 'staff_pin']];
+foreach ($textFields as $section => $fields) {
+    foreach ($fields as $field) {
+        if (is_string($_POST[$section][$field] ?? null)) {
+            $data[$section][$field] = $_POST[$section][$field];
+        }
     }
 }
 $action = $data['type'] ?? null;
@@ -165,6 +171,19 @@ if ($action === 'reset') {
     $expectedRevision = is_scalar($data['configuration_revision'] ?? null) ? (string) $data['configuration_revision'] : '';
     $captionSettings = is_string($data['theme_caption_settings'] ?? null) ? json_decode($data['theme_caption_settings'], true) : null;
     unset($data['configuration_revision'], $data['theme_caption_settings']);
+
+    $refuseSetting = static function (string $name, string $reason) use ($logger): never {
+        $logger->debug('Configuration not saved.', ['setting' => $name, 'reason' => $reason]);
+        http_response_code(422);
+        echo json_encode(['status' => 'error', 'message' => AdminSettingsCheck::describe($name, $reason)]);
+        exit;
+    };
+    $problem = AdminSettingsCheck::findNumberProblem($data, $defaultConfig)
+        ?? AdminSettingsCheck::findLoginProblem((array) ($data['login'] ?? []), $config['login']);
+    if ($problem !== null) {
+        $refuseSetting(...$problem);
+    }
+
     $newConfig = ArrayUtility::mergeRecursive($defaultConfig, $data);
     // Keep the raw text because the form parser converts the strings 'true' and 'false' to booleans.
     $newConfig['ui']['custom_css'] = $_POST['ui']['custom_css'] ?? $config['ui']['custom_css'];
@@ -199,6 +218,8 @@ if ($action === 'reset') {
     $newConfig['collage']['placeholderpath'] = $normalizePath($newConfig['collage']['placeholderpath'] ?? null);
     $newConfig['screensaver']['image_source']   = $normalizePath($newConfig['screensaver']['image_source'] ?? null);
     $newConfig['screensaver']['video_source']   = $normalizePath($newConfig['screensaver']['video_source'] ?? null);
+    // Windows shows backslashes, and the folder may be copied with its full path.
+    $newConfig['screensaver']['folder_source'] = ImageUtility::normalizeFolder((string) ($newConfig['screensaver']['folder_source'] ?? ''));
     if (isset($newConfig['screensaver']['switch_seconds'])) {
         $newConfig['screensaver']['switch_seconds'] = (int)$newConfig['screensaver']['switch_seconds'];
     }
@@ -232,51 +253,9 @@ if ($action === 'reset') {
         $newConfig['login']['password'] = password_hash($newConfig['login']['password'], PASSWORD_DEFAULT);
     }
 
-    $loginEnabled      = !empty($newConfig['login']['enabled']);
-    $loginKeypad       = !empty($newConfig['login']['keypad']);
-    $rentalKeypad      = !empty($newConfig['login']['rental_keypad']);
-    $loginPinIsHashed  = AdminKeypad::isHashedPin($newConfig['login']['pin'] ?? null);
-    $rentalPinIsHashed = AdminKeypad::isHashedPin($newConfig['login']['rental_pin'] ?? null);
-
-    if ($loginEnabled) {
-        $hasPassword = !empty($newConfig['login']['password']);
-        $hasKeypad   = $loginKeypad;
-
-        if ($hasKeypad && !$loginPinIsHashed && strlen($newConfig['login']['pin']) !== 4) {
-            $logger->debug('Keypad pin invalid; disabling keypad.', $newConfig['login']);
-            $newConfig['login']['keypad'] = false;
-            $hasKeypad = false;
-        }
-
-        if (!$hasPassword && !$hasKeypad) {
-            $newConfig['login']['enabled'] = false;
-            $logger->debug('Password and keypad missing. Login disabled.', $newConfig['login']);
-        }
-    } else {
-        $newConfig['login']['keypad'] = false;
-    }
-
     // Normalize screensaver boolean values (checkbox submits strings)
     if (isset($newConfig['screensaver']['enabled'])) {
         $newConfig['screensaver']['enabled'] = filter_var($newConfig['screensaver']['enabled'], FILTER_VALIDATE_BOOLEAN);
-    }
-
-    if ($rentalKeypad) {
-        $rentalPin = $newConfig['login']['rental_pin'] ?? '';
-        if ((!$rentalPinIsHashed && strlen($rentalPin) !== 4) || $rentalPin === ($newConfig['login']['pin'] ?? null)) {
-            $logger->debug('Rental keypad pin invalid; disabling rental keypad.', $newConfig['login']);
-            $newConfig['login']['rental_keypad'] = false;
-            $newConfig['login']['rental_pin'] = '';
-        }
-    }
-
-    $staffPin = (string)($newConfig['login']['staff_pin'] ?? '');
-    if (!AdminKeypad::isHashedPin($staffPin) && preg_match('/\A[0-9]{4}\z/', $staffPin) !== 1) {
-        if (!empty($newConfig['login']['staff_panel'])) {
-            $logger->debug('Staff pin invalid; disabling staff panel.');
-        }
-        $newConfig['login']['staff_panel'] = false;
-        $newConfig['login']['staff_pin'] = '';
     }
 
     if (isset($newConfig['filters']['enabled']) && $newConfig['filters']['enabled'] == true) {
@@ -293,22 +272,6 @@ if ($action === 'reset') {
     if (isset($newConfig['commands']['preview']) && !empty($newConfig['commands']['preview'])) {
         if (strpos($newConfig['commands']['preview'], 'cameracontrol') !== false) {
             $newConfig['preview']['bsm'] = strpos($newConfig['commands']['preview'], '--bsm') !== false;
-        }
-    }
-
-    if ($newConfig['preview']['camTakesPic'] && $newConfig['preview']['mode'] != 'device_cam' && $newConfig['preview']['mode'] != 'gphoto') {
-        $newConfig['preview']['camTakesPic'] = false;
-        $logger->debug('Device cam takes picture disabled. Can take images from preview only from gphoto2 and device cam preview.');
-    }
-
-    if (Environment::isWindows()) {
-        if (!empty($newConfig['remotebuzzer']['enabled'])) {
-            $newConfig['remotebuzzer']['enabled'] = false;
-            $logger->debug('Remotebuzzer server unsupported on Windows.');
-        }
-        if (!empty($newConfig['synctodrive']['enabled'])) {
-            $newConfig['synctodrive']['enabled'] = false;
-            $logger->debug('Sync pictures to USB stick unsupported on Windows.');
         }
     }
 
@@ -348,8 +311,8 @@ if ($action === 'reset') {
         $logger->debug('Picture frame empty. Disabled picture frame.');
     }
 
-    if ($newConfig['collage']['take_frame'] && $newConfig['collage']['frame'] === '') {
-        $newConfig['collage']['take_frame'] = false;
+    if ($newConfig['collage']['take_frame'] !== 'off' && $newConfig['collage']['frame'] === '') {
+        $newConfig['collage']['take_frame'] = 'off';
         $logger->debug('Collage frame empty. Disabled collage frame.');
     }
 
@@ -468,6 +431,9 @@ if ($action === 'reset') {
             'status' => 'success',
             'message' => 'New config saved.',
         ]);
+    } catch (InvalidConfigurationException $exception) {
+        $logger->error('ERROR: Config can not be saved!', ['error' => $exception->getMessage()]);
+        $refuseSetting(AdminSettingsCheck::nameFromPath((string) $exception->getPath()), 'settings_check:value');
     } catch (\Exception $exception) {
         $logger->error('ERROR: Config can not be saved!', ['error' => $exception->getMessage()]);
         echo json_encode([
