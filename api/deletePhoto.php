@@ -11,6 +11,7 @@ use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Utility\FileLock;
+use Photobooth\Utility\PathUtility;
 
 header('Content-Type: application/json');
 
@@ -44,7 +45,8 @@ $imagesDir = FolderEnum::IMAGES->absolute();
 $paths = [
     $imagesDir,
     FolderEnum::THUMBS->absolute(),
-    FolderEnum::KEYING->absolute(),
+    // Copies that versions with a green screen made
+    PathUtility::getAbsolutePath('data/keying'),
 ];
 
 $paths[] = FolderEnum::TEMP->absolute();
@@ -58,6 +60,7 @@ foreach ($paths as $path) {
             $filesToDelete[] = basename($matchedFile);
         }
     }
+    // Versions with AI styles named the single photos of a changed strip like this.
     if ($path === FolderEnum::TEMP->absolute() && preg_match('/^(.+)_ai_([a-z0-9-]+)$/', $fileBaseName, $aiMatch) === 1) {
         $pattern = '/^' . preg_quote($aiMatch[1], '/') . '-\d+_ai_' . preg_quote($aiMatch[2], '/') . '\.jpg$/';
         $aiMatches = glob($path . DIRECTORY_SEPARATOR . $aiMatch[1] . '-*_ai_' . $aiMatch[2] . '.jpg');

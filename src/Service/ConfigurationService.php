@@ -15,10 +15,18 @@ use Symfony\Component\Config\Loader\DelegatingLoader;
 
 class ConfigurationService
 {
+    /**
+     * Sections of features that no longer exist. They have no effect, but saving keeps them in
+     * the file, so the owner loses no accounts or keys and can go back to an older version.
+     */
+    private const REMOVED_SECTIONS = ['ai', 'chromaCapture', 'keying', 'mail', 'rembg'];
+
     protected array $defaultConfiguration;
     protected array $configuration;
     protected array $processedConfiguration;
     private ?string $configurationRevision;
+    /** @var array<string, mixed> */
+    private array $removedSections = [];
 
     public function __construct()
     {
@@ -44,6 +52,7 @@ class ConfigurationService
             $userConfiguration = $loader->load('my.config.inc.php', 'php_array');
             $userConfiguration = $this->processMigration($userConfiguration);
         }
+        $this->removedSections = array_intersect_key($userConfiguration, array_fill_keys(self::REMOVED_SECTIONS, true));
         $this->processedConfiguration = (new Processor())->processConfiguration(new PhotoboothConfiguration(), [$userConfiguration]);
         $this->configuration = $this->addDefaults($this->processedConfiguration);
     }
@@ -78,7 +87,7 @@ class ConfigurationService
     public function updateWithRevision(array $data, ?string $expectedRevision = null): ?string
     {
         $data = (new Processor())->processConfiguration(new PhotoboothConfiguration(), [$data]);
-        $content = "<?php\n\nreturn " . ArrayUtility::export(ArrayUtility::diffRecursive($data, $this->defaultConfiguration)) . ";\n";
+        $content = "<?php\n\nreturn " . ArrayUtility::export(ArrayUtility::diffRecursive($data, $this->defaultConfiguration) + $this->removedSections) . ";\n";
         $userConfigurationFile = PathUtility::getAbsolutePath('config/my.config.inc.php');
         if ($expectedRevision !== null && !$this->isCurrentRevision($expectedRevision)) {
             return null;
@@ -140,10 +149,6 @@ class ConfigurationService
 
         if (empty($config['background']['admin'])) {
             $config['background']['admin'] = $bg_path;
-        }
-
-        if (empty($config['background']['chroma'])) {
-            $config['background']['chroma'] = $bg_path;
         }
 
         if (empty($config['remotebuzzer']['serverip'])) {
@@ -284,7 +289,7 @@ class ConfigurationService
         // Migrate Background URLs
         if (isset($config['background']) && is_array($config['background'])) {
             $baseUrl = PathUtility::getBaseUrl();
-            foreach (['defaults', 'admin', 'chroma'] as $backgroundKey) {
+            foreach (['defaults', 'admin'] as $backgroundKey) {
                 if (!isset($config['background'][$backgroundKey]) || $config['background'][$backgroundKey] === '') {
                     continue;
                 }
@@ -321,7 +326,6 @@ class ConfigurationService
         $config['collage']['placeholderpath'] = $normalizePath($config['collage']['placeholderpath'] ?? null);
         $config['background']['defaults']     = $normalizePath($config['background']['defaults'] ?? null);
         $config['background']['admin']        = $normalizePath($config['background']['admin'] ?? null);
-        $config['background']['chroma']       = $normalizePath($config['background']['chroma'] ?? null);
         $config['textonpicture']['font']      = $normalizePath($config['textonpicture']['font'] ?? null);
         $config['textoncollage']['font']      = $normalizePath($config['textoncollage']['font'] ?? null);
         $config['textonprint']['font']        = $normalizePath($config['textonprint']['font'] ?? null);

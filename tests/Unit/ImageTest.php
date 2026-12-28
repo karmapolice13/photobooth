@@ -43,7 +43,7 @@ final class ImageTest extends TestCase
         $stored = ['locationx' => 500, 'locationy' => 82, 'font_size' => 80, 'linespace' => 40, 'rotation' => 12];
 
         foreach ([[0, 1250, 625, 103, 100, 50], [600, 750, 375, 62, 60, 30]] as [$processSize, $framedWidth, $x, $y, $fontSize, $lineSpacing]) {
-            [$resized, $originalWidth] = $renderer->resizeForPhotoEffects($image, ImageFilterEnum::NEGATE, false, $processSize);
+            [$resized, $originalWidth] = $renderer->resizeForPhotoEffects($image, ImageFilterEnum::NEGATE, $processSize);
             $framed = $renderer->applyFrame($resized);
             $this->assertInstanceOf(\GdImage::class, $framed);
             $this->assertSame($framedWidth, imagesx($framed));
@@ -54,9 +54,7 @@ final class ImageTest extends TestCase
             $this->assertSame(12, $pixels['rotation']);
         }
 
-        $this->assertSame([$image, null], $renderer->resizeForPhotoEffects($image, ImageFilterEnum::PLAIN, false, 600));
-        [$resized, $originalWidth] = $renderer->resizeForPhotoEffects($image, ImageFilterEnum::PLAIN, true, 600);
-        $this->assertSame([600, 1000], [imagesx($resized), $originalWidth]);
+        $this->assertSame([$image, null], $renderer->resizeForPhotoEffects($image, ImageFilterEnum::PLAIN, 600));
     }
 
     public function testLegacyPhotoTextKeepsItsConfiguredCoordinatesWithoutAReferenceImage(): void

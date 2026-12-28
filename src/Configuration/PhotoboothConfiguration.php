@@ -3,10 +3,8 @@
 namespace Photobooth\Configuration;
 
 use Photobooth\Configuration\Section\AdminPanelConfiguration;
-use Photobooth\Configuration\Section\AiConfiguration;
 use Photobooth\Configuration\Section\BackgroundConfiguration;
 use Photobooth\Configuration\Section\ButtonConfiguration;
-use Photobooth\Configuration\Section\ChromaCaptureConfiguration;
 use Photobooth\Configuration\Section\CollageConfiguration;
 use Photobooth\Configuration\Section\ColorsConfiguration;
 use Photobooth\Configuration\Section\CommandsConfiguration;
@@ -23,10 +21,8 @@ use Photobooth\Configuration\Section\GetRequestConfiguration;
 use Photobooth\Configuration\Section\IconsConfiguration;
 use Photobooth\Configuration\Section\ScreensaverConfiguration;
 use Photobooth\Configuration\Section\FontsConfiguration;
-use Photobooth\Configuration\Section\KeyingConfiguration;
 use Photobooth\Configuration\Section\LoginConfiguration;
 use Photobooth\Configuration\Section\LogoConfiguration;
-use Photobooth\Configuration\Section\MailConfiguration;
 use Photobooth\Configuration\Section\PhotoSwipeConfiguration;
 use Photobooth\Configuration\Section\PictureConfiguration;
 use Photobooth\Configuration\Section\PreviewConfiguration;
@@ -35,7 +31,6 @@ use Photobooth\Configuration\Section\ProtectConfiguration;
 use Photobooth\Configuration\Section\QrConfiguration;
 use Photobooth\Configuration\Section\QualityConfiguration;
 use Photobooth\Configuration\Section\ReloadConfiguration;
-use Photobooth\Configuration\Section\RembgConfiguration;
 use Photobooth\Configuration\Section\RemoteBuzzerConfiguration;
 use Photobooth\Configuration\Section\SlideshowConfiguration;
 use Photobooth\Configuration\Section\SoundConfiguration;
@@ -95,19 +90,14 @@ class PhotoboothConfiguration implements ConfigurationInterface
                 ->append(BackgroundConfiguration::getNode())
                 ->append(PreviewConfiguration::getNode())
                 ->append(IconsConfiguration::getNode())
-                ->append(KeyingConfiguration::getNode())
                 ->append(SyncToDriveConfiguration::getNode())
                 ->append(RemoteBuzzerConfiguration::getNode())
                 ->append(SlideshowConfiguration::getNode())
                 ->append(TextOnPrintConfiguration::getNode())
                 ->append(QrConfiguration::getNode())
-                ->append(ChromaCaptureConfiguration::getNode())
                 ->append(PrintConfiguration::getNode())
                 ->append(CommandsConfiguration::getNode())
-                ->append(MailConfiguration::getNode())
                 ->append(SoundConfiguration::getNode())
-                ->append(RembgConfiguration::getNode())
-                ->append(AiConfiguration::getNode())
                 ->append(ThemeConfiguration::getNode())
             ->end();
 

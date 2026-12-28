@@ -352,7 +352,7 @@ The staff panel fixes common problems without a keyboard. Tap the **bottom right
 |---|---|
 | **Restart camera** | The picture is frozen or black. Choose another camera in the list above it if the wrong one is shown. |
 | A strip under **Print again** | A print failed or a guest wants more. The last eight photos are shown. You choose the number of copies. |
-| **Send now** | Uploads or e-mails are waiting. This is only shown if you use them. |
+| **Send now** | Uploads are waiting. This is only shown if you use them. |
 | **Reload booth** | The booth behaves strangely. An unfinished strip is lost. |
 | **Settings** | You need the admin panel. It asks for the owner password. |
 

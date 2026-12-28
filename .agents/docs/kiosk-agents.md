@@ -7,7 +7,7 @@ Shared facts for the `queue-resilience`, `camera-recovery`, `ui-theme-screens`, 
 ## What this repository is
 
 - A PHP 8.4 server app with a jQuery frontend. GitHub Pages can host the docs only, never the booth.
-- Photos are filtered, framed, and composed into collages in PHP (`api/applyEffects.php`, `src/Image.php`, `src/Collage.php`). The browser canvas only grabs a frame (`assets/js/core.js`) and does chroma keying (`assets/js/chromakeying.js`).
+- Photos are filtered, framed, and composed into collages in PHP (`api/applyEffects.php`, `src/Image.php`, `src/Collage.php`). The browser canvas only grabs a frame (`assets/js/core.js`).
 - The browser holds photo bytes only when `preview.camTakesPic` is on. DSLR and command captures happen on the server and cannot be taken while it is unreachable.
 - There is no scanner. QR codes are generated only. Keep a `type` field in queue records, but do not build scanning unless asked.
 - `sw.js` in the project root is the service worker, and `offline.html` is its waiting page. Pages always come from the server. Files in `resources/` and `node_modules/` are cached by path and `v=`. There is no IndexedDB code.
@@ -34,7 +34,7 @@ One owner per file. Send changes for another agent's file to its owner.
 
 | Agent | Owns |
 | --- | --- |
-| `queue-resilience` | Service worker (`sw.js`, `offline.html`), IndexedDB queue and its module, server outbox (`api/outbox.php`, `src/Service/OutboxService.php`, `src/Service/RemoteStorageService.php`, `src/Service/MailService.php`), `api/capture.php`, `api/applyEffects.php`, `api/applyVideoEffects.php`, `api/selfie.php`, `api/sendPic.php`, `src/PhotoboothCapture.php`, `lib/boot.php`, `api/staff.php`, `src/Service/StaffAccessService.php` |
+| `queue-resilience` | Service worker (`sw.js`, `offline.html`), IndexedDB queue and its module, server outbox (`api/outbox.php`, `src/Service/OutboxService.php`, `src/Service/RemoteStorageService.php`), `api/capture.php`, `api/applyEffects.php`, `api/applyVideoEffects.php`, `api/selfie.php`, `src/PhotoboothCapture.php`, `lib/boot.php`, `api/staff.php`, `src/Service/StaffAccessService.php` |
 | `camera-recovery` | `assets/js/preview.js`, camera modules, `src/Configuration/Section/PreviewConfiguration.php` |
 | `ui-theme-screens` | `assets/sass/`, `template/` except `template/collage/`, `index.php`, `src/Utility/ThemeUtility.php`, `assets/js/admin/`, `assets/js/screensaver.js`, `assets/js/staffpanel.js`, `assets/js/adminshortcut.js`, `initialize` in `assets/js/tools.js`, `resources/img/site.webmanifest`, `lib/configsetup.inc.php`, `resources/lang/en.json` |
 | `print-imaging-hw` | `template/collage/`, `src/Image.php`, `src/Collage.php`, `src/Service/StripDesignService.php`, `src/Service/StripDesignEditorService.php`, `src/Utility/StripTemplateUtility.php`, `src/Exception/StripDesignException.php`, `src/Utility/PrintSheetUtility.php`, `src/Service/PrintManagerService.php`, `src/Configuration/Section/PrintConfiguration.php`, `api/print.php`, `api/printDB.php`, `resources/windows/`, `src/Service/ApplicationService.php`, `api/checkVersion.php` |
@@ -64,7 +64,7 @@ One owner per file. Send changes for another agent's file to its owner.
 - Delete a queued blob only after the server confirms it is stored.
 - Never retry prints automatically.
 - Strip designs are `private/strips/<id>/strip.json`, as defined in the booth workflow. `StripDesignService` is the only code that reads, checks, and translates them. The page sends a design ID, never a layout or a number of photos that the server trusts.
-- FTP uploads, remote deletions, and guest e-mails go through `OutboxService`. Do not contact those servers in a request that a guest waits for.
+- FTP uploads and remote deletions go through `OutboxService`. Do not contact that server in a request that a guest waits for.
 - `photoboothPreview.pausePreview()` hides the camera and keeps it open for 3 minutes. `stopPreview()` closes it. Ask `hasPicture()` right before each shot, because an open camera can still be asleep.
 - `photobooth:camera` reports `status` (`idle`, `starting`, `live`, `failed`) and `error`. `api.camera` in `core.js` shows the messages.
 - `applyEffects.php` returns the first result when the same request is repeated, so the browser may send it again after a lost answer.

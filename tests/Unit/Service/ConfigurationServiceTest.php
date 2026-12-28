@@ -111,4 +111,53 @@ final class ConfigurationServiceTest extends TestCase
             rmdir($root);
         }
     }
+
+    public function testSettingsOfRemovedFeaturesAreIgnoredButStayInTheFile(): void
+    {
+        $oldRoot = PathUtility::$rootPathCache;
+        $root = sys_get_temp_dir() . '/photobooth-config-' . bin2hex(random_bytes(6));
+        mkdir($root . '/config', 0777, true);
+        $file = $root . '/config/my.config.inc.php';
+        PathUtility::$rootPathCache = $root . DIRECTORY_SEPARATOR;
+        $removed = [
+            'ai' => ['enabled' => true, 'api_key' => 'key', 'active_themes' => ['comic']],
+            'chromaCapture' => ['enabled' => true],
+            'keying' => ['enabled' => true, 'variant' => 'marvinj'],
+            'mail' => ['enabled' => true, 'secure' => 'ssl', 'host' => 'smtp.example.com'],
+            'rembg' => ['enabled' => true],
+        ];
+        $kept = ['ftp' => ['enabled' => true, 'type' => 'sftp', 'password' => 'secret'], 'print' => ['time' => 7000, 'from_result' => true], 'event' => ['textLeft' => 'Ana']];
+        $old = array_replace_recursive($removed, $kept, [
+            'print' => ['from_chromakeying' => true],
+            'background' => ['chroma' => 'private/images/background/old.jpg'],
+            'icons' => ['mail' => 'fa fa-mine'],
+            'jpeg_quality' => ['chroma' => 80],
+        ]);
+
+        try {
+            file_put_contents($file, '<?php return ' . var_export($old, true) . ';');
+            $service = new ConfigurationService();
+            $config = $service->getConfiguration();
+            $this->assertSame([], array_intersect_key($config, $removed));
+            $this->assertSame(7000, $config['print']['time']);
+            $this->assertArrayNotHasKey('from_chromakeying', $config['print']);
+
+            for ($i = 0; $i < 2; $i++) {
+                $draft = $service->getProcessedConfiguration();
+                $draft['event']['textRight'] = 'Ben ' . $i;
+                $this->assertTrue($service->update($draft, $service->getConfigurationRevision()));
+                $saved = require $file;
+                $this->assertSame($removed, array_intersect_key($saved, $removed));
+                $this->assertSame(['Ana', 'Ben ' . $i], [$saved['event']['textLeft'], $saved['event']['textRight']]);
+                $this->assertSame($kept['ftp'], $saved['ftp']);
+                $this->assertSame([7000, true], [$saved['print']['time'], $saved['print']['from_result']]);
+                $service = new ConfigurationService();
+            }
+        } finally {
+            PathUtility::$rootPathCache = $oldRoot;
+            unlink($file);
+            rmdir($root . '/config');
+            rmdir($root);
+        }
+    }
 }

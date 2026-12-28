@@ -161,11 +161,10 @@
                 click('[data-filter="sepia"]');
                 await until(() => stage.classList.contains('stage--active'), 'The filtered strip should be shown');
                 photoBooth.renderPic(strip, [strip]);
-                photoBooth.renderPic('seal-station-norddeich-02.jpg', [strip], { skipAutoPrint: true, fromAi: true });
                 photoBooth.renderPic('seal-station-norddeich-02.jpg', [strip]);
                 photoBooth.renderPic(strip, [strip]);
                 await wait(200);
-                check(prints.length === 1, 'A filter, an AI style, or showing it again never prints');
+                check(prints.length === 1, 'A filter or showing it again never prints');
 
                 // Copies: only as many as the limit still allows
                 usage = { remaining: 2, reason: 'session_limit', locked: false };

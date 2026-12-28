@@ -27,7 +27,6 @@
     </ul>
     <span id="activeTabLabel"></span>
     <form data-saving="saving" data-save-error="saveerror">
-        <input type="hidden" name="configuration_revision" value="1" />
         <div class="adminContent">
             <div class="adminSection visible" id="first" style="height: 300px">
                 <div class="adminSettingCard"><input name="event[textLeft]" value="Old" /></div>
@@ -131,8 +130,7 @@
                 const field = find('[name="event[textLeft]"]');
                 check(!isWarned(), 'A warning without a change');
                 find('#help').click();
-                find('[name=configuration_revision]').value = '2';
-                check(!isWarned(), 'A warning after help or a new revision');
+                check(!isWarned(), 'A warning after help');
                 field.value = 'New';
                 field.dispatchEvent(new Event('input', { bubbles: true }));
                 check(isWarned() && find('#save-admin-btn').classList.contains('isDirty'), 'No warning after a change');

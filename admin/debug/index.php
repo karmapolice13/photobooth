@@ -53,7 +53,6 @@ echo getNavItemDebug('synctodrivelog');
 echo getNavItemDebug('outbox');
 echo getNavItemDebug('outboxlog');
 echo getNavItemDebug('remotestoragelog');
-echo getNavItemDebug('rembglog');
 echo getNavItemDebug('devlog');
 if (Environment::isLinux()) {
     echo getNavItemDebug('serverprocesses');

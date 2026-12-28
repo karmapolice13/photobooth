@@ -50,7 +50,7 @@ See [Webcam recovery](webcam.md) for the messages, the camera picker, and how to
 
 Turn on **Staff panel** under **Admin → Login** and set a **Staff PIN** with 4 digits. Then tap the hidden corner of the start page six times within five seconds and enter the PIN.
 
-Staff can restart or choose the device camera, print one of the last eight photos again, send waiting uploads and e-mails at once, and reload the booth. The PIN does not open the admin panel, but **Settings** leads to the login page, so also turn on **Login enabled** with a password.
+Staff can restart or choose the device camera, print one of the last eight photos again, send waiting uploads at once, and reload the booth. The PIN does not open the admin panel, but **Settings** leads to the login page, so also turn on **Login enabled** with a password.
 
 - The corner is set with **Admin Shortcut position** under **Admin → Frontpage**. **Show Admin Shortcut** must be on.
 - The panel closes after two minutes without a touch. The PIN prompt closes after 30 seconds.
@@ -61,12 +61,6 @@ Staff can restart or choose the device camera, print one of the last eight photo
 ## How do I set up the screensaver?
 
 Use the Admin Panel → General → Screensaver and follow [Screensaver function](screensaver.md) for modes, file locations, and timing tips.
-
----
-
-## How do I set up AI Themes?
-
-Go to **Admin → AI** to get started. The [AI Themes guide](ai-themes.md) compares all seven providers and explains how to set up and test a theme.
 
 ---
 
@@ -156,14 +150,6 @@ gphoto2 --set-config output=Off --capture-image-and-download
 
 ---
 
-## Chromakeying is saving without finishing saving
-
-Checking the browser console you'll see a `413 Request Entity Too Large` error. To fix that you'll have to update your nginx.conf
-
-Follow the steps mentioned here: [How to Fix NGINX 413 Request Entity Too Large Error](https://datanextsolutions.com/blog/how-to-fix-nginx-413-request-entity-too-large-error/)
-
----
-
 ## Can I use Hardware Button to take a Picture?
 
 Yes. See the dedicated page [Remote Buttons & Triggers](remote-button.md) for:
@@ -226,56 +212,9 @@ Yes you can. There's different ways depending on your needs and personal setup:
 
 ---
 
-## I've trouble setting up E-Mail config. How do I solve my problem?
-
-If connection fails some help can be found inside the official [PHPMailer Wiki](https://github.com/PHPMailer/PHPMailer/wiki/Troubleshooting), especially gmail needs some special config.
-
-
--   Should be obvious but the photobooth must be connected to WIFI/internet to send photos live.
-
-    Otherwise, tell them to check the box to send them the photo later and it will add everyone's email to a list for you.
-
-    The list is stored in `data/mail-adresses.php` (the name can be changed in the admin panel). Open it with a text editor on the Photobooth server. It cannot be opened in a browser, so guests cannot read it.
-
--   For gmail you need to generate an app password if you have 2-factor authentication on.
-
-Tested working setup:
-
--   gmail.com
-
-    -   Email host adress: `smtp.gmail.com`
-    -   Username: `*****@gmail.com`
-    -   Port: `587`
-    -   Security: `TLS`
-
--   gmx.de
-
-    -   Email host adress: `mail.gmx.net`
-    -   Username: `*****@gmx.de`
-    -   Port: `587`
-    -   Security: `TLS`
-
--   web.de
-    -   Email host adress: `smtp.web.de`
-    -   Username: `*****` (@web.de is not needed in your username)
-    -   Port: `587`
-    -   Security: `TLS`
-
----
-
 ## How to only open the gallery to avoid people taking pictures?
 
 Open [http://localhost/gallery](http://localhost/gallery) (or [http://localhost/photobooth/gallery](http://localhost/photobooth/gallery)) in your browser (you can replace `localhost` with your IP adress).
-
----
-
-## Chromakeying isn't working if I access the Photobooth page on my Raspberry Pi, but it works if I access Photobooth from an external device (e.g. mobile phone or tablet). How can I solve the problem?
-
-Open `chrome://flags` in your browser.
-
-Look for _"Accelerated 2D canvas"_ and change it to `"disabled"`.
-
-Now restart your Chromium browser.
 
 ---
 
@@ -419,16 +358,14 @@ In the end you can enable the `delete` functionality that will delete photos (an
 
 ---
 
-## What happens to uploads and e-mails when the internet is down?
+## What happens to uploads when the internet is down?
 
 They wait in the outbox on the Photobooth server. Guests can keep taking photos, and the result screen does not wait for the upload. This also works after a restart.
 
--   The booth sends new photos and e-mails right away. After a failure it tries again after 30 seconds, then less often, and at least about every 5 minutes.
+-   The booth sends new photos right away. After a failure it tries again after 30 seconds, then less often, and at least about every 5 minutes.
 -   The start page has to stay open on the booth, because it starts the sending. Keep the Photobooth server running until the outbox is empty, for example after an event at a place without internet.
--   `Debug panel` > `Outbox` in the admin panel shows what is waiting and the last error. For example, a wrong FTP or e-mail password shows up here. Correct the setting and the outbox continues by itself. A guest sees that the e-mail will be sent, even if the settings are wrong, so send yourself a photo before an event.
--   When the mail server keeps rejecting an address, the booth stops after 10 tries, which takes about 40 minutes.
--   A photo that is deleted before it was sent is not sent. An admin reset with `Remove media` or `Delete e-mail addresses database` also removes the matching jobs. The reset page shows how many are waiting.
--   When a connection breaks at the wrong moment, a guest can receive the same e-mail twice.
+-   `Debug panel` > `Outbox` in the admin panel shows what is waiting and the last error. For example, a wrong FTP password shows up here. Correct the setting and the outbox continues by itself.
+-   A photo that is deleted before it was sent is not sent. An admin reset with `Delete images and videos` also removes the waiting uploads. The reset page shows how many are waiting.
 -   A QR code that points to your website works only after the photo was uploaded.
 
 ---
@@ -578,133 +515,3 @@ or
    ```
    rm /var/www/html/var/run/login_throttle.json
    ```
-
----
-
-## How to use Magic Greenscreen (AI Background Removal)
-
-Magic Greenscreen is a feature that uses AI to automatically remove backgrounds from photos, creating professional-looking images with transparent or custom backgrounds. This feature is powered by the rembg library and requires Python 3.
-
-### Prerequisites
-
-- Python: >=3.10, <3.14
-- Internet connection for initial setup
-- Sufficient disk space (approximately 200MB for the AI model)
-
-### Installation
-
-1. **Download and run the the [Photobooth Setup Wizard](https://photoboothproject.github.io/install/setup_wizard)**
-
-   Choose __8 Rembg Setup__
-
-   This script will:
-
-   - Check for Python 3 and required packages
-   - Create a virtual environment in `/var/www/rembg/rembg_venv`
-   - Install rembg and its dependencies (PIL, onnxruntime)
-   - Verify the installation
-   - start rembg server via a system service on port 7000 (API endpoints are used by Photobooth), access rembg server at [localhost:7000](http://localhost:7000)).
-
-### Configuration
-
-1. **Open the Admin Panel:**
-   Navigate to [http://localhost/admin](http://localhost/admin) (or [http://localhost/photobooth/admin](http://localhost/photobooth/admin))
-
-2. **Enable Magic Greenscreen:**
-   - Go to the "Magic Greenscreen" section (positioned between "Custom" and "Gallery")
-   - Check "Remove background" to enable the feature
-   - Optionally configure:
-     - **Background image:** Path to a custom background image (leave empty for transparent background)
-     - **Background scaling mode:** How the background image is scaled/cropped (default: scale-fill)
-       - `scale-fill` (recommended): Covers entire canvas, preserves aspect ratio, may crop edges
-       - `scale-fit`: Fits inside canvas, preserves aspect ratio, may have black bars
-       - `crop-center`: Crops from center to exact canvas size
-       - `stretch`: Stretches to fit (may distort)
-       - `none`: Direct copy without scaling (original behavior)
-     - **AI model:** Choose the AI model (default: u2net)
-     - **Alpha matting:** Enable for better edge quality
-     - **Alpha matting thresholds:** Fine-tune edge detection (advanced users)
-     - **Post-processing:** Enable for improved results
-
-3. **Save Configuration:**
-   Click the "Save" button in the admin panel
-
-### Usage
-
-Once enabled, Magic Greenscreen will automatically process photos after they are taken:
-
-1. Take a photo as usual using the photobooth
-2. The AI will automatically remove the background
-3. The processed image will be saved with a transparent or custom background
-4. Both original and processed images are available in the gallery
-
-### Supported Formats
-
-- Input: JPEG, PNG, and other common image formats
-- Output: PNG (for transparency) or JPEG (with custom background)
-
-### Performance Notes
-
-- Processing is performed on the CPU, it requires faster hardware to achieve optimal performance (not recommended for Raspberry Pi 4 or older)
-- First processing may take longer as the AI model loads
-- Processing time depends on image size and complexity
-- Processing happens after photo capture and doesn't delay the user experience
-
-### Troubleshooting
-
-First, make sure the rembg server is avalable ([localhost:7000](http://localhost:7000)).
-
-In case you're unable to access the rembg server, check the rembg server status:
-```
-sudo systemctl status rembg.service
-```
-
-#### "rembg virtual environment not found" error
-- Ensure the installation completed successfully
-
-#### Processing fails or takes too long
-- Check available disk space
-- Verify internet connection (some models may require online access)
-- Check server logs in the debug panel: [http://localhost/admin/debug](http://localhost/admin/debugpanel) (
-  or [http://localhost/photobooth/admin/debugpanel](http://localhost/photobooth/admin/debugpanel)).
-
-#### Background not removed properly
-- Try a different AI model (u2net, u2netp, u2net_cloth_seg)
-- Enable alpha matting for better edge detection
-- Adjust alpha matting thresholds
-- Ensure good lighting and contrast in the original photo
-
-#### Memory issues
-- Disable post-processing if memory is limited
-- Consider using a more powerful device
-
-### Advanced Configuration
-
-For advanced users, you can modify the rembg processing parameters:
-
-- **AI Models:**
-  -   `u2net`: General purpose (default)
-  -   `u2netp`: Portrait optimized
-  -   `u2net_cloth_seg`: Clothing segmentation
-  -   `silueta`: Simple backgrounds
-  -   `isnet`: High quality
-
-- **Alpha Matting:** Improves edge quality around hair and fine details
-- **Post-processing:** Applies additional smoothing and refinement
-
-### File Locations
-
-- Virtual environment: `/var/www/rembg/rembg_venv`
-- Processed images: `/var/www/html/data/images/` (with background removed)
-- Installation and uninstall: Run the [Photobooth Setup Wizard](https://photoboothproject.github.io/install/setup_wizard)
-
-### Updating
-
-To update rembg to the latest version:
-
-```
-source /var/www/rembg/rembg_venv/bin/activate
-pip install --upgrade rembg
-```
-
-For additional support, check the Photobooth logs.

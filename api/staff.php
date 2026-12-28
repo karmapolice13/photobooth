@@ -44,13 +44,7 @@ try {
         throw new \DomainException('Invalid action.', 400);
     }
 
-    $jobs = $outbox->getJobs();
-    $failed = count(array_filter($jobs, static fn (array $job): bool => $job['failed']));
-    $result['outbox'] = [
-        'enabled' => $config['ftp']['enabled'] || $config['mail']['enabled'],
-        'pending' => count($jobs) - $failed,
-        'failed' => $failed,
-    ];
+    $result['outbox'] = ['enabled' => $config['ftp']['enabled'], 'pending' => $outbox->countPending()];
     $result['photos'] = array_map(static function (array $photo): array {
         $folder = is_file(FolderEnum::THUMBS->absolute() . DIRECTORY_SEPARATOR . $photo['name']) ? FolderEnum::THUMBS : FolderEnum::IMAGES;
 

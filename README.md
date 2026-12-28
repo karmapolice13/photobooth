@@ -75,11 +75,9 @@ _*1 Capture from webcam is possible using third party software e.g. [fswebcam](h
         -   Optional: allow to adjust time "Started printing! Please wait..." is visible
         -   Optional: allow to trigger print via defined key
         -   Optional: options to show the print button independent (e.g. can be only visible on gallery)
-    -   Pictures can be sent via e-mail.
     -   Different Live Preview options
     -   Event specific (e.g. wedding, birthday) config to show a symbol (e.g. heart)
         between some text on the start page.
-    -   Chroma keying
     -   Photo collage function: take pictures in a row with or without
         interruption and let it generate a collage out of it. Choose between different collage layouts!
     -   Save pictures with a Polaroid effect.

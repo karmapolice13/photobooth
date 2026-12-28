@@ -57,7 +57,7 @@ The HiTi P525L prints at 300 DPI on 4x6 inch paper and can cut a sheet into two 
 
 | File | Size | Used for |
 |---|---|---|
-| Strip | 600 × 1800 px | Gallery, download, QR code, and e-mail |
+| Strip | 600 × 1800 px | Gallery, download, and QR code |
 | Print sheet | 1200 × 1800 px, marked as 300 DPI | Two identical strips side by side, or one photo |
 
 - **Strips** are doubled when they are printed. Frame, text, and QR code from the print settings are placed on each strip.
