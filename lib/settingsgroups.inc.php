@@ -148,7 +148,7 @@ return [
     ],
     'print' => [
         'printer' => ['print_method', 'print_format', 'printer', 'printer_strips', 'button_show_cups'],
-        'alignment' => ['print_offset_x', 'print_offset_y', 'print_bleed_scale', 'print_edge_fill', 'print_page_size'],
+        'alignment' => ['print_alignment', 'print_offset_x', 'print_offset_y', 'print_bleed_scale', 'print_edge_fill', 'print_page_size'],
         'when' => ['print_from_result', 'print_from_gallery', 'print_auto', 'print_auto_delay', 'print_time', 'print_key'],
         'limits' => ['max_multiple_prints', 'print_session_limit', 'print_limit'],
         'count' => ['print_count', 'print_reset_count', 'daily_summary'],

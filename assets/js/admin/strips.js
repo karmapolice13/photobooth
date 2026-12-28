@@ -13,12 +13,16 @@ $(function () {
     const math = stripsMath;
     const API = environment.publicFolders.api + '/strips.php';
     const DRAFT = 'photobooth-strips-draft';
+    const GUIDES = 'photobooth-strips-guides';
     const SHEET = 'two-up-sheet';
     const OVERLAY = 'overlay';
     const CANVAS = {
         'single-strip': { width: 600, height: 1800 },
         [SHEET]: { width: 1200, height: 1800 }
     };
+    // Settings of a design that has none of them, as in StripDesignService
+    const CUT_GUIDE = { safeZone: 24 };
+    const PRINT_CALIBRATION = { offsetX: 0, offsetY: 0, bleedScale: 100 };
     const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
     // The same files that the server draws with
     const DATE_FONTS = { dosis: '"Strip Dosis"', script: '"Strip Script"' };
@@ -461,7 +465,7 @@ $(function () {
         try {
             const draft = JSON.parse(localStorage.getItem(DRAFT));
 
-            return draft?.version === 1 && Array.isArray(draft.state?.slots) ? draft : null;
+            return [1, 2].includes(draft?.version) && Array.isArray(draft.state?.slots) ? draft : null;
         } catch {
             return null;
         }
@@ -624,9 +628,9 @@ $(function () {
 
     // ---------------------------------------------------------------- download
 
-    const download = (id, only) =>
+    const download = (id, only, version = '') =>
         run(async () => {
-            const blob = await request('download', { id, only }, true);
+            const blob = await request('download', { id, only, version }, true);
             const link = create('a');
             link.href = URL.createObjectURL(blob);
             const extension = blob.type === 'image/jpeg' ? '.jpg' : '.png';
@@ -637,6 +641,12 @@ $(function () {
             return link.download;
         });
 
+    /** True if booths before version 1.4.0 cannot read the design file */
+    const isNewer = ({ slots, cutGuide = CUT_GUIDE, printCalibration = PRINT_CALIBRATION }) =>
+        slots.some(({ id }) => id) ||
+        cutGuide.safeZone !== CUT_GUIDE.safeZone ||
+        Object.entries(PRINT_CALIBRATION).some(([field, value]) => printCalibration[field] !== value);
+
     /** One design, or the versions of a seasonal one */
     const askDownload = (name, entries) => {
         const status = create('p', 'strips-download__status');
@@ -644,13 +654,18 @@ $(function () {
         const rows = entries.map((entry) => {
             const { id, data } = entry;
             const row = create('div', 'strips-download');
-            const createLink = (label, icon, only) => {
-                const button = createButton(label, icon, async () => {
-                    const file = await download(id, only);
-                    if (file) {
-                        status.replaceChildren(createIcon('fa-circle-check'), ' ' + text('downloaded', file));
-                    }
-                });
+            const createLink = (label, icon, only, version = '', className = undefined) => {
+                const button = createButton(
+                    label,
+                    icon,
+                    async () => {
+                        const file = await download(id, only, version);
+                        if (file) {
+                            status.replaceChildren(createIcon('fa-circle-check'), ' ' + text('downloaded', file));
+                        }
+                    },
+                    className
+                );
                 button.setAttribute('aria-label', `${name}, ${countText(data.shotCount)}: ${label}`);
 
                 return button;
@@ -662,6 +677,9 @@ $(function () {
                 ...(data.templateImage ? [createLink(text('download_picture'), 'fa-image', 'picture')] : [])
             );
             words.append(create('h3', '', countText(data.shotCount)), buttons);
+            if (isNewer(data)) {
+                words.append(createLink(text('download_older'), '', '', '2', 'strips-link strips-download__older'));
+            }
             row.append(createPreview(entry, 110), words);
 
             return row;
@@ -1227,7 +1245,12 @@ $(function () {
     /** Another picture for a saved design. Until staff agree, only a copy of the new picture waits on the booth. */
     const replaceTemplate = async (design, file) => {
         const { id, name, token, data } = design;
-        const found = await sendFile(file, 'import', async ({ picture }) => {
+        const found = await sendFile(file, 'import', async ({ picture: imported }) => {
+            // Staff see the result before anything is saved, so the photo areas of Canva are cleared at once.
+            const picture =
+                imported.source === 'frames' && data.renderLayer === OVERLAY
+                    ? (await request('cut', { picture: imported.name, mode: 'frames' })).picture
+                    : imported;
             const proposal = await request('propose', { id, picture: picture.name });
 
             return {
@@ -1279,7 +1302,6 @@ $(function () {
         if (!(await canDropDraft())) {
             return;
         }
-        const twin = math.findTwin(picture.slots.map(math.createSlot), 4);
         openEditor({
             id: null,
             token: null,
@@ -1294,14 +1316,14 @@ $(function () {
                 picture,
                 sheetMode: picture.sheetMode,
                 renderLayer: picture.renderLayer,
-                isTwin: picture.sheetMode === SHEET && (twin !== null || picture.slots.length === 0),
-                slots: twin ?? picture.slots.map(math.createSlot),
-                dates: []
+                slots: picture.slots.map(math.createSlot),
+                dates: [],
+                isDateTwin: picture.sheetMode === SHEET
             },
             saved: null,
             suggested: picture.renderLayer
         });
-        if (picture.slots.length) {
+        if (picture.source === 'holes') {
             toast(text('suggested_boxes', String(picture.slots.length)));
         }
     };
@@ -1333,16 +1355,20 @@ $(function () {
     const sheet = find('#strips-sheet');
     const picture = create('div');
     const cutLine = create('div', 'strips-cutline');
+    const guideLayer = create('div', 'strips-guides');
     const boxLayer = create('div', 'strips-boxes');
     const lineLayer = create('div', 'strips-lines');
-    sheet.append(picture, cutLine, boxLayer, lineLayer);
+    guideLayer.append(cutLine);
+    sheet.append(picture, guideLayer, boxLayer, lineLayer);
 
     const isSheet = () => editor.state.sheetMode === SHEET;
-    const getSlots = () => math.expand(editor.state.slots, editor.state.isTwin);
     const getSlot = () => editor.state.slots[editor.selected] ?? null;
-    const getDates = () => math.expand(editor.state.dates, editor.state.isTwin);
+    const getPartner = () => math.findPartner(editor.state.slots, editor.selected);
+    // New boxes come in pairs as long as all boxes are linked.
+    const isPaired = () => isSheet() && math.getLinkState(editor.state.slots) === 'all';
+    const getDates = () => math.expandDates(editor.state.dates, editor.state.isDateTwin);
     // Each strip of a sheet can have its own date.
-    const getDateHalf = () => (isSheet() && !editor.state.isTwin ? editor.dateHalf : 0);
+    const getDateHalf = () => (isSheet() && !editor.state.isDateTwin ? editor.dateHalf : 0);
     const getDatePosition = () => {
         const isHere = (date) => date !== undefined && math.getHalf(date) === getDateHalf();
         const { dates } = editor.state;
@@ -1357,7 +1383,7 @@ $(function () {
         const { state, id, name, enabled, group, season } = editor;
 
         return {
-            schemaVersion: 2,
+            schemaVersion: 3,
             ...(id === null ? {} : { id }),
             name: name.trim(),
             enabled,
@@ -1369,8 +1395,10 @@ $(function () {
             renderLayer: state.renderLayer,
             canvas: CANVAS[state.sheetMode],
             ...(state.picture ? { templateImage: state.picture.name } : {}),
-            slots: getSlots(),
-            ...(state.dates.length ? { dates: getDates() } : {})
+            slots: state.slots,
+            ...(state.dates.length ? { dates: getDates() } : {}),
+            cutGuide: state.cutGuide,
+            printCalibration: state.printCalibration
         };
     };
 
@@ -1381,6 +1409,23 @@ $(function () {
         delete data.group;
 
         return data;
+    };
+
+    /** Unsaved work can be from an older version of the page. */
+    const completeState = (state) => {
+        const { isTwin, ...rest } = state;
+        // Up to version 1.3.0, equal strips had only the boxes of the left one.
+        const old =
+            isTwin === undefined ? {} : { isDateTwin: isTwin, ...(isTwin && { slots: math.toSheet(state.slots) }) };
+
+        return {
+            dates: [],
+            isDateTwin: false,
+            cutGuide: CUT_GUIDE,
+            printCalibration: PRINT_CALIBRATION,
+            ...rest,
+            ...old
+        };
     };
 
     const openEditor = ({
@@ -1396,10 +1441,7 @@ $(function () {
         reset = null,
         version: draft = null
     }) => {
-        // Drafts from before version 1.3.0 have no dates.
-        [state, reset].filter(Boolean).forEach((part) => {
-            part.dates ??= [];
-        });
+        const complete = completeState(state);
         editor = {
             id,
             token,
@@ -1407,11 +1449,11 @@ $(function () {
             enabled,
             group,
             season,
-            state,
+            state: complete,
             saved: null,
             // For "Start again"
-            first: JSON.parse(JSON.stringify(reset ?? state)),
-            history: math.createHistory(state),
+            first: JSON.parse(JSON.stringify(reset ? completeState(reset) : complete)),
+            history: math.createHistory(complete),
             selected: state.slots.length ? 0 : -1,
             tab: 'photos',
             date: 0,
@@ -1419,6 +1461,9 @@ $(function () {
             mode: 'box',
             zoom: 1,
             suggested,
+            // What the server found in the picture of a saved design
+            found: null,
+            hiddenGuide: '',
             cut: null,
             hasDraft: draft !== null
         };
@@ -1443,8 +1488,9 @@ $(function () {
             // Only a hint, so it may fail without a message.
             const opened = editor;
             request('suggest', { picture: state.picture.name, id })
-                .then(({ shotCount }) => {
-                    opened.suggested = shotCount ? OVERLAY : 'underlay';
+                .then(({ source, slots: found }) => {
+                    opened.suggested = source === 'holes' ? OVERLAY : 'underlay';
+                    opened.found = { name: state.picture.name, source, slots: found };
                     if (editor === opened) {
                         refresh();
                     }
@@ -1455,9 +1501,9 @@ $(function () {
 
     const describeDesign = ({ id, token, name, enabled, data, templateUrl, original, originalUrl }) => {
         const slots = data.slots.map(math.createSlot);
+        const isTwoUp = data.sheetMode === SHEET;
         const dates = data.dates ?? [];
-        const twinDates = math.findTwinDates(dates);
-        const twin = data.sheetMode === SHEET && twinDates ? math.findTwin(slots) : null;
+        const twinDates = isTwoUp ? math.findTwinDates(dates) : null;
 
         return {
             id,
@@ -1472,9 +1518,11 @@ $(function () {
                     : null,
                 sheetMode: data.sheetMode,
                 renderLayer: data.renderLayer,
-                isTwin: twin !== null,
-                slots: twin ?? slots,
-                dates: twin ? twinDates : dates
+                slots: isTwoUp ? math.linkTwins(slots) : slots,
+                dates: twinDates ?? dates,
+                isDateTwin: twinDates !== null,
+                cutGuide: data.cutGuide ?? CUT_GUIDE,
+                printCalibration: data.printCalibration ?? PRINT_CALIBRATION
             },
             saved: true
         };
@@ -1504,10 +1552,7 @@ $(function () {
     };
     const setSlots = (slots, key = null) => commit({ slots }, key);
     const changeSlot = (changes, key = null) =>
-        setSlots(
-            editor.state.slots.map((slot, position) => (position === editor.selected ? { ...slot, ...changes } : slot)),
-            key
-        );
+        setSlots(math.changeSlot(editor.state.slots, editor.selected, changes), key);
     const setDates = (dates, key = null) => commit({ dates }, key);
     const changeDate = (changes, key = null) => {
         const selected = getDatePosition();
@@ -1533,7 +1578,7 @@ $(function () {
         saved.classList.toggle('is-dirty', dirty);
         if (dirty) {
             const { id, token, name, enabled, group, season, state, saved: before, first } = editor;
-            writeDraft({ version: 1, id, token, name, enabled, group, season, state, saved: before, reset: first });
+            writeDraft({ version: 2, id, token, name, enabled, group, season, state, saved: before, reset: first });
             editor.hasDraft = true;
         } else if (editor.hasDraft) {
             // Another window may have its own draft, so only the own one is removed.
@@ -1550,7 +1595,7 @@ $(function () {
     const draw = () => {
         const { state, selected, zoom, mode, cut } = editor;
         const canvas = CANVAS[state.sheetMode];
-        const slots = getSlots();
+        const { slots } = state;
         scale = math.getScale(stage.clientWidth - 32, stage.clientHeight - 32, canvas, zoom);
         sheet.style.width = canvas.width * scale + 'px';
         sheet.style.height = canvas.height * scale + 'px';
@@ -1562,12 +1607,15 @@ $(function () {
             url: (cut ?? state.picture)?.url
         });
         picture.style.transform = `scale(${scale})`;
-        cutLine.hidden = !isSheet();
+        drawGuides();
         // The edges of the holes would be hidden under the boxes.
         boxLayer.hidden = cut !== null;
         stage.dataset.mode = mode;
+        // The photos would hide what staff should compare the boxes with.
+        stage.classList.toggle('is-comparing', mode === 'box' && isFrameStepOpen());
 
         const isDate = editor.tab === 'date';
+        const partner = getPartner();
         const drawBoxes = (key, places, count, isSelected, describe) => {
             const boxes = [...boxLayer.querySelectorAll(`[data-${key}]`)];
             places.forEach((place, position) => {
@@ -1578,7 +1626,9 @@ $(function () {
                     box.tabIndex = 0;
                     box.setAttribute('role', 'button');
                     box.append(
-                        ...(key === 'date' ? [] : [create('span', 'strips-box__number')]),
+                        ...(key === 'date'
+                            ? []
+                            : [create('span', 'strips-box__number'), createIcon('fa-link strips-box__link')]),
                         ...HANDLES.map((name) => {
                             const handle = create('span', 'strips-handle strips-handle--' + name);
                             handle.dataset.handle = name;
@@ -1605,11 +1655,18 @@ $(function () {
         drawBoxes(
             'position',
             slots,
-            state.slots.length,
+            slots.length,
             (own) => !isDate && own === selected,
-            (box, { index }) => {
-                box.setAttribute('aria-label', text('box_label', String(index)));
-                box.firstChild.textContent = index;
+            (box, slot) => {
+                const isLinked = Boolean(slot.linkedSlotId);
+                const side = isSheet() ? ', ' + text(math.getHalf(slot) ? 'side_right' : 'side_left') : '';
+                box.setAttribute(
+                    'aria-label',
+                    text('box_label', String(slot.index)) + side + (isLinked ? ', ' + text('linked') : '')
+                );
+                box.firstChild.textContent = slot.index;
+                box.classList.toggle('is-linked', isLinked);
+                box.classList.toggle('is-partner', !isDate && slots[partner] === slot);
             }
         );
         const selectedDate = getDatePosition();
@@ -1623,10 +1680,47 @@ $(function () {
         find('#strips-stage-hint').textContent = text(state.slots.length === 0 ? 'hint_empty' : 'hint_' + mode);
     };
 
+    const areGuidesOn = () => find('[data-action="guides"]').getAttribute('aria-pressed') === 'true';
+    const getCorrection = () =>
+        math.addCorrections(settings.print, editor.state.printCalibration, settings.printLimits);
+    /** The cut, the safe zone, and what a correction of the print cuts off. They are never printed. */
+    const drawGuides = () => {
+        const isOn = areGuidesOn();
+        const canvas = CANVAS[editor.state.sheetMode];
+        const { safeZone } = editor.state.cutGuide;
+        const createArea = (name, { x, y, w, h }) => {
+            const area = create('span', 'strips-guide strips-guide--' + name);
+            Object.assign(area.style, {
+                left: x * scale + 'px',
+                top: y * scale + 'px',
+                width: w * scale + 'px',
+                height: h * scale + 'px'
+            });
+
+            return area;
+        };
+        const lost = isOn ? math.getLostParts(canvas, getCorrection()) : [];
+        const safe = (isOn && safeZone ? (isSheet() ? [0, math.HALF] : [0]) : []).map((left) => ({
+            x: left + safeZone,
+            y: safeZone,
+            w: math.HALF - 2 * safeZone,
+            h: math.HEIGHT - 2 * safeZone
+        }));
+        cutLine.hidden = !isOn || !isSheet();
+        guideLayer.replaceChildren(
+            ...lost.map((area) => createArea('lost', area)),
+            ...safe.map((area) => createArea('safe', area)),
+            cutLine
+        );
+        find('#strips-legend').hidden = !isOn;
+        find('[data-legend="cut"]').hidden = !isSheet();
+        find('[data-legend="safe"]').hidden = !safeZone;
+        find('[data-legend="lost"]').hidden = lost.length === 0;
+    };
+
     const drawLines = ({ x, y } = { x: [], y: [] }) => {
-        const doubled = editor?.state.isTwin ? x.flatMap((line) => [line, line + math.HALF]) : x;
         lineLayer.replaceChildren(
-            ...doubled.map((line) => {
+            ...x.map((line) => {
                 const element = create('span', 'strips-line strips-line--x');
                 element.style.left = line * scale + 'px';
 
@@ -1687,11 +1781,10 @@ $(function () {
             ...editor.state[kind].filter((box, position) => position !== selected)
         ],
         threshold: isSnapOn() ? 7 / scale : 0,
-        ...(kind === 'dates' ? { limits: math.DATE_LIMITS } : { canChangeHalf: isSheet() && !editor.state.isTwin })
+        ...(kind === 'dates'
+            ? { limits: math.DATE_LIMITS }
+            : { canChangeHalf: isSheet() && math.findPartner(editor.state.slots, selected) < 0 })
     });
-    const replaceBox = (kind, position, box) => {
-        editor.state[kind] = editor.state[kind].map((other, place) => (place === position ? box : other));
-    };
 
     let drag = null;
 
@@ -1710,6 +1803,7 @@ $(function () {
             id: event.pointerId,
             handle: editor.mode === 'box' || kind === 'dates' ? (event.target.dataset.handle ?? '') : '',
             start: editor.state[kind][position],
+            all: editor.state[kind],
             x: event.clientX,
             y: event.clientY,
             // A tap only selects the box.
@@ -1729,7 +1823,7 @@ $(function () {
         }
         drag.isMoving = true;
         const [dx, dy] = [wayX / scale, wayY / scale];
-        const { kind, position, handle, start } = drag;
+        const { kind, position, handle, start, all: before } = drag;
         let box;
         let lines;
         if (editor.mode === 'photo' && kind === 'slots') {
@@ -1740,7 +1834,11 @@ $(function () {
                 ? math.resizeBox(start, handle, dx, dy, options)
                 : math.moveBox(start, dx, dy, options));
         }
-        replaceBox(kind, position, box);
+        // From the beginning of the drag, so that nothing adds up for the linked box
+        editor.state[kind] =
+            kind === 'slots'
+                ? math.changeSlot(before, position, box)
+                : before.map((other, place) => (place === position ? box : other));
         editor.cut = null;
         draw();
         drawLines(lines);
@@ -1751,14 +1849,14 @@ $(function () {
         if (!drag || event.pointerId !== drag.id) {
             return;
         }
-        const { isMoving, kind, position, start } = drag;
+        const { isMoving, kind, all: before } = drag;
         drag = null;
         drawLines();
         if (!isMoving) {
             return;
         }
         if (event.type === 'pointercancel') {
-            replaceBox(kind, position, start);
+            editor.state[kind] = before;
         }
         commit({});
     };
@@ -1861,6 +1959,10 @@ $(function () {
         all('[data-box]').forEach((input) => {
             input.value = slot[input.dataset.box];
         });
+        const { safeZone } = editor.state.cutGuide;
+        const isNear = math.isNearEdge(slot, safeZone);
+        find('#strips-near').hidden = !isNear;
+        find('#strips-near span').textContent = isNear ? text('near_edge', formatMillimeters(safeZone)) : '';
         const place = math.placePhoto(getSampleSize(slot.index), slot);
         all('[data-photo]').forEach((input) => {
             input.value = slot[input.dataset.photo];
@@ -1882,7 +1984,9 @@ $(function () {
     const drawDatePanel = () => {
         const date = getDate();
         const half = getDateHalf();
-        find('#strips-date-sides').hidden = !isSheet() || editor.state.isTwin;
+        find('#strips-date-twin-row').hidden = !isSheet();
+        find('#strips-date-twin').checked = editor.state.isDateTwin;
+        find('#strips-date-sides').hidden = !isSheet() || editor.state.isDateTwin;
         all('[data-date-half]').forEach((button) => press(button, Number(button.dataset.dateHalf) === half));
         find('#strips-date-on').checked = date !== null;
         find('#strips-date-box').hidden = !date;
@@ -1898,19 +2002,21 @@ $(function () {
 
     const drawPanel = () => {
         const { state, selected, cut, suggested } = editor;
-        const { slots, isTwin, renderLayer } = state;
+        const { slots, renderLayer } = state;
         const slot = getSlot();
         const count = math.countPhotos(slots);
         find('#strips-start').hidden = slots.length > 0;
         find('#strips-count').hidden = slots.length === 0;
         find('#strips-count').textContent = text('guests_take', countText(count));
-        find('#strips-twin-row').hidden = !isSheet();
-        find('#strips-twin').checked = isTwin;
-        find('#strips-twin-text').textContent = text(isTwin ? 'twin_on' : 'twin_off');
+        const links = math.getLinkState(slots);
+        find('#strips-links-row').hidden = !isSheet() || slots.length === 0;
+        find('#strips-links').checked = links === 'all';
+        find('#strips-links').indeterminate = links === 'some';
+        find('#strips-links-text').textContent = text('links_' + links);
         find('#strips-box').hidden = !slot;
         find('#strips-no-box').hidden = slot !== null || slots.length === 0;
         if (slot) {
-            const side = isSheet() && !isTwin ? text(math.getHalf(slot) ? 'side_right' : 'side_left') : '';
+            const side = isSheet() ? text(math.getHalf(slot) ? 'side_right' : 'side_left') : '';
             find('#strips-box-title').textContent = text('box_title', String(slot.index)) + (side ? ' – ' + side : '');
             find('#strips-numbers').replaceChildren(
                 ...math.getChoices(slots, selected).map((number) => {
@@ -1926,6 +2032,13 @@ $(function () {
                     return button;
                 })
             );
+            const isLinked = getPartner() >= 0;
+            const linkButton = find('[data-action="link"]');
+            find('#strips-link-row').hidden = !isSheet();
+            press(linkButton, isLinked);
+            linkButton.querySelector('.fa').className = 'fa ' + (isLinked ? 'fa-link' : 'fa-link-slash');
+            linkButton.lastElementChild.textContent = text(isLinked ? 'linked' : 'link');
+            find('#strips-link-text').textContent = text(isLinked ? 'linked_text' : 'link_text');
             drawBoxFields();
             all('[data-photo-value]').forEach((button) => {
                 const [field, value] = button.dataset.photoValue.split(':');
@@ -1949,13 +2062,111 @@ $(function () {
 
         find('[data-action="undo"]').disabled = !editor.history.canUndo();
         find('[data-action="redo"]').disabled = !editor.history.canRedo();
-        find('[data-action="add"]').disabled = !math.canAdd(slots, isTwin);
-        find('[data-action="duplicate"]').disabled = !math.canAdd(slots, isTwin);
+        find('[data-action="add"]').disabled = !math.canAdd(slots, isPaired());
+        find('[data-action="duplicate"]').disabled = !math.canAdd(slots, getPartner() >= 0);
         find('[data-action="suggest"]').disabled = !state.picture;
         find('[data-action="smaller"]').disabled = editor.zoom <= 1;
         find('[data-action="larger"]').disabled = editor.zoom >= 4;
         drawGroup();
         drawDatePanel();
+        drawFound();
+        drawAdvanced();
+    };
+
+    // ---------------------------------------------------------------- what was found in the picture
+
+    const getFound = () => {
+        const { picture: current } = editor.state;
+        if (!current) {
+            return { source: null };
+        }
+
+        return current.source === undefined && editor.found?.name === current.name ? editor.found : current;
+    };
+    const hasFrames = () => getFound().source === 'frames';
+    // Staff have not said yet what to do with the frames.
+    const isFrameStepOpen = () => hasFrames() && editor.hiddenGuide !== editor.state.picture.name;
+
+    /** The next step after an import: clear the photo areas, look, and save */
+    const drawFound = () => {
+        const { state } = editor;
+        const card = find('#strips-found');
+        const { slots: found = [], problem, front, cutLine: line, areFramesCut } = getFound();
+        const isNew = isDirty() && editor.hiddenGuide !== state.picture?.name;
+        let kind = '';
+        if (isFrameStepOpen()) {
+            kind = 'frames';
+        } else if (isNew && areFramesCut && state.renderLayer === OVERLAY) {
+            kind = 'done';
+        } else if (isNew && problem && state.slots.length === 0) {
+            kind = 'problem';
+        }
+        const words = [];
+        if (kind === 'frames') {
+            words.push(text('frames_text'));
+        } else if (kind === 'done') {
+            words.push(text('frames_done_text'));
+        } else if (kind === 'problem') {
+            words.push(text('problem_' + problem), text('problem_place'));
+        }
+        const isFrontKnown = ['frames', 'done'].includes(kind);
+        if (isFrontKnown && front === 'kept') {
+            words.push(text('front_kept'));
+        }
+        const isLost = isFrontKnown && front === 'lost';
+        const lineText =
+            isNew && kind !== 'done' && line && !(line.isStraight && line.isCentered)
+                ? text(line.isStraight ? 'line_beside' : 'line_not_straight', String(line.top), String(line.bottom))
+                : '';
+        card.hidden = kind === '' && lineText === '';
+        card.dataset.kind = kind || 'line';
+        card.querySelector('.strips-found__icon').className =
+            'strips-found__icon fa ' +
+            ({ frames: 'fa-wand-magic-sparkles', done: 'fa-circle-check' }[kind] ?? 'fa-circle-info');
+        find('#strips-found-title').textContent =
+            {
+                frames: text('frames_title', String(found.length)),
+                done: text('frames_done_title'),
+                problem: text('problem_title')
+            }[kind] ?? text('line_title');
+        find('#strips-found-text').replaceChildren(...words.map((item) => create('p', '', item)));
+        find('#strips-found-lost').hidden = !isLost;
+        find('#strips-found-lost span').textContent = isLost
+            ? text(kind === 'done' ? 'front_lost_done' : 'front_lost')
+            : '';
+        find('#strips-found-line').hidden = !lineText;
+        find('#strips-found-line').textContent = lineText;
+        card.querySelector('[data-action="cut-frames"]').hidden = kind !== 'frames';
+        card.querySelector('[data-action="save"]').hidden = kind !== 'done';
+        find('[data-action="hide-found"]').textContent = text(kind === 'frames' ? 'frames_later' : 'close');
+        find('#strips-cut-frames').hidden = !hasFrames();
+    };
+
+    // ---------------------------------------------------------------- safe zone and correction of the print
+
+    // 300 pixels for an inch
+    const formatMillimeters = (pixels) =>
+        (pixels * 0.0846667).toLocaleString(getLocale(), { maximumFractionDigits: 1 }) + ' mm';
+    const drawAdvanced = () => {
+        const { cutGuide, printCalibration } = editor.state;
+        const values = { ...cutGuide, ...printCalibration };
+        all('[data-advanced]').forEach((input) => {
+            const field = input.dataset.advanced;
+            input.value = values[field];
+            const words = input.closest('label').querySelector('small');
+            if (field === 'offsetX' || field === 'offsetY') {
+                const way = { offsetX: ['left', 'right'], offsetY: ['up', 'down'] }[field][Number(values[field] > 0)];
+                words.textContent = values[field]
+                    ? text('print_' + way, formatMillimeters(Math.abs(values[field])))
+                    : text('print_none');
+            } else if (field === 'safeZone') {
+                words.textContent = formatMillimeters(values[field]);
+            }
+        });
+        const isPrinterCorrected = Object.entries(PRINT_CALIBRATION).some(
+            ([field, value]) => settings.print[field] !== value
+        );
+        find('#strips-printer').textContent = text(isPrinterCorrected ? 'printer_corrected' : 'printer_plain');
     };
 
     const drawCut = (kind) => {
@@ -2005,13 +2216,19 @@ $(function () {
         const state = find('#strips-preview-state');
         const button = find('[data-action="toggle-preview"]');
         let shown = null;
+        // "picture" as guests see it, or "sheet" as it goes to the printer
+        let view = 'picture';
         let timer;
         let isDrawing = false;
         let duration = 0;
 
         const isOpen = () => root.classList.contains('has-preview');
         // The name and the group do not change the picture.
-        const getKey = () => JSON.stringify(editor.state);
+        const getKey = () => view + JSON.stringify(editor.state);
+        const setView = (value) => {
+            view = value;
+            all('[data-preview]').forEach((item) => press(item, item.dataset.preview === value));
+        };
 
         const load = async () => {
             clearTimeout(timer);
@@ -2033,7 +2250,11 @@ $(function () {
             const start = performance.now();
             let result = '';
             try {
-                const blob = await request('preview', { data: getPreviewData() }, true);
+                const blob = await request(
+                    'preview',
+                    { data: getPreviewData(), ...(view === 'sheet' ? { sheet: '1' } : {}) },
+                    true
+                );
                 URL.revokeObjectURL(image.src);
                 image.src = URL.createObjectURL(blob);
                 image.hidden = false;
@@ -2053,7 +2274,7 @@ $(function () {
             }
             shown = key;
             message.textContent = result;
-            state.textContent = text('preview_current');
+            state.textContent = text(view === 'sheet' ? 'preview_current_sheet' : 'preview_current');
             update();
         };
         const update = () => {
@@ -2081,8 +2302,14 @@ $(function () {
             load,
             update,
             toggle: () => toggle(!isOpen()),
+            open: () => toggle(true),
+            show: (value) => {
+                setView(value);
+                toggle(true);
+            },
             reset: () => {
                 shown = null;
+                setView('picture');
                 image.hidden = true;
                 message.textContent = '';
                 // Beside the boxes if there is space for both
@@ -2095,57 +2322,85 @@ $(function () {
 
     // ---------------------------------------------------------------- actions
 
-    const setTwin = async (isOn) => {
+    const askLink = () =>
+        ask({
+            title: text('links_title'),
+            content: text('links_question'),
+            buttons: [
+                ['', text('cancel'), false],
+                ['link', text('links_yes'), true]
+            ]
+        });
+    const setLinks = async (isOn) => {
         if (!isOn) {
-            commit({ isTwin: false, slots: getSlots(), dates: getDates() });
+            setSlots(math.unlink(editor.state.slots));
 
             return;
         }
-        const { slots, isLossy } = math.makeTwin(editor.state.slots);
-        const { dates, isLossy: isDateLossy } = math.makeTwinDates(editor.state.dates);
-        if (isLossy || isDateLossy) {
+        const { slots, isLossy } = math.linkAll(editor.state.slots);
+        if (isLossy && (await askLink()) !== 'link') {
+            drawPanel();
+
+            return;
+        }
+        setSlots(slots);
+        if (math.getLinkState(slots) !== 'all') {
+            toast(text('links_full'), 'isError', 6000);
+        }
+    };
+
+    const setDateTwin = async (isOn) => {
+        const { state } = editor;
+        if (!isOn) {
+            commit({ isDateTwin: false, dates: getDates() });
+
+            return;
+        }
+        const { dates, isLossy } = math.makeTwinDates(state.dates);
+        if (isLossy) {
             const answer = await ask({
-                title: text('twin_title'),
-                content: text('twin_text'),
+                title: text('date_twin_title'),
+                content: text('date_twin_text'),
                 buttons: [
                     ['', text('cancel'), false],
-                    ['twin', text('twin_yes'), true]
+                    ['twin', text('date_twin_yes'), true]
                 ]
             });
             if (answer !== 'twin') {
-                find('#strips-twin').checked = false;
+                find('#strips-date-twin').checked = false;
 
                 return;
             }
         }
-        editor.selected = Math.min(editor.selected, slots.length - 1);
-        commit({ isTwin: true, slots, dates });
+        commit({ isDateTwin: true, dates });
     };
 
     const replacePicture = (next) => {
         const { state } = editor;
         const changes = { picture: next, renderLayer: next.renderLayer, sheetMode: next.sheetMode };
-        const twin = math.findTwin(next.slots.map(math.createSlot), 4);
         if (state.slots.length === 0) {
-            changes.slots = twin ?? next.slots.map(math.createSlot);
-            changes.isTwin = next.sheetMode === SHEET && (twin !== null || next.slots.length === 0);
+            changes.slots = next.slots.map(math.createSlot);
         } else if (next.sheetMode !== state.sheetMode) {
             // From a strip to a sheet with two of them, or only the left half of a sheet
-            const isWider = next.sheetMode === SHEET;
-            changes.slots = isWider || state.isTwin ? state.slots : math.makeTwin(state.slots).slots;
-            changes.isTwin = isWider;
+            changes.slots = next.sheetMode === SHEET ? math.toSheet(state.slots) : math.toStrip(state.slots);
         }
-        if ('isTwin' in changes) {
-            changes.dates = math.convertDates(state.dates, state, {
-                isTwin: changes.isTwin,
-                isSheet: next.sheetMode === SHEET
-            });
+        if (next.sheetMode !== state.sheetMode) {
+            changes.isDateTwin = next.sheetMode === SHEET;
+            changes.dates = math.convertDates(
+                state.dates,
+                { isTwin: state.isDateTwin },
+                { isTwin: changes.isDateTwin, isSheet: next.sheetMode === SHEET }
+            );
         }
         editor.suggested = next.renderLayer;
         if (changes.slots) {
             editor.selected = changes.slots.length ? 0 : -1;
         }
-        const isCovered = state.slots.length > 0 && state.renderLayer === OVERLAY && next.renderLayer !== OVERLAY;
+        const isCovered =
+            state.slots.length > 0 &&
+            state.renderLayer === OVERLAY &&
+            next.renderLayer !== OVERLAY &&
+            next.source !== 'frames';
         commit(changes);
         if (isCovered) {
             ask({ title: text('replaced'), content: text('covered') });
@@ -2165,6 +2420,23 @@ $(function () {
             await ask({ title: text('not_saved'), content: text('no_boxes') });
 
             return false;
+        }
+        if (isFrameStepOpen()) {
+            const choice = await ask({
+                title: text('frames_save_title'),
+                content: text('frames_save_text'),
+                buttons: [
+                    ['', text('cancel'), false],
+                    ['keep', text('frames_later'), false],
+                    ['cut', text('frames_save_yes'), true]
+                ]
+            });
+            if (choice === '' || (choice === 'cut' && !(await cutFrames()))) {
+                return false;
+            }
+            if (choice === 'keep') {
+                editor.hiddenGuide = editor.state.picture.name;
+            }
         }
         const opened = editor;
         const content = getContent();
@@ -2318,9 +2590,9 @@ $(function () {
     };
 
     const cut = async () => {
-        const slots = getSlots();
         const kind = getCutKind();
         const { state } = editor;
+        const { slots } = state;
         let place = null;
         const answer = await run(async () => {
             try {
@@ -2350,30 +2622,69 @@ $(function () {
         }
     };
 
+    /** Makes exactly the empty photo frames of Canva see-through. */
+    const cutFrames = async () => {
+        const { picture: before, slots } = editor.state;
+        const opened = editor;
+        let isGone = false;
+        const answer = await run(async () => {
+            try {
+                return await request('cut', { picture: before.name, id: editor.id ?? '', mode: 'frames' });
+            } catch (error) {
+                if (error.reason !== 'no_area') {
+                    throw error;
+                }
+                isGone = true;
+
+                return undefined;
+            }
+        });
+        if (isGone) {
+            await ask({ title: text('error_title'), content: text('frames_gone') });
+        }
+        if (!answer || editor !== opened) {
+            return false;
+        }
+        const { picture: next } = answer;
+        const old = (before.slots ?? editor.found?.slots ?? []).map(({ x, y, w, h }) => [x, y, w, h].join());
+        commit({
+            picture: { ...next, areFramesCut: true },
+            renderLayer: OVERLAY,
+            // The new boxes go a bit under the edge of the artwork. Boxes that staff have moved stay.
+            slots: slots.map((slot) => {
+                const place = next.slots[old.indexOf([slot.x, slot.y, slot.w, slot.h].join())];
+
+                return place ? { ...slot, x: place.x, y: place.y, w: place.w, h: place.h } : slot;
+            })
+        });
+        editor.suggested = OVERLAY;
+        setMode('box');
+        preview.open();
+
+        return true;
+    };
+
     const suggest = async () => {
         const answer = await run(() => request('suggest', { picture: editor.state.picture.name, id: editor.id ?? '' }));
         if (!answer) {
             return;
         }
         if (answer.shotCount === 0) {
-            await ask({ title: text('suggest'), content: text('suggest_none') });
+            await ask({
+                title: text('suggest'),
+                content: [text('problem_' + (answer.problem ?? 'none')), text('problem_place')]
+            });
 
             return;
         }
         const slots = answer.slots.map(math.createSlot);
         const { state } = editor;
-        // Different dates stay as they are.
-        const hasTwinDates = state.isTwin || math.findTwinDates(state.dates) !== null;
-        const twin = isSheet() && hasTwinDates ? math.findTwin(slots, 4) : null;
-        const isTwin = twin !== null;
+        const isHoles = answer.source === 'holes';
         editor.selected = 0;
-        editor.suggested = OVERLAY;
-        commit({
-            slots: twin ?? slots,
-            isTwin,
-            dates: math.convertDates(state.dates, state, { isTwin, isSheet: isSheet() }),
-            renderLayer: OVERLAY
-        });
+        editor.suggested = isHoles ? OVERLAY : 'underlay';
+        editor.found = { name: state.picture.name, ...answer };
+        editor.hiddenGuide = '';
+        commit({ slots, renderLayer: isHoles ? OVERLAY : 'underlay' });
         toast(text('suggested_boxes', String(answer.slots.length)));
     };
 
@@ -2438,6 +2749,11 @@ $(function () {
         save,
         print,
         cut,
+        'cut-frames': cutFrames,
+        'hide-found': () => {
+            editor.hiddenGuide = editor.state.picture?.name ?? '';
+            refresh();
+        },
         suggest,
         'continue-draft': async () => {
             const draft = readDraft();
@@ -2458,21 +2774,51 @@ $(function () {
         'toggle-preview': () => preview.toggle(),
         'refresh-preview': () => preview.load(),
         add: () => {
-            const slots = math.addSlot(editor.state.slots, editor.selected < 0 ? undefined : editor.selected);
-            editor.selected = slots.length - 1;
-            setSlots(slots);
+            const { slots } = editor.state;
+            const next = math.addSlot(slots, editor.selected < 0 ? undefined : editor.selected, isPaired());
+            editor.selected = slots.length;
+            setSlots(next);
         },
         duplicate: () => {
-            const slots = math.duplicateSlot(editor.state.slots, editor.selected);
-            editor.selected = slots.length - 1;
-            setSlots(slots);
-            toast(text('duplicated', String(slots[editor.selected].index)));
+            const { slots } = editor.state;
+            const next = math.duplicateSlot(slots, editor.selected);
+            editor.selected = slots.length;
+            setSlots(next);
+            toast(text('duplicated', String(next[editor.selected].index)));
         },
         remove: () => {
             const slots = math.removeSlot(editor.state.slots, editor.selected);
             editor.selected = Math.min(editor.selected, slots.length - 1);
             setSlots(slots);
         },
+        link: async () => {
+            const { slots } = editor.state;
+            if (getPartner() >= 0) {
+                setSlots(math.unlink(slots, editor.selected));
+
+                return;
+            }
+            const next = math.linkSlot(slots, editor.selected);
+            if (next.isLossy && (await askLink()) !== 'link') {
+                return;
+            }
+            setSlots(next.slots);
+            if (next.slots === slots) {
+                toast(text('links_full'), 'isError', 6000);
+            }
+        },
+        guides: () => {
+            const isOn = !areGuidesOn();
+            press(find('[data-action="guides"]'), isOn);
+            try {
+                localStorage.setItem(GUIDES, isOn ? 'on' : 'off');
+            } catch {
+                // They are on again next time.
+            }
+            draw();
+        },
+        'show-sheet': () => preview.show('sheet'),
+        'reset-print': () => commit({ printCalibration: PRINT_CALIBRATION }),
         snap: () => press(find('[data-action="snap"]'), !isSnapOn()),
         undo: () => travel('undo'),
         redo: () => travel('redo'),
@@ -2527,11 +2873,24 @@ $(function () {
         if (!button || isBusy) {
             return;
         }
-        const { action, mode, tab, even, photoValue, flip, cut: kind, dateValue, dateHalf } = button.dataset;
+        const {
+            action,
+            mode,
+            tab,
+            even,
+            photoValue,
+            flip,
+            cut: kind,
+            dateValue,
+            dateHalf,
+            preview: view
+        } = button.dataset;
         if (action) {
             actions[action]();
         } else if (mode) {
             setMode(mode);
+        } else if (view) {
+            preview.show(view);
         } else if (tab) {
             openTab(tab);
         } else if (dateValue) {
@@ -2543,7 +2902,7 @@ $(function () {
             drawPanel();
         } else if (even) {
             editor.selected = 0;
-            setSlots(math.createEvenSlots(Number(even)));
+            setSlots(math.createEvenSlots(Number(even), isSheet()));
         } else if (photoValue) {
             const [field, value] = photoValue.split(':');
             changeSlot({ [field]: value });
@@ -2583,7 +2942,7 @@ $(function () {
             }
             const box = { ...getSlot(), [input.dataset.box]: value };
             const half =
-                isSheet() && !editor.state.isTwin && input.dataset.box === 'x'
+                isSheet() && getPartner() < 0 && input.dataset.box === 'x'
                     ? math.getHalf(box)
                     : math.getHalf(getSlot());
             changeSlot(math.clampBox(box, half), 'field-' + input.dataset.box);
@@ -2613,7 +2972,28 @@ $(function () {
         })
     );
     find('#strips-filter').addEventListener('change', ({ target }) => changeSlot({ filter: target.value || null }));
-    find('#strips-twin').addEventListener('change', ({ target }) => setTwin(target.checked));
+    find('#strips-links').addEventListener('change', ({ target }) => setLinks(target.checked));
+    find('#strips-date-twin').addEventListener('change', ({ target }) => setDateTwin(target.checked));
+    all('[data-advanced]').forEach((input) =>
+        input.addEventListener('change', () => {
+            const field = input.dataset.advanced;
+            const value = Number.parseFloat(input.value.replace(',', '.'));
+            if (!Number.isNaN(value)) {
+                const limited = Math.min(Number(input.max), Math.max(Number(input.min), value));
+                const part = field === 'safeZone' ? 'cutGuide' : 'printCalibration';
+                commit(
+                    {
+                        [part]: {
+                            ...editor.state[part],
+                            [field]: field === 'bleedScale' ? Math.round(limited * 10) / 10 : Math.round(limited)
+                        }
+                    },
+                    'advanced-' + field
+                );
+            }
+            drawAdvanced();
+        })
+    );
     all('[name="strips-layer"]').forEach((input) =>
         input.addEventListener('change', () => commit({ renderLayer: input.value }))
     );
@@ -2681,6 +3061,11 @@ $(function () {
 
     find('#strips-limit').textContent = getSizeText();
     drawCut('box');
+    try {
+        press(find('[data-action="guides"]'), localStorage.getItem(GUIDES) !== 'off');
+    } catch {
+        // They are on.
+    }
     find('[data-action="pick-color"]').hidden = !('EyeDropper' in window);
     find('#strips-date-formats').append(
         ...Object.entries(settings.dates).map(([format, { text: example }]) => {

@@ -15,6 +15,7 @@ use Photobooth\Service\StripDesignService;
 use Photobooth\Utility\DesignPackage;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\PrintSheetUtility;
 use Photobooth\Utility\StripTemplateUtility;
 
 $languageService = LanguageService::getInstance();
@@ -43,6 +44,7 @@ foreach (array_keys(StripDesignService::DATE_FORMATS) as $format) {
     $dates[$format] = ['text' => StripDesignService::formatDate($format, new DateTimeImmutable()), 'letters' => StripDesignService::getDateLetters($format)];
 }
 $collageConfig = CollageConfigFactory::fromConfig($config);
+$printCorrection = PrintSheetUtility::getCorrection($config['print']);
 $settings = [
     'samples' => $samples,
     'dates' => $dates,
@@ -51,6 +53,8 @@ $settings = [
     'cameraRotation' => $collageConfig->pictureRotation,
     'maxBytes' => $getLimit(StripTemplateUtility::MAX_FILE_BYTES),
     'maxPackageBytes' => $getLimit(DesignPackage::MAX_BYTES),
+    'print' => ['offsetX' => $printCorrection['offsetX'], 'offsetY' => $printCorrection['offsetY'], 'bleedScale' => $printCorrection['bleedScale']],
+    'printLimits' => ['offset' => PrintSheetUtility::MAX_OFFSET, 'minScale' => PrintSheetUtility::MIN_SCALE, 'maxScale' => PrintSheetUtility::MAX_SCALE],
     'loginUrl' => PathUtility::getPublicPath('login'),
     'texts' => array_filter($languageService->all(), static fn (string $key): bool => str_starts_with($key, 'strips:') || str_starts_with($key, 'strip_design_'), ARRAY_FILTER_USE_KEY),
 ];
@@ -143,6 +147,7 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                     </div>
                     <div class="strips-group">
                         <button type="button" data-action="snap" aria-pressed="true" title="<?= $t('snap_help') ?>"><i class="fa fa-magnet"></i> <?= $t('snap') ?></button>
+                        <button type="button" data-action="guides" aria-pressed="true" title="<?= $t('guides_help') ?>"><i class="fa fa-border-none"></i> <?= $t('guides') ?></button>
                     </div>
                     <div class="strips-group">
                         <button type="button" data-action="undo" title="<?= $t('undo') ?>" aria-label="<?= $t('undo') ?>"><i class="fa fa-rotate-left"></i></button>
@@ -158,15 +163,34 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                     <div class="strips-sheet" id="strips-sheet"></div>
                 </div>
                 <p class="strips-hint" id="strips-stage-hint"></p>
+                <ul class="strips-legend" id="strips-legend" aria-label="<?= $t('guides') ?>">
+                    <li data-legend="cut"><span class="strips-legend__cut"></span> <?= $t('legend_cut') ?></li>
+                    <li data-legend="safe"><span class="strips-legend__safe"></span> <?= $t('legend_safe') ?></li>
+                    <li data-legend="lost"><span class="strips-legend__lost"></span> <?= $t('legend_lost') ?></li>
+                </ul>
             </section>
 
             <section class="strips-preview" id="strips-preview" aria-label="<?= $t('preview_title') ?>">
-                <h2><?= $t('preview_title') ?></h2>
+                <div class="strips-choice strips-preview__views" role="group" aria-label="<?= $t('preview') ?>">
+                    <button type="button" data-preview="picture" aria-pressed="true"><?= $t('preview_title') ?></button>
+                    <button type="button" data-preview="sheet" aria-pressed="false"><?= $t('preview_sheet') ?></button>
+                </div>
                 <div class="strips-preview__picture"><img alt="<?= $t('preview_title') ?>" hidden><p></p></div>
                 <p class="strips-hint"><span id="strips-preview-state" role="status"></span> <button type="button" class="strips-link" data-action="refresh-preview"><?= $t('preview_refresh') ?></button></p>
             </section>
 
             <aside class="strips-panel">
+                <section class="strips-found" id="strips-found" aria-labelledby="strips-found-title" aria-live="polite" hidden>
+                    <h2><i class="strips-found__icon fa" aria-hidden="true"></i> <span id="strips-found-title"></span></h2>
+                    <div id="strips-found-text"></div>
+                    <p class="strips-found__warning" id="strips-found-lost" hidden><i class="fa fa-triangle-exclamation" aria-hidden="true"></i> <span></span></p>
+                    <p id="strips-found-line" hidden></p>
+                    <div class="strips-found__buttons">
+                        <button type="button" class="strips-button" data-action="cut-frames"><i class="fa fa-scissors" aria-hidden="true"></i> <?= $t('frames_clear') ?></button>
+                        <button type="button" class="strips-button" data-action="save"><i class="fa fa-check" aria-hidden="true"></i> <?= $t('save') ?></button>
+                        <button type="button" class="strips-button strips-button--plain" data-action="hide-found"></button>
+                    </div>
+                </section>
                 <div class="strips-tabs" role="tablist">
                     <button type="button" role="tab" id="strips-tab-photos" aria-controls="strips-photos" data-tab="photos"><?= $t('tab_photos') ?></button>
                     <button type="button" role="tab" id="strips-tab-date" aria-controls="strips-date" data-tab="date"><?= $t('tab_date') ?></button>
@@ -189,13 +213,17 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                         <button type="button" data-action="add"><i class="fa fa-plus"></i> <?= $t('add_box') ?></button>
                         <button type="button" data-action="suggest"><i class="fa fa-wand-magic-sparkles"></i> <?= $t('suggest') ?></button>
                     </div>
-                    <label class="strips-switch" id="strips-twin-row">
-                        <input type="checkbox" role="switch" id="strips-twin">
-                        <span><strong><?= $t('twin') ?></strong><small id="strips-twin-text"></small></span>
+                    <label class="strips-switch" id="strips-links-row">
+                        <input type="checkbox" role="switch" id="strips-links">
+                        <span><strong><?= $t('links') ?></strong><small id="strips-links-text"></small></span>
                     </label>
                     <p class="strips-hint" id="strips-no-box"><?= $t('no_box') ?></p>
                     <div id="strips-box">
                         <h2 id="strips-box-title"></h2>
+                        <div class="strips-link-row" id="strips-link-row">
+                            <button type="button" data-action="link" aria-pressed="false" aria-describedby="strips-link-text"><i class="fa fa-link" aria-hidden="true"></i> <span></span></button>
+                            <small id="strips-link-text"></small>
+                        </div>
                         <div class="strips-row">
                             <span><?= $t('photo_number') ?></span>
                             <div class="strips-numbers" id="strips-numbers"></div>
@@ -205,6 +233,7 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                                 <label><span><?= $t('field_' . $label) ?></span><input type="number" inputmode="numeric" step="1" data-box="<?= $field ?>"></label>
                             <?php endforeach; ?>
                         </div>
+                        <p class="strips-near" id="strips-near" hidden><i class="fa fa-circle-info" aria-hidden="true"></i> <span></span></p>
                         <div class="strips-buttons">
                             <button type="button" data-action="duplicate"><i class="fa fa-clone"></i> <?= $t('duplicate_box') ?></button>
                             <button type="button" data-action="remove"><i class="fa fa-trash"></i> <?= $t('remove_box') ?></button>
@@ -245,6 +274,10 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                 </div>
 
                 <div class="strips-tabpage" role="tabpanel" id="strips-date" aria-labelledby="strips-tab-date" hidden>
+                    <label class="strips-switch" id="strips-date-twin-row">
+                        <input type="checkbox" role="switch" id="strips-date-twin">
+                        <span><strong><?= $t('date_twin') ?></strong></span>
+                    </label>
                     <div class="strips-choice" id="strips-date-sides" role="group" aria-label="<?= $t('date_side') ?>">
                         <button type="button" data-date-half="0"><?= $t('side_left') ?></button>
                         <button type="button" data-date-half="1"><?= $t('side_right') ?></button>
@@ -305,6 +338,9 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                     <p class="strips-hint" id="strips-layer-hint" hidden><?= $t('layer_needs_png') ?></p>
                     <h2><?= $t('cut') ?></h2>
                     <p><?= $t('cut_text') ?></p>
+                    <div class="strips-buttons" id="strips-cut-frames" hidden>
+                        <button type="button" data-action="cut-frames"><i class="fa fa-wand-magic-sparkles"></i> <?= $t('frames_clear') ?></button>
+                    </div>
                     <div id="strips-cut">
                         <div class="strips-choice">
                             <button type="button" data-cut="box" aria-pressed="true"><?= $t('cut_box') ?></button>
@@ -335,6 +371,26 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                     <div class="strips-buttons">
                         <button type="button" data-action="replace"><i class="fa fa-upload"></i> <?= $t('replace') ?></button>
                     </div>
+                    <details class="strips-advanced" id="strips-advanced">
+                        <summary><?= $t('advanced') ?></summary>
+                        <h3><?= $t('print_correction') ?></h3>
+                        <p><?= $t('print_correction_text') ?></p>
+                        <p><span id="strips-printer"></span> <a href="<?= PathUtility::getPublicPath('admin/print') ?>"><?= $t('print_alignment_open') ?></a></p>
+                        <div class="strips-advanced__fields">
+                            <label><span><?= $t('print_x') ?></span><input type="number" inputmode="text" step="1" min="-<?= PrintSheetUtility::MAX_OFFSET ?>" max="<?= PrintSheetUtility::MAX_OFFSET ?>" data-advanced="offsetX"><small></small></label>
+                            <label><span><?= $t('print_y') ?></span><input type="number" inputmode="text" step="1" min="-<?= PrintSheetUtility::MAX_OFFSET ?>" max="<?= PrintSheetUtility::MAX_OFFSET ?>" data-advanced="offsetY"><small></small></label>
+                            <label><span><?= $t('print_scale') ?></span><input type="number" inputmode="decimal" step="0.1" min="<?= PrintSheetUtility::MIN_SCALE ?>" max="<?= PrintSheetUtility::MAX_SCALE ?>" data-advanced="bleedScale"><small><?= $t('print_scale_text') ?></small></label>
+                        </div>
+                        <div class="strips-buttons">
+                            <button type="button" data-action="show-sheet"><i class="fa fa-eye"></i> <?= $t('print_show') ?></button>
+                            <button type="button" data-action="reset-print"><?= $t('print_reset') ?></button>
+                        </div>
+                        <h3><?= $t('safe_zone') ?></h3>
+                        <p><?= $t('safe_zone_text') ?></p>
+                        <div class="strips-advanced__fields">
+                            <label><span><?= $t('safe_zone_size') ?></span><input type="number" inputmode="numeric" step="1" min="0" max="<?= StripDesignService::MAX_SAFE_ZONE ?>" data-advanced="safeZone"><small></small></label>
+                        </div>
+                    </details>
                 </div>
 
                 <div class="strips-tabpage" role="tabpanel" id="strips-guests" aria-labelledby="strips-tab-guests" hidden>

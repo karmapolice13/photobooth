@@ -180,6 +180,13 @@ $(function () {
         return false;
     });
 
+    $('#print-alignment').on('click', function (ev) {
+        ev.preventDefault();
+        window.open('../admin/print');
+
+        return false;
+    });
+
     $('#qr-download').on('click', function (ev) {
         ev.preventDefault();
         window.open('../admin/download');

@@ -212,14 +212,16 @@ A strip design is your own artwork, for example from Canva, with places for 1 to
 Open the admin panel and choose **Strip Designs** in the menu, or **Open Strip Designs** in the **Strips and collages** section.
 
 1. Download your design from Canva as PNG or JPG: 600 x 1800 px for one strip, or 1200 x 1800 px for a sheet with two strips. Larger pictures of the same shape work too. A poster or photo that only shows strips is refused.
-2. Choose **Upload picture or design**, or drag the file onto the page. If the picture has see-through areas, the boxes for the photos are already there.
-3. Without see-through areas, tap the number of photos. Drag the boxes to their places and pull the white dots to change the size. You can also type the numbers, or use the arrow keys.
+2. Choose **Upload picture or design**, or drag the file onto the page. If the picture has see-through areas or empty photo frames of Canva, the boxes for the photos are already there. For the frames, tap **Make them see-through**. Then you can save.
+3. If nothing was found, the page says why. Tap the number of photos. Drag the boxes to their places and pull the white dots to change the size. You can also type the numbers, or use the arrow keys.
 4. Tap a box to choose its photo number. If another box of the same strip has this number, the two swap. Below, set the zoom, position, rotation, and filter of the photo, or drag the photo itself after tapping **Move photo**.
-5. On a sheet, **Both strips the same** lets the right strip follow the left one. Turn it off to edit each strip on its own.
+5. On a sheet, the boxes of the two strips are linked: size, height on the strip, photo number, and photo settings change on both. Only the distance from the left belongs to each box alone. Tap **Linked** to free one box, or turn off **Change both strips together** for all.
 6. **Finished picture** shows what the booth prints, with sample photos. **Test print** sends one sheet to the printer of this computer. It does not count as a print of a guest, but as one sheet in the paper counter and the daily summary. A canceled test print counts too, because the booth cannot see that. Then correct the number in the staff panel. The frame, text, and QR code from the print settings are not on it.
 7. **Save**, then reload the booth.
 
-Under **Template**, choose whether the template or the photos are in front. **Cut out holes** makes see-through holes in a template without them, for example with round corners. The imported picture is kept, so you can always go back to it. If you move a box later, cut the holes again.
+**Guides** shows where the printer cuts and the safe zone. Keep text and faces inside. The guides are never printed.
+
+Under **Template**, choose whether the template or the photos are in front. **Cut out holes** makes see-through holes in a template without them, for example with round corners. The imported picture is kept, so you can always go back to it. If you move a box later, cut the holes again. **Advanced** has a print correction only for this design. For all designs, use [Print alignment](windows-booth.md#print-alignment).
 
 Under **Guests**, turn the design on or off, and put designs with different numbers of photos into one group. Guests then choose, for example, 3 or 4 photos.
 
@@ -258,7 +260,7 @@ You can also change the picture inside the ZIP:
 - The ending must fit the picture. Renaming a JPG to `.png` does not work.
 - The booth saves the picture again as a PNG, without anything hidden in the file.
 - A ZIP can have up to 64 MB, and a picture in it up to 40 MB. A lower limit of PHP counts first.
-- A design from a newer version of the app needs an update of the booth first.
+- A design from a newer version of the app needs an update of the booth first. For a booth with version 1.3.0 or older, choose **For a booth with version 1.3.0 or older** under **Download**. The links and the print correction are not in this file.
 
 ### Date on the strip
 
@@ -267,7 +269,7 @@ Open a design, choose **Date**, and turn on **Show the date**. The date gets a c
 - Drag it, pull its two white dots, use the arrow keys, or type the numbers. The text is as large as its box allows. The box can be 24 to 200 px high.
 - **Format:** `December 28, 2026`, `12.28.2026`, or `28 Dec 2026`. Month names are always English.
 - **Font, alignment, and color:** choose a brand color or your own. In Chrome and Edge, **Pipette** takes a color from the artwork.
-- On a sheet with **Both strips the same**, both strips get the same date. Otherwise, choose **Left strip** or **Right strip** first.
+- On a sheet with **Same date on both strips**, both strips get the same date. Otherwise, choose **Left strip** or **Right strip** first.
 
 The printed date is the day of the first photo, in the time zone under **Timezone** in the settings. It stays the same when guests take the last photo after midnight, choose a filter later, or print again. Finished strips from before do not get a date.
 
