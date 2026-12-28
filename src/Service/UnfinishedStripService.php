@@ -163,6 +163,18 @@ final class UnfinishedStripService
     }
 
     /**
+     * True if guests are taking a strip, or may be asked to continue it. It changes nothing and waits for nobody.
+     *
+     * @phpstan-impure
+     */
+    public function isWaiting(): bool
+    {
+        $strip = $this->read();
+
+        return $strip !== null && $this->getSecondsLeft($strip) > 0;
+    }
+
+    /**
      * What the page needs to go on, or null if the offer has ended.
      *
      * @param string $session Of the browser that continues. The prints of this guest still count, also in a new session.

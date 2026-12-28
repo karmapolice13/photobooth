@@ -281,6 +281,7 @@ The guest screens can wear a look for Christmas, Halloween, or summer. Open **Bo
 
 - **One look every day:** tap its picture. It is saved at once and marked *In use*. **View large** shows it in large first.
 - **Change by date:** turn on the switch, then tap one look for each season. The page shows the dates and which look guests see today. Outside of the seasons, the booth shows the normal screens.
+- **Randomize theme:** tick the box, and the booth shows all screens of the chosen theme in random order, instead of one. With **Change by date**, the theme is the season of today. Your own screens of that theme take part, too. The next screen comes after each visit, or after 10 minutes without one, and each screen comes once before one comes again. The normal screens have nothing to mix. Open the booth with `http://localhost`, as in the command above, because phones and other computers never change the screen. An event always shows its one screen.
 
 When guests see it:
 

@@ -243,6 +243,7 @@ final class BoothScreensEndpointTest extends TestCase
     {
         $this->send('test-login');
         $this->choose('season', 'summer-c');
+        $this->choose('season_random', 'on');
         $this->choose('season_halloween', 'halloween-c');
         $this->choose('animations', 'off');
         $this->choose('motion_strip', 'develop');
@@ -257,7 +258,60 @@ final class BoothScreensEndpointTest extends TestCase
         ]);
         self::assertSame([200, 'success'], [$status, $answer['status'] ?? null], (string) json_encode($answer));
         $ui = $this->readConfig()['ui'];
-        self::assertSame(['modern', 'summer-c', 'halloween-c', false, 'develop'], [$ui['style'], $ui['season'], $ui['season_halloween'], $ui['animations'], $ui['motion_strip']]);
+        self::assertSame(['modern', 'summer-c', true, 'halloween-c', false, 'develop'], [$ui['style'], $ui['season'], $ui['season_random'], $ui['season_halloween'], $ui['animations'], $ui['motion_strip']]);
+    }
+
+    public function testARandomThemeChangesAfterAPhotoOfTheBooth(): void
+    {
+        foreach (['summer-a', 'summer-b'] as $look) {
+            file_put_contents($this->root . '/resources/css/season-' . $look . '.css', '');
+        }
+        $this->send('test-login');
+        self::assertSame(400, $this->choose('season_random', 'true')[0]);
+        $this->choose('season', 'summer-c');
+        [$status, $state] = $this->choose('season_random', 'on');
+        self::assertSame([200, 'summer-c', 'summer-c'], [$status, $state['season'], $state['today']]);
+        self::assertSame(['on' => true, 'theme' => 'summer', 'screens' => ['christmas' => ['christmas-b'], 'halloween' => [], 'summer' => ['summer-a', 'summer-b', 'summer-c']]], $state['random']);
+        self::assertTrue($this->readConfig()['ui']['season_random']);
+
+        $ask = function (string $query = '?waiting=1', bool $isPhone = false): string {
+            $handle = curl_init($this->baseUrl . 'stripMenu.php' . $query);
+            curl_setopt_array($handle, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $isPhone ? ['X-Forwarded-For: 192.168.4.20'] : []]);
+
+            return json_decode((string) curl_exec($handle), true, flags: JSON_THROW_ON_ERROR)['season']['look'];
+        };
+        $takePhoto = function (bool $isPhone = false): void {
+            $image = imagecreatetruecolor(64, 48);
+            ob_start();
+            imagejpeg($image);
+            $handle = curl_init($this->baseUrl . 'capture.php');
+            curl_setopt_array($handle, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_HTTPHEADER => ['Cookie: ' . $this->cookie, ...($isPhone ? ['X-Forwarded-For: 192.168.4.20'] : [])],
+                CURLOPT_POSTFIELDS => http_build_query(['csrf' => $this->csrf, 'style' => 'photo', 'canvasimg' => 'data:image/jpeg;base64,' . base64_encode((string) ob_get_clean())]),
+            ]);
+            self::assertSame('image', json_decode((string) curl_exec($handle), true)['success'] ?? null);
+        };
+        $config = $this->readConfig();
+        $config['preview'] = ['mode' => 'device_cam', 'camTakesPic' => true] + ($config['preview'] ?? []);
+        file_put_contents($this->root . '/config/my.config.inc.php', '<?php return ' . var_export($config, true) . ';');
+
+        self::assertSame(['summer-c', 'summer-c'], [$ask(), $ask()]);
+        $takePhoto(true);
+        self::assertSame('summer-c', $ask());
+        $takePhoto();
+        self::assertSame(['summer-c', 'summer-c'], [$ask(''), $ask('?waiting=1', true)], 'Only the start page of the booth moves it, while it waits.');
+        $second = $ask();
+        self::assertNotSame('summer-c', $second);
+        self::assertSame([$second, $second], [$ask(), $this->send('screens.php')[1]['today']]);
+        $takePhoto();
+        $third = $ask();
+        self::assertSame(['summer-a', 'summer-b'], array_values(array_intersect(['summer-a', 'summer-b'], [$second, $third])));
+
+        // The chosen screen is still there.
+        [, $state] = $this->choose('season_random', 'off');
+        self::assertSame(['summer-c', 'summer-c', false], [$state['season'], $state['today'], $state['random']['on']]);
+        self::assertSame('summer-c', $ask());
     }
 
     public function testTheStartPageSwitchesAreTheSettings(): void
