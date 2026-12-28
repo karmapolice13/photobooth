@@ -23,10 +23,10 @@ The guest flow stays the same at events. Everything must work there without inte
 | Own strip design with names and date | Built: **Strip Designs**, from Canva or as a design file |
 | Own guest screens | Built for 1.3.0: **Booth Screens** |
 | Limit of prints for the event and for each guest | Built: `print.limit`, `print.session_limit` |
-| Number of strips and prints | Built for 1.3.0: **Daily Summary**, by day and not by event |
+| Number of strips and prints | Built for 1.3.0: **Daily Summary**, by day. For each event: planned for 1.5.0 |
 | Buttons on the start page for the event | Approved for 1.4.0: start screen switches |
-| Photos of the event for its guests or its host | Not planned in detail: gallery in the booth's Wi-Fi, or all photos on a USB stick |
-| One step to change between shop and event, and back | Idea, not approved |
+| Photos of the event for its guests or its host | Planned for 1.5.0: copy on a USB stick for the host. Later, if needed: gallery in the booth's Wi-Fi |
+| One step to change between shop and event, and back | Planned for 1.5.0: [event mode](roadmap-phases.md#event-mode) |
 
 New features should keep events in mind: no fixed shop texts on guest screens, and photos of one event never appear at the next one.
 

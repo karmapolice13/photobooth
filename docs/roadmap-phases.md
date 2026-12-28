@@ -9,6 +9,7 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 | 2 | Strip designs page, help buttons, and admin fixes (1.2.0) | Released on 2026-12-28 |
 | 2b | QR download with mobile data, paper counter, daily summary, date on the strip, seasonal designs and screens, and animations (1.3.0) | Being built |
 | 2c | Continue after a crash, photo cleanup, GIF from the strip photos, and start screen switches (1.4.0) | Approved, starts after 1.3.0 |
+| 2d | Event mode and a USB copy for the host (1.5.0) | Planned, the owner approves the plan before building |
 | 2, later | Screen customizer, local event gallery | Planned, needs approval before building |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
 
@@ -24,7 +25,7 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 
 ## Events
 
-The owner plans to offer the booth for weddings, baptisms, and similar events, too. The [workflow](workflow.md#where-the-booth-is-used) lists what an event needs and what exists. An "event mode" is an idea and needs approval before building.
+The owner plans to offer the booth for weddings, baptisms, and similar events, too. The [workflow](workflow.md#where-the-booth-is-used) lists what an event needs and what exists. The plan for 1.5.0 is in [Phase 2d](#phase-2d-events-150).
 
 ## Phase 1: guest flow and print controls
 
@@ -203,6 +204,50 @@ Approved by the owner on 2026-12-28. See "Start screen options" below. It moves 
 ### Printer status (not approved)
 
 The staff panel shows when the printer is off or a print is stuck, if the HiTi driver reports it to Windows. To be checked on the real printer first.
+
+## Phase 2d: events (1.5.0)
+
+The owner asked for this plan on 2026-12-28. Building starts after 1.4.0 and after the owner approves the plan.
+
+### Event mode
+
+- **What staff do:** save an event once, start it with one tap, and end it with one tap. The shop setup is back at once.
+- **An event has:** name, kind (wedding, baptism, birthday, other), date, strip designs, guest screen, animations, print limit for the event and for each guest, start page buttons, and QR download on or off.
+- **New page Events** in the admin panel: list, new, copy an old event, preview, start, end, summary, USB copy. The staff panel shows the running event, so nobody opens the shop with a wedding design.
+- **Shop settings are never overwritten.** The values of the event are laid over them while it runs. They are kept in `private/events/<id>/event.json`, so backups include them and updates keep them. Ending an event, or a damaged file, always gives the shop setup.
+- **Start and end only by hand.** The booth reminds staff when the date does not fit, but never changes by itself in front of guests. An event may go past midnight.
+- **Photos stay apart.** Each event has its own photo list. The gallery, the screensaver, and the last strips in the staff panel show only the running event, and in the shop no event. An unfinished strip is ended before a change.
+- **Counts:** strips and prints of each event as a whole, also past midnight. The daily summary goes on as before.
+- **Works without internet.** QR codes of an event upload later, also after it has ended.
+
+### USB copy for the host
+
+- **What:** put in a USB stick, choose the event and the stick, tap **Copy**. The stick then has a folder with the name and date of the event, with `Strips` and, if chosen, `Photos`.
+- **Safe:** it only copies. Before it starts, it checks the free space, and afterwards each file. If the stick is pulled out, the next copy goes on where it stopped. Nothing on the stick is deleted or overwritten.
+- **Not possible today:** the existing USB sync (`docs/faq/usb-sync.md`) needs Linux. This is a new, small part for Windows, without extra programs.
+- **While guests use the booth:** the copy waits for captures and prints, or staff do it after the event.
+- **Admin login** needed, because it gives out the photos of all guests.
+- **Afterwards:** the page offers to delete the photos of the event from the booth, with a question. The photo cleanup of 1.4.0 can do it later, too.
+
+### Order and owners
+
+1. Contract for `event.json`, photo lists, and changing between shop and event (main session).
+2. Photo lists, counts, and USB copy (`queue-resilience`). Settings of an event (`queue-resilience`, `print-imaging-hw` for the limits).
+3. Page **Events** (`admin-customizer`), guest screens and staff panel (`ui-theme-screens`).
+4. Texts and guides (`copy-schema-audit`), then the release (`release-ci`).
+
+### Tests on real devices
+
+- A full rehearsal on the Mini PC with the Canon and the HiTi, without internet: start an event, 20 strips, end it, and check that the shop looks as before.
+- USB sticks with FAT32 and exFAT, a full stick, and a stick that is pulled out.
+
+### Decisions for the owner
+
+| Question | Suggestion |
+| --- | --- |
+| Does the host get only the strips, or the single photos, too? | Both, with a choice for each copy |
+| How long do photos of an event stay on the booth? | Until staff delete them. A reminder after 30 days. |
+| Do guests know that the host gets all photos? | A short line on the start page of the event that can be turned off, for example "The hosts receive a copy of all photos" |
 
 ## Phase 2: planned
 
