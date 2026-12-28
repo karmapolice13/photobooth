@@ -166,7 +166,8 @@ final class StripDesignsEndpointTest extends TestCase
     public function testNobodyGetsInWithoutLoginOrToken(): void
     {
         self::assertRefused(401, 'login', $this->send('strips.php?action=list'));
-        $actions = ['import', 'suggest', 'cut', 'preview', 'printed', 'save', 'duplicate', 'enable', 'delete'];
+        self::assertRefused(401, 'login', $this->send('strips.php?action=download&id=a'));
+        $actions = ['import', 'package', 'propose', 'suggest', 'cut', 'preview', 'printed', 'save', 'duplicate', 'enable', 'delete'];
         foreach ($actions as $action) {
             self::assertRefused(401, 'login', $this->post($action), $action);
         }
@@ -365,5 +366,42 @@ final class StripDesignsEndpointTest extends TestCase
             self::assertEqualsWithDelta(0xFF, imagecolorat($sheet, $x, 250) >> 8 & 0xFF, 4);
         }
         self::assertSame([], glob($this->root . '/data/{print,images,tmp}/*', GLOB_BRACE) ?: [], 'A test print leaves nothing behind');
+    }
+
+    public function testADesignIsDownloadedChangedAndUploaded(): void
+    {
+        $this->send('test-login');
+        $picture = $this->import();
+        $design = $this->post('save', ['data' => self::data($picture['name'])])[1]['design'];
+        self::assertRefused(404, 'not_found', $this->send('strips.php?action=download&id=' . urlencode('../' . $design['id'])));
+        [$status, , $zip] = $this->send('strips.php?action=download&id=' . $design['id']);
+        self::assertSame([200, 'PK'], [$status, substr($zip, 0, 2)]);
+        self::assertSame(IMAGETYPE_PNG, getimagesizefromstring($this->send('strips.php?action=download&only=picture&id=' . $design['id'])[2])[2] ?? null);
+
+        $file = $this->root . '/design.zip';
+        file_put_contents($file, $zip);
+        [$status, $answer, $body] = $this->post('package', ['template' => new \CURLFile($file, 'application/zip', '../a.php')]);
+        self::assertSame(200, $status, $body);
+        self::assertStringNotContainsString($this->root, $body);
+        ['data' => $data, 'existing' => $existing] = $answer['package'];
+        self::assertSame([200, true], [$this->post('preview', ['data' => $data])[0], $existing['enabled']]);
+        [$status, $answer] = $this->post('save', ['data' => $data, 'token' => $existing['token']]);
+        self::assertSame([200, false], [$status, $answer['design']['enabled']]);
+        self::assertSame(200, $this->post('propose', ['id' => $design['id'], 'picture' => $picture['name']])[0]);
+
+        file_put_contents($file, substr($zip, 0, 500));
+        self::assertRefused(422, 'package_damaged', $this->post('package', ['template' => new \CURLFile($file)]));
+        $other = new \ZipArchive();
+        $other->open($file, \ZipArchive::OVERWRITE);
+        $other->addFromString('evil.php', '<?php');
+        $other->close();
+        $refused = $this->post('package', ['template' => new \CURLFile($file)]);
+        self::assertRefused(422, 'package_extra_file', $refused);
+        self::assertSame('evil.php', $refused[1]['detail']);
+        file_put_contents($file, str_repeat('x', 1100000));
+        self::assertRefused(413, 'upload_limit', $this->post('package', ['template' => new \CURLFile($file)]));
+        file_put_contents($file, str_repeat('x', 2200000));
+        self::assertRefused(413, 'upload_limit', $this->post('package', ['template' => new \CURLFile($file)]));
+        self::assertRefused(400, 'upload_failed', $this->post('package'));
     }
 }

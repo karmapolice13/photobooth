@@ -49,7 +49,8 @@ final class StripTemplateUtility
         $canvas = StripDesignService::CANVAS[$sheetMode];
         self::assert($width >= $canvas['width'] && $height >= $canvas['height'], StripDesignException::PICTURE_TOO_SMALL, 'The picture has ' . $width . ' x ' . $height . ' px. It needs at least ' . $canvas['width'] . ' x ' . $canvas['height'] . ' px.');
 
-        self::allowMemory(($size[0] * $size[1] + 3 * $canvas['width'] * $canvas['height']) * 4);
+        // GD holds a PNG twice for a moment: unpacked, and as a picture.
+        self::allowMemory((($isPng ? 2 : 1) * $size[0] * $size[1] + 3 * $canvas['width'] * $canvas['height']) * 4);
         $image = self::decode($file, $isPng);
         self::assert($image !== null, StripDesignException::PICTURE_DAMAGED, 'The picture is damaged.');
         $isUnchanged = $orientation === 1 && $width === $canvas['width'] && $height === $canvas['height'] && $bytes <= StripDesignService::MAX_PICTURE_BYTES;

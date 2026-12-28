@@ -212,7 +212,7 @@ A strip design is your own artwork, for example from Canva, with places for 1 to
 Open the admin panel and choose **Strip Designs** in the menu, or **Open Strip Designs** in the **Collage** section.
 
 1. Download your design from Canva as PNG or JPG: 600 x 1800 px for one strip, or 1200 x 1800 px for a sheet with two strips. Larger pictures of the same shape work too. A poster or photo that only shows strips is refused.
-2. Choose **Import picture**, or drag the file onto the page. If the picture has see-through areas, the boxes for the photos are already there.
+2. Choose **Upload picture or design**, or drag the file onto the page. If the picture has see-through areas, the boxes for the photos are already there.
 3. Without see-through areas, tap the number of photos. Drag the boxes to their places and pull the white dots to change the size. You can also type the numbers, or use the arrow keys.
 4. Tap a box to choose its photo number. If another box of the same strip has this number, the two swap. Below, set the zoom, position, rotation, and filter of the photo, or drag the photo itself after tapping **Move photo**.
 5. On a sheet, **Both strips the same** lets the right strip follow the left one. Turn it off to edit each strip on its own.
@@ -226,6 +226,39 @@ Under **Guests**, turn the design on or off, and put designs with different numb
 If the server stops, the login ends, or the browser is closed, your unsaved work stays in this browser. The page offers it the next time you open it.
 
 A deleted design stays in `private/strips/.deleted` for 30 days. To bring it back, move its folder to `private/strips/` and remove the numbers and letters before its ID from the name.
+
+### Download, change, and upload
+
+**Download** on each design offers two files. For the seasonal designs, it offers both for the versions with 3 and 4 photos.
+
+| Choice | File | Use |
+| --- | --- | --- |
+| **Design file** | `strip-<id>.zip` with `strip.json` and the picture | Keep it, or upload it again here or on another booth |
+| **Picture only** | `strip-<id>.png` or `.jpg` | Change it in Canva or another program |
+
+To change the picture of a design in Canva:
+
+1. Download it with **Picture only**. For a seasonal design, make a **Copy** first, because the ones of the app stay as they are.
+2. In Canva, make a design with a custom size of 600 x 1800 px, or 1200 x 1800 px for a sheet. Upload the picture there, let it fill the page, and change it. Leave the places of the photos free. Download it as PNG.
+3. Choose **Replace picture** on your design. The page shows the strip before and after. The places of the photos, the dates, and the switch stay, and the old picture is used until you confirm. The new one must be a strip for a strip, and a sheet for a sheet.
+
+Canva keeps see-through areas only with **Transparent background** in its download window, which needs a paid plan, such as Canva Pro ([Canva help](https://www.canva.com/help/transparent-background/)). Without them, the design works too: the booth then puts the photos on top of the picture and says so. Only parts that should cover a photo, such as stickers over its edge, are hidden then.
+
+To upload a design file, choose **Upload picture or design**, or drag the ZIP onto the page:
+
+- The page shows the finished strip first. Nothing changes until you confirm.
+- If you already have this design, choose between replacing it and adding the new one under another name. A seasonal design is always added as your own design. If you upload its versions with 3 and 4 photos, they come together on one card for guests.
+- An uploaded design is off until you turn it on, also when it replaces one that was on.
+- Strips that guests have already started keep the old design.
+
+You can also change the picture inside the ZIP:
+
+- The ZIP may only have `strip.json` and the picture that it names. One folder around both is fine, and `__MACOSX`, `.DS_Store`, and `Thumbs.db` are ignored. Everything else is refused, and the page names the file.
+- File names have only `a-z`, `0-9`, `-`, `_`, and `.`.
+- The ending must fit the picture. Renaming a JPG to `.png` does not work.
+- The booth saves the picture again as a PNG, without anything hidden in the file.
+- A ZIP can have up to 64 MB, and a picture in it up to 40 MB. A lower limit of PHP counts first.
+- A design from a newer version of the app needs an update of the booth first.
 
 ### Date on the strip
 

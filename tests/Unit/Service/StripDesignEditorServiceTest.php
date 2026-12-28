@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Photobooth\Tests\Unit\Service;
 
 use Photobooth\Collage;
+use Photobooth\Exception\DesignPackageException;
 use Photobooth\Exception\StripDesignException;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\StripDesignEditorService;
 use Photobooth\Service\StripDesignService;
+use Photobooth\Utility\DesignPackage;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\PrintSheetUtility;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -171,6 +173,25 @@ final class StripDesignEditorServiceTest extends TestCase
         self::assertColor(self::RED, $image, 49, 300);
         self::assertSame(127, imagecolorat($image, 50, 300) >> 24);
         self::assertColor(self::BLUE, $image, 590, 1790);
+    }
+
+    public function testALargePngFitsIntoTheMemoryOfTheWindowsBooth(): void
+    {
+        $file = $this->root . '/large.png';
+        $image = imagecreatetruecolor(4000, 6000);
+        imagefilledellipse($image, 2000, 3000, 900, 900, self::RED);
+        imagepng($image, $file);
+        unset($image);
+        $code = sprintf(
+            'require %s; ini_set("memory_limit", "128M"); echo Photobooth\Utility\StripTemplateUtility::open(%s)["sheetMode"];',
+            var_export(dirname(__DIR__, 3) . '/vendor/autoload.php', true),
+            var_export($file, true)
+        );
+        $process = proc_open([PHP_BINARY, '-r', $code], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        self::assertIsResource($process);
+        $output = (string) stream_get_contents($pipes[1]);
+        proc_close($process);
+        self::assertSame('two-up-sheet', $output);
     }
 
     public function testPicturesFromAPhoneAreTurnedUpright(): void
@@ -598,5 +619,222 @@ final class StripDesignEditorServiceTest extends TestCase
         self::assertRefused('invalid', fn (): \GdImage => $editor->renderPreview('x'));
         self::assertRefused('picture_missing', fn (): \GdImage => $editor->renderPreview(['templateImage' => 'template-0123456789abcdef.png'] + $data));
         self::assertSame([], $editor->list());
+    }
+
+    private function savePackage(string $content): string
+    {
+        $file = $this->root . '/upload.zip';
+        file_put_contents($file, $content);
+
+        return $file;
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function seasonalDesigns(): iterable
+    {
+        foreach (glob(dirname(__DIR__, 3) . '/resources/strips/*', GLOB_ONLYDIR) ?: [] as $folder) {
+            yield basename($folder) => [basename($folder)];
+        }
+    }
+
+    public function testThereAreEighteenSeasonalDesigns(): void
+    {
+        self::assertCount(18, iterator_to_array(self::seasonalDesigns()));
+    }
+
+    #[DataProvider('seasonalDesigns')]
+    public function testASeasonalDesignIsTheSameAfterDownloadAndUpload(string $id): void
+    {
+        $shipped = $this->root . '/resources/strips/' . $id;
+        (new Filesystem())->mirror(dirname(__DIR__, 3) . '/resources/strips/' . $id, $shipped);
+        $editor = $this->editor();
+        // A choice of this booth, which is not for others
+        $editor->changeSeasonal([$id], ['enabled' => true, 'season' => ['from' => '02-01', 'to' => '02-02']]);
+
+        $file = $editor->export($id, false);
+        self::assertSame(['strip-' . $id . '.zip', 'application/zip'], [$file['name'], $file['type']]);
+        $upload = $editor->readPackage($this->savePackage($file['content']));
+        self::assertSame([$id, true], [$upload['existing']['id'] ?? null, $upload['existing']['isSeasonal'] ?? null]);
+        self::assertFalse($upload['isCovered']);
+        $data = array_replace($upload['data'], ['name' => $upload['newName'], 'group' => $upload['newName']]);
+        unset($data['id']);
+        $saved = $editor->save($data);
+
+        self::assertFalse($saved['enabled'], 'Off until staff turn it on');
+        self::assertFalse($saved['isSeasonal']);
+        $before = json_decode((string) file_get_contents($shipped . '/strip.json'), true);
+        self::assertIsArray($saved['data']);
+        self::assertSame($before['name'] . ' 2', $saved['name']);
+        self::assertSame($before['season'], $saved['season']);
+        foreach (['shotCount', 'sheetMode', 'renderLayer', 'canvas'] as $field) {
+            self::assertSame($before[$field], $saved['data'][$field]);
+        }
+        self::assertSame($before['slots'], array_map(static fn (array $slot): array => array_slice($slot, 0, 6), $saved['data']['slots']));
+        self::assertSamePicture($shipped . '/template.png', $this->strips . '/' . $saved['id'] . '/' . $saved['data']['templateImage']);
+
+        // Once more, now as an own design
+        $again = $editor->readPackage($this->savePackage($editor->export($saved['id'], false)['content']));
+        self::assertSame($saved['data'], $again['data'], 'Also the same picture');
+        self::assertSame($saved['token'], $again['existing']['token'] ?? null);
+        self::assertFileEquals($shipped . '/template.png', $this->savePackage($editor->export($id, true)['content']));
+    }
+
+    private static function assertSamePicture(string $expected, string $actual): void
+    {
+        [$a, $b] = [imagecreatefrompng($expected), imagecreatefrompng($actual)];
+        self::assertNotFalse($a);
+        self::assertNotFalse($b);
+        self::assertSame([imagesx($a), imagesy($a)], [imagesx($b), imagesy($b)]);
+        imagepalettetotruecolor($a);
+        imagepalettetotruecolor($b);
+        for ($y = 0; $y < imagesy($a); $y += 3) {
+            for ($x = 0; $x < imagesx($a); $x += 3) {
+                if (imagecolorat($a, $x, $y) !== imagecolorat($b, $x, $y)) {
+                    self::fail('Another color at ' . $x . ', ' . $y);
+                }
+            }
+        }
+    }
+
+    public function testVersionsForThreeAndFourPhotosComeTogetherAgain(): void
+    {
+        foreach (['summer-a', 'summer-a-3'] as $id) {
+            (new Filesystem())->mirror(dirname(__DIR__, 3) . '/resources/strips/' . $id, $this->root . '/resources/strips/' . $id);
+        }
+        $editor = $this->editor();
+        $names = [];
+        foreach (['summer-a', 'summer-a-3', 'summer-a-3'] as $id) {
+            $upload = $editor->readPackage($this->savePackage($editor->export($id, false)['content']));
+            $names[] = $upload['newName'];
+            $data = array_replace($upload['data'], ['name' => $upload['newName'], 'group' => $upload['newName']]);
+            unset($data['id']);
+            $editor->save($data);
+        }
+        self::assertSame($names[0], $names[1]);
+        self::assertNotSame($names[0], $names[2]);
+    }
+
+    public function testAnUploadedDesignReplacesOnlyWithTheTokenAndKeepsAStartedStrip(): void
+    {
+        $this->useFixture('test-4');
+        $editor = $this->editor();
+        $designs = new StripDesignService(new NullLogger());
+        $started = $designs->forStrip('a.jpg', 'test-4', true);
+        $content = $editor->export('test-4', false)['content'];
+        self::assertStringNotContainsString('overlay.png', $content, 'The picture is called template.png');
+
+        $upload = $editor->readPackage($this->savePackage($content));
+        self::assertSame([], glob($this->strips . '/.pictures/*.tmp') ?: []);
+        self::assertSame('test-4', $upload['data']['id']);
+        self::assertRefused(StripDesignException::EXISTS, static fn () => $editor->save($upload['data']));
+        self::assertRefused(StripDesignException::STALE, static fn () => $editor->save($upload['data'], 'old'));
+        self::assertTrue($editor->get('test-4')['enabled'], 'Nothing is changed before');
+        $saved = $editor->save($upload['data'], $upload['existing']['token'] ?? '');
+        self::assertFalse($saved['enabled']);
+        self::assertSame($started, $designs->forStrip('a.jpg', 'test-4'));
+
+        // Deleted since then: it is added again with its ID, and the deleted one stays in the bin.
+        $editor->delete('test-4', $saved['token']);
+        $upload = $editor->readPackage($this->savePackage($content));
+        self::assertNull($upload['existing']);
+        self::assertSame('test-4', $editor->save($upload['data'])['id']);
+        self::assertCount(1, glob($this->strips . '/.deleted/*-test-4') ?: []);
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, string}>
+     */
+    public static function refusedPackages(): array
+    {
+        return [
+            'unknown field' => [['script' => 'x'], StripDesignException::INVALID],
+            'ID with a path' => [['id' => '../a'], StripDesignException::INVALID],
+            'no ID' => [['id' => null], StripDesignException::INVALID],
+            'box outside' => [['slots' => [['index' => 1, 'x' => 9000, 'y' => 0, 'w' => 100, 'h' => 100, 'fit' => 'cover']], 'shotCount' => 1], StripDesignException::INVALID],
+            'picture as a list' => [['templateImage' => ['a']], StripDesignException::INVALID],
+            'version 0' => [['schemaVersion' => 0], StripDesignException::INVALID],
+            'other picture' => [['templateImage' => '../template.png'], DesignPackageException::MISSING_FILE],
+            'no picture' => [['templateImage' => null], DesignPackageException::EXTRA_FILE],
+            'newer' => [['schemaVersion' => 3], DesignPackageException::NEWER],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $changes
+     */
+    #[DataProvider('refusedPackages')]
+    public function testADesignFileIsCheckedLikeASavedDesign(array $changes, string $reason): void
+    {
+        $data = array_replace((array) json_decode((string) file_get_contents(self::FIXTURES . '/sheet-4/strip.json'), true), $changes);
+        $file = $this->savePackage(DesignPackage::create('strip.json', $data, ['template.png' => (string) file_get_contents(self::FIXTURES . '/sheet-4/template.png')]));
+        try {
+            $this->editor()->readPackage($file);
+        } catch (StripDesignException|DesignPackageException $e) {
+            self::assertSame($reason, $e->reason, $e->getMessage());
+            self::assertSame([], glob($this->strips . '/*') ?: []);
+
+            return;
+        }
+        self::fail('Not refused');
+    }
+
+    public function testChangedPicturesInADesignFile(): void
+    {
+        $data = (array) json_decode((string) file_get_contents(self::FIXTURES . '/test-4/strip.json'), true);
+        $read = fn (string $name, string $picture): array => $this->editor()->readPackage($this->savePackage(DesignPackage::create('strip.json', array_replace($data, ['overlayPng' => $name]), [$name => (string) file_get_contents($picture)])));
+
+        // From Canva without a transparent background, and larger
+        $upload = $read('template.png', $this->saveTemplate('full.png', 1200, 3600));
+        self::assertTrue($upload['isCovered']);
+        self::assertSame([2, 'underlay'], [$upload['data']['schemaVersion'], $upload['data']['renderLayer']]);
+        self::assertSame([600, 1800], array_slice((array) getimagesize($this->strips . '/.pictures/' . $upload['data']['templateImage']), 0, 2));
+        self::assertSame('test-4', $this->editor()->save($upload['data'])['id']);
+
+        // A JPG is saved again as a PNG with the same colors, and with nothing else of the file.
+        $image = imagecreatefrompng($this->root . '/full.png');
+        self::assertNotFalse($image);
+        imagejpeg(imagescale($image, 600, 1800) ?: $image, $this->root . '/full.jpg', 95);
+        file_put_contents($this->root . '/full.jpg', '<?php evil' . "\xFF\xD9", FILE_APPEND);
+        $upload = $read('template.jpg', $this->root . '/full.jpg');
+        self::assertStringEndsWith('.png', $upload['data']['templateImage']);
+        self::assertStringNotContainsString('evil', (string) file_get_contents($this->strips . '/.pictures/' . $upload['data']['templateImage']));
+
+        self::assertRefused(StripDesignException::INVALID, static fn () => $read('template.png', self::FIXTURES . '/sheet-4/template.png'), 'A sheet for a strip');
+        self::assertRefused(StripDesignException::PICTURE_SHAPE, fn () => $read('template.png', $this->saveTemplate('lying.png', 1800, 600)));
+        self::assertRefused(StripDesignException::PICTURE_TOO_SMALL, fn () => $read('template.png', $this->saveTemplate('small.png', 300, 900)));
+        file_put_contents($this->root . '/cut.png', substr((string) file_get_contents(self::FIXTURES . '/test-4/overlay.png'), 0, 300));
+        self::assertRefused(StripDesignException::PICTURE_DAMAGED, fn () => $read('template.png', $this->root . '/cut.png'));
+        self::assertSame([], glob($this->strips . '/.pictures/*.tmp') ?: []);
+    }
+
+    public function testAnotherPictureKeepsTheBoxesAndTheOldPictureUntilItIsSaved(): void
+    {
+        $this->useFixture('test-4');
+        $editor = $this->editor();
+        $before = $editor->setSeason('test-4', ['from' => '01-01', 'to' => '12-31'], $editor->get('test-4')['token']);
+        $picture = $editor->importTemplate($this->saveTemplate('full.png', 600, 1800))['name'];
+
+        ['data' => $data, 'isCovered' => $isCovered] = $editor->proposePicture('test-4', $picture);
+        self::assertTrue($isCovered);
+        self::assertSame($before, $editor->get('test-4'), 'Nothing is changed before');
+        $saved = $editor->save($data, $before['token']);
+        self::assertIsArray($before['data']);
+        self::assertSame(array_replace($before['data'], ['templateImage' => $picture, 'renderLayer' => 'underlay']), $saved['data']);
+        self::assertTrue($saved['used']);
+        self::assertFileExists($this->strips . '/test-4/overlay.png');
+        self::assertRefused(StripDesignException::STALE, static fn () => $editor->save($data, $before['token']));
+
+        // The holes of the old picture
+        $same = $editor->importTemplate(self::FIXTURES . '/test-4/overlay.png')['name'];
+        $this->useFixture('test-4');
+        self::assertFalse($editor->proposePicture('test-4', $same)['isCovered']);
+
+        $sheet = $editor->importTemplate(self::FIXTURES . '/sheet-4/template.png')['name'];
+        self::assertRefused(StripDesignException::PICTURE_FORMAT, static fn () => $editor->proposePicture('test-4', $sheet));
+        self::assertRefused(StripDesignException::PICTURE_MISSING, static fn () => $editor->proposePicture('test-4', '../test-4/overlay.png'));
+        self::assertRefused(StripDesignException::NOT_FOUND, static fn () => $editor->proposePicture('../a', $sheet));
+        self::assertRefused(StripDesignException::NOT_FOUND, static fn () => $editor->export('../a', false));
     }
 }
