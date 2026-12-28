@@ -245,6 +245,29 @@ A failure never stops the strip, the print, or the next guest. Waiting uploads s
 - **During a strip** nothing changes. The dates count when a guest opens the menu. A page that stays open over midnight gets the designs of the new day from `api/stripMenu.php`. If no design is left, the booth uses `collage.layout` as without designs.
 - **Screens:** a setting has the values `off`, `auto`, or one look (`christmas-a` to `summer-c`). With `auto`, the look follows the dates of the season, and staff choose the look for each season. The server decides and writes it as `data-season` on `<html>`. `off` is the default and changes nothing.
 
+## Contract: date on the strip
+
+**Planned for 1.3.0.** The [plan](roadmap-phases.md#date-on-the-strip) has the reasons.
+
+A design may have `dates`, a list with 1 entry for a `single-strip` and up to 2 for a `two-up-sheet`. Without it, no date is drawn.
+
+```json
+"dates": [{ "x": 60, "y": 1700, "w": 480, "h": 48, "font": "dosis", "color": "#4b3420", "align": "center", "format": "long" }]
+```
+
+| Field | Rule |
+| --- | --- |
+| `x`, `y`, `w`, `h` | Whole pixels, inside the canvas, `w` at least 100 and `h` from 24 to 200. A box must not cross the cut at x = 600. |
+| `font` | `dosis` or `script` (Great Vibes). Both come with the app. |
+| `color` | `#` and six hex digits |
+| `align` | `left`, `center`, or `right` |
+| `format` | `long` (December 28, 2026), `short` (12.28.2026), or `day` (28 Dec 2026) |
+
+- The server draws it last, over photos and template, as large as the box allows and never cut off.
+- The date is the day of the first photo in the time zone of the booth. It is stored with the strip that is being taken, so midnight, a filter, or a reprint does not change it.
+- Month names are English on every PC.
+- A problem with the date never stops a strip. It is logged, and the strip comes without the date.
+
 ## Contract: paper counter and daily summary
 
 **Planned for 1.3.0.** The [plan](roadmap-phases.md#paper-counter) has the reasons.

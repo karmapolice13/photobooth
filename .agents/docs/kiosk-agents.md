@@ -38,7 +38,7 @@ One owner per file. Send changes for another agent's file to its owner.
 | `camera-recovery` | `assets/js/preview.js`, camera modules, `src/Configuration/Section/PreviewConfiguration.php` |
 | `ui-theme-screens` | `assets/sass/`, `template/` except `template/collage/`, `index.php`, `src/Utility/ThemeUtility.php`, `assets/js/admin/`, `assets/js/screensaver.js`, `assets/js/staffpanel.js`, `assets/js/adminshortcut.js`, `initialize` in `assets/js/tools.js`, `resources/img/site.webmanifest`, `lib/configsetup.inc.php`, `resources/lang/en.json` |
 | `print-imaging-hw` | `template/collage/`, `src/Image.php`, `src/Collage.php`, `src/Service/StripDesignService.php`, `src/Service/StripDesignEditorService.php`, `src/Utility/StripTemplateUtility.php`, `src/Exception/StripDesignException.php`, `src/Utility/PrintSheetUtility.php`, `src/Service/PrintManagerService.php`, `src/Configuration/Section/PrintConfiguration.php`, `api/print.php`, `api/printDB.php`, `resources/windows/`, `src/Service/ApplicationService.php`, `api/checkVersion.php` |
-| `admin-customizer` | `admin/strips/`, `api/strips.php`, `assets/js/admin/strips.js`, `assets/js/admin/stripsMath.js`, `assets/sass/admin-strips.scss` |
+| `admin-customizer` | `admin/strips/`, `api/strips.php`, `assets/js/admin/strips.js`, `assets/js/admin/stripsMath.js`, `assets/sass/admin-strips.scss`, `resources/strips/`, `assets/strips/` |
 | `release-ci` | `.github/workflows/`, `package.json`, `gulpfile.mjs`, lint config, shared test harness and smoke tests, `README.md`, `docs/` except the files below |
 | `feature-benchmark` | `docs/feature-benchmark.md` |
 | `perf-speed-audit` | `docs/performance-audit.md` |
@@ -64,6 +64,7 @@ One owner per file. Send changes for another agent's file to its owner.
 - Delete a queued blob only after the server confirms it is stored.
 - Never retry prints automatically.
 - Strip designs are `private/strips/<id>/strip.json`, as defined in the booth workflow. `StripDesignService` is the only code that reads, checks, and translates them. The page sends a design ID, never a layout or a number of photos that the server trusts.
+- `ui-theme-screens` owns the other pages of Booth Setup: `admin/download/`, `admin/summary/`, their scripts, and their styles. `queue-resilience` owns the endpoints behind them.
 - The QR download with mobile data follows its contract in the booth workflow. The server owns state and link, and pages only show them.
 - FTP uploads and remote deletions go through `OutboxService`. Do not contact that server in a request that a guest waits for.
 - `photoboothPreview.pausePreview()` hides the camera and keeps it open for 3 minutes. `stopPreview()` closes it. Ask `hasPicture()` right before each shot, because an open camera can still be asleep.
