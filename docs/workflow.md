@@ -438,6 +438,20 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 - **Paper size of the driver:** if the driver reports paper larger than 4 x 6 inch, no correction inside the picture can reach its edge. The print page must fill the paper that the browser gives it, without margins and without a second page.
 - **Test sheet:** staff print a page with scales at all four edges and at the cut, then type the first number that they can read at each edge. The page works out offset and scale and shows them before they are saved. It also has fields for direct values and a reset.
 
+## Contract: get ready page
+
+**Planned for 1.4.0.** Asked for by the owner on 2026-12-28. After guests choose a strip, a page asks them to get ready and to take props. The countdown starts only when they tap the button.
+
+- **Place:** after the strip menu, and directly after the start if there is only one design. Before the first photo only: not before later photos, retakes, or a strip that continues after a crash. Single photos and videos do not have it.
+- **Settings:** in **Strips and collages**, group **Get ready page**: `collage.ready_page` (on by default), `collage.ready_title` (up to 40 characters), `collage.ready_text` (up to 200 characters, line breaks allowed), and `collage.ready_button` (up to 24 characters). An empty text uses the default in the language of the booth.
+- **Defaults:** "Get your props ready!", "Pick a hat, glasses, or a sign, and get close together. Your photos start when you tap the button.", and "Start the photos".
+- **Texts are plain text.** HTML is shown as text and never run.
+- **Going on:** the button, Enter, the key for a strip, and the remote button for a strip start the countdown, once, even after fast double taps. **Back** goes to the strip menu, or to the start page without a menu.
+- **No tap:** after 60 seconds, the booth returns to the start page. The last 10 seconds are shown. No photo is taken.
+- **Camera:** it is prepared in the background, so the countdown starts at once after the tap. It is closed like today when guests leave. If the camera has a problem, the usual message appears.
+- **Look:** the background and colors of the chosen screen design (brand and all seasons), the font of the brand, a large button, and at most one simple drawing of props in the same style as the seasons. The logo and the artwork stay as they are. The page follows the choices of the animation menu and reduced motion.
+- An unfinished strip, the print limit, and the numbers of the daily summary start with the first photo, not with this page.
+
 ## Contract: settings as a list
 
 **Planned for 1.4.0.** Asked for by the owner on 2026-12-28. The settings of the admin panel (`admin/`) are a list in groups instead of a grid of cards with four columns. Only the look and the order on the page change.

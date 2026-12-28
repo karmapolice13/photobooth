@@ -208,6 +208,12 @@ Asked for by the owner on 2026-12-28. See the [contract](workflow.md#contract-ca
 - **Order and owners:** `print-imaging-hw` first (fields, finding the frames of Canva, print correction, test sheet, settings), then `admin-customizer` (import, guides, links, and the alignment page), then `copy-schema-audit`.
 - **Needs the real printer:** the right values, and how much the HiTi P525L cuts off, can only be found with test prints.
 
+### Get ready page
+
+Asked for by the owner on 2026-12-28. See the [contract](workflow.md#contract-get-ready-page).
+
+- **Owner:** `ui-theme-screens`.
+
 ### Settings as a list
 
 Asked for by the owner on 2026-12-28. See the [contract](workflow.md#contract-settings-as-a-list).
