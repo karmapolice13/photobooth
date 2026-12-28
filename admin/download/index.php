@@ -48,6 +48,7 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
     <?= getAdminBar($languageService->translate('qr_download:title'), PathUtility::getPublicPath('admin') . '#qr', $languageService->translate('qr_download:back_to_settings')) ?>
 
     <main class="qr-setup__main">
+        <?php include PathUtility::getAbsolutePath('admin/components/eventNotice.php'); ?>
         <p class="qr-setup__intro"><?= $t('intro') ?></p>
 
 <?php if (!$hasLogin): ?>

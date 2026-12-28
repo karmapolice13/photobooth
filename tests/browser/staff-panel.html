@@ -50,12 +50,20 @@
         let waiting = 2;
         let problem = { reason: 'offline', dropped: 3 };
         let locked = false;
+        let event = { event: null, event_problem: null };
         let paper = { state: 'off', sheets: null, warning: 20, damaged: false };
         let paperAnswers = [];
         // Behaves like api/paper.php
         const answerPaper = (method, data) => {
             const answer = $.Deferred();
-            calls.push('paper ' + (method === 'GET' ? 'GET' : Object.values({ ...data, csrf: '' }).join(' ').trim()));
+            calls.push(
+                'paper ' +
+                    (method === 'GET'
+                        ? 'GET'
+                        : Object.values({ ...data, csrf: '' })
+                              .join(' ')
+                              .trim())
+            );
             if (data?.action === 'off') {
                 paper = { ...paper, sheets: null };
             } else if (data) {
@@ -64,7 +72,9 @@
             const { sheets, warning } = paper;
             paper.state = sheets === null ? 'off' : sheets === 0 ? 'empty' : sheets <= warning ? 'low' : 'ok';
             const [status, body] = paperAnswers.shift() ?? [200, { ...paper }];
-            setTimeout(() => (status === 200 ? answer.resolve(body) : answer.reject({ status, responseJSON: body }, 'error', '')));
+            setTimeout(() =>
+                status === 200 ? answer.resolve(body) : answer.reject({ status, responseJSON: body }, 'error', '')
+            );
 
             return answer.promise();
         };
@@ -85,6 +95,7 @@
             } else {
                 answer.resolve({
                     success: true,
+                    ...event,
                     outbox: { enabled: true, pending: waiting, ...problem },
                     photos: [{ name: 'new.jpg', thumb: 'data:,', time: 1767225600 }]
                 });
@@ -150,8 +161,14 @@
                 check(!document.querySelector('.staff-number'), 'The number pad is gone');
             };
             const checkPaper = async () => {
-                check(calls.filter((call) => call === 'paper GET').length === 2, 'Read after opening and after a print');
-                check(shown().length === 1 && section().textContent.includes('staff_paper_off_note'), 'Off is one button');
+                check(
+                    calls.filter((call) => call === 'paper GET').length === 2,
+                    'Read after opening and after a print'
+                );
+                check(
+                    shown().length === 1 && section().textContent.includes('staff_paper_off_note'),
+                    'Off is one button'
+                );
                 await type('staff_paper_count', '49<8');
                 check(calls.at(-1) === 'paper sheets 48', 'The number is sent');
                 check(section().dataset.state === 'ok' && !hasMark(), 'Enough paper');
@@ -203,17 +220,23 @@
                 await wait();
                 check(calls.at(-1) === 'paper off' && section().dataset.state === 'off', 'Off again');
 
-                panel().querySelectorAll('button').forEach((element) => {
-                    const { height } = element.getBoundingClientRect();
-                    check(height === 0 || height >= 44, element.textContent + ' is only ' + height + ' px');
-                });
+                panel()
+                    .querySelectorAll('button')
+                    .forEach((element) => {
+                        const { height } = element.getBoundingClientRect();
+                        check(height === 0 || height >= 44, element.textContent + ' is only ' + height + ' px');
+                    });
                 await wait(300);
                 check(calls.at(-1) === 'paper off', 'Nothing asks again by itself');
             };
 
             try {
                 photoboothTools.getTranslation = (key) =>
-                    ({ staff_outbox_dropped: 'dropped %s', staff_paper_left: 'for %s' })[key] ?? key;
+                    ({
+                        event_staff_running: 'Event: {name}, since {time}',
+                        staff_outbox_dropped: 'dropped %s',
+                        staff_paper_left: 'for %s'
+                    })[key] ?? key;
                 const visited = [];
                 photoboothTools.navigate = (url) => visited.push(url);
 
@@ -237,7 +260,10 @@
                 button('staff_camera_restart').click();
                 select.value = 'a';
                 select.dispatchEvent(new Event('change'));
-                check(calls.includes('restart') && calls.some((call) => call.startsWith('camera a')), 'Camera buttons work');
+                check(
+                    calls.includes('restart') && calls.some((call) => call.startsWith('camera a')),
+                    'Camera buttons work'
+                );
 
                 const outbox = panel().querySelector('.staff-panel__outbox');
                 const reasons = [...outbox.querySelectorAll('.staff-panel__reason')];
@@ -246,7 +272,10 @@
                 problem = { reason: 'offline', dropped: 0 };
                 button('staff_outbox_retry').click();
                 await wait();
-                check(reasons.every((reason) => reason.hidden), 'Nothing waits, so there is no reason');
+                check(
+                    reasons.every((reason) => reason.hidden),
+                    'Nothing waits, so there is no reason'
+                );
                 check(calls.indexOf('retry') < calls.indexOf('outbox'), 'Items are made due, then sent');
                 check(calls.at(-1) === 'status', 'The new state is loaded after sending');
                 check(button('staff_outbox_retry').disabled, 'There is nothing left to send');
@@ -274,7 +303,27 @@
                 button('staff_lock').click();
                 await wait();
                 check(!panel() && !staffPanel.isOpen(), 'The panel closes');
-                check(calls.at(-1) === 'lock' && calls.includes('stop'), 'Closing ends the access and frees the camera');
+                check(
+                    calls.at(-1) === 'lock' && calls.includes('stop'),
+                    'Closing ends the access and frees the camera'
+                );
+
+                // The event that runs, or why it does not
+                const eventText = () => panel().querySelector('.staff-panel__event');
+                const eventProblem = () => eventText().querySelector('.staff-panel__error');
+                const since = Math.floor(new Date(2026, 0, 2, 15, 30) / 1000);
+                event = { event: { id: 'a', name: '<b>{time}</b>', date: '2026-01-02', since }, event_problem: null };
+                await enterPin('2468');
+                check(eventText().textContent.startsWith('Event: <b>{time}</b>, since '), 'The name is plain text');
+                check(/2.*30/.test(eventText().textContent), 'An older start has its day');
+                check(eventProblem().hidden && !eventText().querySelector('button, a'), 'It only shows the event');
+                panel().dispatchEvent(new Event('cancel'));
+                event = { event: null, event_problem: 'event_missing' };
+                await enterPin('2468');
+                check(eventText().textContent.startsWith('event_staff_shop'), 'The shop');
+                check(!eventProblem().hidden && eventProblem().textContent === 'event_staff_event_missing', 'And why');
+                panel().dispatchEvent(new Event('cancel'));
+                event = { event: null, event_problem: null };
 
                 await enterPin('2468');
                 calls.length = 0;
