@@ -114,9 +114,13 @@ const staffPanel = (function () {
         select.value = current?.deviceId ?? '';
     };
 
-    const showOutbox = ({ enabled, pending }) => {
-        elements.outbox.hidden = !enabled && pending === 0;
+    const showOutbox = ({ enabled, pending, reason = null, dropped = 0 }) => {
+        elements.outbox.hidden = !enabled && pending === 0 && dropped === 0;
         elements.outboxState.textContent = translate('staff_outbox_waiting') + ' ' + pending;
+        elements.outboxReason.hidden = pending === 0 || reason === null;
+        elements.outboxReason.textContent = reason === null ? '' : translate('qr_download:reason_' + reason);
+        elements.outboxDropped.hidden = dropped === 0;
+        elements.outboxDropped.textContent = translate('staff_outbox_dropped').replace('%s', dropped);
         elements.retry.disabled = sending || pending === 0;
     };
 
@@ -260,7 +264,15 @@ const staffPanel = (function () {
         elements.outboxState = create('p');
         elements.outboxState.setAttribute('role', 'status');
         elements.retry = createButton('staff_outbox_retry', 'fa fa-paper-plane', sendOutbox);
-        elements.outbox.append(create('h3', '', translate('staff_outbox')), elements.outboxState, elements.retry);
+        elements.outboxReason = create('p', 'staff-panel__reason');
+        elements.outboxDropped = create('p', 'staff-panel__reason');
+        elements.outbox.append(
+            create('h3', '', translate('staff_outbox')),
+            elements.outboxState,
+            elements.outboxReason,
+            elements.outboxDropped,
+            elements.retry
+        );
         photos.append(elements.outbox);
         content.append(photos);
 

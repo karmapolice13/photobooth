@@ -18,6 +18,9 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 **Features**
 
 - QR download with mobile data: finished strips can be uploaded to the owner's own private Cloudflare R2 bucket, and guests open them with one QR code for 1 to 7 days, without the Wi-Fi of the shop. The strip and the print never wait for the upload, uploads survive a restart and a lost connection, and a strip that a guest deletes is deleted online too. The keys are stored next to the web folder, `C:\Apache24\photobooth-private` on the Windows booth, and are not part of backups. It is off until the test of the connection succeeds.
+- The result page shows the code for this download next to the strip, without a tap, and says when it is ready or comes later. The code is as large as the screen allows and always sharp. On small or upright screens, a large button opens it.
+- New page **QR Download** in the admin panel: a guide in simple steps, a test of the connection, a switch, and the waiting uploads, the last problem, the deleting rule, and the amount uploaded this month. It needs the admin login. See [QR download with mobile data](faq/windows-booth.md#qr-download-with-mobile-data).
+- The staff panel says why uploads wait and how many came too late this month.
 - Add your own strip designs as folders in `private/strips/`, each with its own artwork and 1 to 6 photos. The booth checks them, counts the photos, and leaves out broken designs. See [Strip designs](faq/custom-collage.md#strip-designs).
 - With more than one strip design, **Tap to start** and **Retake** ask guests for a design and, for designs of the same group, for the number of photos.
 - Strip designs can be whole 4x6 inch sheets with two different strips, use artwork without holes, show a photo in several places, and zoom, move, turn, flip, or filter it there. Designs from before still work. See [Strip designs](faq/custom-collage.md#strip-designs).

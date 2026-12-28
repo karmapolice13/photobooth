@@ -926,6 +926,7 @@ const photoBooth = (function () {
         api.filmstrip.hide();
         resultPage.removeAttr('style data-img');
         resultPage.removeClass('stage--active');
+        api.onlineDownload.stop();
         stopGalleryAutoClose();
         gallery.removeClass('gallery--open');
         gallery.find('.gallery__inner').hide();
@@ -2017,6 +2018,7 @@ const photoBooth = (function () {
         loader.addClass('stage--active');
         startPage.removeClass('stage--active');
         resultPage.removeClass('stage--active');
+        api.onlineDownload.stop();
         setFiltersEnabled(false);
         loaderMessage.html(
             '<i class="' +
@@ -2186,8 +2188,338 @@ const photoBooth = (function () {
             });
     };
 
-    api.showQrCode = function (filename) {
+    /*
+     * QR download with mobile data. The server owns the state and the link, see api/downloadStatus.php.
+     * Pages show the code from the start, because it works as soon as the upload is done.
+     */
+    api.onlineDownload = {
+        CHECK_MS: 3000,
+        // A code with fewer pixels per module is hard to read for phones, and more does not help on a small screen.
+        MIN_MODULE: 5,
+        MAX_MODULE: 8,
+        // api/qrcode.php draws a long link with this many pixels per module, and the quiet zone belongs to the picture.
+        PICTURE_MODULE: 8,
+        active: null,
+        isOnline: (state) => ['queued', 'uploading', 'delayed', 'synced'].includes(state),
+        /**
+         * @returns {Promise<{state: string, ends: ?number}>}
+         */
+        fetchStatus: async function (filename, timeout = 10000) {
+            const response = await fetch(
+                environment.publicFolders.api + '/downloadStatus.php?file=' + encodeURIComponent(filename),
+                { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(timeout) }
+            );
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
+
+            return response.json();
+        },
+        /**
+         * Asks for the state until the strip is online or has no download.
+         *
+         * @param {Function} isLeft True when nobody looks at this strip any more
+         * @param {Function} onChange Gets the answer, or null if the booth did not answer
+         * @returns {Function} Stops it
+         */
+        watch: function (filename, isLeft, onChange) {
+            let timer;
+            let isStopped = false;
+            const check = async () => {
+                if (isStopped || isLeft()) {
+                    return;
+                }
+                let status = null;
+                try {
+                    status = await this.fetchStatus(filename);
+                } catch (error) {
+                    photoboothTools.console.log('The state of the download is unknown.', String(error));
+                }
+                if (isStopped || isLeft()) {
+                    return;
+                }
+                onChange(status);
+                if (status === null || (this.isOnline(status.state) && status.state !== 'synced')) {
+                    timer = setTimeout(check, this.CHECK_MS);
+                }
+            };
+            check();
+
+            return () => {
+                isStopped = true;
+                clearTimeout(timer);
+            };
+        },
+        /**
+         * The code with its texts. onLoad is called when the picture of the code is there.
+         */
+        createCard: function (filename, onLoad) {
+            const translate = (key) => photoboothTools.getTranslation(key);
+            const create = (tag, name, text = '') => {
+                const element = document.createElement(tag);
+                element.className = 'download-code__' + name;
+                element.textContent = text;
+
+                return element;
+            };
+            const element = document.createElement('section');
+            element.className = 'download-code';
+            const title = create('h2', 'title', translate('qr_online_title'));
+            const image = create('img', 'image');
+            image.alt = translate('qr_online_alt');
+            const state = create('p', 'state');
+            state.setAttribute('role', 'status');
+            const texts = create('div', 'texts');
+            texts.append(title, create('p', 'hint', translate('qr_online_hint')), state);
+            element.append(texts, image);
+
+            let retry;
+            const load = () => {
+                image.src =
+                    environment.publicFolders.api +
+                    '/qrcode.php?filename=' +
+                    encodeURIComponent(filename) +
+                    '&t=' +
+                    Date.now();
+            };
+            image.addEventListener('load', () => onLoad());
+            image.addEventListener('error', () => {
+                retry = setTimeout(load, this.CHECK_MS);
+            });
+            load();
+
+            return {
+                element,
+                texts,
+                image,
+                show: (status) => {
+                    const date = new Date((status.ends ?? 0) * 1000);
+                    const text = {
+                        synced: translate('qr_online_until').replace(
+                            '%s',
+                            date.toLocaleDateString([], { month: 'long', day: 'numeric' })
+                        ),
+                        delayed: translate('qr_online_later')
+                    }[status.state];
+                    const message = text ?? translate('qr_online_soon');
+                    element.dataset.state = status.state;
+                    // Screen readers read only real changes.
+                    if (state.textContent !== message) {
+                        state.textContent = message;
+                    }
+                },
+                stop: () => clearTimeout(retry)
+            };
+        },
+        /**
+         * Gives every module of the code the same whole number of screen pixels, also with display scaling.
+         *
+         * @param {number} space Free CSS pixels for the code with its quiet zone
+         * @returns {boolean} False if the code would be too small
+         */
+        resize: function (image, space) {
+            const modules = image.naturalWidth / this.PICTURE_MODULE;
+            const ratio = window.devicePixelRatio || 1;
+            const largest = Math.min(this.MAX_MODULE, Math.max(6, window.innerHeight / 140));
+            const pixels = Math.max(1, Math.floor(Math.min(largest, space / modules) * ratio + 0.001));
+            image.style.width = (modules * pixels) / ratio + 'px';
+
+            return pixels / ratio >= this.MIN_MODULE - 0.001;
+        },
+        // On the result page, next to the strip. Without enough space, a button opens it.
+        start: function (filename, picture, onOff) {
+            this.stop();
+            const inner = resultPage.find('.stage-result').get(0);
+            if (!inner) {
+                return;
+            }
+            const panel = inner.querySelector('.stage-result__panel');
+            const pictureArea = inner.querySelector('.stage-result__picture');
+            let wasShown = false;
+            let status = null;
+            let card = null;
+            let button = null;
+
+            const layout = () => {
+                if (!card?.image.naturalWidth || !resultPage.hasClass('stage--active')) {
+                    return;
+                }
+                const { element, image } = card;
+                const style = getComputedStyle(inner);
+                const gap = parseFloat(style.columnGap) || 0;
+                const width = inner.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+                const height = inner.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+                const isWide = window.innerWidth > window.innerHeight;
+                resultPage.attr('data-download', 'code');
+                pictureArea.after(element);
+                image.style.width = (image.naturalWidth / this.PICTURE_MODULE) * this.MIN_MODULE + 'px';
+                const panelStyle = panel ? getComputedStyle(panel) : null;
+                const panelWidth = panel
+                    ? panel.offsetWidth + parseFloat(panelStyle.marginLeft) + parseFloat(panelStyle.marginRight) + gap
+                    : 0;
+                // A strip keeps its full height. Wider pictures get smaller.
+                const pictureWidth = Math.min((height * picture.width) / picture.height, width * 0.24);
+                const space = Math.min(
+                    width - panelWidth - pictureWidth - gap,
+                    height - (element.offsetHeight - image.offsetHeight)
+                );
+                if (isWide && this.resize(image, space)) {
+                    button?.remove();
+                    button = null;
+
+                    return;
+                }
+                element.remove();
+                resultPage.attr('data-download', 'button');
+                if (!button) {
+                    button = photoboothTools.button.create('qr_online_button', config.icons.qr ?? 'fa fa-qrcode');
+                    button.type = 'button';
+                    button.classList.add('button--secondary', 'download-code-button');
+                    button.addEventListener('click', () => this.open(filename, status));
+                    const main = inner.querySelector('.stage-result__main');
+                    const more = main?.querySelector('.stage-result__more');
+                    if (more) {
+                        more.before(button);
+                    } else {
+                        (main ?? inner).append(button);
+                    }
+                }
+            };
+            const removeCode = () => {
+                card?.stop();
+                card?.element.remove();
+                card = null;
+                button?.remove();
+                button = null;
+                resultPage.removeAttr('data-download');
+            };
+            const stopWatching = this.watch(
+                filename,
+                () => {
+                    const isShown = resultPage.hasClass('stage--active');
+                    wasShown ||= isShown;
+
+                    return api.filename !== filename || (wasShown && !isShown);
+                },
+                (answer) => {
+                    // Without an answer, the last known state stays.
+                    if (answer === null) {
+                        return;
+                    }
+                    status = answer;
+                    if (!this.isOnline(status.state)) {
+                        removeCode();
+                        this.closeDialog();
+                        if (status.state === 'off') {
+                            onOff();
+                        } else {
+                            resultPage.attr('data-download', 'none');
+                        }
+
+                        return;
+                    }
+                    document.getElementById('resultQR')?.remove();
+                    card ??= this.createCard(filename, layout);
+                    card.show(status);
+                }
+            );
+            window.addEventListener('resize', layout);
+            this.active = {
+                layout,
+                stop: () => {
+                    stopWatching();
+                    window.removeEventListener('resize', layout);
+                    removeCode();
+                }
+            };
+        },
+        // The page is on the screen now, so sizes can be measured.
+        layout: function () {
+            this.active?.layout();
+        },
+        stop: function () {
+            this.active?.stop();
+            this.active = null;
+            resultPage.removeAttr('data-download');
+            this.closeDialog();
+        },
+        dialog: null,
+        closeDialog: function () {
+            this.dialog?.close();
+        },
+        // The code as large as the screen allows
+        open: function (filename, status) {
+            this.closeDialog();
+            const dialog = document.createElement('dialog');
+            dialog.className = 'dialog rotarygroup download-dialog';
+            dialog.setAttribute('aria-label', photoboothTools.getTranslation('qr_online_title'));
+            const layout = () => {
+                const isWide = window.innerWidth > window.innerHeight;
+                dialog.classList.toggle('download-dialog--wide', isWide);
+                const margin = 32;
+                this.resize(
+                    card.image,
+                    isWide
+                        ? Math.min(window.innerHeight - margin, window.innerWidth - margin - 320)
+                        : Math.min(window.innerWidth - margin, window.innerHeight - margin - 260)
+                );
+            };
+            const card = this.createCard(filename, layout);
+            card.show(status);
+            const closeButton = photoboothTools.button.create('close', 'fa fa-times', 'default', 'dialog-');
+            closeButton.type = 'button';
+            closeButton.addEventListener('click', () => dialog.close());
+            card.texts.append(closeButton);
+            dialog.append(card.element);
+            document.body.append(dialog);
+            window.addEventListener('resize', layout);
+            dialog.addEventListener('close', () => {
+                stopWatching();
+                card.stop();
+                window.removeEventListener('resize', layout);
+                dialog.remove();
+                if (this.dialog === dialog) {
+                    this.dialog = null;
+                }
+            });
+            // A tap next to the window closes it, like the filter menu.
+            dialog.addEventListener('click', (event) => {
+                if (event.target === dialog) {
+                    dialog.close();
+                }
+            });
+            this.dialog = dialog;
+            dialog.showModal();
+            const stopWatching = this.watch(
+                filename,
+                () => !dialog.open,
+                (answer) => {
+                    if (answer && this.isOnline(answer.state)) {
+                        card.show(answer);
+                    } else if (answer) {
+                        dialog.close();
+                    }
+                }
+            );
+        }
+    };
+
+    let qrRequest = 0;
+
+    api.showQrCode = async function (filename) {
         if (!config.qr.enabled) {
+            return;
+        }
+
+        // A second tap must not open a second code.
+        const request = ++qrRequest;
+        const status = await api.onlineDownload.fetchStatus(filename, 3000).catch(() => ({ state: 'off' }));
+        if (request !== qrRequest || status.state === 'canceled') {
+            return;
+        }
+        if (api.onlineDownload.isOnline(status.state)) {
+            api.onlineDownload.open(filename, status);
+
             return;
         }
 
@@ -2343,6 +2675,8 @@ const photoBooth = (function () {
                     return;
                 }
                 autoPrint.deleted = filename;
+                api.onlineDownload.stop();
+                resultPage.attr('data-download', 'none');
                 files.forEach(function (file, index, array) {
                     photoboothTools.console.logDev('Index:', index);
                     photoboothTools.console.logDev('Array:', array);
@@ -2360,22 +2694,7 @@ const photoBooth = (function () {
             ? environment.publicFolders.api + '/qrcode.php?filename=' + filename
             : environment.publicFolders.images + '/' + filename + '?filter=' + imgFilter;
 
-        const preloadImage = new Image();
-        preloadImage.onload = () => {
-            preloadImage.onload = null;
-            preloadImage.onerror = null;
-            startPage.removeClass('stage--active');
-
-            resultPage.css({
-                '--stage-background-image': `url(${imageUrl})`
-            });
-            resultPage.attr('data-img', filename);
-            resultPage.addClass('stage--active');
-            api.printLimit.update();
-
-            loader.removeClass('stage--active showBackgroundImage');
-            loader.css('background-image', '');
-
+        const showLocalCode = () => {
             // Phones cannot open links to localhost.
             if (config.qr.enabled && config.qr.result != 'hidden' && !config.qr.local_only) {
                 if (document.getElementById('resultQR')) {
@@ -2403,6 +2722,25 @@ const photoBooth = (function () {
                     qrWrapper.append(qrCaption);
                 }
             }
+        };
+
+        const preloadImage = new Image();
+        preloadImage.onload = () => {
+            preloadImage.onload = null;
+            preloadImage.onerror = null;
+            startPage.removeClass('stage--active');
+
+            resultPage.css({
+                '--stage-background-image': `url(${imageUrl})`
+            });
+            resultPage.attr('data-img', filename);
+            resultPage.addClass('stage--active');
+            api.printLimit.update();
+
+            loader.removeClass('stage--active showBackgroundImage');
+            loader.css('background-image', '');
+
+            api.onlineDownload.layout();
 
             if (!$('.sidenav.sidenav--open').length) {
                 rotaryController.focusSet(resultPage);
@@ -2417,6 +2755,7 @@ const photoBooth = (function () {
             api.errorPic({ error: 'Failed to load result image: ' + filename });
         };
         preloadImage.src = imageUrl;
+        api.onlineDownload.start(filename, preloadImage, showLocalCode);
 
         api.takingPic = false;
         remoteBuzzerClient.inProgress(false);

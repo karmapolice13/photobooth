@@ -46,6 +46,8 @@ class QrCodeUtility
 
         return (new Builder(
             writer: new PngWriter(),
+            // Fewer colors would turn white into a light gray.
+            writerOptions: [PngWriter::WRITER_OPTION_NUMBER_OF_COLORS => null],
             data: $text,
             encoding: $encoding,
             errorCorrectionLevel: ErrorCorrectionLevel::Low,
