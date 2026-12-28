@@ -207,9 +207,14 @@ final class StripDesignsEndpointTest extends TestCase
             [422, 'picture_too_small', $make('small.png', 300, 900)],
             [422, 'picture_type', new \CURLFile($this->root . '/text.png', 'image/png')],
             [413, 'upload_limit', new \CURLFile($this->root . '/large.png')],
-            [413, 'upload_limit', new \CURLFile($this->root . '/huge.png')],
         ] as [$status, $reason, $file]) {
             self::assertRefused($status, $reason, $this->post('import', ['template' => $file]), $file->getFilename());
+        }
+        $answer = $this->post('import', ['template' => new \CURLFile($this->root . '/huge.png')]);
+        self::assertSame(413, $answer[0], $answer[2]);
+        // From version 8.6 on, PHP answers by itself when a request is larger than post_max_size.
+        if (PHP_VERSION_ID < 80600 || $answer[1] !== []) {
+            self::assertRefused(413, 'upload_limit', $answer, 'huge.png');
         }
         self::assertRefused(400, 'upload_failed', $this->post('import'));
         // A path in a field is not an upload.

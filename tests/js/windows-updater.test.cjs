@@ -247,7 +247,10 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         download(root, '1.0.0');
         const older = await run(root, 'update', online());
         assert.equal(older.code, 0, older.output);
-        assert.match(older.output, /newest version is already installed[^]*ZIP in your files is not newer: 1\.0\.0[^]*photobooth-1\.0\.0\.zip/);
+        assert.match(
+            older.output,
+            /newest version is already installed[^]*ZIP in your files is not newer: 1\.0\.0[^]*photobooth-1\.0\.0\.zip/
+        );
 
         // The next one replaces the previous version and drops files that left the program.
         latest = release('1.2.0');

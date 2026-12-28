@@ -93,7 +93,8 @@ $(function () {
 
             return new RequestError(reason ?? 'server', error);
         } catch {
-            return new RequestError('server', 'HTTP ' + status);
+            // From version 8.6 on, PHP refuses a request that is too large by itself, with a web page.
+            return new RequestError(status === 413 ? 'upload_limit' : 'server', 'HTTP ' + status);
         }
     };
 
