@@ -37,6 +37,12 @@ jobs:
       - name: Install modules
         run: npm ci
 
+      # The FAQ in the repository is only built on dev, after a merge.
+      - name: Build offline FAQ
+        run: |
+          pipx run --spec mkdocs==1.6.1 mkdocs build --strict --config-file mkdocs_remote.yml --site-dir faq
+          test -f faq/index.html
+
       - name: Pack zip
         run: npm run pack:build
 
