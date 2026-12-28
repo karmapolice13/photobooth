@@ -59,10 +59,10 @@ final class UiConfiguration
                     ->values(['classic', 'classic_rounded', 'modern', 'modern_squared'])
                     ->defaultValue('modern_squared')
                     ->end()
-                ->append(self::getSeasonNode('season', [SeasonLookService::OFF, SeasonLookService::AUTO, ...array_merge(...array_values(SeasonLookService::LOOKS))]))
-                ->append(self::getSeasonNode('season_christmas', SeasonLookService::LOOKS['christmas']))
-                ->append(self::getSeasonNode('season_halloween', SeasonLookService::LOOKS['halloween']))
-                ->append(self::getSeasonNode('season_summer', SeasonLookService::LOOKS['summer']))
+                ->append(self::getSeasonNode('season'))
+                ->append(self::getSeasonNode('season_christmas'))
+                ->append(self::getSeasonNode('season_halloween'))
+                ->append(self::getSeasonNode('season_summer'))
                 ->integerNode('scale')
                     ->defaultValue(100)
                     ->min(100)
@@ -105,12 +105,11 @@ final class UiConfiguration
     }
 
     /**
-     * A look that is not known, for example from another version, does not stop the booth. The first value is used.
-     *
-     * @param list<string> $values
+     * A look that is not known, for example from another version, does not stop the booth. The default is used.
      */
-    private static function getSeasonNode(string $name, array $values): NodeDefinition
+    private static function getSeasonNode(string $name): NodeDefinition
     {
+        $values = SeasonLookService::getValues($name);
         $node = (new TreeBuilder($name, 'enum'))->getRootNode();
         $node->values($values)->defaultValue($values[0])
             ->beforeNormalization()

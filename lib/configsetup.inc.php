@@ -9,7 +9,6 @@ use Photobooth\Service\DownloadService;
 use Photobooth\Service\LanguageService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
-use Photobooth\Service\SeasonLookService;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\StartpageTextPosition;
 use Photobooth\Utility\QrLinkUtility;
@@ -2889,64 +2888,12 @@ return [
             ],
             'value' => $config['ui']['button'],
         ],
-        'ui_season' => [
+        'booth_screens' => [
             'view' => 'basic',
-            'type' => 'select',
-            'name' => 'ui[season]',
-            'placeholder' => $defaultConfig['ui']['season'],
-            'options' => [
-                SeasonLookService::OFF => $languageService->translate('ui:season_off'),
-                SeasonLookService::AUTO => $languageService->translate('ui:season_auto'),
-                'christmas-a' => 'Christmas: Maligayang Pasko',
-                'christmas-b' => 'Christmas: Mistletoe',
-                'christmas-c' => 'Christmas: Silent Night',
-                'halloween-a' => 'Halloween: Happy Halloween',
-                'halloween-b' => 'Halloween: Moonlight',
-                'halloween-c' => 'Halloween: Star Web',
-                'summer-a' => 'Summer: Sun',
-                'summer-b' => 'Summer: Surf',
-                'summer-c' => 'Summer: Beach',
-            ],
-            'value' => $config['ui']['season'],
-        ],
-        'ui_season_christmas' => [
-            'view' => 'basic',
-            'type' => 'select',
-            'name' => 'ui[season_christmas]',
-            'placeholder' => $defaultConfig['ui']['season_christmas'],
-            'options' => [
-                'christmas-a' => 'Maligayang Pasko',
-                'christmas-b' => 'Mistletoe',
-                'christmas-c' => 'Silent Night',
-            ],
-            'pictures' => array_combine(SeasonLookService::LOOKS['christmas'], array_map(SeasonLookService::getPicture(...), SeasonLookService::LOOKS['christmas'])),
-            'value' => $config['ui']['season_christmas'],
-        ],
-        'ui_season_halloween' => [
-            'view' => 'basic',
-            'type' => 'select',
-            'name' => 'ui[season_halloween]',
-            'placeholder' => $defaultConfig['ui']['season_halloween'],
-            'options' => [
-                'halloween-a' => 'Happy Halloween',
-                'halloween-b' => 'Moonlight',
-                'halloween-c' => 'Star Web',
-            ],
-            'pictures' => array_combine(SeasonLookService::LOOKS['halloween'], array_map(SeasonLookService::getPicture(...), SeasonLookService::LOOKS['halloween'])),
-            'value' => $config['ui']['season_halloween'],
-        ],
-        'ui_season_summer' => [
-            'view' => 'basic',
-            'type' => 'select',
-            'name' => 'ui[season_summer]',
-            'placeholder' => $defaultConfig['ui']['season_summer'],
-            'options' => [
-                'summer-a' => 'Sun',
-                'summer-b' => 'Surf',
-                'summer-c' => 'Beach',
-            ],
-            'pictures' => array_combine(SeasonLookService::LOOKS['summer'], array_map(SeasonLookService::getPicture(...), SeasonLookService::LOOKS['summer'])),
-            'value' => $config['ui']['season_summer'],
+            'type' => 'button',
+            'placeholder' => 'screens:open',
+            'name' => 'BOOTHSCREENS',
+            'value' => 'booth-screens',
         ],
         'ui_scale' => [
             'view' => 'basic',

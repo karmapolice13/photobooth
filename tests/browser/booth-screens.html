@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Booth screens check</title>
+    <link rel="stylesheet" href="../../resources/css/admin-download.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-screens.css" />
+    <style>
+        :root {
+            --brand-1: #3d4a00;
+            --brand-2: #efe8d3;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        h2,
+        p {
+            margin: 0;
+        }
+        .qr-setup {
+            position: static;
+        }
+    </style>
+    <pre id="result">Running…</pre>
+    <!-- The page of admin/screens/index.php -->
+    <div class="qr-setup screens" id="screens">
+        <main class="qr-setup__main">
+            <section class="qr-card qr-status" aria-labelledby="screens-today">
+                <div class="qr-status__head">
+                    <div role="status">
+                        <h2 id="screens-today">loading</h2>
+                        <p id="screens-mode"></p>
+                    </div>
+                    <button
+                        type="button"
+                        class="qr-switch"
+                        id="screens-by-date"
+                        role="switch"
+                        aria-checked="false"
+                        disabled
+                    >
+                        <span class="qr-switch__label">by_date</span>
+                        <span class="qr-switch__track" aria-hidden="true"></span>
+                        <span class="qr-switch__value" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <p class="qr-note qr-note--error" id="screens-camera" hidden>camera_behind</p>
+            </section>
+            <section aria-labelledby="screens-normal" data-group="normal">
+                <h2 id="screens-normal">normal</h2>
+                <ul class="screens__cards">
+                    <li class="screens-card" data-look="off">
+                        <button type="button" class="screens-card__choose" aria-pressed="false" disabled>
+                            <img
+                                src="../../resources/img/seasons/normal/preview.jpg"
+                                width="1024"
+                                height="576"
+                                alt=""
+                            /><span class="screens-card__name">name_off</span
+                            ><span class="screens-card__marks"></span></button
+                        ><button
+                            type="button"
+                            class="qr-button qr-button--plain screens-card__large"
+                            aria-label="view_large: name_off"
+                        >
+                            view_large
+                        </button>
+                    </li>
+                </ul>
+            </section>
+            <section aria-labelledby="screens-christmas" data-group="christmas">
+                <h2 id="screens-christmas">christmas</h2>
+                <p class="screens__dates" data-dates="christmas"></p>
+                <ul class="screens__cards">
+                    <li class="screens-card" data-look="christmas-a">
+                        <button type="button" class="screens-card__choose" aria-pressed="false" disabled>
+                            <img
+                                src="../../resources/img/seasons/christmas-a/preview.jpg"
+                                width="1024"
+                                height="576"
+                                alt=""
+                            /><span class="screens-card__name">name_christmas-a</span
+                            ><span class="screens-card__marks"></span></button
+                        ><button
+                            type="button"
+                            class="qr-button qr-button--plain screens-card__large"
+                            aria-label="view_large: name_christmas-a"
+                        >
+                            view_large
+                        </button>
+                    </li>
+                    <li class="screens-card" data-look="christmas-b">
+                        <button type="button" class="screens-card__choose" aria-pressed="false" disabled>
+                            <img
+                                src="../../resources/img/seasons/christmas-b/preview.jpg"
+                                width="1024"
+                                height="576"
+                                alt=""
+                            /><span class="screens-card__name">name_christmas-b</span
+                            ><span class="screens-card__marks"></span></button
+                        ><button
+                            type="button"
+                            class="qr-button qr-button--plain screens-card__large"
+                            aria-label="view_large: name_christmas-b"
+                        >
+                            view_large
+                        </button>
+                    </li>
+                    <li class="screens-card" data-look="christmas-c">
+                        <button type="button" class="screens-card__choose" aria-pressed="false" disabled>
+                            <img
+                                src="../../resources/img/seasons/christmas-c/preview.jpg"
+                                width="1024"
+                                height="576"
+                                alt=""
+                            /><span class="screens-card__name">name_christmas-c</span
+                            ><span class="screens-card__marks"></span></button
+                        ><button
+                            type="button"
+                            class="qr-button qr-button--plain screens-card__large"
+                            aria-label="view_large: name_christmas-c"
+                        >
+                            view_large
+                        </button>
+                    </li>
+                </ul>
+            </section>
+            <section aria-labelledby="screens-halloween" data-group="halloween">
+                <h2 id="screens-halloween">halloween</h2>
+                <p class="screens__dates" data-dates="halloween"></p>
+                <ul class="screens__cards">
+                    <li class="screens-card" data-look="halloween-a">
+                        <button type="button" class="screens-card__choose" aria-pressed="false" disabled>
+                            <img
+                                src="../../resources/img/seasons/halloween-a/preview.jpg"
+                                width="1024"
+                                height="576"
+                                alt=""
+                            /><span class="screens-card__name">name_halloween-a</span
+                            ><span class="screens-card__marks"></span></button
+                        ><button
+                            type="button"
+                            class="qr-button qr-button--plain screens-card__large"
+                            aria-label="view_large: name_halloween-a"
+                        >
+                            view_large
+                        </button>
+                    </li>
+                    <li class="screens-card" data-look="halloween-b">
+                        <button type="button" class="screens-card__choose" aria-pressed="false" disabled>
+                            <img
+                                src="../../resources/img/seasons/halloween-b/preview.jpg"
+                                width="1024"
+                                height="576"
+                                alt=""
+                            /><span class="screens-card__name">name_halloween-b</span
+                            ><span class="screens-card__marks"></span></button
+                        ><button
+                            type="button"
+                            class="qr-button qr-button--plain screens-card__large"
+                            aria-label="view_large: name_halloween-b"
+                        >
+                            view_large
+                        </button>
+                    </li>
+                    <li class="screens-card" data-look="halloween-c">
+                        <button type="button" class="screens-card__choose" aria-pressed="false" disabled>
+                            <img
+                                src="../../resources/img/seasons/halloween-c/preview.jpg"
+                                width="1024"
+                                height="576"
+                                alt=""
+                            /><span class="screens-card__name">name_halloween-c</span
+                            ><span class="screens-card__marks"></span></button
+                        ><button
+                            type="button"
+                            class="qr-button qr-button--plain screens-card__large"
+                            aria-label="view_large: name_halloween-c"
+                        >
+                            view_large
+                        </button>
+                    </li>
+                </ul>
+            </section>
+            <section aria-labelledby="screens-summer" data-group="summer">
+                <h2 id="screens-summer">summer</h2>
+                <p class="screens__dates" data-dates="summer"></p>
+                <ul class="screens__cards">
+                    <li class="screens-card" data-look="summer-a">
+                        <button type="button" class="screens-card__choose" aria-pressed="false" disabled>
+                            <img
+                                src="../../resources/img/seasons/summer-a/preview.jpg"
+                                width="1024"
+                                height="576"
+                                alt=""
+                            /><span class="screens-card__name">name_summer-a</span
+                            ><span class="screens-card__marks"></span></button
+                        ><button
+                            type="button"
+                            class="qr-button qr-button--plain screens-card__large"
+                            aria-label="view_large: name_summer-a"
+                        >
+                            view_large
+                        </button>
+                    </li>
+                    <li class="screens-card" data-look="summer-b">
+                        <button type="button" class="screens-card__choose" aria-pressed="false" disabled>
+                            <img
+                                src="../../resources/img/seasons/summer-b/preview.jpg"
+                                width="1024"
+                                height="576"
+                                alt=""
+                            /><span class="screens-card__name">name_summer-b</span
+                            ><span class="screens-card__marks"></span></button
+                        ><button
+                            type="button"
+                            class="qr-button qr-button--plain screens-card__large"
+                            aria-label="view_large: name_summer-b"
+                        >
+                            view_large
+                        </button>
+                    </li>
+                    <li class="screens-card" data-look="summer-c">
+                        <button type="button" class="screens-card__choose" aria-pressed="false" disabled>
+                            <img
+                                src="../../resources/img/seasons/summer-c/preview.jpg"
+                                width="1024"
+                                height="576"
+                                alt=""
+                            /><span class="screens-card__name">name_summer-c</span
+                            ><span class="screens-card__marks"></span></button
+                        ><button
+                            type="button"
+                            class="qr-button qr-button--plain screens-card__large"
+                            aria-label="view_large: name_summer-c"
+                        >
+                            view_large
+                        </button>
+                    </li>
+                </ul>
+            </section>
+            <p class="screens__dates" id="screens-source">dates_from</p>
+        </main>
+        <dialog class="qr-dialog screens__dialog" id="screens-dialog" aria-labelledby="screens-dialog-title"></dialog>
+    </div>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const environment = { publicFolders: { api: '/api' } };
+        const csrf = { key: 'csrf', token: 'old' };
+        const toasts = [];
+        const openToast = (message) => toasts.push(message);
+        const photoboothTools = {
+            console: { log() {} },
+            refreshCsrfToken: async () => {
+                csrf.token = 'new';
+                return true;
+            }
+        };
+        const server = {
+            season: 'off',
+            looks: { christmas: 'christmas-a', halloween: 'halloween-a', summer: 'summer-a' },
+            dates: {
+                christmas: [{ from: '11-16', to: '01-06' }],
+                halloween: [
+                    { from: '10-01', to: '10-10' },
+                    { from: '10-20', to: '11-02' }
+                ]
+            },
+            isCameraBehind: false
+        };
+        const posts = [];
+        let failure = null;
+        window.fetch = async (url, { method, body }) => {
+            const answer = (status, data) => new Response(JSON.stringify(data), { status });
+            if (failure === 'offline') {
+                throw new TypeError('offline');
+            }
+            if (method === 'POST') {
+                const fields = Object.fromEntries(body);
+                if (fields.csrf !== 'new') {
+                    return answer(403, { reason: 'csrf' });
+                }
+                if (failure) {
+                    return answer(failure === 'login' ? 401 : 409, { reason: failure });
+                }
+                posts.push(fields.name + '=' + fields.value);
+                if (fields.name === 'season') {
+                    server.season = fields.value;
+                } else {
+                    server.looks[fields.name.replace('season_', '')] = fields.value;
+                }
+            }
+            // It is Christmas.
+            const today = server.season === 'auto' ? server.looks.christmas : server.season;
+
+            return answer(200, { ...server, today });
+        };
+        // Texts are their keys, with the values behind them.
+        const values = ['now_title', 'dates', 'use_for', 'saved_season'];
+        document.getElementById('screens').dataset.settings = JSON.stringify({
+            loginUrl: '/login',
+            texts: Object.fromEntries(
+                values.map((key) => ['screens:' + key, key + ' %s' + (/^(dates|saved_)/.test(key) ? ' %s' : '')])
+            )
+        });
+    </script>
+    <script src="../../assets/js/admin/screens.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const wait = () => new Promise((resolve) => setTimeout(resolve, 60));
+            const byId = (id) => document.getElementById('screens-' + id);
+            const card = (look) => document.querySelector(`[data-look="${look}"]`);
+            const choose = async (look) => {
+                card(look).querySelector('.screens-card__choose').click();
+                await wait();
+            };
+            const chosen = () =>
+                [...document.querySelectorAll('.screens-card__choose[aria-pressed="true"]')]
+                    .map((button) => button.parentElement.dataset.look)
+                    .join();
+            const marks = (look) =>
+                [...card(look).querySelectorAll('.screens-card__mark')].map((mark) => mark.textContent.trim()).join();
+            const dialog = byId('dialog');
+            try {
+                await wait();
+                check(document.querySelectorAll('.screens-card').length === 10, 'There should be ten screens');
+                check(
+                    chosen() === 'off' && marks('off') === 'mark_active',
+                    'The normal screens should be in use: ' + marks('off')
+                );
+                check(byId('today').textContent === 'now_title name_off', 'The page should say what is shown today');
+                check(document.querySelector('[data-dates]').hidden, 'Dates should only be shown when they count');
+                document.querySelectorAll('.screens button').forEach((button) => {
+                    const { width, height } = button.getBoundingClientRect();
+                    check(Math.min(width, height) >= 44, button.className + ' is too small: ' + width + 'x' + height);
+                });
+                document.querySelectorAll('.screens-card img').forEach((image) => {
+                    check(image.naturalWidth === 1024, image.src + ' should be there');
+                });
+
+                // One tap saves, also after the token changed.
+                await choose('halloween-b');
+                check(posts.join() === 'season=halloween-b', 'One tap should save the look: ' + posts);
+                check(
+                    chosen() === 'halloween-b' && marks('halloween-b') === 'mark_active' && marks('off') === '',
+                    'The new look should be marked'
+                );
+                check(toasts.at(-1) === 'saved', 'Staff should see that it is saved');
+                await choose('halloween-b');
+                check(posts.length === 1, 'The look in use should not be saved again');
+
+                // By date
+                byId('by-date').click();
+                await wait();
+                check(
+                    posts.at(-1) === 'season=auto' && byId('by-date').getAttribute('aria-checked') === 'true',
+                    'The switch should be on'
+                );
+                check(
+                    chosen() === 'christmas-a,halloween-a,summer-a',
+                    'One look of each season should be chosen: ' + chosen()
+                );
+                check(
+                    marks('christmas-a') === 'mark_season,mark_today',
+                    'The look of today should be marked: ' + marks('christmas-a')
+                );
+                check(
+                    marks('off') === 'mark_outside' && card('off').querySelector('button').disabled,
+                    'The normal screens should be for the other days'
+                );
+                const dates = [...document.querySelectorAll('[data-dates]')].map((element) => element.textContent);
+                check(
+                    /16.*6|6.*16/.test(dates[0]) && dates[1].split(', ').length === 2 && dates[2] === 'no_dates',
+                    'The dates should be readable: ' + dates.join(' | ')
+                );
+                await choose('summer-c');
+                check(
+                    posts.at(-1) === 'season_summer=summer-c' && chosen() === 'christmas-a,halloween-a,summer-c',
+                    'The season should get its look'
+                );
+                check(byId('today').textContent === 'now_title name_christmas-a', 'Today should stay the same');
+
+                // Large
+                card('christmas-c').querySelector('.screens-card__large').click();
+                check(
+                    dialog.open && dialog.querySelector('img').src.includes('christmas-c'),
+                    'The picture should open'
+                );
+                check(
+                    document.activeElement.textContent === 'use_for christmas',
+                    'The dialog should offer the look for its season'
+                );
+                const box = dialog.getBoundingClientRect();
+                check(box.top >= 0 && box.bottom <= innerHeight, 'The dialog should fit on the screen');
+                document.activeElement.click();
+                await wait();
+                check(
+                    !dialog.open &&
+                        posts.at(-1) === 'season_christmas=christmas-c' &&
+                        marks('christmas-c').includes('mark_today'),
+                    'The dialog should save the look'
+                );
+                card('christmas-c').querySelector('.screens-card__large').click();
+                check(dialog.querySelectorAll('button').length === 1, 'A look in use should only offer to close');
+                dialog.close();
+
+                // Problems change nothing.
+                for (const [reason, message] of [
+                    ['offline', 'error_offline'],
+                    ['changed', 'error_changed'],
+                    ['login', 'login_text']
+                ]) {
+                    failure = reason;
+                    await choose('halloween-c');
+                    check(dialog.open && dialog.textContent.includes(message), 'The page should explain: ' + reason);
+                    check(chosen() === 'christmas-c,halloween-a,summer-c', 'A failed choice should not be marked');
+                    dialog.close();
+                }
+                failure = null;
+
+                server.isCameraBehind = true;
+                await choose('halloween-c');
+                check(!byId('camera').hidden, 'The page should say when the looks cannot be shown');
+                byId('by-date').click();
+                await wait();
+                check(
+                    posts.at(-1) === 'season=off' && chosen() === 'off' && byId('camera').hidden,
+                    'Without dates, the normal screens should be back'
+                );
+                result.textContent = 'PASS: Staff choose the booth screens with one tap or by date';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

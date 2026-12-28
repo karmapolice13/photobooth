@@ -271,16 +271,7 @@ class AdminInput
             $options .= '<option ' . $selected . ' value="' . htmlspecialchars((string) ($optionValue instanceof \BackedEnum ? $optionValue->value : $optionValue), ENT_QUOTES) . '"' . $styles . '>' . htmlspecialchars((string) $optionLabel, ENT_QUOTES) . '</option>';
         }
 
-        // A small picture of each option that has one
-        $pictures = '';
-        foreach ($setting['pictures'] ?? [] as $value => $path) {
-            $pictures .= '<figure class="min-w-0 text-center text-xs"><img class="block w-full rounded-md" src="' . htmlspecialchars(PathUtility::getPublicPath($path), ENT_QUOTES) . '" alt="" loading="lazy">' . htmlspecialchars((string) $setting['options'][$value], ENT_QUOTES) . '</figure>';
-        }
-        if ($pictures !== '') {
-            $pictures = '<div class="grid grid-cols-3 gap-2 mb-3">' . $pictures . '</div>';
-        }
-
-        return self::renderHeadline($label, $id) . $pictures . '
+        return self::renderHeadline($label, $id) . '
             <select
                 id="' . $id . '"
                 class="' . $className . '"

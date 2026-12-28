@@ -15,6 +15,7 @@ use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Service\ThemeService;
 use Photobooth\Service\ProcessService;
+use Photobooth\Service\SeasonLookService;
 use Photobooth\Service\LanguageService;
 use Photobooth\Utility\ArrayUtility;
 use Photobooth\Utility\AdminKeypad;
@@ -159,6 +160,11 @@ if ($action === 'reset') {
     $newConfig = ArrayUtility::mergeRecursive($defaultConfig, $data);
     // Keep the raw text because the form parser converts the strings 'true' and 'false' to booleans.
     $newConfig['ui']['custom_css'] = $_POST['ui']['custom_css'] ?? $config['ui']['custom_css'];
+
+    // The Booth Screens page saves these, so this form must not reset them.
+    foreach (SeasonLookService::SETTINGS as $name) {
+        $newConfig['ui'][$name] = $config['ui'][$name];
+    }
 
     $rootPath = PathUtility::getRootPath();
 

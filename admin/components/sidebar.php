@@ -47,6 +47,7 @@ if (isset($sidebarHeadline)) {
                         echo getNavItem($section, isElementHidden('adminnavlistelement', $fields));
                         if ($section === 'collage') {
                             echo getNavLink('strips:title', PathUtility::getPublicPath('admin/strips'));
+                            echo getNavLink('screens:title', PathUtility::getPublicPath('admin/screens'));
                         }
                         if ($section === 'print') {
                             echo getNavLink('summary:title', PathUtility::getPublicPath('admin/summary'));

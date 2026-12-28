@@ -190,22 +190,28 @@ Chrome, in one line:
 
 In Windows, turn off sleep, notifications, and **USB selective suspend**. Set the update hours outside the event.
 
-## Seasonal looks
+## Booth screens
 
-The guest screens can wear a look for Christmas, Halloween, or summer. It is off at first. Go to **Admin → User interface**:
+The guest screens can wear a look for Christmas, Halloween, or summer. Open **Booth Screens** in the menu of the admin panel. The first picture is *Sulyap Talâ*, the normal screens. They are used until you choose something else.
 
-| Seasonal look | What guests see |
-|---|---|
-| Off | The normal screens |
-| By date | The look you choose under **Look for Christmas**, **Look for Halloween**, and **Look for summer**, each on the dates of its season |
-| One look, for example *Christmas: Mistletoe* | This look every day, for example to try it out |
+- **One look every day:** tap its picture. It is saved at once and marked *In use*. **View large** shows it in large first.
+- **Change by date:** turn on the switch, then tap one look for each season. The page shows the dates and which look guests see today. Outside of the seasons, the booth shows the normal screens.
 
-- The dates are those of the seasonal strips on the **Strip Designs** page, so a change there also changes the screens. If strips of one season have different dates, every day of any strip that is on counts. If none is on, the dates of all strips of the season count.
+When guests see it:
+
+- The booth shows a new look within half a minute, when it is on the start page. A reload shows it at once.
+- It never changes while guests take a strip. A booth that stays on over midnight changes its look the next time it is on the start page.
+
+About the dates:
+
+- They are those of the seasonal strips on the **Strip Designs** page, so a change there also changes the screens. If strips of one season have different dates, every day of any strip that is on counts. If none is on, the dates of all strips of the season count.
 - Strips that are offered all year have no dates, so they do not count. Your own designs do not count either.
 - If two seasons overlap, the one that began last is shown.
-- A booth that stays on over midnight changes its look on the start page, never while guests take a strip.
-- Pop-ups, the PIN page, and the staff panel keep their normal colors, and nothing is drawn on the camera picture or the QR code.
-- The look stays off while the camera picture is behind the start page (*Use preview from device cam as background*).
+
+What stays the same:
+
+- Pop-ups, the PIN page, and the staff panel keep their normal colors, and nothing is drawn on the camera picture or the QR code. The label of the countdown takes the color of the look.
+- The seasonal looks are not shown while the camera picture is behind the start page (*Use preview from device cam as background*).
 - Your own logo gets a white card on the dark looks, so it stays readable.
 
 ## Updates

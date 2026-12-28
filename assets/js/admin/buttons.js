@@ -167,6 +167,13 @@ $(function () {
         return false;
     });
 
+    $('#booth-screens').on('click', function (ev) {
+        ev.preventDefault();
+        window.open('../admin/screens');
+
+        return false;
+    });
+
     $('#daily-summary').on('click', function (ev) {
         ev.preventDefault();
         window.open('../admin/summary');

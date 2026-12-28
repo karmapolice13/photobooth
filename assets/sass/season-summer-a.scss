@@ -63,21 +63,18 @@
     @include sea(38vmin);
   }
 
-  // The waves end before the buttons.
+  // The waves fade out before the buttons.
   .stage--result::before {
-    background-image: a('sun'), a('waves-short');
-    background-position:
-      right -15.5vmin bottom 13vmin,
-      right bottom;
-    background-size:
-      auto 41.4vmin,
-      auto 13vmin;
+    @include sea(56vmin);
     scale: -1 1;
+    mask-image: linear-gradient(to left, #000000 40%, transparent 66%);
   }
 
   .stage--result[data-download='code']::before {
     background-position:
       right -41vmin bottom 13vmin,
-      right bottom;
+      0 100%,
+      0 100%,
+      0 100%;
   }
 }

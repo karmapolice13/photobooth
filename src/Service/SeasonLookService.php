@@ -28,6 +28,9 @@ class SeasonLookService
         'summer' => ['summer-a', 'summer-b', 'summer-c'],
     ];
 
+    /** The names in the section ui of the configuration. Only api/screens.php changes them. */
+    public const SETTINGS = ['season', 'season_christmas', 'season_halloween', 'season_summer'];
+
     /** @var \Closure(): \DateTimeImmutable */
     private readonly \Closure $clock;
 
@@ -49,9 +52,24 @@ class SeasonLookService
         return 'resources/css/season-' . $look . '.css';
     }
 
+    /**
+     * The allowed values of a setting, the default first. An unknown name has none.
+     *
+     * @return list<string>
+     */
+    public static function getValues(string $setting): array
+    {
+        return $setting === 'season'
+            ? [self::OFF, self::AUTO, ...array_merge(...array_values(self::LOOKS))]
+            : self::LOOKS[str_replace('season_', '', $setting)] ?? [];
+    }
+
+    /**
+     * A picture of the start page. "off" gives that of the normal screens.
+     */
     public static function getPicture(string $look): string
     {
-        return 'resources/img/seasons/' . $look . '/preview.jpg';
+        return 'resources/img/seasons/' . ($look === self::OFF ? 'normal' : $look) . '/preview.jpg';
     }
 
     /**
@@ -62,9 +80,7 @@ class SeasonLookService
     public function getLook(array $config): ?string
     {
         $setting = $config['ui']['season'] ?? self::OFF;
-        // The camera picture is behind the start page then, and nothing may cover it.
-        $preview = $config['preview'] ?? [];
-        if ($setting === self::OFF || (!empty($preview['asBackground']) && ($preview['mode'] ?? '') === 'device_cam')) {
+        if ($setting === self::OFF || self::isCameraBehind($config)) {
             return null;
         }
         $season = $setting === self::AUTO ? $this->getSeason() : null;
@@ -79,6 +95,39 @@ class SeasonLookService
         }
 
         return $look;
+    }
+
+    /**
+     * The camera picture is behind the start page then, and nothing may cover it.
+     *
+     * @param array<string, mixed> $config
+     */
+    private static function isCameraBehind(array $config): bool
+    {
+        return !empty($config['preview']['asBackground']) && ($config['preview']['mode'] ?? '') === 'device_cam';
+    }
+
+    /**
+     * Everything the Booth Screens page shows. api/screens.php describes it.
+     *
+     * @param array<string, mixed> $config
+     * @return array{season: string, looks: array<string, string>, today: string, dates: \ArrayObject<string, non-empty-list<Season>>, isCameraBehind: bool}
+     */
+    public function getOverview(array $config): array
+    {
+        $looks = [];
+        foreach (self::LOOKS as $season => $values) {
+            $looks[$season] = $config['ui']['season_' . $season] ?? $values[0];
+        }
+
+        return [
+            'season' => $config['ui']['season'] ?? self::OFF,
+            'looks' => $looks,
+            'today' => $this->getLook($config) ?? self::OFF,
+            // An object in JSON, also without a season
+            'dates' => new \ArrayObject($this->getSeasons()),
+            'isCameraBehind' => self::isCameraBehind($config),
+        ];
     }
 
     /**
@@ -124,9 +173,11 @@ class SeasonLookService
     }
 
     /**
-     * @return array<string, list<Season>>
+     * The days of each season, sorted and without duplicates. A season whose designs have no dates is left out.
+     *
+     * @return array<string, non-empty-list<Season>>
      */
-    private function getSeasons(): array
+    public function getSeasons(): array
     {
         $dates = [];
         foreach ($this->designs->inspect(true) as $id => $inspection) {
@@ -137,6 +188,11 @@ class SeasonLookService
             }
         }
 
-        return array_map(static fn (array $ranges): array => $ranges['on'] ?? $ranges['off'], $dates);
+        return array_map(static function (array $ranges): array {
+            $ranges = $ranges['on'] ?? $ranges['off'];
+            sort($ranges);
+
+            return array_values(array_unique($ranges, SORT_REGULAR));
+        }, $dates);
     }
 }

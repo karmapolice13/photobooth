@@ -486,13 +486,26 @@ const photoBooth = (function () {
     };
 
     /*
-     * The seasonal look of the screens. The page comes with the look of its day. If it stays open over midnight,
-     * api.stripMenu gets the next one, and it only changes while guests see the start page.
+     * The seasonal look of the screens. The page comes with the look of its day. It only changes while guests see
+     * the start page: after midnight, and when staff choose another one on the Booth Screens page.
      */
     api.season = {
         // Undefined if nothing has to change, null for the normal screens
         next: undefined,
         isLoading: false,
+        // Asks for the look of now. Without an answer, the look stays.
+        refresh: function () {
+            if (document.hidden || !startPage.hasClass('stage--active')) {
+                return;
+            }
+            fetch(environment.publicFolders.api + '/stripMenu.php', {
+                cache: 'no-store',
+                signal: AbortSignal.timeout(3000)
+            })
+                .then((response) => (response.ok ? response.json() : {}))
+                .then(({ season }) => season !== undefined && this.use(season))
+                .catch((error) => photoboothTools.console.log('ERROR: The look of the screens is missing: ' + error));
+        },
         use: function (next) {
             this.next = next;
             this.apply();
@@ -1011,10 +1024,10 @@ const photoBooth = (function () {
         api.stripMenu.preload();
         // Normally this is done long before the next guest comes.
         setInterval(() => {
-            if (api.stripMenu.isBeforeStrip()) {
-                api.stripMenu.update();
-            }
             api.season.apply();
+            if (api.stripMenu.isBeforeStrip() && !api.stripMenu.update()) {
+                api.season.refresh();
+            }
         }, 30 * 1000);
         if (usesBackgroundPreview) {
             photoboothPreview.startVideo(CameraDisplayMode.BACKGROUND);
