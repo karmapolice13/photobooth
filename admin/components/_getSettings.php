@@ -38,7 +38,8 @@ foreach ($configsetup as $section => $fields) {
         $i18ntag = $section . ':' . $key;
         echo '<!-- ' . strtoupper($setting['type']) . ' ' . strtoupper($setting['name']) . ' -->';
         $span = $setting['type'] === 'textarea' ? ' col-span-full' : '';
-        echo '<div class="adminSettingCard ' . $hidden . $span . '" id="' . $i18ntag . '">';
+        $needs = getMissingView($fields, $setting);
+        echo '<div class="adminSettingCard ' . $hidden . $span . '" id="' . $i18ntag . '"' . ($needs === '' ? '' : ' data-needs="' . $needs . '"') . '>';
 
         $isThemeField = ($setting['data-theme-field'] ?? '') === 'true' || ($setting['data-theme-field'] ?? false) === true;
         AdminInput::setThemeFieldFlag($isThemeField);

@@ -21,10 +21,10 @@ function getNavItem($label, $hidden)
 }
 
 /** A page of its own above the sections of the settings */
-function getNavLink(string $label, string $url): string
+function getNavLink(string $label, string $url, string $page): string
 {
     return '<li>
-                <a class="adminMenu__item" href="' . $url . '">
+                <a class="adminMenu__item" href="' . $url . '" data-admin-page="' . $page . '">
                     <span>' . LanguageService::getInstance()->translate($label) . '</span>
                     <span class="fa fa-arrow-right" aria-hidden="true"></span>
                 </a>

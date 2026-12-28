@@ -26,7 +26,7 @@ if (isset($sidebarItems)) {
 
     include PathUtility::getAbsolutePath('admin/components/navItem.php');
     foreach (['strips' => 'strips', 'screens' => 'screens', 'qr_download' => 'download', 'summary' => 'summary'] as $label => $folder) {
-        $sidebarPages .= getNavLink($label . ':title', PathUtility::getPublicPath('admin/' . $folder));
+        $sidebarPages .= getNavLink($label . ':title', PathUtility::getPublicPath('admin/' . $folder), $folder);
     }
     $sidebarItems = '';
     foreach ($configsetup as $section => $fields) {
@@ -34,11 +34,15 @@ if (isset($sidebarItems)) {
     }
 }
 $backLabel = htmlspecialchars($backLabel, ENT_QUOTES);
+$t = static fn (string $id): string => htmlspecialchars($languageService->translate($id), ENT_QUOTES);
 ?>
 
 <header class="flex md:hidden shrink-0 items-center gap-3 px-3 py-2 bg-white border-b border-gray-200">
     <?=getAdminLogo()?>
     <span id="activeTabLabel" class="flex-1 min-w-0 font-bold text-brand-1"><?=$sidebarHeadline?></span>
+    <?php if ($sidebarPages !== ''): ?>
+        <button type="button" id="admin-search-open" class="qr-button qr-button--plain qr-button--round" aria-label="<?=$t('admin_search')?>" title="<?=$t('admin_search')?>"><i class="fa fa-search" aria-hidden="true"></i></button>
+    <?php endif; ?>
     <button type="button" class="qr-button qr-button--plain qr-button--round" onclick="toggleAdminNavi()" aria-label="<?=$openMenu?>" title="<?=$openMenu?>"><i class="fa fa-bars" aria-hidden="true"></i></button>
 </header>
 
@@ -52,8 +56,28 @@ $backLabel = htmlspecialchars($backLabel, ENT_QUOTES);
         </div>
         <h1 class="mt-3 text-brand-1 font-bold"><?=$sidebarHeadline?></h1>
         <?=getVersionInfo()?>
+        <?php if ($sidebarPages !== ''): ?>
+            <div class="adminSearch" id="admin-search" role="search"
+                 data-page="<?=$t('admin_search_page')?>"
+                 data-section="<?=$t('admin_search_section')?>"
+                 data-one="<?=$t('admin_search_one')?>"
+                 data-many="<?=$t('admin_search_many')?>"
+                 data-view="<?=$t('admin_search_view')?>"
+                 data-experimental="<?=$t('admin_search_experimental')?>">
+                <i class="fa fa-search" aria-hidden="true"></i>
+                <input type="text" class="adminField" inputmode="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false"
+                       role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="admin-search-results"
+                       aria-keyshortcuts="Control+K /" title="Ctrl+K" aria-label="<?=$t('admin_search')?>" placeholder="<?=$t('admin_search')?>">
+                <button type="button" aria-label="<?=$t('admin_search_clear')?>" title="<?=$t('admin_search_clear')?>" hidden><i class="fa fa-close" aria-hidden="true"></i></button>
+            </div>
+        <?php endif; ?>
     </div>
-    <div class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto">
+    <?php if ($sidebarPages !== ''): ?>
+        <p class="qr-hidden" id="admin-search-status" role="status"></p>
+        <ul class="adminSearch-results" id="admin-search-results" role="listbox" aria-label="<?=$t('admin_search')?>" hidden></ul>
+        <p class="adminSearch-empty" id="admin-search-empty" hidden><?=$t('admin_search_empty')?></p>
+    <?php endif; ?>
+    <div class="adminSide-menu" id="admin-menu">
         <?php if ($sidebarPages !== ''): ?>
             <ul class="adminMenu adminMenu--pages"><?=$sidebarPages?></ul>
         <?php endif; ?>

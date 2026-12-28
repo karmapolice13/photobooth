@@ -548,6 +548,129 @@
   }
 
   // Menu at the side of the admin panel, the manual, and the debug panel
+  // The pages of the owner stay in sight, and the sections scroll below them.
+  .adminSide-menu {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+
+    &[hidden] {
+      display: none;
+    }
+
+    > .adminMenu--pages {
+      flex: none;
+    }
+
+    > .adminMenu:last-child {
+      flex: 1;
+      align-content: start;
+      min-height: 0;
+      overflow: hidden auto;
+    }
+
+    // A telephone on its side
+    @media (max-height: 480px) {
+      display: block;
+      overflow-y: auto;
+
+      &[hidden] {
+        display: none;
+      }
+    }
+  }
+
+  .adminSearch {
+    position: relative;
+    margin-top: 0.5rem;
+
+    > i {
+      position: absolute;
+      top: 50%;
+      left: 0.875rem;
+      color: var(--quiet);
+      translate: 0 -50%;
+      pointer-events: none;
+    }
+
+    .adminField {
+      padding-inline: 2.5rem 2.75rem;
+    }
+
+    button {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 2.75rem;
+      height: 2.75rem;
+      color: var(--brand-1);
+      cursor: pointer;
+
+      &[hidden] {
+        display: none;
+      }
+    }
+  }
+
+  .adminSearch-results {
+    flex: 1;
+    min-height: 0;
+    padding: 0.5rem;
+    overflow: hidden auto;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .adminSearch-result {
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    border: 2px solid transparent;
+    border-bottom-color: var(--soft);
+    border-radius: 0.75rem;
+    cursor: pointer;
+
+    > * {
+      display: block;
+      color: var(--quiet);
+      font-style: normal;
+    }
+
+    > strong {
+      color: var(--brand-1);
+      font-size: 1rem;
+    }
+
+    > em {
+      margin-top: 0.25rem;
+      color: var(--text);
+    }
+
+    &:hover {
+      background: var(--soft);
+    }
+
+    &[aria-selected='true'] {
+      background: var(--soft);
+      border-color: var(--brand-1);
+    }
+  }
+
+  .adminSearch-empty {
+    padding: 1.5rem 1rem;
+    color: var(--quiet);
+    text-align: center;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
   .adminMenu {
     display: grid;
     gap: 0.25rem;
@@ -612,6 +735,11 @@
     &.isChanged {
       border-color: #b98a08;
       box-shadow: 0 0 0 1px #b98a08;
+    }
+
+    &.isFound {
+      outline: 3px solid var(--good);
+      outline-offset: 2px;
     }
 
     &.isRefused {

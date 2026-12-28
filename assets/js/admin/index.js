@@ -458,12 +458,16 @@ function removeRevertButton($card) {
 }
 
 function revertCard($card) {
-    $card.find('input,select,textarea').each(function () {
-        const $el = $(this);
-        const initial = $el.data('initial');
-        restoreFieldValue($el, initial);
-        $el.data('dirty', false);
-    });
+    // The hidden input of a switch has no first value to go back to.
+    $card
+        .find('input,select,textarea')
+        .not('[type="hidden"]')
+        .each(function () {
+            const $el = $(this);
+            const initial = $el.data('initial');
+            restoreFieldValue($el, initial);
+            $el.data('dirty', false);
+        });
     $card.removeClass('isChanged');
     removeRevertButton($card);
 }
