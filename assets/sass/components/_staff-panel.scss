@@ -4,7 +4,7 @@
 .staff-panel {
   --dialog-spacing: 1rem;
 
-  width: 64rem;
+  width: 72rem;
   overflow: hidden;
 
   &__title {
@@ -17,11 +17,15 @@
   &__content {
     display: flex;
     gap: 1.5rem;
-    padding: 1rem 1.5rem 1.5rem;
+    padding: 0.75rem 1.5rem 1rem;
     overflow-y: auto;
 
     @media (orientation: portrait) {
       flex-direction: column;
+    }
+
+    [hidden] {
+      display: none;
     }
 
     h3 {
@@ -60,10 +64,76 @@
     min-width: 0;
   }
 
+  // The buttons that staff need most stay on the first screen, also when uploads wait.
+  &__paper {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 0 1rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 2px solid color-mix(in srgb, transparent, var(--dialog-color) 30%);
+    border-radius: 0.75rem;
+
+    h3 {
+      margin: 0;
+    }
+
+    &[data-state='low'],
+    &[data-state='empty'],
+    &[data-state='damaged'] {
+      border: 3px solid var(--primary-color);
+    }
+
+    .dialog-button {
+      min-height: 2.75rem;
+      padding: 0.375rem 0.625rem;
+      font-size: 1.0625rem;
+    }
+  }
+
+  &__content &__paper-status p {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  &__content &__paper-status &__sheets {
+    font-size: 1.125rem;
+
+    strong {
+      font-size: 2.75rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+  }
+
+  &__content &__paper-status &__paper-state {
+    display: flex;
+    gap: 0.375rem;
+    align-items: baseline;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  &__paper-buttons {
+    display: grid;
+    grid-row: 1 / 3;
+    grid-column: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+
+    // Without a number there is one button.
+    [data-state='off'] & > *,
+    [data-state='damaged'] & > *,
+    [data-state='error'] & > * {
+      grid-column: 1 / -1;
+    }
+  }
+
   &__photos {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
-    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
+    gap: 0.5rem;
   }
 
   &__photo {
@@ -71,17 +141,19 @@
     flex-direction: column;
     gap: 0.25rem;
     align-items: center;
-    padding: 0.5rem;
+    padding: 0.375rem 0.125rem;
     border: 2px solid color-mix(in srgb, transparent, var(--dialog-color) 30%);
     border-radius: 0.75rem;
     background: transparent;
     color: inherit;
     font: inherit;
+    font-size: 0.875rem;
+    white-space: nowrap;
     cursor: pointer;
 
     img {
       width: 100%;
-      height: 7rem;
+      height: 6rem;
       object-fit: contain;
     }
 
@@ -93,7 +165,19 @@
   }
 
   &__outbox {
-    margin-top: 1rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1rem;
+    align-items: center;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid color-mix(in srgb, transparent, var(--dialog-color) 30%);
+
+    h3,
+    h3 + p {
+      display: inline;
+      margin-right: 0.5rem;
+    }
   }
 
   &__error {
@@ -101,17 +185,110 @@
   }
 
   &__content &__reason {
-    padding: 0.625rem 0.875rem;
-    border: 1px solid color-mix(in srgb, transparent, var(--dialog-color) 35%);
-    border-radius: 0.75rem;
+    margin: 0.25rem 0 0;
+    font-size: 1rem;
   }
 
   // Buttons outside the bottom bar
-  section > .dialog-button {
+  &__camera > .dialog-button {
     width: 100%;
   }
 
   > .dialog-buttonbar {
     flex: none;
+  }
+}
+
+// Low screens, also a small one with display scaling: everything smaller, nothing below 44px
+@media (orientation: landscape) and (max-height: 640px) {
+  .staff-panel {
+    --dialog-spacing: 0.5rem;
+
+    .dialog-button {
+      min-height: 2.75rem;
+      padding-block: 0.375rem;
+    }
+
+    > .dialog-buttonbar {
+      padding-bottom: 0.75rem;
+    }
+
+    &__title {
+      padding-top: 0.5rem;
+      font-size: 1.5rem;
+    }
+
+    &__content {
+      padding-block: 0.5rem 0.75rem;
+
+      h3 {
+        margin-bottom: 0.25rem;
+        font-size: 1.25rem;
+      }
+    }
+
+    &__camera {
+      flex-basis: clamp(14rem, 27vw, 18rem);
+    }
+
+    &__content &__camera p,
+    &__content &__outbox p {
+      margin-block: 0.25rem;
+      font-size: 1rem;
+    }
+
+    &__camera select {
+      padding-block: 0.375rem;
+    }
+
+    &__paper {
+      padding-block: 0.5rem;
+    }
+
+    &__photos {
+      grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+    }
+
+    &__photo img {
+      height: 5rem;
+    }
+  }
+}
+
+@media (orientation: landscape) and (max-width: 1000px) {
+  .staff-panel__paper-buttons .dialog-button--icon {
+    display: none;
+  }
+}
+
+// The number pad for the paper, next to its question to fit low screens
+.staff-number {
+  .dialog-message {
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+    justify-content: center;
+
+    > div:first-child {
+      flex: 0 1 18rem;
+    }
+
+    @media (orientation: portrait) {
+      flex-direction: column;
+      gap: 1rem;
+    }
+  }
+
+  .form-input {
+    margin: 0;
+    padding: 0.25rem;
+    font-size: 2.5rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  p {
+    margin: 0.75rem 0 0;
+    font-size: 1.125rem;
   }
 }
