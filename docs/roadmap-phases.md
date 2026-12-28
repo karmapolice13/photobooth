@@ -7,14 +7,14 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 | 1 | Guest flow, timing, and print controls | Merged into `dev` |
 | 1b | Desktop folder with icons, and strip designs for guests to choose | Merged into `dev` |
 | 2 | Strip designs page, help buttons, and admin fixes (1.2.0) | Being built |
-| 2b | Paper counter, daily summary, date on the strip, and seasonal designs (1.3.0) | Approved, starts after 1.2.0 |
+| 2b | QR download with mobile data, paper counter, daily summary, date on the strip, and seasonal designs and screens (1.3.0) | Approved, starts after 1.2.0 |
 | 2c | Continue after a crash, photo cleanup, and GIF from the strip photos (1.4.0) | Approved, starts after 1.3.0 |
 | 2, later | Start screen options, screen customizer, local event gallery | Planned, needs approval before building |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
 
 ## Rules for every phase
 
-- No subscription, and no internet needed to take, show, or print a strip.
+- No photobooth subscription, and no internet needed to take, show, or print a strip. Only the QR download with mobile data needs it.
 - The Sulyap Talâ logo and artwork stay unchanged and are always the default.
 - The strip layout `1x4-02` (600 x 1800 px) and the print sheet (1200 x 1800 px at 300 DPI, two identical strips) stay unchanged.
 - The booth takes over ideas, not LumaBooth's design, artwork, or templates.
@@ -94,9 +94,26 @@ A small lock icon on the start page opens the PIN window of the staff panel. It 
 
 Done when a 3-photo and a 4-photo design each run from the choice to a correct 1200 x 1800 px sheet, a broken design is skipped, and a booth without designs works as before.
 
-## Phase 2b: paper, sales, and seasons (1.3.0)
+## Phase 2b: download, paper, sales, and seasons (1.3.0)
 
 Approved by the owner on 2026-12-28. The contracts go into the [booth workflow](workflow.md) before anyone builds.
+
+### QR download with mobile data
+
+Guests scan one code with their own mobile data. They do not join the shop's Wi-Fi. A phone cannot reach a computer in the shop this way, so the strip goes to the owner's own online storage first.
+
+- **Storage:** a private Cloudflare R2 bucket in the owner's account, through its S3 interface. No public bucket, no gallery, and no web address to buy.
+- **Link:** a signed link for each strip, valid for up to 7 days, which is the limit of [R2](https://developers.cloudflare.com/r2/api/s3/presigned-urls/). It opens a small Sulyap Talâ page with the strip and a **Download** button. File names are random. The page tells until when the strip is available.
+- **Deleting:** a [lifecycle rule](https://developers.cloudflare.com/r2/buckets/object-lifecycles/) of the bucket deletes files after the same number of days, also while the booth is off.
+- **Order:** the strip is finished and can be printed first. The upload runs in the background, and the code appears as soon as the strip is online.
+- **Without internet:** photos and prints work as before. The result page says that the download comes later and shows the code with a note. The strip waits in the existing outbox, and the same code works after the upload.
+- **Uploaded:** only the finished strip, later also its GIF. Single photos stay in the shop. A canceled strip or one that guests delete is not uploaded, or is deleted online too.
+- **Keys:** entered in the admin panel, limited to this one bucket, stored outside of the web folder, never shown again, and never in logs, exports, or the browser.
+- **Setup page:** a guide in simple steps, a **Test connection** button that uploads, opens, and deletes a test picture, and a hint about waiting uploads.
+- **Costs:** the owner keeps the account. R2 has a [free monthly amount](https://developers.cloudflare.com/r2/pricing/). The page shows how much the booth uploaded this month and warns well before the limit.
+- Off until the test succeeds. It replaces the FTP upload. The QR code over the local Wi-Fi stays as an option.
+- **To test on the real booth:** the size of the code on the screen with an iPhone and an Android phone, a slow connection, and a cut connection.
+- **Owner:** `queue-resilience`, and `ui-theme-screens` for the pages.
 
 ### Paper counter
 
