@@ -5,17 +5,15 @@ use Photobooth\Service\AssetService;
 use Photobooth\Service\LanguageService;
 
 /**
- * Short name of a version. A test build is called "1.3.0-HEAD-SNAPSHOT.20261228031839855" (scripts/pack-build.js),
- * and a Git checkout "3f2a1bc-dev 2026-12-28".
+ * Short name of a version. A test build is called "1.2.1-HEAD-SNAPSHOT.20261228031839855" (scripts/pack-build.js),
+ * and a Git checkout "3f2a1bc-dev 2026-12-28". The number of a test build is only the last release plus one, not the
+ * version that comes next, so it is left out.
  */
 function getVersionLabel(string $version): string
 {
     $languageService = LanguageService::getInstance();
     if (preg_match('/^\d+\.\d+\.\d+$/', $version) === 1) {
         return sprintf($languageService->translate('admin_version'), $version);
-    }
-    if (preg_match('/^(\d+\.\d+\.\d+)\D/', $version, $matches) === 1) {
-        return sprintf($languageService->translate('admin_test_build_of'), $matches[1]);
     }
 
     return $languageService->translate('admin_test_build');

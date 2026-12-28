@@ -64,7 +64,8 @@ Today the app has a simpler selection of built-in layouts in a pop-up (`collage.
 1. The camera opens, or continues if it is still open. It stays open between photos and for 3 minutes afterwards.
 2. The countdown ring runs in the top right corner, away from faces. Photo 1 uses `collage.first_cntdwn_time`. The others and all retakes use `collage.cntdwn_time`. With 0, photo 1 uses the same time as the others.
 3. The booth takes the photo and sends it to the server with its own `captureId`.
-4. The photo is shown for `collage.continuous_time`, and its place in the filmstrip fills.
+4. A short, soft white flash shows that the photo was taken (`ui.shutter_animation`). It needs `ui.animations`, too.
+5. The photo is shown for `collage.continuous_time`, and its place in the filmstrip fills.
 
 - **Filmstrip:** one place per photo of the chosen design. The next one has a white frame.
 - **X:** before the first photo it returns to the start. Later it asks once. While a photo is being saved, it waits for the answer first. A canceled shot is never taken later.
@@ -248,7 +249,8 @@ A failure never stops the strip, the print, or the next guest. Waiting uploads s
 - **On or off:** shipped designs are off until staff turn them on in **Strip Designs**. This choice and changed dates are kept in `private/strips/seasonal.json`, so they survive updates. To change a shipped design, staff make a copy, and the copy is theirs.
 - **Dates:** a design may have `"season": {"from": "MM-DD", "to": "MM-DD"}`. Both days count, every year, in the time zone of the booth. `from` after `to` goes past New Year. Without it, a design is offered all year. An own design can have dates, too.
 - **During a strip** nothing changes. The dates count when a guest opens the menu. A page that stays open over midnight gets the designs of the new day from `api/stripMenu.php`. If no design is left, the booth uses `collage.layout` as without designs.
-- **Screens:** a setting has the values `off`, `auto`, or one look (`christmas-a` to `summer-c`). With `auto`, the look follows the dates of the season, and staff choose the look for each season. The server decides and writes it as `data-season` on `<html>`. `off` is the default and changes nothing.
+- **Screens:** a setting has the values `off`, `auto`, one look (`christmas-a` to `summer-c`), or an own screen (`own:<id>`). With `auto`, the look follows the dates of the season, and staff choose the look for each season. The server decides and writes it as `data-season` on `<html>`. `off` is the default and changes nothing.
+- **Animations:** `ui.animations` is on by default. It turns all movement of the guest screens and the flash after a photo on or off. Nothing waits for an animation, and nothing moves around the QR code while it is shown.
 
 ## Contract: date on the strip
 
@@ -360,8 +362,10 @@ Each look has its own folder, `resources/screens/<id>/` for those of the app and
 | `colors` | Six hex digits each. Text and buttons need a contrast of at least 4.5:1. The page names the pair that fails. |
 | `logo` | `original`, `cream`, `cream-gold`, `cream-orange`, or `none`. The app has these files, and an upload cannot change the logo. |
 | `pictures` | Optional for each screen. 1920 x 1080 px behind everything else, cut evenly at the edges on other screens. Without one, the background color is shown. |
-| `layers` | Optional, up to 6 see-through PNGs of the same size for the start page, each with one `motion`: `none`, `twinkle`, `fall`, `sway`, `drift`, or `wave` |
+| `layers` | Optional, up to 6 see-through PNGs of the same size for the start page, each with one `motion`: `none`, `twinkle`, `fall`, `sway`, `drift`, or `wave`. A layer needs its own picture. |
 
+- `schemaVersion` is `1`. `season`, `pictures`, and `layers` are optional, everything else is required, and unknown fields are refused.
+- A replaced or deleted screen stays in `private/screens/.deleted` for 30 days.
 - Logo, buttons, texts, and QR code are drawn by the booth and stay where they are. Pictures lie behind them. The QR code stays black on white.
 - The review shows only the background color, so the photos stay the center.
 - **Turn off** returns to the normal screens. There is no field for it.

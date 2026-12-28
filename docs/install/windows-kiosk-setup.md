@@ -13,11 +13,11 @@ Plan two to three hours. You need internet, a keyboard, and a mouse for the setu
 `setup-sulyaptala.cmd` does steps 1.3 to 2.2 for you. Use the steps below if you want to do it by hand, or if the script stops.
 
 1. Do steps 1.1 and 1.2, but do not run `vc_redist.x64.exe`. Install Chrome from step 2.1.
-2. Copy the folder [resources/windows](https://github.com/karmapolice13/photobooth/tree/claude/festive-galileo-601v3q/resources/windows) to the Mini PC. It is also inside the inner ZIP of `photobooth.zip`.
+2. Copy the folder [resources/windows](https://github.com/karmapolice13/photobooth/tree/dev/resources/windows) to the Mini PC. It is also inside the inner ZIP of `photobooth.zip`.
 3. Double-click `setup-sulyaptala.cmd` and click **Yes**.
 4. Continue with the Windows settings at the end of step 2.2, then with step 3.
 
-Its [README](https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md) explains Windows warnings, installation from a USB drive, backups, and updates.
+Its [README](https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md) explains Windows warnings, installation from a USB drive, backups, and updates.
 
 ## 1. Install the booth software
 
@@ -195,7 +195,7 @@ Close one before you open the other. Both share the same Chrome profile, and Chr
 
 To check automatic start, press **Win+R**, type `shell:startup`, and press Enter. **Photo Booth** must be in the folder.
 
-The setup script also adds **Update Booth**, **Backup Booth**, and an [icon for each shortcut](https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md#shortcuts).
+The setup script also adds **Update Booth**, **Backup Booth**, and an [icon for each shortcut](https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md#shortcuts).
 
 **Edge instead of Chrome:** replace the last line of `start-booth.cmd` with this one. Edge starts a private session, so it uses the first camera it finds.
 
@@ -393,7 +393,7 @@ The backup contains guest photos and passwords, so keep the drive safe. The keys
 
 **Update:** open the folder **Sulyap Talâ Booth** on the desktop and double-click **Update Booth**. It looks for a new version and asks before it installs anything. Your photos and settings stay, and the old version comes back if the new one does not work.
 
-If you installed the booth without the setup script, or before **Update Booth** existed, follow [Once only: get the updater](https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md#once-only-get-the-updater-on-a-booth-that-was-set-up-before).
+If you installed the booth without the setup script, or before **Update Booth** existed, follow [Once only: get the updater](https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md#once-only-get-the-updater-on-a-booth-that-was-set-up-before).
 
 ## Troubleshooting
 

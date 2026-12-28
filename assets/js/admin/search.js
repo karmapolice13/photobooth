@@ -44,7 +44,7 @@ const ADMIN_SEARCH_WORDS = [
     ['time clock hour', ['general:local_timezone']],
     ['strip strips collage collages', ['collage']],
     [
-        'strip strips template templates design designs layout layouts border frame',
+        'strip strips template templates design designs layout layouts border frame canva',
         [
             'page/strips',
             'collage:strip_designs',
@@ -54,7 +54,7 @@ const ADMIN_SEARCH_WORDS = [
         ]
     ],
     [
-        'season seasonal christmas halloween summer holiday theme look screen screens background wallpaper animation',
+        'season seasonal christmas halloween summer holiday theme look screen screens background wallpaper animation snow canva own',
         ['page/screens', 'userinterface:booth_screens', 'general:theme_manager']
     ],
     ['sales report total money count statistics excel', ['page/summary', 'print:daily_summary', 'print:print_count']],
@@ -63,10 +63,11 @@ const ADMIN_SEARCH_WORDS = [
         'camera webcam mirror live dslr',
         ['preview:preview_mode', 'preview:preview_flip', 'pictures:picture_flip', 'commands:take_picture_cmd']
     ],
+    ['shutter animation circle flash', ['userinterface:ui_shutter_animation', 'userinterface:ui_shutter_cheese_img']],
     ['sound music voice mute volume noise audio', ['sound:sound_enabled', 'sound:sound_voice']],
     ['language english tagalog filipino translation', ['general:ui_language', 'general:translate']],
     [
-        'text title name welcome greeting',
+        'start screen text title name welcome greeting',
         ['general:start_screen_title', 'general:start_screen_subtitle', 'frontpage:event_textLeft']
     ],
     [
@@ -81,7 +82,7 @@ const ADMIN_SEARCH_WORDS = [
     ['space disk memory full storage utilization usage', ['general:diskusage_button']],
     ['log logs loglevel error problem debug support', ['general:dev_debugpanel', 'general:dev_loglevel']],
     ['demo test sample picture image', ['general:dev_demo_images']],
-    ['upload uploader add picture file', ['general:files_upload']],
+    ['open photobooth upload uploader add picture file', ['general:files_upload']],
     ['update upgrade version release', ['version:check_version']],
     ['restart reboot shutdown off power', ['power:reboot_button', 'power:shutdown_button']],
     [
