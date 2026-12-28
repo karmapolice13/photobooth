@@ -11,6 +11,7 @@ use Photobooth\Enum\ImageFilterEnum;
 use Photobooth\Processor\ImageProcessor;
 use Photobooth\Service\CaptureResultService;
 use Photobooth\Service\DatabaseManagerService;
+use Photobooth\Service\DownloadService;
 use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\OutboxService;
@@ -358,6 +359,11 @@ try {
 
 if (is_array($imageHandler->errorLog) && !empty($imageHandler->errorLog)) {
     $logger->error('Error', $imageHandler->errorLog);
+}
+
+// Only the finished strip gets a link for guests. Its single photos stay on the booth.
+if ($vars['isCollage']) {
+    DownloadService::getInstance()->register($vars['fileName']);
 }
 
 $data = [

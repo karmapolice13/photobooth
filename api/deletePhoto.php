@@ -7,6 +7,7 @@ require_once '../lib/boot.php';
 use Photobooth\Enum\FolderEnum;
 use Photobooth\FileDelete;
 use Photobooth\Service\DatabaseManagerService;
+use Photobooth\Service\DownloadService;
 use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\OutboxService;
@@ -32,6 +33,8 @@ try {
     }
     // Do not delete the photos of a collage while it is made. Held until the request ends.
     $photoLock = FileLock::acquireForPhoto($file);
+    // First, so the guest can try again if this does not work.
+    DownloadService::getInstance()->cancel($file);
 } catch (\Exception $e) {
     // Handle the exception
     $logger->error($e->getMessage(), $_POST);
