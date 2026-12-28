@@ -296,7 +296,7 @@ A design may have `dates`, a list with 1 entry for a `single-strip` and up to 2 
 
 ## Contract: design files
 
-**Strips are built for 1.3.0, screens are planned for it.** The [plan](roadmap-phases.md#designs-and-screens-as-files) has the reasons.
+**Built for 1.3.0.** The [plan](roadmap-phases.md#designs-and-screens-as-files) has the reasons.
 
 ### Rules for both kinds
 
@@ -339,6 +339,9 @@ Each look has its own folder, `resources/screens/<id>/` for those of the app and
 | `layers` | Optional, up to 6 see-through PNGs of the same size for the start page, each with one `motion`: `none`, `twinkle`, `fall`, `sway`, `drift`, or `wave` |
 
 - Logo, buttons, texts, and QR code are drawn by the booth and stay where they are. Pictures lie behind them. The QR code stays black on white.
+- The review shows only the background color, so the photos stay the center.
+- **Turn off** returns to the normal screens. There is no field for it.
+- Downloads of the app's looks are pictures that match them. Some motions differ from the original.
 - A broken or missing look is logged, and the booth shows the normal screens.
 - The normal screens are part of the theme and can be neither replaced nor deleted.
 
