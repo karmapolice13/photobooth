@@ -244,6 +244,10 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         const again = await run(root, 'update', online());
         assert.equal(again.code, 0, again.output);
         assert.match(again.output, /newest version is already installed/);
+        download(root, '1.0.0');
+        const older = await run(root, 'update', online());
+        assert.equal(older.code, 0, older.output);
+        assert.match(older.output, /newest version is already installed[^]*ZIP in your files is not newer: 1\.0\.0[^]*photobooth-1\.0\.0\.zip/);
 
         // The next one replaces the previous version and drops files that left the program.
         latest = release('1.2.0');
@@ -261,7 +265,7 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
             ['<html>Wi-Fi login</html>', '', /no useful answer/],
             [{ tag_name: 'v9.0.0-rc1', assets: [] }, '', /no useful answer/],
             [release('1.1.0'), 'n', /Nothing was changed/],
-            [release('0.9.0'), '', /newest version is already installed/],
+            [release('0.9.0'), '', /newest version is already installed[^]*save its ZIP in this folder[^]*Downloads/],
             [release('1.1.0', ['photobooth-1.1.0.zip']), 'y', /no checksum file/],
             [{ ...release('1.1.0'), folder: path.join(base, 'damaged') }, 'y', /checksum is wrong/],
             [{ ...release('1.1.0'), stops: true }, 'y', /download stopped/],

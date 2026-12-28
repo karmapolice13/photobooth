@@ -1013,6 +1013,7 @@ function Select-Update {
     if (-not $zip) {
         if (-not $release.Problem) {
             Write-Done 'The newest version is already installed'
+            Write-Host "   To install a file that you got another way, save its ZIP in this folder and start again:`n   $Downloads"
             return
         }
         Stop-Setup "There is also no photobooth ZIP in $Downloads. On a PC with internet, get it here and copy it there:`n$($Links.Booth)"
@@ -1020,6 +1021,7 @@ function Select-Update {
     $order = Compare-BoothVersion $zip.Version $installed
     if (-not $release.Problem -and $order -ne 1 -and -not $Force) {
         Write-Done 'The newest version is already installed'
+        Write-Host "   The ZIP in your files is not newer: $(Format-Version $zip.Version)`n   Location: $($zip.Path)"
         return
     }
     $isSame = $zip.Build -and $zip.Build -eq (Get-InstalledBuild)

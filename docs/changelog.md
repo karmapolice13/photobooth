@@ -40,7 +40,7 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - The result picture fills its space by default (100% instead of 60%). A size saved in the admin panel is kept.
 - Send the processing request again when the connection was lost for a moment.
 - The Windows shortcuts are now in one desktop folder, **Sulyap Talâ Booth**, and each has its own icon. **Backup Booth** is new. The next update moves the old shortcuts and keeps your own.
-- **Update Booth** in this folder looks for a new release, compares its checksum, and installs it after a confirmation. Photos and settings stay, and the old version comes back if the new one does not work. `previous-booth.cmd` goes back one version.
+- **Update Booth** in this folder looks for a new release, compares its checksum, and installs it after a confirmation. Photos and settings stay, and the old version comes back if the new one does not work. `previous-booth.cmd` goes back one version. When there is nothing new, it names the folder where it looks for a ZIP.
 - The version check in the admin panel asks this fork and says so when there is no internet. Releases carry their real version number and a SHA-256 file.
 - Fixed `view.php` and `package-lock.json` missing from release packages. `view.php` is the page behind the QR code.
 - Removed AI styles, e-mail, Magic Greenscreen, and the green screen (chroma keying). Guests get their photos with the QR code. A booth with these settings keeps working. They stay in `config/my.config.inc.php` without effect, and your files stay in place. Custom scripts no longer get the photo style `chroma` or `$vars['isChroma']`.
