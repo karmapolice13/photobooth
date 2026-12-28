@@ -70,6 +70,10 @@ Otherwise the entries for 1.3.0 are complete and agree with the code and with ea
 | N19 | `release-ci` | `docs/faq/windows-booth.md:214`, `:229`, `:231` | Own screens are hidden behind the camera, too. The page offers four logo versions. "sway" and "drift" are called "Swing" and "Float" there. | `:214`: "Seasonal looks and your own screens are not shown while ..." `:229`: "**The logo** in its original colors, in cream, in cream and gold, or in cream and orange for dark pictures, or no logo. Its shape always stays the same." `:231`: "They can twinkle, fall, swing, float, or move like waves." |
 | N20 | `release-ci` | `docs/faq/windows-booth.md:256`, `docs/install/windows-kiosk-setup.md:16`, `:20`, `:198`, `:396` | Links go to the working branch `claude/festive-galileo-601v3q` and break when it is deleted | `dev` instead of the branch name. The links show the new state once 1.3.0 is merged. |
 
+## Third check
+
+On 2026-12-28, after the animation menu and the deletion of online strips after 3 days, the changed texts in `resources/lang/en.json`, `docs/faq/windows-booth.md`, and `docs/workflow.md` were compared. Nothing to change.
+
 ## Deferred
 
 - **Old keys in other languages**, see U17.
