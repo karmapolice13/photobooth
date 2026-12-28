@@ -178,7 +178,7 @@ Asked for by the owner on 2026-12-28, together with the approval of the nine sea
 
 ## Phase 2c: recovery, privacy, and GIF (1.4.0)
 
-Approved by the owner on 2026-12-28.
+Approved by the owner on 2026-12-28. Work started on 2026-12-28, after the release of 1.3.0. The [workflow](workflow.md#contract-continue-after-a-crash) has the contracts, and they win over the notes here.
 
 ### Continue after a crash
 

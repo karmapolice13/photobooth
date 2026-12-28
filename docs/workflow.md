@@ -24,7 +24,7 @@ The guest flow stays the same at events. Everything must work there without inte
 | Own guest screens | Built for 1.3.0: **Booth Screens** |
 | Limit of prints for the event and for each guest | Built: `print.limit`, `print.session_limit` |
 | Number of strips and prints | Built for 1.3.0: **Daily Summary**, by day. For each event: approved for 1.5.0 |
-| Buttons on the start page for the event | Approved for 1.4.0: start screen switches |
+| Buttons on the start page for the event | Approved for 1.4.0: [start page switches](#contract-start-page-switches) |
 | Photos of the event for its guests or its host | Approved for 1.5.0: copy on a USB stick for the host. Later, if needed: gallery in the booth's Wi-Fi |
 | One step to change between shop and event, and back | Approved for 1.5.0: [event mode](roadmap-phases.md#event-mode) |
 
@@ -344,6 +344,62 @@ The menu is on the **Booth Screens** page, under the switch **Animations**. Each
 - With `develop`, the QR code appears after about 1.5 seconds, when the strip is complete.
 - Moving backgrounds are hidden while the camera or a QR code is on the start page.
 - `snow` and the others use the colors of the chosen screen and stay behind logo, texts, and buttons. They never appear on photos or strips.
+
+## Contract: continue after a crash
+
+**Planned for 1.4.0.** After a reload, a crash, or a power cut, the booth offers to continue the unfinished strip.
+
+- **What counts as unfinished:** a strip with at least one saved photo that is neither made, canceled, nor discarded. The server keeps its own record beside the photos: strip, design, number of photos, and the time of the last photo. The page never decides which photos belong to it.
+- **The question** appears once on the start page: "Continue your strip? 2 of 4 photos are taken." with **Continue** and **Start again**. It shows no photos and no names, because the next guest may read it.
+- **Continue** goes on with the next photo and its normal countdown, or to the review if all photos are there. The design, its number of photos, and the guest's print limit stay. A design that is gone or changed since then ends the offer.
+- **Start again**, 30 seconds without a tap, or the end of the offer discards the photos of the strip and shows the start page.
+- **The offer ends** `collage.resume_minutes` after the last photo, 5 by default, 0 to 15. 0 turns it off. A clock that went back, or a time in the future, ends it, too.
+- It never prints, never takes a photo, and never makes a strip without a tap. It is given only to the booth itself, never to phones in the network.
+- X, Start over, Done, Delete, and the idle timers end the strip as before, and nothing is offered then.
+
+## Contract: photo cleanup
+
+**Planned for 1.4.0.** The booth deletes guest photos after a number of days. Off by default, and only the admin login can change it.
+
+- **What goes:** strips, photos, videos, and GIFs of guests, with all their copies: thumbnails, print sheets, single photos of a strip, and left-over temporary files, and their entries in the gallery.
+- **What stays:** designs, screens, pictures that the owner uploaded, settings, counts, logs, and backups. The page says that backups can hold photos.
+- **Strips online** follow their own number of days ([contract](#contract-qr-download-with-mobile-data)). A strip that still waits for its upload is kept until it is sent or dropped.
+- **Days:** `cleanup.days`, 1 to 365, 30 by default, with `cleanup.enabled`. Age counts from when the photo was taken.
+- **Before it is turned on** or the number gets smaller, the page says how many photos will be deleted now, and from which days. The answer counts only for this number of days. Without this question, nothing is deleted.
+- **When:** at most a few files at a time while the start page waits, never during a visit, a print, or an update. It continues after a restart, and a visit never waits for it.
+- **A wrong clock never deletes photos early.** This covers a clock that jumped ahead, one that went back, and photos taken while it was wrong. If in doubt, a photo stays longer.
+- A file that Windows holds open is tried again later. Only files inside the photo folders are deleted, and links to other places are never followed.
+- The page shows the last cleanup, how many photos it deleted, and the last problem. **Delete now** asks first.
+
+## Contract: GIF from the strip photos
+
+**Planned for 1.4.0.** Guests also get a small moving picture of their strip photos on their phone.
+
+- It is made on the booth from the photos of the strip, in their order, after the strip is ready. No extra shots, no outside program, and no outside service.
+- **Where:** only on the page that the QR code opens, below the strip, with its own **Download** button. It needs **QR Download**. There is no second code, and it cannot be printed.
+- **Picture:** longest side 480 px, half a second for each photo, endless, at most 3 MB. It uses the photos as they are on the strip, with the chosen filter and without the frame of the design.
+- **Never in the way:** the strip, the print, and the code do not wait for it. If it cannot be made, the strip goes online without it, and the reason is logged.
+- The page of the strip never shows a broken picture: the GIF is online before the page mentions it.
+- It is deleted together with its strip, on the booth and online. A strip with one photo has no GIF.
+- **Switch:** `download.gif`, on the **QR Download** page, on by default.
+
+## Contract: start page switches
+
+**Planned for 1.4.0.** Staff choose on the **Booth Screens** page what guests see on the start page.
+
+| Switch | Setting | Default |
+| --- | --- | --- |
+| Strip | `collage.enabled` | as it is |
+| Single photo | `picture.enabled` | as it is |
+| Gallery | `gallery.enabled` | as it is |
+| Staff lock in the corner | `ui.start_lock` | on |
+| Camera picture behind the start page | `preview.asBackground` | as it is |
+
+- One of **Strip** and **Single photo** always stays on. The server refuses anything else.
+- With the lock hidden, six taps on the hidden corner still open the PIN. The switch says so. It does not turn the staff panel off.
+- The camera switch warns that the camera then runs all day, and that the Canon can get hot or sleep.
+- A small picture of the start page shows the result at once. The booth follows within half a minute while the start page waits, without a restart.
+- Video stays in the settings, because it needs another program. The switches change the same settings as the admin panel, and both show the same state.
 
 ## Contract: design files
 
