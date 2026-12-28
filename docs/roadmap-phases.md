@@ -1,11 +1,12 @@
 # Roadmap in three phases
 
-What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2026-12-28. The [feature benchmark](feature-benchmark.md) compares both apps in detail.
+What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2026-12-28. The [booth workflow](workflow.md) defines how each step behaves, and changes must follow it. The [feature benchmark](feature-benchmark.md) compares both apps in detail.
 
 | Phase | Content | Status |
 | --- | --- | --- |
-| 1 | Guest flow, timing, and print controls | Approved, being built |
-| 2 | GIF, start screen options, screen customizer, local event gallery and dashboard | Planned, needs approval before building |
+| 1 | Guest flow, timing, and print controls | Built on the feature branch, not merged |
+| 1b | Desktop folder with icons, and strip designs for guests to choose | Requested by the owner, being built |
+| 2 | Strip designs page for Canva PNGs, GIF, start screen options, screen customizer, local event gallery and dashboard | Planned, needs approval before building |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
 
 ## Rules for every phase
@@ -74,9 +75,33 @@ A small lock icon on the start page opens the PIN window of the staff panel. It 
 - The print sheet is still exactly 1200 x 1800 px.
 - Unit and browser tests cover the new behavior.
 
+## Phase 1b: desktop folder and strip choice
+
+### Desktop folder and icons (`print-imaging-hw`)
+
+- The shortcuts move into one folder on the desktop, **Sulyap Talâ Booth**: **Photo Booth**, **Booth Setup**, **Update Booth**, and **Backup Booth**. The automatic start stays as it is.
+- Each has its own icon from `resources/windows/icons/`. Without the file, Windows shows its normal icon.
+- Existing installations get the folder with the next update. Only shortcuts that the setup made itself are removed from the desktop.
+
+### Strip choice (`print-imaging-hw`, then `ui-theme-screens`)
+
+- The server reads and checks the designs in `private/strips/` and draws them with the existing collage code.
+- **Tap to start** opens the cards when more than one design is on. With one design, nothing changes for guests.
+- The [design file](workflow.md#contract-strip-design) is fixed before both agents start.
+
+Done when a 3-photo and a 4-photo design each run from the choice to a correct 1200 x 1800 px sheet, a broken design is skipped, and a booth without designs works as before.
+
 ## Phase 2: planned
 
 Each item is its own step and needs approval first.
+
+### Strip designs page
+
+- **What:** import Canva PNGs in **Booth Setup**, place the photo boxes, and set which photo goes where. The [workflow](workflow.md#strip-designs-page) has the details.
+- **Exists already:** the collage generator (`admin/generator`) edits one single layout. It cannot manage several designs or check a PNG.
+- **Until then:** a design can be added by hand as a folder in `private/strips/`.
+- **Order:** after Phase 1 is merged, and first in Phase 2.
+- **Owner:** `admin-customizer`.
 
 ### GIF from the strip photos
 
@@ -125,12 +150,13 @@ Each item is its own step and needs approval first.
 
 ### Suggested order
 
-1. Start screen options
-2. Local event dashboard
-3. GIF from the strip photos
-4. Screen customizer
-5. Local event gallery
-6. GIF or boomerang mode
+1. Strip designs page
+2. Start screen options
+3. Local event dashboard
+4. GIF from the strip photos
+5. Screen customizer
+6. Local event gallery
+7. GIF or boomerang mode
 
 ## Phase 3: deferred
 

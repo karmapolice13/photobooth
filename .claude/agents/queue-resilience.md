@@ -36,6 +36,7 @@ Guarantee zero lost captures, strips, QR/code scans, or session metadata during 
 
 ## Handoff checklist
 
+- [ ] **Deviations from [booth workflow](../../docs/workflow.md)** (or "none")
 - [ ] **Modified files and symbols** (exact paths + schema changes)
 - [ ] **Queue contract** (record shape, status transitions, exported `enqueue` / `flush` / `getStatus` APIs for `ui-theme-screens`)
 - [ ] **SW cache version and asset list** (for `release-ci` verification)

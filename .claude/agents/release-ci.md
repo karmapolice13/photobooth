@@ -39,6 +39,7 @@ Keep the fork safely releasable with verified service-worker versioning, lightwe
 
 ## Handoff checklist
 
+- [ ] **Deviations from [booth workflow](../../docs/workflow.md)** (or "none")
 - [ ] **Files modified** (workflows, configs, tests, docs)
 - [ ] **Checks executed** (command -> pass/fail + exit code)
 - [ ] **Asset optimization opportunities** (file paths + sizes)

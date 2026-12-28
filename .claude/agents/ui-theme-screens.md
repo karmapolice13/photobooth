@@ -36,6 +36,7 @@ Make every guest screen calm, friendly, and easy to use by touch, in one booth f
 
 ## Handoff checklist
 
+- [ ] **Deviations from [booth workflow](../../docs/workflow.md)** (or "none")
 - [ ] **Modified files and symbols**
 - [ ] **Screenshots** of every screen at 1366x768, 1024x600, and 1920x1080, plus 125% and 150% scaling
 - [ ] **Contrast and tap target check**

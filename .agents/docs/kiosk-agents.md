@@ -1,6 +1,8 @@
 # Kiosk agent ground rules
 
-Shared facts for the `queue-resilience`, `camera-recovery`, `ui-theme-screens`, `print-imaging-hw`, `release-ci`, `feature-benchmark`, and `perf-speed-audit` agents in `.claude/agents/`. Read this and [AGENTS.md](../../AGENTS.md) first. Where an agent file assumes something this page contradicts, this page wins.
+Shared facts for the `queue-resilience`, `camera-recovery`, `ui-theme-screens`, `print-imaging-hw`, `admin-customizer`, `release-ci`, `feature-benchmark`, and `perf-speed-audit` agents in `.claude/agents/`. Read this and [AGENTS.md](../../AGENTS.md) first. Where an agent file assumes something this page contradicts, this page wins.
+
+[Booth workflow](../../docs/workflow.md) defines how the booth behaves in every step. Read it before each task, keep your change in line with it, and list every deviation in your handoff. Only the main session changes that page, after the owner agrees.
 
 ## What this repository is
 
@@ -35,7 +37,8 @@ One owner per file. Send changes for another agent's file to its owner.
 | `queue-resilience` | Service worker (`sw.js`, `offline.html`), IndexedDB queue and its module, server outbox (`api/outbox.php`, `src/Service/OutboxService.php`, `src/Service/RemoteStorageService.php`, `src/Service/MailService.php`), `api/capture.php`, `api/applyEffects.php`, `api/applyVideoEffects.php`, `api/selfie.php`, `api/sendPic.php`, `src/PhotoboothCapture.php`, `lib/boot.php`, `api/staff.php`, `src/Service/StaffAccessService.php` |
 | `camera-recovery` | `assets/js/preview.js`, camera modules, `src/Configuration/Section/PreviewConfiguration.php` |
 | `ui-theme-screens` | `assets/sass/`, `template/` except `template/collage/`, `index.php`, `src/Utility/ThemeUtility.php`, `assets/js/admin/`, `assets/js/screensaver.js`, `assets/js/staffpanel.js`, `assets/js/adminshortcut.js`, `initialize` in `assets/js/tools.js`, `resources/img/site.webmanifest`, `lib/configsetup.inc.php`, `resources/lang/en.json` |
-| `print-imaging-hw` | `template/collage/`, `src/Image.php`, `src/Collage.php`, `src/Utility/PrintSheetUtility.php`, `src/Service/PrintManagerService.php`, `src/Configuration/Section/PrintConfiguration.php`, `api/print.php`, `api/printDB.php`, `resources/windows/`, `src/Service/ApplicationService.php`, `api/checkVersion.php` |
+| `print-imaging-hw` | `template/collage/`, `src/Image.php`, `src/Collage.php`, `src/Service/StripDesignService.php`, `src/Utility/PrintSheetUtility.php`, `src/Service/PrintManagerService.php`, `src/Configuration/Section/PrintConfiguration.php`, `api/print.php`, `api/printDB.php`, `resources/windows/`, `src/Service/ApplicationService.php`, `api/checkVersion.php` |
+| `admin-customizer` (Phase 2) | `admin/strips/`, `api/strips.php`, `assets/js/admin/strips.js` |
 | `release-ci` | `.github/workflows/`, `package.json`, `gulpfile.mjs`, lint config, shared test harness and smoke tests, `README.md`, `docs/` except the files below |
 | `feature-benchmark` | `docs/feature-benchmark.md` |
 | `perf-speed-audit` | `docs/performance-audit.md` |
@@ -60,6 +63,7 @@ One owner per file. Send changes for another agent's file to its owner.
 - The browser creates one `captureId` per shot. Retries reuse it, and the server returns the first result for a repeated ID.
 - Delete a queued blob only after the server confirms it is stored.
 - Never retry prints automatically.
+- Strip designs are `private/strips/<id>/strip.json`, as defined in the booth workflow. `StripDesignService` is the only code that reads, checks, and translates them. The page sends a design ID, never a layout or a number of photos that the server trusts.
 - FTP uploads, remote deletions, and guest e-mails go through `OutboxService`. Do not contact those servers in a request that a guest waits for.
 - `photoboothPreview.pausePreview()` hides the camera and keeps it open for 3 minutes. `stopPreview()` closes it. Ask `hasPicture()` right before each shot, because an open camera can still be asleep.
 - `photobooth:camera` reports `status` (`idle`, `starting`, `live`, `failed`) and `error`. `api.camera` in `core.js` shows the messages.
@@ -71,7 +75,7 @@ One owner per file. Send changes for another agent's file to its owner.
 
 ## Order of work
 
-- **Wave 0, read-only:** `feature-benchmark` and `perf-speed-audit` in parallel. The user confirms the scope before any code changes.
+- **Wave 0:** the main session writes and locks `docs/workflow.md`. `feature-benchmark` and `perf-speed-audit` run read-only in parallel. The user confirms the scope before any code changes.
 - **Wave 1:** `queue-resilience` and `camera-recovery` in parallel. Both must report `Status: Ready` with exact API contracts: function names, parameters, return values, events, and error states.
 - **Wave 2:** `ui-theme-screens` first. `print-imaging-hw` starts once DOM IDs and hooks are locked, so screen changes cannot break the 1200 x 1800 px print.
 - **Wave 3:** `release-ci` checks the combined diff: builds, tests, Windows launcher docs, and merge readiness. It sends defects back to the owner and gives a go or no-go with the commands run and their exit codes.

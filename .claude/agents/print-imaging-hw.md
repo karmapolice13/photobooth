@@ -34,6 +34,7 @@ Every print leaves the HiTi P525L as two identical, correctly cut 2x6 inch strip
 
 ## Handoff checklist
 
+- [ ] **Deviations from [booth workflow](../../docs/workflow.md)** (or "none")
 - [ ] **Modified files and symbols**
 - [ ] **Output sizes checked** (pixels, DPI, both halves identical)
 - [ ] **Script checks** (`npm run test:js`)

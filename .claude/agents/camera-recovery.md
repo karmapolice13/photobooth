@@ -43,6 +43,7 @@ Ensure the photobooth never freezes on a black screen or silent media error, cle
 
 ## Handoff checklist
 
+- [ ] **Deviations from [booth workflow](../../docs/workflow.md)** (or "none")
 - [ ] **Modified files and symbols** (exact paths + exported state/API hooks)
 - [ ] **Error and fallback matrix** (error code -> recovery action -> UI message key for `ui-theme-screens`)
 - [ ] **Memory cleanup verified** (track stops, object URL revocations, no orphaned streams)
