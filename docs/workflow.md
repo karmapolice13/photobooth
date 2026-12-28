@@ -58,6 +58,7 @@ Values in brackets are the defaults.
 
 - Cream background, unchanged Sulyap Talâ logo, and one large **Tap to start** button, or two buttons if single photos are on, too.
 - After 3 minutes the attract picture appears: the whole brand banner with the opening hours, Tuesday to Sunday, 12PM to 7PM. The hours are part of the artwork. A tap returns to the start.
+- During an event, the attract picture is the logo with the screen of the event and the line of the hosts, without the hours of the shop.
 - Staff enter through a small, quiet lock in the corner, or six taps on the hidden corner. Both ask for the staff PIN while `login.staff_panel` is on. The lock can be hidden, see [start page switches](#contract-start-page-switches).
 - The camera closes 3 minutes after the last photo.
 
