@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "christmas-b",
+  "name": "Mistletoe",
+  "season": "christmas",
+  "colors": {
+    "background": "#7a221c",
+    "text": "#efe8d3",
+    "button": "#efe8d3",
+    "buttonText": "#641b16"
+  },
+  "logo": "cream",
+  "pictures": {
+    "start": "start.png",
+    "menu": "menu.png",
+    "result": "result.png"
+  },
+  "layers": [
+    {
+      "picture": "layer-1.png",
+      "motion": "sway"
+    },
+    {
+      "picture": "layer-2.png",
+      "motion": "sway"
+    }
+  ]
+}

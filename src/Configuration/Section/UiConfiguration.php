@@ -107,15 +107,16 @@ final class UiConfiguration
 
     /**
      * A look that is not known, for example from another version, does not stop the booth. The default is used.
+     * Own screens are "own:<id>".
      */
     private static function getSeasonNode(string $name): NodeDefinition
     {
-        $values = SeasonLookService::getValues($name);
-        $node = (new TreeBuilder($name, 'enum'))->getRootNode();
-        $node->values($values)->defaultValue($values[0])
+        $default = SeasonLookService::getValues($name)[0];
+        $node = (new TreeBuilder($name, 'scalar'))->getRootNode();
+        $node->defaultValue($default)
             ->beforeNormalization()
-                ->ifTrue(static fn (mixed $value): bool => !in_array($value, $values, true))
-                ->then(static fn (): string => $values[0])
+                ->ifTrue(static fn (mixed $value): bool => !SeasonLookService::isValue($name, $value))
+                ->then(static fn (): string => $default)
                 ->end();
 
         return $node;

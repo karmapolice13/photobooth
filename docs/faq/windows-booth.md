@@ -214,6 +214,30 @@ What stays the same:
 - The seasonal looks are not shown while the camera picture is behind the start page (*Use preview from device cam as background*).
 - Your own logo gets a white card on the dark looks, so it stays readable.
 
+### Your own screens
+
+On **Booth Screens**, make a screen from your own pictures, for example for a fiesta or a wedding:
+
+1. Tap **Download** on any look. The ZIP has its pictures and `screen.json` with its name and colors. **Copy** makes your own version of it on the booth instead.
+2. Change the pictures in a program such as Canva and keep their names. Each picture has 1920 x 1080 px. Larger ones in the same shape work too. The guide pictures under **Make a screen in Canva** show where the logo, the buttons, and the strip are. Leave these places calm.
+3. Tap **Upload screen** and choose the ZIP. Check the picture of every page, then tap **Add screen**. To start with pictures only, tap **New screen**.
+4. Tap the new screen to use it. For a screen that belongs to a season, turn on **Change by date** and choose it there.
+
+What a screen can have:
+
+- **Colors** for the background, the text, the button, and the text on the button. Text that guests could not read cannot be saved. The page says which color to change.
+- **The logo** in its original colors, in cream for dark pictures, or no logo. The logo itself always stays the same.
+- **Pictures** for the start page, the strip menu, and the result. The photo review shows only the background color.
+- **Up to six moving layers** on the start page: PNG pictures with a see-through background, in the full size of the page. They can twinkle, fall, sway, drift, or move like waves. The **Animations** switch turns the motion off.
+
+Good to know:
+
+- If a file has the name of one of your screens, the page asks if it should replace the screen or add another one. The old version of a replaced or deleted screen stays in `private/screens/.deleted` for 30 days.
+- **Turn off** brings back the normal screens, or the first look of the season with **Change by date**. The screen stays in the list.
+- Your screens are in `private/screens`. Updates never change them, and the backup of the booth includes them.
+- If the files of a screen are broken, guests see the normal *Sulyap Talâ* screens, and the page marks it with *Cannot be used*. The log says which file is the problem.
+- The downloads of the nine looks are made of pictures, so they move a little differently than the looks themselves. The strip menu and the result of *Maligayang Pasko* and *Mistletoe* are red in the download.
+
 ### Animations
 
 The switch **Animations** on the same page is on from the start. It turns all movement of the guest screens on or off, and a booth on the start page follows within half a minute.

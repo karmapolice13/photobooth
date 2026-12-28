@@ -66,6 +66,12 @@
                     </button>
                 </div>
             </section>
+            <section aria-labelledby="screens-own">
+                <h2 id="screens-own">own</h2>
+                <ul class="screens__cards" id="screens-own-cards"></ul>
+                <button type="button" class="qr-button" data-action="new" disabled>new</button>
+                <button type="button" class="qr-button" data-action="upload" disabled>upload</button>
+            </section>
             <section aria-labelledby="screens-normal" data-group="normal">
                 <h2 id="screens-normal">normal</h2>
                 <ul class="screens__cards">
@@ -80,7 +86,8 @@
                             ><span class="screens-card__marks"></span></button
                         ><button
                             type="button"
-                            class="qr-button qr-button--plain screens-card__large"
+                            class="qr-button qr-button--plain"
+                            data-tool="large"
                             aria-label="view_large: name_off"
                         >
                             view_large
@@ -103,7 +110,8 @@
                             ><span class="screens-card__marks"></span></button
                         ><button
                             type="button"
-                            class="qr-button qr-button--plain screens-card__large"
+                            class="qr-button qr-button--plain"
+                            data-tool="large"
                             aria-label="view_large: name_christmas-a"
                         >
                             view_large
@@ -120,7 +128,8 @@
                             ><span class="screens-card__marks"></span></button
                         ><button
                             type="button"
-                            class="qr-button qr-button--plain screens-card__large"
+                            class="qr-button qr-button--plain"
+                            data-tool="large"
                             aria-label="view_large: name_christmas-b"
                         >
                             view_large
@@ -137,7 +146,8 @@
                             ><span class="screens-card__marks"></span></button
                         ><button
                             type="button"
-                            class="qr-button qr-button--plain screens-card__large"
+                            class="qr-button qr-button--plain"
+                            data-tool="large"
                             aria-label="view_large: name_christmas-c"
                         >
                             view_large
@@ -160,7 +170,8 @@
                             ><span class="screens-card__marks"></span></button
                         ><button
                             type="button"
-                            class="qr-button qr-button--plain screens-card__large"
+                            class="qr-button qr-button--plain"
+                            data-tool="large"
                             aria-label="view_large: name_halloween-a"
                         >
                             view_large
@@ -177,7 +188,8 @@
                             ><span class="screens-card__marks"></span></button
                         ><button
                             type="button"
-                            class="qr-button qr-button--plain screens-card__large"
+                            class="qr-button qr-button--plain"
+                            data-tool="large"
                             aria-label="view_large: name_halloween-b"
                         >
                             view_large
@@ -194,7 +206,8 @@
                             ><span class="screens-card__marks"></span></button
                         ><button
                             type="button"
-                            class="qr-button qr-button--plain screens-card__large"
+                            class="qr-button qr-button--plain"
+                            data-tool="large"
                             aria-label="view_large: name_halloween-c"
                         >
                             view_large
@@ -217,7 +230,8 @@
                             ><span class="screens-card__marks"></span></button
                         ><button
                             type="button"
-                            class="qr-button qr-button--plain screens-card__large"
+                            class="qr-button qr-button--plain"
+                            data-tool="large"
                             aria-label="view_large: name_summer-a"
                         >
                             view_large
@@ -234,7 +248,8 @@
                             ><span class="screens-card__marks"></span></button
                         ><button
                             type="button"
-                            class="qr-button qr-button--plain screens-card__large"
+                            class="qr-button qr-button--plain"
+                            data-tool="large"
                             aria-label="view_large: name_summer-b"
                         >
                             view_large
@@ -251,7 +266,8 @@
                             ><span class="screens-card__marks"></span></button
                         ><button
                             type="button"
-                            class="qr-button qr-button--plain screens-card__large"
+                            class="qr-button qr-button--plain"
+                            data-tool="large"
                             aria-label="view_large: name_summer-c"
                         >
                             view_large
@@ -261,6 +277,7 @@
             </section>
             <p class="screens__dates" id="screens-source">dates_from</p>
         </main>
+        <input type="file" id="screens-file" hidden />
         <dialog class="qr-dialog screens__dialog" id="screens-dialog" aria-labelledby="screens-dialog-title"></dialog>
     </div>
     <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
@@ -287,8 +304,28 @@
                 ]
             },
             isCameraBehind: false,
-            animations: true
+            animations: true,
+            own: []
         };
+        const picture = '../../resources/img/seasons/normal/preview.jpg';
+        // What is in the uploaded file
+        const found = {
+            data: {
+                schemaVersion: 1,
+                id: 'party',
+                name: 'Party <b>',
+                season: 'christmas',
+                colors: { background: '#111111', text: '#ffffff', button: '#ffffff', buttonText: '#111111' },
+                logo: 'cream',
+                pictures: { start: 'start.png' },
+                layers: [{ picture: 'layer.png', motion: 'sway' }]
+            },
+            urls: { 'start.png': picture, 'layer.png': picture },
+            existing: null,
+            newName: 'Party <b>'
+        };
+        let refusal = null;
+        const saves = [];
         const posts = [];
         let failure = null;
         window.fetch = async (url, { method, body }) => {
@@ -303,6 +340,39 @@
                 }
                 if (failure) {
                     return answer(failure === 'login' ? 401 : 409, { reason: failure });
+                }
+                if (fields.action === 'package') {
+                    return refusal ? answer(422, refusal) : answer(200, { package: found });
+                }
+                if (fields.action === 'picture') {
+                    return answer(200, { picture: { name: 'new' + fields.layer + '.png', url: picture } });
+                }
+                if (fields.action === 'save') {
+                    const data = JSON.parse(fields.data);
+                    data.id ||= 'made';
+                    saves.push([data, fields.token]);
+                    const urls = { ...found.urls, 'new.png': picture, 'new1.png': picture };
+                    server.own = [
+                        ...server.own.filter(({ id }) => id !== data.id),
+                        {
+                            id: data.id,
+                            name: data.name,
+                            look: 'own:' + data.id,
+                            season: data.season ?? null,
+                            token: 'token' + saves.length,
+                            reason: null,
+                            data,
+                            urls
+                        }
+                    ];
+
+                    return answer(200, { ...server, today: server.season, saved: data.id });
+                }
+                if (fields.action === 'delete') {
+                    server.own = server.own.filter(({ id }) => id !== fields.id);
+                    posts.push('delete=' + fields.id + ',' + fields.token);
+
+                    return answer(200, { ...server, today: server.season });
                 }
                 posts.push(fields.name + '=' + fields.value);
                 if (fields.name === 'animations') {
@@ -319,9 +389,29 @@
             return answer(200, { ...server, today });
         };
         // Texts are their keys, with the values behind them.
-        const values = ['now_title', 'dates', 'use_for', 'saved_season'];
+        const values = [
+            'now_title',
+            'dates',
+            'use_for',
+            'saved_season',
+            'contrast_text',
+            'saved_own',
+            'refused_package_extra_file',
+            'error_offline',
+            'error_changed'
+        ];
         document.getElementById('screens').dataset.settings = JSON.stringify({
             loginUrl: '/login',
+            logos: {
+                original: '../../resources/img/brand/logo.png',
+                cream: '../../resources/img/brand/logo-cream.png',
+                none: null
+            },
+            motions: ['none', 'sway'],
+            maxLayers: 6,
+            minContrast: 4.5,
+            maxBytes: 1000,
+            maxPackageBytes: 1000,
             texts: Object.fromEntries(
                 values.map((key) => ['screens:' + key, key + ' %s' + (/^(dates|saved_)/.test(key) ? ' %s' : '')])
             )
@@ -426,7 +516,7 @@
                 check(posts.at(-1) === 'animations=on', 'The switch should turn the animations on again');
 
                 // Large
-                card('christmas-c').querySelector('.screens-card__large').click();
+                card('christmas-c').querySelector('[data-tool="large"]').click();
                 check(
                     dialog.open && dialog.querySelector('img').src.includes('christmas-c'),
                     'The picture should open'
@@ -445,7 +535,7 @@
                         marks('christmas-c').includes('mark_today'),
                     'The dialog should save the look'
                 );
-                card('christmas-c').querySelector('.screens-card__large').click();
+                card('christmas-c').querySelector('[data-tool="large"]').click();
                 check(dialog.querySelectorAll('button').length === 1, 'A look in use should only offer to close');
                 dialog.close();
 
@@ -472,7 +562,114 @@
                     posts.at(-1) === 'season=off' && chosen() === 'off' && byId('camera').hidden,
                     'Without dates, the normal screens should be back'
                 );
-                result.textContent = 'PASS: Staff choose the booth screens with one tap or by date';
+
+                // An own screen from a file: nothing is saved before staff agree.
+                const input = byId('file');
+                const upload = async (name) => {
+                    document.querySelector('[data-action="upload"]').click();
+                    const files = new DataTransfer();
+                    files.items.add(new File(['x'], name));
+                    input.files = files.files;
+                    input.dispatchEvent(new Event('change'));
+                    await wait();
+                };
+                const save = () => dialog.querySelector('.qr-dialog__buttons .qr-button:last-child');
+                const color = (key, value) => {
+                    const field = dialog.querySelector(`[data-color="${key}"]`);
+                    field.value = value;
+                    field.dispatchEvent(new Event('input'));
+                };
+                refusal = { reason: 'package_extra_file', detail: 'a<b>.svg' };
+                await upload('party.zip');
+                check(
+                    dialog.textContent.includes('refused_package_extra_file a<b>.svg'),
+                    'The page should name the file: ' + dialog.textContent
+                );
+                refusal = null;
+                await upload('party.png');
+                check(dialog.textContent.includes('refused_file_title'), 'Only a ZIP should be a screen');
+                await upload('party.zip');
+                check(
+                    dialog.open && saves.length === 0 && dialog.querySelectorAll('.screens-view img').length === 3,
+                    'The screen should be shown first, with its picture, its layer, and the logo'
+                );
+                color('text', '#333333');
+                check(
+                    save().disabled && dialog.textContent.includes('contrast_text 1.4'),
+                    'Text that cannot be read should not be saved'
+                );
+                color('text', '#ffffff');
+                save().click();
+                await wait();
+                check(
+                    saves.length === 1 && saves[0][1] === '' && saves[0][0].id === 'party' && !dialog.open,
+                    'It should be saved'
+                );
+                const own = card('own:party');
+                check(
+                    own.querySelector('.screens-card__name').textContent === 'Party <b>' && !own.querySelector('b'),
+                    'The name should be text only'
+                );
+                check(chosen() === 'off', 'A new screen should not be used by itself');
+                await choose('own:party');
+                check(
+                    posts.at(-1) === 'season=own:party' && chosen() === 'own:party',
+                    'One tap should use the own screen'
+                );
+                document.querySelectorAll('.screens-card button').forEach((button) => {
+                    const { width, height } = button.getBoundingClientRect();
+                    check(Math.min(width, height) >= 44, button.textContent + ' is too small');
+                });
+
+                // The same file again: replace it, or keep both.
+                found.existing = { id: 'party', name: 'Party <b>', token: 'token1', isApp: false };
+                found.newName = 'Party 2';
+                await upload('party.zip');
+                check(save().disabled, 'Staff should choose first');
+                dialog.querySelector('[value="new"]').click();
+                save().click();
+                await wait();
+                check(
+                    saves[1][1] === '' && saves[1][0].name === 'Party 2' && saves[1][0].id === 'made',
+                    'It should become another screen'
+                );
+                await upload('party.zip');
+                dialog.querySelector('[value="replace"]').click();
+                save().click();
+                await wait();
+                check(saves[2][1] === 'token1' && saves[2][0].id === 'party', 'It should be replaced');
+
+                // A new screen from pictures
+                document.querySelector('[data-action="new"]').click();
+                check(save().disabled, 'A new screen should need a name');
+                const name = dialog.querySelector('input[type="text"]');
+                name.value = 'New';
+                name.dispatchEvent(new Event('input'));
+                dialog.querySelector('.screens-form__files .qr-button').click();
+                const files = new DataTransfer();
+                files.items.add(new File(['x'], 'a.png', { type: 'image/png' }));
+                input.files = files.files;
+                input.dispatchEvent(new Event('change'));
+                await wait();
+                save().click();
+                await wait();
+                check(
+                    saves[3][0].pictures.start === 'new.png' && saves[3][0].logo === 'original',
+                    'The new screen should have its picture'
+                );
+
+                card('own:party').querySelector('[data-tool="release"]').click();
+                await wait();
+                check(
+                    posts.at(-1) === 'season=off' && chosen() === 'off',
+                    'Turning it off should bring back the normal screens'
+                );
+                card('own:party').querySelector('[data-tool="delete"]').click();
+                check(dialog.open && !posts.at(-1).startsWith('delete'), 'Deleting should ask first');
+                save().click();
+                await wait();
+                check(posts.at(-1) === 'delete=party,token3' && !card('own:party'), 'It should be deleted');
+                result.textContent = 'PASS: Staff choose, upload, make, and delete booth screens';
             } catch (error) {
                 result.textContent = 'FAIL: ' + error.message;
                 throw error;

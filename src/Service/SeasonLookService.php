@@ -9,13 +9,15 @@ use Photobooth\Utility\PathUtility;
 /**
  * Decides which seasonal look the screens of the guests wear today. docs/workflow.md has the rules.
  *
- * Setting ui.season: "off", "auto", or one look. With "auto", ui.season_<season> is the look of each season.
+ * Setting ui.season: "off", "auto", or one look. With "auto", ui.season_<season> is the look of each season. An own
+ * screen is "own:<id>", see ScreenDesignService. If it is missing or broken, guests see the normal screens.
  *
  * The days of a season are those of its seasonal strip designs, with the dates that staff chose. Any day of any
  * design counts, but only of designs that are on. If none of them is on, all of them count. Designs that are
  * offered all year have no dates, so they do not count. If staff let seasons overlap, the one that began last wins.
  *
  * @phpstan-import-type Season from StripDesignService
+ * @phpstan-import-type Entry from ScreenDesignService
  */
 class SeasonLookService
 {
@@ -37,14 +39,14 @@ class SeasonLookService
     /**
      * @param (\Closure(): \DateTimeImmutable)|null $clock Time in the time zone of the booth, only given by tests
      */
-    public function __construct(private readonly StripDesignService $designs, ?\Closure $clock = null)
+    public function __construct(private readonly StripDesignService $designs, ?\Closure $clock = null, private readonly ScreenDesignService $screens = new ScreenDesignService())
     {
         $this->clock = $clock ?? static fn (): \DateTimeImmutable => new \DateTimeImmutable();
     }
 
     public static function getInstance(): self
     {
-        return $GLOBALS[self::class] ??= new self(StripDesignService::getInstance());
+        return $GLOBALS[self::class] ??= new self(StripDesignService::getInstance(), null, ScreenDesignService::getInstance());
     }
 
     public static function getStylesheet(string $look): string
@@ -68,6 +70,15 @@ class SeasonLookService
     }
 
     /**
+     * True for the values above, and for own screens. It does not check that the own screen is there.
+     */
+    public static function isValue(string $setting, mixed $value): bool
+    {
+        return in_array($value, self::getValues($setting), true)
+            || (in_array($setting, self::SETTINGS, true) && $setting !== 'animations' && ScreenDesignService::getOwnId($value) !== null);
+    }
+
+    /**
      * A picture of the start page. "off" gives that of the normal screens.
      */
     public static function getPicture(string $look): string
@@ -88,6 +99,10 @@ class SeasonLookService
         }
         $season = $setting === self::AUTO ? $this->getSeason() : null;
         $look = $season === null ? $setting : $config['ui']['season_' . $season] ?? self::LOOKS[$season][0];
+        $id = ScreenDesignService::getOwnId($look);
+        if ($id !== null) {
+            return $this->screens->find($id) === null ? null : $look;
+        }
         if (!in_array($look, array_merge(...array_values(self::LOOKS)), true)) {
             return null;
         }
@@ -114,7 +129,7 @@ class SeasonLookService
      * Everything the Booth Screens page shows. api/screens.php describes it.
      *
      * @param array<string, mixed> $config
-     * @return array{season: string, looks: array<string, string>, today: string, dates: \ArrayObject<string, non-empty-list<Season>>, isCameraBehind: bool, animations: bool}
+     * @return array{season: string, looks: array<string, string>, today: string, dates: \ArrayObject<string, non-empty-list<Season>>, isCameraBehind: bool, animations: bool, own: list<Entry>}
      */
     public function getOverview(array $config): array
     {
@@ -131,6 +146,7 @@ class SeasonLookService
             'dates' => new \ArrayObject($this->getSeasons()),
             'isCameraBehind' => self::isCameraBehind($config),
             'animations' => $config['ui']['animations'] ?? true,
+            'own' => $this->screens->list(),
         ];
     }
 
@@ -143,6 +159,13 @@ class SeasonLookService
     public function describe(array $config): ?array
     {
         $look = $this->getLook($config);
+        $id = ScreenDesignService::getOwnId($look);
+        if ($id !== null) {
+            // With the token, an open page also sees that the screen itself was changed.
+            $look .= ':' . ($this->screens->find($id)['token'] ?? '');
+
+            return ['look' => $look, 'stylesheet' => PathUtility::getPublicPath('api/screenStyle.php') . '?look=' . rawurlencode($look)];
+        }
 
         return $look === null ? null : [
             'look' => $look,

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "christmas-c",
+  "name": "Silent Night",
+  "season": "christmas",
+  "colors": {
+    "background": "#641b16",
+    "text": "#faf6ec",
+    "button": "#8a2a20",
+    "buttonText": "#faf6ec"
+  },
+  "logo": "original",
+  "pictures": {
+    "start": "start.png",
+    "menu": "menu.png",
+    "result": "result.png"
+  },
+  "layers": [
+    {
+      "picture": "layer-1.png",
+      "motion": "fall"
+    },
+    {
+      "picture": "layer-2.png",
+      "motion": "drift"
+    },
+    {
+      "picture": "layer-3.png",
+      "motion": "none"
+    },
+    {
+      "picture": "layer-4.png",
+      "motion": "none"
+    }
+  ]
+}

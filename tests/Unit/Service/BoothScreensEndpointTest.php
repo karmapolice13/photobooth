@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Photobooth\Tests\Unit\Service;
 
+use Photobooth\Utility\DesignPackage;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -31,6 +32,7 @@ final class BoothScreensEndpointTest extends TestCase
         foreach (['christmas-b', 'summer-c'] as $look) {
             $files->dumpFile($this->root . '/resources/css/season-' . $look . '.css', '');
         }
+        $files->dumpFile($this->root . '/resources/css/season-own.css', '/* own */');
         $config = ['login' => ['enabled' => true, 'username' => 'a', 'password' => 'x'], 'ui' => ['skip_welcome' => true], 'dev' => ['loglevel' => 0]];
         $files->dumpFile($this->root . '/config/my.config.inc.php', '<?php return ' . var_export($config, true) . ';');
 
@@ -87,7 +89,7 @@ final class BoothScreensEndpointTest extends TestCase
     }
 
     /**
-     * @param array<string, string>|null $fields Null for a GET request
+     * @param array<string, string|\CURLFile>|null $fields Null for a GET request
      * @return array{int, array<string, mixed>} Status and JSON
      */
     private function send(string $url, ?array $fields = null): array
@@ -99,7 +101,7 @@ final class BoothScreensEndpointTest extends TestCase
             CURLOPT_TIMEOUT => 30,
         ]);
         if ($fields !== null) {
-            curl_setopt($handle, CURLOPT_POSTFIELDS, http_build_query($fields));
+            curl_setopt($handle, CURLOPT_POSTFIELDS, array_any($fields, static fn (mixed $field): bool => $field instanceof \CURLFile) ? $fields : http_build_query($fields));
         }
         $body = (string) curl_exec($handle);
 
@@ -152,6 +154,76 @@ final class BoothScreensEndpointTest extends TestCase
         [$status, $menu] = $this->send('stripMenu.php');
         self::assertSame([200, 'summer-c', false], [$status, $menu['season']['look'], $menu['animations']]);
         self::assertStringContainsString('season-summer-c.css', $menu['season']['stylesheet']);
+    }
+
+    /**
+     * @param array<string, mixed> $changes
+     * @return array{int, array<string, mixed>}
+     */
+    private function upload(array $changes = []): array
+    {
+        $image = imagecreatetruecolor(1920, 1080);
+        ob_start();
+        imagepng($image);
+        $file = $this->root . '/upload.zip';
+        file_put_contents($file, DesignPackage::create('screen.json', $changes + [
+            'schemaVersion' => 1,
+            'id' => 'party',
+            'name' => 'Party <b>',
+            'season' => 'christmas',
+            'colors' => ['background' => '#111111', 'text' => '#ffffff', 'button' => '#ffffff', 'buttonText' => '#111111'],
+            'logo' => 'cream',
+            'pictures' => ['start' => 'start.png'],
+        ], ['start.png' => (string) ob_get_clean()]));
+
+        return $this->send('screens.php', ['csrf' => $this->csrf, 'action' => 'package', 'file' => new \CURLFile($file)]);
+    }
+
+    public function testAnOwnScreenIsUploadedChosenChangedAndDeleted(): void
+    {
+        self::assertSame(401, $this->upload()[0]);
+        self::assertSame(401, $this->send('screens.php?action=download&id=party')[0]);
+        $this->send('test-login');
+        self::assertSame(['invalid', 'logo'], array_values(array_intersect_key($this->upload(['logo' => 'x'])[1], ['reason' => 0, 'detail' => 0])));
+        [$status, $answer] = $this->upload();
+        self::assertSame(200, $status, (string) json_encode($answer));
+        $save = fn (array $data, string $token = ''): array => $this->send('screens.php', ['csrf' => $this->csrf, 'action' => 'save', 'data' => json_encode($data, JSON_THROW_ON_ERROR), 'token' => $token]);
+        $data = $answer['package']['data'];
+        [$status, $state] = $save($data);
+        self::assertSame([200, 'party', 'off', 'Party <b>'], [$status, $state['saved'], $state['season'], $state['own'][0]['name']]);
+
+        self::assertSame(400, $this->choose('season', 'own:other')[0]);
+        self::assertSame(400, $this->choose('season_summer', 'own:party')[0]);
+        self::assertSame(400, $this->choose('animations', 'own:party')[0]);
+        self::assertSame([200, 'own:party'], [$this->choose('season_christmas', 'own:party')[0], $this->readConfig()['ui']['season_christmas']]);
+        [$status, $state] = $this->choose('season', 'own:party');
+        self::assertSame([200, 'own:party', 'own:party'], [$status, $state['season'], $state['today']]);
+
+        // The booth asks for it, without a login.
+        $look = $this->send('stripMenu.php')[1]['season'];
+        $token = $state['own'][0]['token'];
+        self::assertSame('own:party:' . $token, $look['look']);
+        self::assertStringEndsWith('api/screenStyle.php?look=own%3Aparty%3A' . $token, $look['stylesheet']);
+        self::assertSame(200, $this->send('screenStyle.php?look=' . $look['look'])[0]);
+        self::assertSame(404, $this->send('screenStyle.php?look=own:party:' . strrev($token))[0]);
+        self::assertSame(404, $this->send('screenStyle.php?look[]=x')[0]);
+
+        // With another season, it leaves its place there.
+        self::assertSame(409, $save(['season' => 'summer'] + $data, 'old')[0]);
+        [$status, $state] = $save(['season' => 'summer'] + $data, $token);
+        self::assertSame([200, 'christmas-a', 'own:party'], [$status, $state['looks']['christmas'], $state['season']]);
+        $token = $state['own'][0]['token'];
+
+        // Broken files: guests see the normal screens.
+        $file = $this->root . '/private/screens/party/screen.json';
+        $content = (string) file_get_contents($file);
+        file_put_contents($file, '{');
+        self::assertNull($this->send('stripMenu.php')[1]['season']);
+        file_put_contents($file, $content);
+
+        [$status, $state] = $this->send('screens.php', ['csrf' => $this->csrf, 'action' => 'delete', 'id' => 'party', 'token' => $token]);
+        self::assertSame([200, 'off', 'off', []], [$status, $state['season'], $state['today'], $state['own']]);
+        self::assertSame(404, $this->send('screens.php?action=download&id=party')[0]);
     }
 
     public function testTheSettingsFormKeepsTheChoice(): void
