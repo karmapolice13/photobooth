@@ -127,58 +127,74 @@ A photo that is being sent at the moment of a power cut is lost. An IndexedDB co
 
 ## Contract: strip design
 
-**Built.** Each design has its own folder, `private/strips/<id>/`, with `strip.json` and its picture. Updates keep `private/`, and the updater backs it up.
+**Version 1 is built. Version 2 is being built** and adds sheets, templates without holes, and settings for each photo. Files with version 1 stay valid.
+
+Each design has its own folder, `private/strips/<id>/`, with `strip.json` and its pictures. Updates keep `private/`, and the updater backs it up.
 
 ```json
 {
-  "schemaVersion": 1,
-  "id": "classic-4",
-  "name": "Classic",
+  "schemaVersion": 2,
+  "id": "holidays",
+  "name": "Happy Holidays",
   "enabled": true,
-  "group": "classic",
-  "shotCount": 4,
-  "canvas": { "width": 600, "height": 1800 },
-  "overlayPng": "overlay.png",
+  "group": "holidays",
+  "shotCount": 2,
+  "sheetMode": "two-up-sheet",
+  "renderLayer": "underlay",
+  "canvas": { "width": 1200, "height": 1800 },
+  "templateImage": "template.png",
   "slots": [
-    { "index": 1, "x": 39, "y": 72, "w": 522, "h": 360, "fit": "cover" },
-    { "index": 2, "x": 39, "y": 504, "w": 522, "h": 360, "fit": "cover" },
-    { "index": 3, "x": 39, "y": 936, "w": 522, "h": 360, "fit": "cover" },
-    { "index": 4, "x": 39, "y": 1368, "w": 522, "h": 360, "fit": "cover" }
+    { "index": 1, "x": 60, "y": 60, "w": 480, "h": 700, "fit": "cover" },
+    { "index": 2, "x": 60, "y": 800, "w": 480, "h": 700, "fit": "cover", "zoom": 1.2, "panX": 0, "panY": -20 },
+    { "index": 1, "x": 660, "y": 60, "w": 480, "h": 700, "fit": "cover" },
+    { "index": 2, "x": 660, "y": 800, "w": 480, "h": 700, "fit": "cover", "rotation": 5, "flip": "horizontal", "filter": "grayscale" }
   ]
 }
 ```
 
 | Field | Rule |
 | --- | --- |
-| `schemaVersion` | `1` |
+| `schemaVersion` | `2`. Version 1 has `overlayPng` instead of `templateImage`, no `sheetMode` and `renderLayer`, and only the first six slot fields. It is read as a single strip with an overlay. |
 | `id` | Same as the folder name. 1 to 40 characters: `a-z`, `0-9`, `-` |
 | `name` | 1 to 40 characters, shown to guests |
 | `enabled` | Optional, `true` if missing |
 | `group` | Optional. Designs with the same value share one card. Each needs another `shotCount`. |
-| `shotCount` | 1 to 6, and the same as the number of slots |
-| `canvas` | Exactly 600 x 1800 |
-| `overlayPng` | Optional. PNG file in the same folder, 600 x 1800 px, transparent where photos show |
-| `slots[].index` | Number of the photo. Each number from 1 to `shotCount` exactly once. Photo 1 goes to the slot with `index` 1, wherever it is on the strip. |
-| `slots[].x`, `y`, `w`, `h` | Whole pixels, inside the canvas, at least 50 px wide and high |
+| `shotCount` | Number of photos that guests take, 1 to 6 |
+| `sheetMode` | `single-strip`: one 2x6 inch strip, printed twice. `two-up-sheet`: the whole 4x6 inch sheet, printed as it is. Its two halves may look different. |
+| `canvas` | 600 x 1800 for `single-strip`, 1200 x 1800 for `two-up-sheet` |
+| `renderLayer` | `overlay`: photos first, then the template with see-through holes on top. `underlay`: the template first, then the photos in their boxes on top. |
+| `templateImage` | PNG or JPG in the same folder, exactly the size of the canvas. An `overlay` must be a PNG. Optional for an `overlay`, required for an `underlay`. |
+| `slots` | 1 to 12 entries. Each photo from 1 to `shotCount` is used at least once. |
+| `slots[].index` | Number of the photo in this slot. Photo 1 goes to every slot with `index` 1, wherever it is. The same number in both halves of a sheet makes twin strips. |
+| `slots[].x`, `y`, `w`, `h` | Whole pixels, inside the canvas, at least 50 px wide and high. On a sheet, a slot must not cross the cut at x = 600. |
 | `slots[].fit` | `cover` fills the slot and crops the edges. `contain` shows the whole photo with a white border. |
+| `slots[].zoom` | Optional, 1 to 4, default 1. Enlarges the photo inside its slot. |
+| `slots[].panX`, `panY` | Optional, -100 to 100, default 0. Moves the photo by this share of the part that is cut off, so it never leaves a gap. -100 shows the left or upper edge, 100 the right or lower edge. |
+| `slots[].rotation` | Optional, -180 to 180 degrees clockwise, default 0. Turns the photo inside its slot. With `cover`, it is enlarged until no corner is empty. |
+| `slots[].flip` | Optional: `none`, `horizontal`, `vertical`, or `both`. Applied after the camera setting `picture.flip`. |
+| `slots[].filter` | Optional, one of the filters of the app. This slot keeps it, even if guests choose another filter. |
 
-- Unknown fields are refused, so typing mistakes are noticed. `strip.json` may have 64 KB and the picture 10 MB.
-- At least a tenth of each slot must be see-through in the overlay.
+- Unknown fields are refused, so typing mistakes are noticed. `strip.json` may have 64 KB and each picture 10 MB.
+- With an `overlay`, at least a tenth of each slot must be see-through.
 - If two designs share `group` and `shotCount`, only the first one by `id` is used.
 - The first photo decides. The booth copies the design to `var/strips`, so changing or deleting it does not affect a strip that is being taken.
 - The settings for frame, background, placeholder, polaroid effect, and text do not change a design. Filters, flipping, and turning by 90 degrees do.
-- Drawing order: white canvas, photos, then the overlay on top.
-- The filmstrip, the review, and the print all use this file. No size or count is repeated in code.
-- `src/Collage.php` draws the strip as it does today. A design is translated into its layout format. There is no second renderer.
-- A design changes only its own folder. `@page` rules, the print sheet, and the camera code stay as they are.
+- Drawing order: white canvas, then photos and template as `renderLayer` says. Nothing is ever drawn into the template file.
+- The filmstrip shows `shotCount` places, not the number of slots. The filmstrip, the review, and the print all use this file. No size or count is repeated in code.
+- `src/Collage.php` draws the strip. A design is translated into its layout format. There is no second renderer.
+- A design changes only its own folder. `@page` rules, the print sheet, and the camera code stay as they are. A `two-up-sheet` already has the size of the print sheet, so `PrintSheetUtility` prints it unchanged.
 
 ## Strip designs page
 
-**Phase 2,** agent `admin-customizer`. A page in **Booth Setup** to import Canva PNGs and place the photos.
+**Being built,** agent `admin-customizer`. A page in **Booth Setup** to import templates and place the photos.
 
-- **Import:** PNG only, 600 x 1800 px or the same shape and larger, then scaled down. It must have transparent areas. Anything else is refused with a clear reason.
-- **Place photos:** drag and resize boxes on the picture, or type X, Y, W, and H. Snap, reset, and a suggestion from the transparent areas.
-- **Order:** each box shows its photo number, and staff can swap them.
+- **Import:** PNG or JPG in the shape of a strip (1:3) or a sheet (2:3). Larger pictures are scaled down, smaller ones are refused. The page suggests `single-strip` or `two-up-sheet` from the shape, and `overlay` or `underlay` from the transparency. Pictures of another shape, such as a poster that shows strips, are refused with a clear reason.
+- **Place photos:** drag and resize boxes on the template by touch or mouse, or type X, Y, W, and H. Snap, reset, and a suggestion from the see-through areas.
+- **Twin strips:** a switch keeps both halves of a sheet the same: position, photo number, and photo settings. Turned off, each half is edited on its own.
+- **Order:** each box shows its photo number, and staff can change or swap them.
+- **Each photo:** fit, zoom, pan, rotation, flip, and filter, with a sample photo.
+- **Cut out photo areas:** an optional helper for a template without holes. It makes the boxes, or a plain-colored area inside them, see-through and saves the result as a new file. The imported picture stays as it is.
 - **Preview:** drawn by the real renderer with sample photos, plus a test print.
-- **Save:** writes the file above, checked by the same server code that reads it. The admin login and CSRF token are required.
-- **Artwork:** the picture is stored unchanged. The built-in strip stays as the fallback and cannot be deleted.
+- **Save:** checked by the same server code that reads the file. The admin login and CSRF token are required.
+- **Manage:** turn on or off, rename, duplicate, and delete after a question. The built-in strip stays as the fallback and cannot be deleted.
+- **Artwork:** an imported picture is never redrawn or recolored.

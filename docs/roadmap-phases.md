@@ -5,7 +5,7 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 | Phase | Content | Status |
 | --- | --- | --- |
 | 1 | Guest flow, timing, and print controls | Merged into `dev` |
-| 1b | Desktop folder with icons, and strip designs for guests to choose | Requested by the owner, being built |
+| 1b | Desktop folder with icons, and strip designs for guests to choose | Merged into `dev` |
 | 2 | Strip designs page for Canva PNGs, GIF, start screen options, screen customizer, local event gallery and dashboard | Planned, needs approval before building |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
 
@@ -97,10 +97,11 @@ Each item is its own step and needs approval first.
 
 ### Strip designs page
 
-- **What:** import Canva PNGs in **Booth Setup**, place the photo boxes, and set which photo goes where. The [workflow](workflow.md#strip-designs-page) has the details.
+- **Status:** requested by the owner on 2026-12-28, being built.
+- **What:** import seasonal templates from Canva as PNG or JPG, for one strip or a whole 4x6 inch sheet. Place the photo boxes, set which photo goes where, and adjust each photo. The [workflow](workflow.md#strip-designs-page) has the details.
 - **Exists already:** the collage generator (`admin/generator`) edits one single layout. It cannot manage several designs or check a PNG.
 - **Until then:** a design can be added by hand as a folder in `private/strips/`.
-- **Order:** after Phase 1 is merged, and first in Phase 2.
+- **Order:** first in Phase 2. Renderer and saving (`print-imaging-hw`), previews for guests (`ui-theme-screens`), then the page.
 - **Owner:** `admin-customizer`.
 
 ### GIF from the strip photos
