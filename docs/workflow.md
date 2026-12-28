@@ -438,6 +438,20 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 - **Paper size of the driver:** if the driver reports paper larger than 4 x 6 inch, no correction inside the picture can reach its edge. The print page must fill the paper that the browser gives it, without margins and without a second page.
 - **Test sheet:** staff print a page with scales at all four edges and at the cut, then type the first number that they can read at each edge. The page works out offset and scale and shows them before they are saved. It also has fields for direct values and a reset.
 
+## Contract: settings as a list
+
+**Planned for 1.4.0.** Asked for by the owner on 2026-12-28. The settings of the admin panel (`admin/`) are a list in groups instead of a grid of cards with four columns. Only the look and the order on the page change.
+
+- **Column:** one column, at most 960 px wide, on the cream background. Rows are divided by thin lines, without a box of the same height around each setting. Two short switches that belong together may share a row on wide screens.
+- **Row:** name and a short help text on the left, the control on the right. Long fields, lists, and tables use the full width below the name. On narrow screens the control goes below the text.
+- **Groups:** settings that belong together stand together under a small heading, for example the title of the start page with its switch, the subtitle with its switch, and the details in the log files with the button of the Debug Panel. A setting without a group stays visible at the end of its section, so nothing can get lost.
+- **Help:** a short gray text below the name instead of the round **?** button. The switch **Show descriptions** at the top turns all of them on or off and is remembered on this computer. Long texts show their first sentence and **More**. A screen reader gets the text with the control, also when it is hidden.
+- **THEME** stays as a small, quiet mark beside the name.
+- **Menu:** two parts with headings, **Booth tools** (Strip Designs, Booth Screens, QR Download, Daily Summary, and later pages of the owner) and **Settings** (all sections). Only one entry is marked as active, and it follows while the page scrolls. The search works as before and finds old names, too.
+- **Footer:** **Discard changes** and **Save** stay at the bottom. It says how many settings are changed and not saved yet. Leaving the page with changes asks first.
+- **Unchanged:** the names of the settings in the files, saved values, `api/admin.php`, saving, resetting, themes, the views (Basic, Advanced, Expert), and the logo.
+- Touch targets have at least 44 x 44 px, everything can be reached with the keyboard, and texts keep their contrast.
+
 ## Contract: design files
 
 **Built for 1.3.0.** The [plan](roadmap-phases.md#designs-and-screens-as-files) has the reasons.
