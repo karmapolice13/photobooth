@@ -398,8 +398,9 @@
   }
 }
 
-// The centered logo and the buttons are one group.
-.stage--hero {
+// The centered logo and the buttons are one group. While an event runs, the attract picture is this group without them.
+.stage--hero,
+.stage--event-attract {
   flex-direction: column;
   gap: clamp(1rem, 5vmin, 3rem);
   padding: clamp(1rem, 4vmin, 3rem);
@@ -462,11 +463,29 @@
   }
 }
 
+// The logo, the words of the hosts, and the artwork of the screen stay. The overlay above takes the taps.
+.stage--event-attract {
+  .stage-start__text,
+  .stage-start__actions,
+  .start-qr,
+  .staff-lock,
+  .github-corner {
+    display: none;
+  }
+
+  // In front of the camera picture, with the color of the page
+  .camera-behind & {
+    --stage-start-background: var(--primary-light-color);
+    position: relative;
+    z-index: 2;
+  }
+}
+
 /*
  * The camera picture is behind the start page. It fills the screen, and the middle stays free, so guests see
  * themselves. The logo keeps its colors on a white card.
  */
-.camera-behind:has(> .stage--start.stage--active) {
+.camera-behind:has(> .stage--start.stage--active:not(.stage--event-attract)) {
   #preview-container {
     height: 100%;
     max-height: none;
@@ -509,6 +528,13 @@
   .stage-start__text .names-inner {
     padding: 0.5rem 1.5rem;
     border-radius: 1rem;
+    background: color-mix(in srgb, var(--box-color) 85%, transparent);
+  }
+
+  .host-line {
+    padding: 0.25em 1em;
+    border-radius: 1rem;
+    color: var(--start-text-color, inherit);
     background: color-mix(in srgb, var(--box-color) 85%, transparent);
   }
 

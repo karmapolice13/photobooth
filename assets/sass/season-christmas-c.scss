@@ -19,6 +19,16 @@ $red: #641b16;
     color: $red;
   }
 
+  // On the moon
+  .host-line {
+    color: $brown;
+  }
+
+  // The empty corners of the logo file stay on the moon when the logo is higher up. Its drawing is not touched.
+  .logo img[src*='/brand/logo.png'] {
+    border-radius: 50% 50% 0 0 / 14% 14% 0 0;
+  }
+
   // The white of the logo file is on the white moon. Without multiplying, the falling snow needs much less work.
   @media (min-aspect-ratio: 1 / 1) and (max-aspect-ratio: 19 / 10) {
     .logo:has(img[src*='/brand/logo.png']) {

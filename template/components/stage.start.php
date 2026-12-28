@@ -1,4 +1,5 @@
 <?php
+use Photobooth\Service\EventService;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\StartpageTextPosition;
 
@@ -46,6 +47,7 @@ $isHero = $config['logo']['enabled'] && $config['logo']['position'] === 'center'
                 </div>
             </div>
         <?php endif; ?>
+        <?php include PathUtility::getAbsolutePath('template/components/start.host.php'); ?>
         <div class="stage-start__actions">
             <?php
             if ($config['ui']['selfie_mode']) {
@@ -77,6 +79,8 @@ if ($screensaverMode === 'image' && $screensaverImageSource) {
         class="screensaver-overlay"
         data-mode="<?= $screensaverMode ?>"
         data-source="<?= $screensaverSource ?>"
+        <?= isset($config[EventService::SECTION]) ? 'data-event' : '' ?>
+
         style="display: none;"
     >
         <div id="screensaver-text-top" class="screensaver-overlay__text screensaver-overlay__text--top"></div>

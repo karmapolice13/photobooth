@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Start page of an event check</title>
+    <link rel="stylesheet" href="../../node_modules/normalize.css/normalize.css" />
+    <link rel="stylesheet" href="../../resources/css/framework.css" />
+    <style>
+        :root {
+            --primary-color: #4c371c;
+            --button-font-color: #faf6ec;
+            --secondary-font-color: #4c371c;
+            --box-color: #faf6ec;
+            --background-countdown-color: #efe8d3;
+        }
+        #result {
+            position: fixed;
+            bottom: 0;
+        }
+    </style>
+    <div class="stage stage--start stage--hero stage--active" data-stage="start">
+        <div class="logo logo--center"><img src="../../resources/img/brand/logo.png" /></div>
+        <div class="stage-inner">
+            <p class="host-line host-line--long"></p>
+            <div class="stage-start__actions">
+                <div class="buttonbar">
+                    <div class="start-buttons">
+                        <button class="button button--primary button--start">Photo strip</button>
+                        <button class="button button--primary button--start">Single photo</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <button class="staff-lock staff-lock--bottom-left"></button>
+        <div id="screensaver-overlay" class="screensaver-overlay" style="display: none">
+            <div id="text"></div>
+            <img id="image" />
+            <video id="video"></video>
+        </div>
+    </div>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const startPage = $('.stage--start');
+            const overlay = $('#screensaver-overlay');
+            const line = document.querySelector('.host-line');
+            const isShown = (selector) =>
+                document.querySelector(selector).checkVisibility({ visibilityProperty: true });
+            const banner = '../../resources/img/brand/banner.png';
+            const saver = (mode, changes = {}) =>
+                createScreensaver({
+                    config: {
+                        screensaver: {
+                            image_source: banner,
+                            video_source: 'shop.mp4',
+                            text: 'Open from 12PM to 7PM',
+                            ...changes
+                        },
+                        event: { textLeft: 'Shop' }
+                    },
+                    environment: { publicFolders: { api: '/unreachable/api' } },
+                    startPage,
+                    overlay,
+                    videoEl: $('#video'),
+                    imageEl: $('#image'),
+                    textTop: $('#text'),
+                    textCenter: $('#text'),
+                    textBottom: $('#text'),
+                    screensaverEnabled: true,
+                    screensaverMode: mode,
+                    screensaverTimeoutMs: 60000,
+                    screensaverSwitchMs: 60000,
+                    urlSafe: encodeURI,
+                    photoboothTools: { console: { logDev() {} }, getTranslation: (key) => key }
+                });
+            const showsShop = () => overlay[0].style.backgroundImage.includes('banner');
+            const text = () => document.getElementById('text').textContent;
+            const isEventPicture = () => startPage.hasClass('stage--event-attract');
+            try {
+                await document.querySelector('.logo img').decode();
+                line.textContent = 'Welcome to our party! '.repeat(6).slice(0, 120);
+
+                // The line never touches the logo or the buttons, whatever the size of the screen is.
+                const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+                check(box('.logo img').bottom <= box('.host-line').top, 'The line is over the logo');
+                check(box('.host-line').bottom <= box('.start-buttons').top, 'The line is over the buttons');
+                check(parseFloat(getComputedStyle(line).fontSize) >= 18, 'The line is too small');
+                check(
+                    box('.host-line').width <= window.innerWidth * 0.361,
+                    'The line reaches the artwork at the sides'
+                );
+
+                const shop = saver('image');
+                await shop.show();
+                check(showsShop() && text() !== '' && !isEventPicture(), 'The shop keeps its attract picture');
+                shop.hide();
+
+                overlay.attr('data-event', '');
+                for (const mode of ['image', 'video', 'folder']) {
+                    const event = saver(mode);
+                    await event.show();
+                    check(overlay.is(':visible') && isEventPicture(), 'No picture of the event with ' + mode);
+                    check(
+                        !showsShop() && text() === '' && !$('#video').attr('src'),
+                        'Something of the shop with ' + mode
+                    );
+                    check(isShown('.logo') && isShown('.host-line'), 'Logo and line stay with ' + mode);
+                    check(!isShown('.start-buttons') && !isShown('.staff-lock'), 'The buttons go with ' + mode);
+                    event.hide();
+                    check(isShown('.start-buttons') && !isEventPicture(), 'A tap brings the start page back');
+                }
+
+                // Photos of the event are fine. Without any, its picture is shown and never the banner.
+                const gallery = saver('gallery');
+                await gallery.show();
+                check(!isEventPicture() && text() === '', 'The photos of the event, without texts of the shop');
+                for (let tries = 0; !isEventPicture() && tries < 100; tries++) {
+                    await new Promise((resolve) => setTimeout(resolve, 20));
+                }
+                check(isEventPicture() && !isShown('#image'), 'An empty gallery shows the picture of the event');
+                check(!document.getElementById('image').src.includes('banner'), 'The banner is no way out');
+                gallery.hide();
+
+                // A screen without a logo
+                document.querySelector('.logo').style.visibility = 'hidden';
+                const empty = saver('image');
+                await empty.show();
+                check(!overlay.is(':visible') && isShown('.start-buttons'), 'An empty page would help nobody');
+
+                check(isShown('.host-line'), 'The line is still there');
+                document
+                    .querySelector('.stage-start__actions')
+                    .append(Object.assign(document.createElement('div'), { className: 'unfinished-strip' }));
+                check(!isShown('.host-line'), 'The question after a crash needs the room');
+
+                result.textContent =
+                    'PASS: The start page and the attract picture of an event have nothing of the shop';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

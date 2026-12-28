@@ -84,6 +84,7 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
             '<button type="button" class="qr-button" data-action="import"><i class="fa fa-upload" aria-hidden="true"></i> ' . $t('import') . '</button>'
         ) ?>
         <main class="strips-list">
+            <?php include PathUtility::getAbsolutePath('admin/components/eventNotice.php'); ?>
             <div class="strips-note strips-note--warning" id="strips-draft" hidden>
                 <i class="fa fa-triangle-exclamation"></i>
                 <p></p>

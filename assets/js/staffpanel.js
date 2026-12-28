@@ -147,8 +147,30 @@ const staffPanel = (function () {
         }
     };
 
+    // Staff start and end events on the page Events, because that needs the admin login.
+    const showEvent = ({ event = null, event_problem: problem = null }) => {
+        let text = translate('event_staff_shop');
+        if (event) {
+            const since = new Date(event.since * 1000);
+            const isToday = since.toDateString() === new Date().toDateString();
+            const values = {
+                name: event.name,
+                time: since.toLocaleString([], {
+                    ...(isToday ? {} : { day: 'numeric', month: 'short' }),
+                    hour: '2-digit',
+                    minute: '2-digit'
+                })
+            };
+            text = translate('event_staff_running').replace(/\{(name|time)\}/g, (match, key) => values[key]);
+        }
+        elements.event.textContent = text;
+        elements.eventProblem.hidden = problem === null;
+        elements.eventProblem.textContent = problem === null ? '' : translate('event_staff_' + problem);
+    };
+
     const update = (data) => {
         if (panel) {
+            showEvent(data);
             showOutbox(data.outbox);
             showPhotos(data.photos);
         }
@@ -456,6 +478,13 @@ const staffPanel = (function () {
         title.id = 'staffPanelTitle';
         const content = create('div', 'staff-panel__content');
         elements = {};
+        const head = create('div', 'staff-panel__head');
+        const eventText = create('div', 'staff-panel__event');
+        elements.event = create('p');
+        elements.eventProblem = create('p', 'staff-panel__error');
+        elements.eventProblem.setAttribute('role', 'alert');
+        eventText.append(elements.event, elements.eventProblem, create('small', '', translate('event_staff_where')));
+        head.append(title, eventText);
 
         if (usesBrowserCamera()) {
             const camera = create('section', 'staff-panel__camera');
@@ -514,7 +543,7 @@ const staffPanel = (function () {
             createButton('staff_lock', 'fa fa-lock', () => api.close())
         );
         buttons.lastElementChild.dataset.severity = 'secondary';
-        panel.append(title, content, buttons);
+        panel.append(head, content, buttons);
 
         panel.addEventListener('cancel', (event) => {
             event.preventDefault();

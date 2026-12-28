@@ -37,6 +37,48 @@
 }
 
 @layer components {
+  // While an event runs, on pages that save settings of the shop, see admin/components/eventNotice.php
+  .event-notice {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    align-items: center;
+    padding: 0.25rem 1rem;
+    color: var(--text);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-left: 0.375rem solid var(--brand-1);
+    border-radius: 0.75rem;
+
+    > i {
+      color: var(--brand-1);
+    }
+
+    > p {
+      flex: 1 1 16rem;
+      font-weight: 600;
+    }
+
+    > a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      color: var(--brand-1);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    // Above the settings, which scroll below it
+    form > & {
+      margin: 0.75rem 1rem 0;
+
+      @media (min-width: 1024px) {
+        margin-inline: 1.5rem;
+      }
+    }
+  }
+
   .qr-setup {
     position: fixed;
     inset: 0;

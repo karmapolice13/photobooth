@@ -61,6 +61,7 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
     <?= getAdminBar($languageService->translate('screens:title'), PathUtility::getPublicPath('admin') . '#userinterface', $languageService->translate('screens:back_to_settings'), '<button type="button" class="qr-button" data-action="upload" disabled><i class="fa fa-upload" aria-hidden="true"></i> ' . $t('upload') . '</button>') ?>
 
     <main class="qr-setup__main">
+        <?php include PathUtility::getAbsolutePath('admin/components/eventNotice.php'); ?>
         <p><?= $t('intro') ?></p>
 
         <section class="qr-card qr-status" aria-labelledby="screens-today">
