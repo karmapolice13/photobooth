@@ -35,6 +35,8 @@ if (isset($sidebarItems)) {
 }
 $backLabel = htmlspecialchars($backLabel, ENT_QUOTES);
 $t = static fn (string $id): string => htmlspecialchars($languageService->translate($id), ENT_QUOTES);
+// A heading that folds the list below it. navi.js remembers it on this computer.
+$getHeading = static fn (string $id, string $label): string => '<h2 class="adminMenu-title"><button type="button" class="adminMenu-toggle" aria-expanded="true" aria-controls="' . $id . '"><span>' . $t($label) . '</span><i class="fa fa-chevron-down" aria-hidden="true"></i></button></h2>';
 ?>
 
 <header class="flex md:hidden shrink-0 items-center gap-3 px-3 py-2 bg-white border-b border-gray-200">
@@ -80,11 +82,11 @@ $t = static fn (string $id): string => htmlspecialchars($languageService->transl
     <div class="adminSide-menu" id="admin-menu">
         <?php if ($sidebarPages !== ''): ?>
             <div class="adminSide-pages">
-                <h2 class="adminMenu-title"><?=$t('admin_menu_tools')?></h2>
-                <ul class="adminMenu adminMenu--pages"><?=$sidebarPages?></ul>
+                <?=$getHeading('admin-menu-tools', 'admin_menu_tools')?>
+                <ul class="adminMenu adminMenu--pages" id="admin-menu-tools"><?=$sidebarPages?></ul>
             </div>
-            <h2 class="adminMenu-title"><?=$t('admin_menu_settings')?></h2>
+            <?=$getHeading('admin-menu-settings', 'admin_menu_settings')?>
         <?php endif; ?>
-        <ul class="adminMenu"><?=$sidebarItems?></ul>
+        <ul class="adminMenu" id="admin-menu-settings"><?=$sidebarItems?></ul>
     </div>
 </nav>

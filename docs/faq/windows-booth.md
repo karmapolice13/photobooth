@@ -360,7 +360,7 @@ Turn the switch off if the screen stutters. If nothing moves although the switch
 
 ## Settings in the admin panel
 
-The settings are one long list. The menu on the left has the **Booth tools**, such as **Strip Designs**, at the top, and all sections of the **Settings** below them. The green entry shows where you are.
+The settings are one long list. The menu on the left has the **Booth tools**, such as **Strip Designs**, at the top, and all sections of the **Settings** below them. Tap **Booth tools** or **Settings** to fold that part of the menu, and tap again to open it. This computer remembers it. The green entry shows where you are.
 
 - **Find a setting:** type a word into **Search settings**. The page opens the section and marks the setting.
 - **Descriptions:** the gray text below a name says what the setting does. **More** shows the rest. When you know the settings, turn off **Show descriptions** at the top for a shorter list. This computer remembers it.
