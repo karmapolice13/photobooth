@@ -2,6 +2,7 @@
  * Search of the admin panel. It reads the names and help texts from the page and never asks the server.
  *
  * Other words for a setting: add a line, or a word to a line. The words are lowercase and without accents or hyphens.
+ * The first target is the most useful one and is shown first when names match equally well.
  * The targets are "section:setting" as in lib/configsetup.inc.php, a section, or "page/<name>" for a page of its own.
  */
 const ADMIN_SEARCH_WORDS = [
@@ -41,6 +42,7 @@ const ADMIN_SEARCH_WORDS = [
     ],
     ['date day', ['page/strips', 'gallery:gallery_show_date', 'gallery:gallery_date_format']],
     ['time clock hour', ['general:local_timezone']],
+    ['strip strips collage collages', ['collage']],
     [
         'strip strips template templates design designs layout layouts border frame',
         [
@@ -76,8 +78,10 @@ const ADMIN_SEARCH_WORDS = [
             'page/screens'
         ]
     ],
-    ['space disk memory full', ['general:diskusage_button']],
-    ['log logs error problem debug support', ['general:dev_debugpanel', 'general:dev_loglevel']],
+    ['space disk memory full storage utilization usage', ['general:diskusage_button']],
+    ['log logs loglevel error problem debug support', ['general:dev_debugpanel', 'general:dev_loglevel']],
+    ['demo test sample picture image', ['general:dev_demo_images']],
+    ['upload uploader add picture file', ['general:files_upload']],
     ['update upgrade version release', ['version:check_version']],
     ['restart reboot shutdown off power', ['power:reboot_button', 'power:shutdown_button']],
     [
@@ -119,7 +123,9 @@ const ADMIN_SEARCH_WORDS = [
     const readEntries = function () {
         const words = {};
         ADMIN_SEARCH_WORDS.forEach(([line, targets]) =>
-            targets.forEach((target) => (words[target] = (words[target] ?? []).concat(line.split(' '))))
+            targets.forEach(function (target, place) {
+                words[target] = (words[target] ?? []).concat(line.split(' ').map((word) => ({ word, place })));
+            })
         );
         const all = [];
         const add = (id, name, section, help, rest) =>
@@ -164,14 +170,18 @@ const ADMIN_SEARCH_WORDS = [
     /** The name counts more than other words for it, then the section, then the help text. */
     const rateWord = function (entry, word) {
         const starts = (other) => other.startsWith(word);
-        if (entry.nameWords.includes(word)) {
-            return 100;
+        const places = entry.otherWords.filter((other) => starts(other.word)).map((other) => other.place);
+        const isOther = word.length > 1 && places.length > 0;
+        // Of names that match equally well, those listed for the word come first, in the order of the list
+        const listed = isOther ? 3 - Math.min(...places) / 10 : 0;
+        if (entry.nameWords.includes(word) || (word.length > 2 && entry.nameWords.includes(word + 's'))) {
+            return 100 + listed;
         }
         if (entry.nameWords.some(starts)) {
-            return 90;
+            return 90 + listed;
         }
-        if (word.length > 1 && entry.otherWords.some(starts)) {
-            return 80;
+        if (isOther) {
+            return 80 + listed;
         }
         if (word.length > 2 && entry.nameWords.some((other) => other.includes(word))) {
             return 70;

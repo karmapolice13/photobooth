@@ -209,7 +209,7 @@ A strip design is your own artwork, for example from Canva, with places for 1 to
 
 ### On the Strip Designs page
 
-Open the admin panel and choose **Strip Designs** in the menu, or **Open Strip Designs** in the **Collage** section.
+Open the admin panel and choose **Strip Designs** in the menu, or **Open Strip Designs** in the **Strips and collages** section.
 
 1. Download your design from Canva as PNG or JPG: 600 x 1800 px for one strip, or 1200 x 1800 px for a sheet with two strips. Larger pictures of the same shape work too. A poster or photo that only shows strips is refused.
 2. Choose **Upload picture or design**, or drag the file onto the page. If the picture has see-through areas, the boxes for the photos are already there.

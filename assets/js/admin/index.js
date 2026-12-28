@@ -384,6 +384,29 @@ const shellCommand = function ($mode, $filename = '') {
         });
 };
 
+/** The eye next to a password or PIN */
+document.addEventListener('click', function (event) {
+    const button = event.target.closest('.adminPassword-toggle');
+    if (!button) {
+        return;
+    }
+    const field = document.getElementById(button.getAttribute('aria-controls'));
+    field.type = field.type === 'password' ? 'text' : 'password';
+    const label = button.dataset.otherLabel;
+    button.dataset.otherLabel = button.getAttribute('aria-label');
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.dataset.icons
+        .split(' ')
+        .filter(Boolean)
+        .forEach((icon) => button.firstElementChild.classList.toggle(icon));
+});
+
+// A shown password would be kept as normal text by the browser
+document.addEventListener('submit', function (event) {
+    event.target.querySelectorAll('.adminPassword input').forEach((field) => (field.type = 'password'));
+});
+
 function initDirtyTracking() {
     const $fields = $('.adminSection').find('input, select, textarea').not('[type="hidden"]');
 

@@ -64,7 +64,7 @@ use Photobooth\Utility\QrLinkUtility;
  **     * 'name': Matches the name of the config variable or array. For type 'button' this has no effect.
  **     * 'platform' (optional): Same as for sections. Missing parameter defaults to 'all'
  **     * 'data-theme-field'
- **     * 'type': Values are 'input', 'textarea', 'number', 'range', 'color', 'hidden', 'checkbox', 'multi-select', 'select', 'button'. Defines the actual
+ **     * 'type': Values are 'input', 'password', 'textarea', 'number', 'range', 'color', 'hidden', 'checkbox', 'multi-select', 'select', 'button'. Defines the actual
  **               input type in the admin panel for this setting.
  **     * 'value': Value is a reference to the actual PB config (i.e. 'value' => $config['dev']['reload_on_error']) and pre-
  **                populates the current config value into the admin panel
@@ -2336,12 +2336,9 @@ return [
         ],
         'webserver_wifi_password' => [
             'view' => 'basic',
-            'type' => 'input',
+            'type' => 'password',
             'name' => 'webserver[wifi_password]',
             'value' => htmlentities($config['webserver']['wifi_password'] ?? ''),
-            'attributes' => [
-                'autocomplete' => 'off',
-            ],
         ],
         'qr_url' => [
             'view' => 'expert',
@@ -2655,7 +2652,7 @@ return [
         ],
         'password' => [
             'view' => 'advanced',
-            'type' => 'input',
+            'type' => 'password',
             'placeholder' => '',
             'name' => 'ftp[password]',
             'value' => $config['ftp']['password'],
@@ -2745,7 +2742,7 @@ return [
         ],
         'login_password' => [
             'view' => 'basic',
-            'type' => 'input',
+            'type' => 'password',
             'placeholder' => null,
             'name' => 'login[password]',
             'value' => '',
@@ -2758,7 +2755,7 @@ return [
         ],
         'login_pin' => [
             'view' => 'basic',
-            'type'       => 'input',
+            'type'       => 'password',
             'placeholder' => '5555',
             'name' => 'login[pin]',
             'value'      => '',
@@ -2775,7 +2772,7 @@ return [
         ],
         'login_rental_pin' => [
             'view' => 'basic',
-            'type'       => 'input',
+            'type'       => 'password',
             'placeholder' => '0815',
             'name' => 'login[rental_pin]',
             'value'      => '',
@@ -2792,7 +2789,7 @@ return [
         ],
         'login_staff_pin' => [
             'view' => 'basic',
-            'type'       => 'input',
+            'type'       => 'password',
             'placeholder' => '2468',
             'name' => 'login[staff_pin]',
             'value'      => '',

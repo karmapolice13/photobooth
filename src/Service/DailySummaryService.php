@@ -160,7 +160,7 @@ final class DailySummaryService
         foreach ($designs as $design) {
             $columns[] = self::toCell($names[$design['name']] > 1 ? $design['name'] . ' (' . $design['id'] . ')' : $design['name']);
         }
-        $rows = [['Day', 'Strips', 'Printed sheets', 'Retakes', ...$columns, 'Strips without a design']];
+        $rows = [['Day', 'Strips', 'Printed sheets', 'Photos taken again', ...$columns, 'Strips without a design']];
         foreach ($summary['days'] as $day) {
             $strips = array_column($day['designs'], 'strips', 'id');
             $rows[] = [

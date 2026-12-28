@@ -11,7 +11,7 @@ The screensaver keeps the start screen fresh and prevents burn‑in when guests 
 
 ## Add pictures and videos
 
-1. Open **General** in the admin panel and choose **Open Photobooth files uploader**.
+1. Open **General** in the admin panel and choose **Upload your own files**.
 2. Choose the folder **screensavers**, select your pictures or MP4 videos, and click **Upload**.
 3. Reload the admin panel. The files are now in the picture and video choosers.
 

@@ -289,7 +289,7 @@ final class BoothCountsTest extends TestCase
         $this->summary->addStrip(null);
         $csv = DailySummaryService::toCsv($this->summary->getSummary('2026-12-01', '2026-12-31'));
 
-        self::assertStringStartsWith("\xEF\xBB\xBFDay,Strips,\"Printed sheets\",Retakes,", $csv);
+        self::assertStringStartsWith("\xEF\xBB\xBFDay,Strips,\"Printed sheets\",\"Photos taken again\",", $csv);
         self::assertStringEndsWith("\r\n", $csv);
         self::assertStringContainsString('"Say ""hi"", Talâ"', $csv);
         $lines = explode("\r\n", rtrim(substr($csv, 3)));

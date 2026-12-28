@@ -287,7 +287,7 @@
                 // Delete
                 await press(byId('delete'));
                 const question = byId('dialog').textContent;
-                check(question.includes('2 days with 13 strips, 1,501 printed sheets, and 2 retakes'), question);
+                check(question.includes('2 days with 13 strips, 1,501 printed sheets, and 2 photos taken again'), question);
                 check(question.includes('Photos, strip designs') && question.includes('whole month'), 'What stays');
                 check(document.activeElement.textContent === 'Cancel', 'The safe answer has the focus');
                 await answer(false);
