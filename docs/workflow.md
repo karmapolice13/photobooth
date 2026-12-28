@@ -347,7 +347,7 @@ The menu is on the **Booth Screens** page, under the switch **Animations**. Each
 
 ## Contract: continue after a crash
 
-**Planned for 1.4.0.** After a reload, a crash, or a power cut, the booth offers to continue the unfinished strip.
+**Built for 1.4.0.** After a reload, a crash, or a power cut, the booth offers to continue the unfinished strip.
 
 - **What counts as unfinished:** a strip with at least one saved photo that is neither made, canceled, nor discarded. The server keeps its own record beside the photos: strip, design, number of photos, and the time of the last photo. The page never decides which photos belong to it.
 - **The question** appears once on the start page: "Continue your strip? 2 of 4 photos are taken." with **Continue** and **Start again**. It shows no photos and no names, because the next guest may read it.
@@ -359,7 +359,7 @@ The menu is on the **Booth Screens** page, under the switch **Animations**. Each
 
 ## Contract: photo cleanup
 
-**Planned for 1.4.0.** The booth deletes guest photos after a number of days. Off by default, and only the admin login can change it.
+**Built for 1.4.0.** The booth deletes guest photos after a number of days. Off by default, and only the admin login can change it.
 
 - **What goes:** strips, photos, videos, and GIFs of guests, with all their copies: thumbnails, print sheets, single photos of a strip, and left-over temporary files, and their entries in the gallery.
 - **What stays:** designs, screens, pictures that the owner uploaded, settings, counts, logs, and backups. The page says that backups can hold photos.
@@ -373,7 +373,7 @@ The menu is on the **Booth Screens** page, under the switch **Animations**. Each
 
 ## Contract: GIF from the strip photos
 
-**Planned for 1.4.0.** Guests also get a small moving picture of their strip photos on their phone.
+**Built for 1.4.0.** Guests also get a small moving picture of their strip photos on their phone.
 
 - It is made on the booth from the photos of the strip, in their order, after the strip is ready. No extra shots, no outside program, and no outside service.
 - **Where:** only on the page that the QR code opens, below the strip, with its own **Download** button. It needs **QR Download**. There is no second code, and it cannot be printed.
@@ -385,7 +385,7 @@ The menu is on the **Booth Screens** page, under the switch **Animations**. Each
 
 ## Contract: start page switches
 
-**Planned for 1.4.0.** Staff choose on the **Booth Screens** page what guests see on the start page.
+**Built for 1.4.0.** Staff choose on the **Booth Screens** page what guests see on the start page.
 
 | Switch | Setting | Default |
 | --- | --- | --- |
@@ -403,7 +403,7 @@ The menu is on the **Booth Screens** page, under the switch **Animations**. Each
 
 ## Contract: Canva sheets and print alignment
 
-**Planned for 1.4.0.** Asked for by the owner on 2026-12-28, with eight real sheets from Canva (1200 x 1800 px, 3 or 4 photos for each strip). It adds to the [strip design](#contract-strip-design).
+**Built for 1.4.0.** Asked for by the owner on 2026-12-28, with eight real sheets from Canva (1200 x 1800 px, 3 or 4 photos for each strip). It adds to the [strip design](#contract-strip-design).
 
 ### Sheets from Canva
 
@@ -440,7 +440,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 
 ## Contract: get ready page
 
-**Planned for 1.4.0.** Asked for by the owner on 2026-12-28. After guests choose a strip, a page asks them to get ready and to take props. Guests see themselves on it. The photos start by themselves after some seconds, or at once with the button.
+**Built for 1.4.0.** Asked for by the owner on 2026-12-28. After guests choose a strip, a page asks them to get ready and to take props. Guests see themselves on it. The photos start by themselves after some seconds, or at once with the button.
 
 - **Place:** after the strip menu, and directly after the start if there is only one design. Before the first photo only: not before later photos, retakes, or a strip that continues after a crash. Single photos and videos do not have it.
 - **Settings:** in **Strips and collages**, group **Get ready page**: `collage.ready_page` (on by default), `collage.ready_seconds` (15 by default, 5 to 60, or 0 to wait for the tap), `collage.ready_title` (up to 40 characters), `collage.ready_text` (up to 200 characters, line breaks allowed), and `collage.ready_button` (up to 24 characters). An empty text uses the default in the language of the booth.
@@ -456,7 +456,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 
 ## Contract: settings as a list
 
-**Planned for 1.4.0.** Asked for by the owner on 2026-12-28. The settings of the admin panel (`admin/`) are a list in groups instead of a grid of cards with four columns. Only the look and the order on the page change.
+**Built for 1.4.0.** Asked for by the owner on 2026-12-28. The settings of the admin panel (`admin/`) are a list in groups instead of a grid of cards with four columns. Only the look and the order on the page change.
 
 - **Column:** one column, at most 960 px wide, on the cream background. Rows are divided by thin lines, without a box of the same height around each setting. Two short switches that belong together may share a row on wide screens.
 - **Row:** name and a short help text on the left, the control on the right. Long fields, lists, and tables use the full width below the name. On narrow screens the control goes below the text.
