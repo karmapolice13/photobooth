@@ -342,7 +342,7 @@ $config = [
 ];
 '@
 </code></pre>
-<p>This sets up strips of four photos, retakes, browser printing, and the check for a sleeping camera. Single photos and the gallery are off. You can change everything later in the admin panel. Tap <strong>?</strong> on a setting to read what it does.</p>
+<p>This sets up strips of four photos, retakes, browser printing, and the check for a sleeping camera. Single photos and the gallery are off. You can change everything later in the admin panel. The gray text below each setting says what it does.</p>
 <p>The setup script also takes the time zone from Windows. If you use this block instead, choose <strong>General → Timezone</strong> in the admin panel after step 1.6. Windows has one time zone for Singapore, Kuala Lumpur, and Manila. The setup script uses <code>Asia/Manila</code> for it.</p>
 <p>Use this block only for a new installation. It replaces existing settings.</p>
 <h3 id="16-start-the-server">1.6 Start the server</h3>
@@ -553,7 +553,7 @@ powercfg /setactive SCHEME_CURRENT
 </tr>
 <tr>
 <td>Cut is not in the middle, or one side is wider</td>
-<td>Scaling must be 100% and margins <strong>None</strong>. A small shift can be adjusted only in the driver.</td>
+<td>Scaling must be 100% and margins <strong>None</strong>. If it stays, open <strong>Print Alignment</strong> in the admin panel, see <a href="../../faq/windows-booth/#print-alignment">Print alignment</a>.</td>
 </tr>
 <tr>
 <td>White border around the sheet</td>
@@ -561,7 +561,7 @@ powercfg /setactive SCHEME_CURRENT
 </tr>
 <tr>
 <td>Edges are cut off</td>
-<td>Borderless printing enlarges the picture a little. Lower that amount in the driver, if it offers it.</td>
+<td>Borderless printing enlarges the picture a little. Lower that amount in the driver, if it offers it, or use <strong>Print Alignment</strong> in the admin panel.</td>
 </tr>
 <tr>
 <td>Four strips from one print</td>
@@ -640,7 +640,7 @@ Start-Service Apache2.4
 </tr>
 <tr>
 <td><strong>Reload booth</strong></td>
-<td>The booth behaves strangely. An unfinished strip is lost.</td>
+<td>The booth behaves strangely. If a strip was not finished, the start page asks afterwards if guests want to continue it.</td>
 </tr>
 <tr>
 <td><strong>Settings</strong></td>
@@ -649,7 +649,7 @@ Start-Service Apache2.4
 </tbody>
 </table>
 <p>The panel closes by itself after two minutes, and guests cannot start a strip while it is open. After ten wrong PINs, wait five minutes. <strong>Paper</strong> counts the sheets that the booth prints, but it cannot look into the printer. It does not notice a paper jam, an empty ribbon, or another printer error, so check the printer itself before you print again.</p>
-<p>If there is no lock, check that <strong>Staff panel</strong> is on under <strong>Login</strong> in the admin panel. If the hidden corner does nothing, check that <strong>Show Admin Shortcut</strong> is on under <strong>Frontpage</strong>. If you forget the PIN, enter a new one under <strong>Login</strong>.</p>
+<p>If there is no lock, check that <strong>Staff panel</strong> is on under <strong>Login</strong> in the admin panel, and <strong>Lock for staff</strong> on the page <strong>Booth Screens</strong>. While the lock is hidden, the hidden corner always works. If the lock is shown and the corner does nothing, check <strong>Show Admin Shortcut</strong> under <strong>Frontpage</strong>. It is visible in <em>Expert View</em>, which you choose under <strong>Admin Options</strong>. If you forget the PIN, enter a new one under <strong>Login</strong>.</p>
 <h3 id="other-tasks">Other tasks</h3>
 <table>
 <thead>
