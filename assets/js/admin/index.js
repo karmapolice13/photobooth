@@ -1,10 +1,12 @@
+/* eslint n/no-unsupported-features/node-builtins: "off" */
 /* globals photoboothTools openToast */
 $(function () {
-    initDirtyTracking();
+    initHelp();
+    adminChanges.init();
     initStartpageTextPositionConstraint();
 
-    // adminRangeInput
-    $(document).on('input', '.adminRangeInput', function () {
+    // adminRangeInput. A loaded theme only sends "change".
+    $(document).on('input change', '.adminRangeInput', function () {
         document.querySelector('#' + this.name.replace('[', '\\[').replace(']', '\\]') + '-value span').innerHTML =
             this.value;
     });
@@ -18,7 +20,46 @@ $(function () {
     initCollageLayoutOptions().finally(() => document.dispatchEvent(new Event('adminFormReady')));
 });
 
-// The browser opens, closes, and stacks the help texts (popover). This keeps them inside the window.
+/** The help texts of the settings: "More", and the switch for all of them, remembered in this browser */
+function initHelp() {
+    const button = document.getElementById('admin-help-switch');
+    if (!button) {
+        return;
+    }
+    const storageKey = 'photoboothAdminHelp';
+    const show = function (isOn) {
+        button.setAttribute('aria-checked', String(isOn));
+        document.querySelector('.adminSettings').classList.toggle('adminSettings--short', !isOn);
+    };
+
+    try {
+        show(window.localStorage.getItem(storageKey) !== 'off');
+    } catch {
+        show(true);
+    }
+    button.addEventListener('click', function () {
+        const isOn = button.getAttribute('aria-checked') !== 'true';
+        show(isOn);
+        try {
+            window.localStorage.setItem(storageKey, isOn ? 'on' : 'off');
+        } catch {
+            // The browser keeps nothing. The switch still works until the page is closed.
+        }
+    });
+
+    document.addEventListener('click', function (event) {
+        const more = event.target.closest('.adminSettingCard-more');
+        if (!more) {
+            return;
+        }
+        const rest = document.getElementById(more.getAttribute('aria-controls'));
+        rest.hidden = !rest.hidden;
+        more.setAttribute('aria-expanded', String(!rest.hidden));
+        [more.textContent, more.dataset.other] = [more.dataset.other, more.textContent];
+    });
+}
+
+// The browser opens, closes, and stacks the help texts of the layout generator (popover). This keeps them inside the window.
 (function () {
     const GAP = 8;
     let openText = null;
@@ -259,7 +300,7 @@ function buildLayoutToggleOption(layoutId, label, isSelected, previewSvg) {
         button.appendChild(preview);
     }
     const labelEl = document.createElement('div');
-    labelEl.className = 'text-xs font-medium';
+    labelEl.className = 'text-sm font-medium';
     labelEl.textContent = label;
     button.appendChild(labelEl);
     wrapper.appendChild(input);
@@ -407,112 +448,140 @@ document.addEventListener('submit', function (event) {
     event.target.querySelectorAll('.adminPassword input').forEach((field) => (field.type = 'password'));
 });
 
-function initDirtyTracking() {
-    const $fields = $('.adminSection').find('input, select, textarea').not('[type="hidden"]');
+/**
+ * The settings that differ from the saved ones. buttons.js asks before the page is left, and the bar at the bottom
+ * says how many they are.
+ */
+const adminChanges = (function () {
+    // For each card, and for the fields without one, the names and values that would be sent
+    let saved = new Map();
+    const pictures = new Map();
 
-    $fields.each(function () {
-        const $el = $(this);
-        $el.data('initial', readFieldValue($el));
-    });
-
-    $(document).on('change input', '.adminSection input, .adminSection select, .adminSection textarea', function () {
-        updateDirtyState($(this));
-    });
-
-    $(document).on('click', '.adminSettingCard-revert', function (e) {
-        e.preventDefault();
-        const $card = $(this).closest('.adminSettingCard');
-        revertCard($card);
-    });
-}
-
-function readFieldValue($el) {
-    const el = $el[0];
-    if (el.tagName === 'SELECT' && el.multiple) {
-        return ($el.val() || []).slice().sort().join('|');
-    }
-    if (el.type === 'checkbox') {
-        return $el.is(':checked') ? '1' : '0';
-    }
-    return $el.val();
-}
-
-function updateDirtyState($el) {
-    const initial = $el.data('initial');
-    const current = readFieldValue($el);
-    const isDirty = initial !== current;
-    const $card = $el.closest('.adminSettingCard');
-
-    if ($card.length === 0) {
-        return;
-    }
-
-    if (isDirty) {
-        $card.addClass('isChanged');
-        $el.data('dirty', true);
-        ensureRevertButton($card);
-    } else {
-        $el.data('dirty', false);
-        if (
-            !$card.find('input,select,textarea').filter(function () {
-                return $(this).data('dirty');
-            }).length
-        ) {
-            $card.removeClass('isChanged');
-            removeRevertButton($card);
+    const read = function () {
+        const cards = new Map();
+        const form = document.querySelector('form');
+        for (const field of form?.elements ?? []) {
+            const isSent = field.name && !field.disabled && !['button', 'submit', 'file'].includes(field.type);
+            if (!isSent || (['checkbox', 'radio'].includes(field.type) && !field.checked)) {
+                continue;
+            }
+            const card = field.closest('.adminSettingCard');
+            const values = field.multiple ? Array.from(field.selectedOptions, (option) => option.value) : [field.value];
+            cards.set(card, (cards.get(card) ?? []).concat(values.map((value) => [field.name, value])));
         }
-    }
-}
+        return cards;
+    };
 
-function ensureRevertButton($card) {
-    if ($card.find('.adminSettingCard-revert').length) {
-        return;
-    }
-    const btn = $(
-        '<button type="button" class="adminSettingCard-revert" title="Revert" aria-label="Revert">' +
-            '<span><i class="fa fa-undo" aria-hidden="true"></i></span>' +
-            '</button>'
-    );
-    $card.append(btn);
-}
+    /** The changed cards. A changed field without a card adds null. */
+    const find = function () {
+        const current = read();
+        return Array.from(new Set([...saved.keys(), ...current.keys()])).filter(
+            (card) => JSON.stringify(saved.get(card)) !== JSON.stringify(current.get(card))
+        );
+    };
 
-function removeRevertButton($card) {
-    $card.find('.adminSettingCard-revert').remove();
-}
+    const addRevertButton = function (card, label) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'adminSettingCard-revert';
+        button.title = label;
+        const name = card.querySelector('.adminSettingCard-header label')?.textContent.trim();
+        button.setAttribute('aria-label', name ? label + ': ' + name : label);
+        button.innerHTML = '<span><i class="fa fa-undo" aria-hidden="true"></i></span>';
+        card.append(button);
+    };
 
-function revertCard($card) {
-    // The hidden input of a switch has no first value to go back to.
-    $card
-        .find('input,select,textarea')
-        .not('[type="hidden"]')
-        .each(function () {
-            const $el = $(this);
-            const initial = $el.data('initial');
-            restoreFieldValue($el, initial);
-            $el.data('dirty', false);
+    const show = function () {
+        const changed = find();
+        const cards = changed.filter(Boolean);
+        document.querySelectorAll('.adminSettingCard.isChanged').forEach(function (card) {
+            if (!cards.includes(card)) {
+                card.classList.remove('isChanged');
+                card.querySelector('.adminSettingCard-revert')?.remove();
+            }
         });
-    $card.removeClass('isChanged');
-    removeRevertButton($card);
-}
+        cards.forEach(function (card) {
+            card.classList.add('isChanged');
+            // Going back to another theme needs its button "Load", because it changes many settings.
+            if (!card.querySelector('.adminSettingCard-revert, .adminTheme')) {
+                addRevertButton(card, document.querySelector('form').dataset.revert ?? 'Revert');
+            }
+        });
 
-function restoreFieldValue($el, value) {
-    const el = $el[0];
-    if (el.tagName === 'SELECT' && el.multiple) {
-        const list = (value || '').split('|').filter((v) => v !== '');
-        $el.val(list);
-    } else if (el.type === 'checkbox') {
-        $el.prop('checked', value === '1');
-    } else {
-        $el.val(value);
-    }
-    $el.trigger('change');
-
-    // Keep range labels in sync after revert
-    if ($el.hasClass('adminRangeInput')) {
-        const labelId = '#' + el.name.replace('[', '\\[').replace(']', '\\]') + '-value span';
-        const labelEl = document.querySelector(labelId);
-        if (labelEl) {
-            labelEl.innerHTML = $el.val();
+        const status = document.getElementById('admin-changes');
+        if (status) {
+            const { changedOne, changedMany } = status.closest('form').dataset;
+            const text = cards.length > 1 ? changedMany.replace('%s', cards.length) : changedOne;
+            const message = changed.length > 0 ? text : '';
+            // Read out only when it changes
+            if (status.textContent !== message) {
+                status.textContent = message;
+            }
         }
-    }
-}
+        return changed.length > 0;
+    };
+
+    const revert = function (card) {
+        const values = saved.get(card) ?? [];
+        const list = card.querySelector('.adminList');
+        if (list) {
+            list.querySelectorAll('.adminList-item').forEach((item) => item.remove());
+            values.forEach(() => window.adminListAdd(list.querySelector('.adminList-add')));
+        }
+
+        const left = [...values];
+        const fields = Array.from(card.querySelectorAll('[name]')).filter((field) => field.type !== 'hidden');
+        fields.forEach(function (field) {
+            const isSaved = (value) => values.some(([name, other]) => name === field.name && other === value);
+            if (field.type === 'checkbox') {
+                field.checked = isSaved(field.value);
+            } else if (field.tagName === 'SELECT') {
+                Array.from(field.options).forEach((option) => (option.selected = isSaved(option.value)));
+            } else {
+                const place = left.findIndex(([name]) => name === field.name);
+                field.value = place < 0 ? '' : left.splice(place, 1)[0][1];
+            }
+        });
+        const picture = card.querySelector('.adminPicker');
+        if (picture && pictures.has(card)) {
+            picture.innerHTML = pictures.get(card);
+        }
+        fields.forEach(function (field) {
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+            field.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        // An emptied list has no field that could tell it
+        card.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    const save = function () {
+        saved = read();
+        document.querySelectorAll('.adminSettingCard').forEach(function (card) {
+            const picture = card.querySelector('.adminPicker');
+            if (picture) {
+                pictures.set(card, picture.innerHTML);
+            }
+        });
+        show();
+    };
+
+    return {
+        /** The values of now are the saved ones */
+        save,
+        show,
+        hasAny: () => find().length > 0,
+        init: function () {
+            save();
+            document.addEventListener('click', function (event) {
+                const card = event.target.closest('.adminSettingCard-revert')?.closest('.adminSettingCard');
+                if (card) {
+                    event.preventDefault();
+                    revert(card);
+                    // The button is gone now
+                    card.tabIndex = -1;
+                    card.focus({ preventScroll: true });
+                }
+            });
+        }
+    };
+})();

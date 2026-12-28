@@ -89,7 +89,7 @@ The [roadmap](roadmap-phases.md) holds what the owner approved and wins where th
 | Counts per day | Statistics for the event, contents not confirmed [4] | **Present.** Strips, sheets, retakes, and designs (`DailySummaryService`, `admin/summary/`) | Yes |
 | Export for Excel | Not confirmed | **Present.** CSV | Yes |
 | Manage the booth from elsewhere | Online dashboard [2] | **Out of scope.** Needs an outside service | - |
-| Explained settings | Not confirmed | **Present.** A **?** for every setting | Yes |
+| Explained settings | Not confirmed | **Present.** A text below every setting | Yes |
 | Search in the settings, one look for all pages | Not confirmed | **Present.** `assets/js/admin/search.js` and `assets/sass/admin/_parts.scss` | Yes |
 
 ### Sharing

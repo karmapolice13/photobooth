@@ -1,31 +1,30 @@
 /* eslint n/no-unsupported-features/node-builtins: "off" */
-/* globals photoboothTools shellCommand csrf openToast */
+/* globals photoboothTools shellCommand csrf openToast adminChanges */
 $(function () {
     // Highlight save button on form changes
     const $saveButton = $('#save-admin-btn');
     const $pageLoader = $('.pageLoader');
     const $message = $('#admin-message');
     const noticesKey = 'photoboothAdminNotices';
-    const readForm = () => $('form').serialize();
-    let savedForm = readForm();
     let isEdited = false;
     let isLeaving = false;
 
-    $(document).on('change input click', 'form', function (event) {
+    // On the form itself, so a click on a button that removes itself counts, too
+    $('form').on('change input click', function (event) {
         isEdited ||= event.type !== 'click' && event.originalEvent?.isTrusted === true;
-        $saveButton.toggleClass('isDirty', readForm() !== savedForm);
+        $saveButton.toggleClass('isDirty', adminChanges.show());
     });
 
     // The page fills in the collage layouts by itself after it was opened.
     document.addEventListener('adminFormReady', function () {
         if (!isEdited) {
-            savedForm = readForm();
+            adminChanges.save();
         }
     });
 
     // Home, links in the menu, the back button, and closing the tab
     window.addEventListener('beforeunload', function (event) {
-        if ($saveButton.length && !isLeaving && readForm() !== savedForm) {
+        if ($saveButton.length && !isLeaving && adminChanges.hasAny()) {
             event.preventDefault();
             event.returnValue = true;
         }
