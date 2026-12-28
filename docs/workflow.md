@@ -440,15 +440,17 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 
 ## Contract: get ready page
 
-**Planned for 1.4.0.** Asked for by the owner on 2026-12-28. After guests choose a strip, a page asks them to get ready and to take props. The countdown starts only when they tap the button.
+**Planned for 1.4.0.** Asked for by the owner on 2026-12-28. After guests choose a strip, a page asks them to get ready and to take props. Guests see themselves on it. The photos start by themselves after some seconds, or at once with the button.
 
 - **Place:** after the strip menu, and directly after the start if there is only one design. Before the first photo only: not before later photos, retakes, or a strip that continues after a crash. Single photos and videos do not have it.
-- **Settings:** in **Strips and collages**, group **Get ready page**: `collage.ready_page` (on by default), `collage.ready_title` (up to 40 characters), `collage.ready_text` (up to 200 characters, line breaks allowed), and `collage.ready_button` (up to 24 characters). An empty text uses the default in the language of the booth.
-- **Defaults:** "Get your props ready!", "Pick a hat, glasses, or a sign, and get close together. Your photos start when you tap the button.", and "Start the photos".
+- **Settings:** in **Strips and collages**, group **Get ready page**: `collage.ready_page` (on by default), `collage.ready_seconds` (15 by default, 5 to 60, or 0 to wait for the tap), `collage.ready_title` (up to 40 characters), `collage.ready_text` (up to 200 characters, line breaks allowed), and `collage.ready_button` (up to 24 characters). An empty text uses the default in the language of the booth.
+- **Defaults:** "Get your props ready!", "Pick a hat, glasses, or a sign, and get close together.", and "Start now".
 - **Texts are plain text.** HTML is shown as text and never run.
+- **Live picture:** the camera picture of the guests is large and clear, mirrored and rotated like the preview before a photo. Texts, button, and seconds stand beside or below it, or on a calm bar at its edge, and never over faces in the middle. The frame of a design is not shown. Without a camera picture, for example with another camera program, the page works without it.
+- **Seconds:** the page counts down where everybody can see it, for example "Your photos start in 15". At 0, the countdown of the first photo starts, as with the button. The seconds start when the camera picture is visible, or after 5 seconds without one. They stop while a question or the staff panel is open.
 - **Going on:** the button, Enter, the key for a strip, and the remote button for a strip start the countdown, once, even after fast double taps. **Back** goes to the strip menu, or to the start page without a menu.
-- **No tap:** after 60 seconds, the booth returns to the start page. The last 10 seconds are shown. No photo is taken.
-- **Camera:** it is prepared in the background, so the countdown starts at once after the tap. It is closed like today when guests leave. If the camera has a problem, the usual message appears.
+- **0 seconds:** the page waits for the tap. After 60 seconds without one, the booth returns to the start page, shows the last 10 seconds, and takes no photo.
+- **Camera:** the same open camera goes on into the countdown, without a black picture or a restart. It is closed like today when guests leave. If the camera has a problem, the usual message appears.
 - **Look:** the background and colors of the chosen screen design (brand and all seasons), the font of the brand, a large button, and at most one simple drawing of props in the same style as the seasons. The logo and the artwork stay as they are. The page follows the choices of the animation menu and reduced motion.
 - An unfinished strip, the print limit, and the numbers of the daily summary start with the first photo, not with this page.
 
