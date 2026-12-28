@@ -1,4 +1,9 @@
 /* The Booth Screens page in the admin panel (admin/screens), on top of admin-download.scss */
+@use 'motion/choices';
+
+@include choices.properties;
+@include choices.keyframes;
+
 .screens {
   &__note {
     margin-top: 1rem;
@@ -221,9 +226,10 @@
 
   &--menu {
     display: flex;
-    gap: 1.5cqw;
+    gap: 1.5%;
     justify-content: center;
-    padding: 9cqw 0 4cqw;
+    // An element cannot measure itself with cqw.
+    padding: 9% 0 4%;
   }
 
   &__title {
@@ -489,5 +495,334 @@
 
   &__choices legend {
     font-weight: 700;
+  }
+}
+
+/*
+ * The animation menu. motion-menu.js builds it. The small screens take their animations from motion/_choices.scss, as
+ * the booth does.
+ */
+.motion-menu {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+
+  > .qr-note {
+    margin-bottom: 1rem;
+  }
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__used {
+    color: var(--quiet);
+  }
+
+  &__sets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(11.5rem, 100%), 1fr));
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  &__moments {
+    margin-top: 1rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--line);
+  }
+
+  &__choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(11.5rem, 47%), 1fr));
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+}
+
+.motion-moment {
+  margin-top: 1.25rem;
+
+  h4 {
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+
+  p {
+    color: var(--quiet);
+  }
+}
+
+.motion-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  color: var(--text);
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+
+  &[aria-pressed='true'],
+  &.is-used {
+    border-color: var(--brand-1);
+    box-shadow: 0 0 0 2px var(--brand-1);
+
+    .motion-choice__name::after {
+      // The check mark of Font Awesome. aria-pressed says the same.
+      content: '\f00c' / '';
+      margin-left: 0.5rem;
+      color: var(--brand-1);
+      font-size: 0.875em;
+      font-family: 'Font Awesome 7 Free', 'Font Awesome 6 Free';
+    }
+  }
+
+  &__name {
+    padding: 0 0.25rem;
+    font-weight: 700;
+  }
+
+  &__text {
+    padding: 0 0.25rem 0.25rem;
+    color: var(--quiet);
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+
+  // It only shows a state, and there is nothing to tap.
+  &--own {
+    background: none;
+    border-style: dashed;
+
+    &:not(.is-used) {
+      opacity: 0.75;
+    }
+  }
+}
+
+.screens__dialog--visit {
+  width: min(56rem, calc(100vw - 2rem), calc((100vh - 17rem) * 16 / 9));
+
+  .screens-form__tabs {
+    margin-top: 0.75rem;
+  }
+}
+
+.motion-visit__moment {
+  margin-top: 0.5rem;
+  text-align: center;
+}
+
+.screens-view--motion {
+  // A page of 1920 x 1080 px in small
+  --motion-rem: 0.8333cqw;
+  --motion-vmin: 0.5625cqw;
+  --motion-vmax: 1cqw;
+  --motion-page: 56.25cqw;
+  --button-background: var(--view-button);
+  --button-color: var(--view-buttontext);
+
+  img {
+    border: 0;
+  }
+
+  .motion-scene {
+    position: absolute;
+    inset: 0;
+    display: none;
+    overflow: hidden;
+    color: var(--view-text);
+    --scene-accent: var(--view-button);
+  }
+
+  // A tile shows its moment from nearer. A visit has the whole page.
+  .motion-choice &[data-moment='button'] {
+    --motion-vmin: 1.46cqw;
+    --motion-rem: 3cqw;
+
+    // Not with scale, because that enlarges the rounding of the small icon, too.
+    .screens-view__start {
+      translate: 0 -15cqw;
+    }
+
+    .screens-view__button {
+      gap: 2cqw;
+      min-width: 57cqw;
+      height: 15.6cqw;
+      font-size: 6.5cqw;
+      border-radius: 2cqw;
+    }
+
+    .screens-view__logo {
+      visibility: hidden;
+    }
+  }
+
+  .motion-choice &[data-moment='scene'] {
+    --motion-vmin: 1.15cqw;
+  }
+
+  &[data-motion-scene='screen'][data-moment='scene'] .motion-scene {
+    display: block;
+
+    // A star that hangs from the edge, as in the seasonal looks
+    i {
+      position: absolute;
+      left: 13cqw;
+      width: 7cqw;
+      height: 26cqw;
+      transform-origin: 50% 0;
+      background: linear-gradient(currentColor, currentColor) 50% 0 / 0.25cqw 19cqw no-repeat;
+
+      + i {
+        display: none;
+      }
+    }
+
+    svg {
+      position: absolute;
+      bottom: 0;
+      width: 7cqw;
+      height: 7cqw;
+    }
+  }
+}
+
+.screens-view__light {
+  @include choices.light;
+}
+
+.screens-view--capture {
+  background: #c9bda3;
+
+  .screens-view__dial {
+    position: absolute;
+    top: 3cqw;
+    right: 3cqw;
+    display: grid;
+    place-items: center;
+    width: 24cqw;
+    height: 24cqw;
+    color: #fff;
+    font-size: 14cqw;
+    line-height: 1;
+    background: rgb(39 28 14 / 88%);
+    border: 1.1cqw solid #fff;
+    border-radius: 50%;
+
+    span {
+      display: block;
+    }
+  }
+
+  .screens-view__filmstrip {
+    position: absolute;
+    bottom: 3cqw;
+    left: 50%;
+    display: flex;
+    gap: 1cqw;
+    padding: 1cqw;
+    color: #fff;
+    font-size: 4cqw;
+    background: rgb(39 28 14 / 88%);
+    border-radius: 1cqw;
+    translate: -50% 0;
+
+    span {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 15cqw;
+      aspect-ratio: 16 / 9;
+      border: 0.3cqw solid rgb(255 255 255 / 40%);
+      border-radius: 0.6cqw;
+    }
+  }
+
+  .screens-view__photo {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0.4cqw;
+    // From the size of the page to the first of four places
+    --from-x: 24.5cqw;
+    --from-y: -20.4cqw;
+    --from-scale: 6.7;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  @include choices.scene('.screens-view--motion');
+
+  .screens-view--motion {
+    // Still until it is played, so only one screen moves
+    &:not(.is-playing) .motion-scene * {
+      animation-play-state: paused;
+    }
+
+    &[data-motion-scene='screen'][data-moment='scene'] .motion-scene i {
+      --sway: 0px;
+      --turn: 5deg;
+      animation: scene-sway 2.4s var(--motion-breathe) infinite alternate;
+    }
+  }
+
+  .screens-view--motion.is-playing {
+    .screens-view__logo {
+      animation: var(--motion-start);
+    }
+
+    .screens-view__card {
+      animation: var(--motion-cards);
+
+      @for $card from 2 through 4 {
+        &:nth-child(#{$card}) {
+          animation-delay: calc(#{$card - 1} * var(--motion-step));
+        }
+      }
+    }
+
+    .screens-view__dial span {
+      animation: var(--motion-countdown);
+    }
+
+    .screens-view__light {
+      animation: var(--motion-photo);
+      animation-delay: 300ms;
+    }
+
+    .screens-view__photo {
+      animation: var(--motion-filmstrip);
+    }
+  }
+
+  @include choices.button('.screens-view--motion.is-playing', '.screens-view__button');
+  @include choices.strip('.screens-view--motion.is-playing', '.screens-view__strip');
+
+  // Appears with the logo on the start page, and invites on its own. The result page has only the strip.
+  .screens-view--motion.is-playing[data-moment='start'] .screens-view__button {
+    animation: var(--motion-start);
+    animation-delay: 100ms;
+  }
+
+  .screens-view--motion.is-playing[data-moment='strip'] .screens-view__button {
+    animation: none;
+    position: absolute;
+
+    &::after {
+      content: none;
+    }
   }
 }

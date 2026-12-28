@@ -1,6 +1,7 @@
 <?php
 
 use Photobooth\Service\AssetService;
+use Photobooth\Utility\MotionUtility;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\ThemeUtility;
 
@@ -18,6 +19,9 @@ include PathUtility::getAbsolutePath('template/components/main.defaults.php');
     data-ui-theme="<?php echo $config['ui']['style'] ?? 'default'; ?>"
     data-ui-button="<?php echo $config['ui']['button'] ?? 'default'; ?>"
     data-animations="<?= ($config['ui']['animations'] ?? true) ? 'on' : 'off' ?>"
+<?php foreach (MotionUtility::getActive($config) as $moment => $value): ?>
+    data-motion-<?= $moment ?>="<?= $value ?>"
+<?php endforeach; ?>
     <?= $season === null ? '' : 'data-season="' . $season['look'] . '"' ?>
 
 >

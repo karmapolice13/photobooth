@@ -516,11 +516,25 @@ const photoBooth = (function () {
         isReduced: () =>
             document.documentElement.dataset.animations === 'off' ||
             window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-        // Staff changed the setting while the start page is open.
-        use: (isOn) => {
-            if (typeof isOn === 'boolean' && startPage.hasClass('stage--active')) {
-                document.documentElement.dataset.animations = isOn ? 'on' : 'off';
+        // Staff changed the setting or the choices of the animation menu while the start page is open.
+        use: function (isOn, choices = {}) {
+            if (!startPage.hasClass('stage--active')) {
+                return;
             }
+            const { dataset } = document.documentElement;
+            if (typeof isOn === 'boolean') {
+                dataset.animations = isOn ? 'on' : 'off';
+            }
+            Object.entries(choices).forEach(([moment, value]) => {
+                dataset['motion' + moment.charAt(0).toUpperCase() + moment.slice(1)] = value;
+            });
+            const background = startPage.find('.motion-scene').get(0);
+            background?.querySelectorAll('use').forEach((shape, index) => {
+                shape.setAttribute(
+                    'href',
+                    background.dataset.shapes + '#' + dataset.motionScene + '-' + ((index % 3) + 1)
+                );
+            });
         },
         wake: function () {
             clearTimeout(this.timer);
@@ -547,7 +561,7 @@ const photoBooth = (function () {
         },
         // Shows a code once the strip has arrived, so nothing moves around a code that can be scanned.
         showAfterStrip: (code) => {
-            const animations = resultPage.find('.stage-result__image').get(0)?.getAnimations() ?? [];
+            const animations = resultPage.find('.stage-result__image').get(0)?.getAnimations({ subtree: true }) ?? [];
             if (animations.length) {
                 code.classList.add('is-waiting-for-strip');
                 Promise.allSettled(animations.map(({ finished }) => finished)).then(() =>
@@ -575,8 +589,8 @@ const photoBooth = (function () {
                 signal: AbortSignal.timeout(3000)
             })
                 .then((response) => (response.ok ? response.json() : {}))
-                .then(({ season, animations }) => {
-                    api.motion.use(animations);
+                .then(({ season, animations, motion }) => {
+                    api.motion.use(animations, motion);
                     if (season !== undefined) {
                         this.use(season);
                     }
@@ -668,9 +682,9 @@ const photoBooth = (function () {
 
                     return response.json();
                 })
-                .then(({ designs, seconds, season = null, animations }) => {
+                .then(({ designs, seconds, season = null, animations, motion }) => {
                     this.validUntil = Date.now() + seconds * 1000;
-                    api.motion.use(animations);
+                    api.motion.use(animations, motion);
                     api.season.use(season);
                     api.stripDesigns = designs;
                     api.selectStripDesign();
@@ -1394,7 +1408,7 @@ const photoBooth = (function () {
         }
     };
 
-    // A short, soft white flash when a photo was taken.
+    // A short, soft light when a photo was taken. Staff choose it, and _shutter.scss has its animation.
     api.shutter = {
         element: null,
         destroy: () => {
@@ -1410,19 +1424,20 @@ const photoBooth = (function () {
             api.shutter.destroy();
             const element = document.createElement('div');
             element.classList.add('shutter');
+            const light = document.createElement('div');
+            light.classList.add('shutter__light');
+            element.append(light);
             document.body.append(element);
+            const [flash] = light.getAnimations();
+            if (!flash) {
+                element.remove();
+
+                return Promise.resolve();
+            }
             api.shutter.element = element;
-            photoboothTools.console.log('Shutter: Flash');
+            photoboothTools.console.log('Shutter: ' + (document.documentElement.dataset.motionPhoto ?? 'flash'));
 
             return new Promise((resolve) => {
-                const flash = element.animate(
-                    [
-                        { opacity: 0, easing: 'ease-out' },
-                        { opacity: 0.85, offset: 0.25, easing: 'ease-in-out' },
-                        { opacity: 0 }
-                    ],
-                    { duration: 500, fill: 'forwards' }
-                );
                 // Removing the element cancels the flash. Processing waits for it, so it must end in any case.
                 flash.onfinish = flash.oncancel = () => {
                     if (api.shutter.element === element) {
@@ -2864,7 +2879,8 @@ const photoBooth = (function () {
             startPage.removeClass('stage--active');
 
             resultPage.css({
-                '--stage-background-image': `url(${imageUrl})`
+                '--stage-background-image': `url(${imageUrl})`,
+                '--picture-ratio': preloadImage.naturalWidth / preloadImage.naturalHeight || 1
             });
             resultPage.attr('data-img', filename);
             resultPage.addClass('stage--active');

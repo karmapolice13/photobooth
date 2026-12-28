@@ -1,11 +1,19 @@
 /**
- * Soft white flash when a photo was taken, see api.shutter in core.js
+ * Soft light when a photo was taken, see api.shutter in core.js. Staff choose it, and motion/_choices.scss has the
+ * animations.
  */
+@use '../motion/choices';
+
 .shutter {
   z-index: 1500;
   position: fixed;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
-  opacity: 0;
-  background-color: #fff;
+
+  &__light {
+    @include choices.light;
+
+    animation: var(--motion-photo);
+  }
 }

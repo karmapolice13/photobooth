@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice">
+  <!-- Two guests in front of the camera, for the small pictures of the animation menu -->
+  <path fill="#c9bda3" d="M0 0h960v540H0z"/>
+  <path fill="#d8cdb5" d="M0 0h960v390H0z"/>
+  <g fill="#8f7f66"><circle cx="385" cy="235" r="82"/><path d="M215 540c4-140 70-200 170-200s166 60 170 200z"/></g>
+  <g fill="#6d5c43"><circle cx="580" cy="205" r="86"/><path d="M398 540c4-160 78-222 182-222s178 62 182 222z"/></g>
+</svg>

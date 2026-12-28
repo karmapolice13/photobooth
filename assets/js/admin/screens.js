@@ -1,9 +1,11 @@
 /* eslint n/no-unsupported-features/node-builtins: "off" */
-/* globals photoboothTools csrf openToast */
+/* globals photoboothTools csrf openToast createMotionMenu */
 /*
  * The Booth Screens page (admin/screens). Staff choose the look of the guest screens, turn animations on or off, and
  * make, upload, download, and change their own screens. api/screens.php checks and saves everything and says which
  * look is shown today.
+ *
+ * motion-menu.js has the animation menu below the switch.
  *
  * Own screens are shown as small copies of the guest screens, drawn from the content of their screen.json.
  */
@@ -125,7 +127,7 @@ $(function () {
             createButton(text('close'), ' qr-button--plain', () => dialog.close()),
             ...buttons
         );
-        dialog.classList.remove('screens__dialog--form', 'screens__dialog--views');
+        dialog.classList.remove('screens__dialog--form', 'screens__dialog--views', 'screens__dialog--visit');
         dialog.replaceChildren(heading, ...content, bar);
         if (!dialog.open) {
             dialog.showModal();
@@ -193,6 +195,7 @@ $(function () {
         byId('camera').hidden = !state.isCameraBehind || state.season === NORMAL;
         showSwitch(byDate, isAuto);
         showSwitch(animations, state.animations);
+        motionMenu.show(state);
         root.classList.toggle('screens--by-date', isAuto);
         root.querySelectorAll('[data-dates]').forEach((element) => {
             const dates = state.dates[element.dataset.dates] ?? [];
@@ -815,6 +818,20 @@ $(function () {
         update();
         (isReplaceable ? choices.querySelector('input') : name).focus({ preventScroll: true });
     };
+
+    // ---------------------------------------------------------------- animation menu
+
+    const motionMenu = createMotionMenu({
+        element: byId('motion'),
+        dialog,
+        settings,
+        text,
+        create,
+        createButton,
+        createView,
+        openDialog,
+        save: (fields) => save(fields, text('saved'))
+    });
 
     // ---------------------------------------------------------------- start
 

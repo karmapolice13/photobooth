@@ -21,6 +21,7 @@ $isHero = $config['logo']['enabled'] && $config['logo']['position'] === 'center'
         <span class="season-art__motif"></span>
         <span class="season-art__words"></span>
     </div>
+    <?php include PathUtility::getAbsolutePath('template/components/start.scene.php'); ?>
     <?php include PathUtility::getAbsolutePath('template/components/start.logo.php'); ?>
     <?php include PathUtility::getAbsolutePath('template/components/start.qr.php'); ?>
     <div class="stage-inner">

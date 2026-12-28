@@ -21,6 +21,7 @@ use Photobooth\Utility\ArrayUtility;
 use Photobooth\Utility\AdminKeypad;
 use Photobooth\Utility\AdminSettingsCheck;
 use Photobooth\Utility\ImageUtility;
+use Photobooth\Utility\MotionUtility;
 use Photobooth\Utility\PathUtility;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Filesystem\Filesystem;
@@ -164,6 +165,9 @@ if ($action === 'reset') {
     // The Booth Screens page saves these, so this form must not reset them.
     foreach (SeasonLookService::SETTINGS as $name) {
         $newConfig['ui'][$name] = $config['ui'][$name];
+    }
+    foreach (MotionUtility::getChoices($config) as $moment => $value) {
+        $newConfig['ui'][MotionUtility::PREFIX . $moment] = $value;
     }
 
     $rootPath = PathUtility::getRootPath();
