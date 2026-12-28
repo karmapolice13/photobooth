@@ -1074,7 +1074,10 @@ function move2usbAction() {
                     return [
                         'find',
                         dataAbsPath,
-                        '-type f \\(',
+                        '-type f',
+                        // Photos of events stay until staff delete them on the Events page.
+                        '-not -name \'event-????????_*\'',
+                        '\\(',
                         '-name \'*.jpg\'',
                         '-o',
                         '-name \'*.gif\'',
@@ -1111,6 +1114,11 @@ function move2usbAction() {
         }
         if (!copySuccess) {
             log('[Warning] Sync was unsuccessful. No files will be deleted.');
+
+            return;
+        }
+        if (/^event-[0-9a-f]{8}$/.test(dbName)) {
+            log('The photos of the event and their list stay.');
 
             return;
         }

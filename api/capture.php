@@ -10,10 +10,12 @@ use Photobooth\Image;
 use Photobooth\PhotoboothCapture;
 use Photobooth\Service\CaptureResultService;
 use Photobooth\Service\DailySummaryService;
+use Photobooth\Service\EventCountService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Service\StripDesignService;
 use Photobooth\Service\UnfinishedStripService;
+use Photobooth\Utility\EventList;
 use Photobooth\Utility\FileLock;
 
 header('Content-Type: application/json');
@@ -39,7 +41,7 @@ try {
 
     $capture = static function () use ($config, $logger, $unfinishedStrip, $printSession): array {
         $isNew = false;
-        if (!empty($_POST['file']) && (preg_match('/^[a-z0-9_]+\.jpg$/', $_POST['file']) || preg_match('/^[a-z0-9_]+\.(mp4)$/', $_POST['file']))) {
+        if (!empty($_POST['file']) && preg_match('/^(?:event-[0-9a-f]{8}_)?[a-z0-9_]+\.(?:jpg|mp4)$/D', $_POST['file'])) {
             $file = $_POST['file'];
         } else {
             $isNew = true;
@@ -61,7 +63,9 @@ try {
         $filename_tmp = FolderEnum::TEMP->absolute() . DIRECTORY_SEPARATOR . $file;
         if (file_exists($filename_tmp)) {
             $random = $_POST['style'] === 'video' ? Image::createNewFilename('random', '.mp4') : Image::createNewFilename('random');
-            $filename_random = FolderEnum::TEMP->absolute() . DIRECTORY_SEPARATOR . $random;
+            // Also this photo belongs to the event.
+            $event = EventList::getIdOfFile($file);
+            $filename_random = FolderEnum::TEMP->absolute() . DIRECTORY_SEPARATOR . ($event === null ? '' : EventList::getPrefix($event)) . $random;
             rename($filename_tmp, $filename_random);
         }
 
@@ -142,6 +146,10 @@ try {
             $captures = new CaptureResultService();
             if ($captures->isDone('shot', $captureHandler->collageSubFile)) {
                 (new DailySummaryService())->addRetake();
+                $event = EventList::getIdOfFile($file);
+                if ($event !== null) {
+                    (new EventCountService())->addRetake($event);
+                }
             } else {
                 $captures->markDone('shot', $captureHandler->collageSubFile);
             }
