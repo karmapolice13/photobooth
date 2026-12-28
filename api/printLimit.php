@@ -4,6 +4,7 @@
 require_once '../lib/boot.php';
 
 use Photobooth\Service\ConfigurationService;
+use Photobooth\Service\EventService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\PrintManagerService;
 
@@ -29,10 +30,16 @@ if ($increaseCount === null || !filter_var($increaseCount, FILTER_VALIDATE_INT, 
 $increaseCount = (int) $increaseCount;
 
 $logger->debug('Saving Photobooth configuration with new print limit');
-$config['print']['limit'] = ($config['print']['limit'] ?? 0) + $increaseCount;
 
 try {
-    $configurationService->update($config);
+    $event = EventService::getInstance()->getRunning();
+    if ($event !== null) {
+        EventService::getInstance()->addToPrintLimit($event['id'], $increaseCount);
+    } else {
+        $data = $configurationService->getProcessedConfiguration();
+        $data['print']['limit'] = ($data['print']['limit'] ?? 0) + $increaseCount;
+        $configurationService->update($data);
+    }
     $printManager->unlockPrint();
     $logger->debug('New config saved.');
     echo json_encode([

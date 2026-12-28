@@ -49,6 +49,8 @@ use Photobooth\Utility\StartPageUtility;
 
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
+// The page shows and saves the setup of the shop, also while an event runs.
+$config = ConfigurationService::getInstance()->getShopConfiguration();
 
 $fail = static function (int $status, string $reason, string $message, string $detail = ''): never {
     http_response_code($status);
