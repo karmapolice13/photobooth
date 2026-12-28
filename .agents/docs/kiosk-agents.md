@@ -1,6 +1,6 @@
 # Kiosk agent ground rules
 
-Shared facts for the `queue-resilience`, `camera-recovery`, `ui-theme-screens`, `print-imaging-hw`, `admin-customizer`, `release-ci`, `feature-benchmark`, and `perf-speed-audit` agents in `.claude/agents/`. Read this and [AGENTS.md](../../AGENTS.md) first. Where an agent file assumes something this page contradicts, this page wins.
+Shared facts for the `queue-resilience`, `camera-recovery`, `ui-theme-screens`, `print-imaging-hw`, `admin-customizer`, `release-ci`, `feature-benchmark`, `perf-speed-audit`, and `copy-schema-audit` agents in `.claude/agents/`. Read this and [AGENTS.md](../../AGENTS.md) first. Where an agent file assumes something this page contradicts, this page wins.
 
 [Booth workflow](../../docs/workflow.md) defines how the booth behaves in every step. Read it before each task, keep your change in line with it, and list every deviation in your handoff. Only the main session changes that page, after the owner agrees.
 
@@ -42,6 +42,7 @@ One owner per file. Send changes for another agent's file to its owner.
 | `release-ci` | `.github/workflows/`, `package.json`, `gulpfile.mjs`, lint config, shared test harness and smoke tests, `README.md`, `docs/` except the files below |
 | `feature-benchmark` | `docs/feature-benchmark.md` |
 | `perf-speed-audit` | `docs/performance-audit.md` |
+| `copy-schema-audit` | `docs/copy-schema-audit.md` |
 
 ### Shared scripts
 
@@ -81,5 +82,7 @@ One owner per file. Send changes for another agent's file to its owner.
 - **Wave 1:** `queue-resilience` and `camera-recovery` in parallel. Both must report `Status: Ready` with exact API contracts: function names, parameters, return values, events, and error states.
 - **Wave 2:** `ui-theme-screens` first. `print-imaging-hw` starts once DOM IDs and hooks are locked, so screen changes cannot break the 1200 x 1800 px print.
 - **Wave 3:** `release-ci` checks the combined diff: builds, tests, Windows launcher docs, and merge readiness. It sends defects back to the owner and gives a go or no-go with the commands run and their exit codes.
+
+After each wave, `copy-schema-audit` checks texts, settings, and docs, and the owners fix what it finds.
 
 Start runtime changes only after the user approves that step. Never push to `main` or `dev`.
