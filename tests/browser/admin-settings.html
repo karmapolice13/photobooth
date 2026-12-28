@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>List of settings check</title>
+    <link rel="stylesheet" href="../../resources/css/tailwind.admin.css" />
+    <pre id="result">Running…</pre>
+    <!-- The markup of admin/components/content.php and src/Utility/AdminInput.php -->
+    <form data-changed-one="1 setting" data-changed-many="%s settings" data-revert="Take back">
+        <div class="adminSettings" id="settings">
+            <button type="button" class="adminHelpSwitch qr-switch" id="admin-help-switch" role="switch" aria-checked="true">Show</button>
+        </div>
+        <p id="admin-changes" role="status"></p>
+        <input type="hidden" name="outside" value="" />
+        <button type="button" id="save-admin-btn">Save</button>
+    </form>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const environment = undefined;
+        const photoboothTools = { getTranslation: (key) => key, console: { log() {}, logDev() {} } };
+        window.adminListAdd = (button) => {
+            const item = document.createElement('div');
+            item.className = 'adminList-item';
+            item.innerHTML =
+                '<input type="text" name="ips[]" /><button type="button" onclick="this.parentElement.remove()">x</button>';
+            button.parentElement.querySelector('.adminList-items').append(item);
+        };
+        const controls = {
+            text: '<input name="text" value="Old" />',
+            range: '<label id="range-value"><span>3</span></label><input type="range" class="adminRangeInput" name="range" min="0" max="10" value="3" />',
+            switch: `<label class="adminCheckbox"><input type="hidden" name="switch" value="false" /><input type="checkbox" name="switch" value="true" checked />
+                <label class="adminCheckbox-true">On</label><label class="adminCheckbox-false hidden">Off</label></label>`,
+            multi: '<select name="multi[]" multiple><option selected>a</option><option>b</option><option selected>c</option></select>',
+            layouts: '<input type="checkbox" name="layouts[]" value="1" /><input type="checkbox" name="layouts[]" value="2" checked />',
+            list: `<div class="adminList" data-name="ips"><div class="adminList-items"><div class="adminList-item"><input type="text" name="ips[]" value="10.0.0.1" /><button type="button" onclick="this.parentElement.remove()">x</button></div></div>
+                <button type="button" class="adminList-add" onclick="adminListAdd(this)">Add</button></div>`,
+            picture: '<div class="adminPicker"><div class="adminPicker-preview"><img alt="old" /></div></div><input name="picture" value="old.png" />'
+        };
+        document.getElementById('settings').insertAdjacentHTML(
+            'beforeend',
+            Object.entries(controls)
+                .map(
+                    ([id, control]) => `<div class="adminSettingCard" id="${id}"><div class="adminSettingCard-header"><label>${id}</label></div>
+                        <div class="adminSettingCard-help"><span id="${id}-help">First.</span> <span id="${id}-rest" hidden>Second.</span>
+                        <button type="button" class="adminSettingCard-more" aria-expanded="false" aria-controls="${id}-rest" data-other="Less">More</button></div>
+                        <div class="adminSettingCard-control">${control}</div></div>`
+                )
+                .join('')
+        );
+        localStorage.setItem('photoboothAdminHelp', 'off');
+    </script>
+    <script src="../../assets/js/admin/toast.js"></script>
+    <script src="../../assets/js/admin/index.js"></script>
+    <script src="../../assets/js/admin/buttons.js"></script>
+    <script>
+        const check = (condition, message) => {
+            if (!condition) {
+                throw new Error(message);
+            }
+        };
+        const find = (selector) => document.querySelector(selector);
+        const status = () => find('#admin-changes').textContent;
+        const send = () => JSON.stringify($('form').serializeArray());
+        const isWarned = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+        const change = (field, value) => {
+            field.value = value;
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        const changes = {
+            text: () => change(find('[name="text"]'), 'New'),
+            range: () => change(find('[name="range"]'), '7'),
+            switch: () => find('[name="switch"][type="checkbox"]').click(),
+            multi: () => {
+                find('[name="multi[]"]').options[1].selected = true;
+                find('[name="multi[]"]').dispatchEvent(new Event('change', { bubbles: true }));
+            },
+            layouts: () => document.querySelectorAll('[name="layouts[]"]').forEach((box) => box.click()),
+            list: () => find('.adminList-item button').click(),
+            picture: () => {
+                find('.adminPicker img').alt = 'new';
+                change(find('[name="picture"]'), 'new.png');
+            }
+        };
+
+        $(function () {
+            try {
+                // Descriptions
+                const help = find('#text .adminSettingCard-help');
+                const toggle = find('#admin-help-switch');
+                check(!help.checkVisibility() && toggle.getAttribute('aria-checked') === 'false', 'The choice is not remembered');
+                toggle.click();
+                check(help.checkVisibility() && localStorage.getItem('photoboothAdminHelp') === 'on', 'Descriptions stay off');
+                const more = find('#text .adminSettingCard-more');
+                more.click();
+                check(find('#text-rest').checkVisibility() && more.textContent === 'Less' && more.getAttribute('aria-expanded') === 'true', 'More');
+                more.click();
+                check(!find('#text-rest').checkVisibility() && more.textContent === 'More', 'Less');
+                check(status() === '' && !isWarned(), 'Descriptions count as a change');
+
+                // Each kind of control: changed, counted, and taken back with the same values as before
+                const saved = send();
+                Object.entries(changes).forEach(([id, make]) => {
+                    make();
+                    check(send() !== saved, id + ' does not change');
+                    check(status() === '1 setting' && isWarned() && find('#' + id).matches('.isChanged'), `${id}: ${status()}`);
+                    const revert = find(`#${id} .adminSettingCard-revert`);
+                    check(revert.getAttribute('aria-label') === 'Take back: ' + id, id + ': no name');
+                    revert.click();
+                    check(send() === saved, `${id}: ${send()}`);
+                    check(status() === '' && !isWarned() && !find('.isChanged, .adminSettingCard-revert, .isDirty'), id + ' stays changed');
+                });
+                check(find('#range-value span').textContent === '3', 'The number of the slider is wrong');
+                check(!find('.adminCheckbox-true').matches('.hidden') && find('.adminCheckbox-false').matches('.hidden'), 'On and Off');
+                check(find('.adminPicker img').alt === 'old', 'The old picture is not back');
+
+                // Together, and back by hand
+                changes.text();
+                changes.list();
+                changes.switch();
+                check(status() === '3 settings' && find('#save-admin-btn').matches('.isDirty'), status());
+                changes.switch();
+                change(find('[name="text"]'), 'Old');
+                find('.adminList-add').click();
+                change(find('.adminList-item input'), '10.0.0.1');
+                check(status() === '' && !isWarned(), 'By hand: ' + status());
+
+                // A loaded theme also changes a field that no row shows
+                find('[name="outside"]').value = 'x';
+                check(isWarned(), 'A change outside of the rows is lost');
+                find('[name="outside"]').value = '';
+                find('#result').textContent = 'PASS';
+            } catch (error) {
+                find('#result').textContent = 'FAIL: ' + error.message;
+            }
+            find('form').reset();
+        });
+    </script>
+</html>

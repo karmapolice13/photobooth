@@ -414,7 +414,7 @@ The menu is on the **Booth Screens** page, under the switch **Animations**. Each
 
 ### Fields, version 3
 
-Versions 1 and 2 stay valid and are not rewritten until the design is saved. All new fields are optional.
+Versions 1 and 2 stay valid and are not rewritten until the design is saved. All new fields are optional. A design that uses none of them is written as version 2, so older booths can read it.
 
 | Field | Rule |
 | --- | --- |
@@ -435,7 +435,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 - **One place:** the correction happens once, in `PrintSheetUtility`, as the last step after both strips are on the sheet. It counts for guests, automatic prints, staff reprints, and test prints, with browser and command printing.
 - **Never in other pictures:** boxes, the editor, the review, the result, the gallery, and the QR download use the coordinates of the template. The correction makes the paper look like them.
 - **Whole photos** without the cut use the correction of the printer, too.
-- **Paper size of the driver:** if the driver reports paper larger than 4 x 6 inch, no correction inside the picture can reach its edge. The print page must fill the paper that the browser gives it, without margins and without a second page.
+- **Paper size of the driver:** if the driver reports paper larger than 4 x 6 inch, no correction inside the picture can reach its edge. The print page must fill the paper that the browser gives it, without margins and without a second page. `print.page_size` chooses this: `paper` (default) fills the paper of the driver, and `4x6` asks for exactly 4 x 6 inch as in 1.3.0.
 - **Test sheet:** staff print a page with scales at all four edges and at the cut, then type the first number that they can read at each edge. The page works out offset and scale and shows them before they are saved. It also has fields for direct values and a reset.
 
 ## Contract: get ready page

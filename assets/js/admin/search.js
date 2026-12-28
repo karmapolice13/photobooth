@@ -24,6 +24,10 @@ const ADMIN_SEARCH_WORDS = [
         ['print:max_multiple_prints', 'print:print_session_limit', 'print:print_limit']
     ],
     ['paper size 4x6 2x6 format sheet', ['print:print_format', 'print:printer', 'print:printer_strips']],
+    [
+        'white border edge cut off crop align alignment calibration shift bleed margin',
+        ['print:print_offset_x', 'print:print_offset_y', 'print:print_bleed_scale', 'print:print_edge_fill', 'print:print_page_size']
+    ],
     ['printer cups dnp canon epson', ['print:printer', 'print:print_method', 'print:printer_strips']],
     [
         'password pin login lock security code',
@@ -168,7 +172,7 @@ const ADMIN_SEARCH_WORDS = [
             );
 
         document.querySelectorAll('.adminSection').forEach(function (section) {
-            const title = readText(section.querySelector('h1'));
+            const title = readText(section.querySelector('h2'));
             if (section.matches('.visible')) {
                 add(section.id, title, text.section, '', { target: section });
             }
@@ -177,10 +181,8 @@ const ADMIN_SEARCH_WORDS = [
                 const needs = card.dataset.needs ?? '';
                 const name = readText(card.querySelector('.adminSettingCard-header label'));
                 if (name && (!isHidden || needs)) {
-                    add(card.id, name, title, readText(card.querySelector('.adminHelp-text > div')), {
-                        target: card,
-                        needs
-                    });
+                    const help = Array.from(card.querySelectorAll('.adminSettingCard-help > span'), readText).join(' ');
+                    add(card.id, name, title, help, { target: card, needs });
                 }
             });
         });

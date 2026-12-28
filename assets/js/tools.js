@@ -917,7 +917,23 @@ const photoboothTools = (function () {
         });
     };
 
-    // Prints a finished 4x6 inch sheet. With --kiosk-printing the browser skips its print dialog.
+    /*
+     * Many drivers have paper that is a bit larger than 4x6 inch, because they cut off the edge. A sheet of exactly 4x6
+     * inch would leave a white border there, so it fills the page. The height of a page is only known as 100%: with vh
+     * one row can stay white. "4x6" is how the booth printed up to 1.3.0.
+     */
+    const getPageStyle = (size) =>
+        size === '4x6'
+            ? `@page { size: 4in 6in; margin: 0; }
+                html, body { margin: 0; }
+                img { display: block; width: 4in; height: 6in; }
+                img + img { break-before: page; }`
+            : `@page { size: portrait; margin: 0; }
+                html, body { margin: 0; height: 100%; }
+                img { display: block; width: 100%; height: 100%; }
+                img + img { break-before: page; }`;
+
+    // Prints a finished sheet. With --kiosk-printing the browser skips its print dialog.
     api.printSheet = async function (sheet, print = (page) => page.print()) {
         document.querySelector('.print-sheet')?.remove();
         const frame = document.createElement('iframe');
@@ -929,10 +945,7 @@ const photoboothTools = (function () {
         const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
         frame.srcdoc = `<!doctype html>
             <style>
-                @page { size: 4in 6in; margin: 0; }
-                html, body { margin: 0; }
-                img { display: block; width: 4in; height: 6in; }
-                img + img { break-before: page; }
+                ${getPageStyle(sheet.pageSize ?? (typeof config === 'undefined' ? '' : config.print?.page_size))}
             </style>
             ${'<img alt="">'.repeat(sheet.copies)}`;
         document.body.append(frame);

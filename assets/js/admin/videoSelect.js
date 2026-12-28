@@ -12,7 +12,7 @@ function adminVideoSelect(element, path) {
     textElement.textContent = origin;
     inputElement.value = origin;
 
-    const event = new Event('change');
+    const event = new Event('change', { bubbles: true });
     inputElement.dispatchEvent(event);
     closeAdminVideoSelect(parent);
 }

@@ -9,6 +9,7 @@ use Photobooth\Enum\ImageFilterEnum;
 use Photobooth\Exception\StripDesignException;
 use Photobooth\Utility\FileUtility;
 use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\PrintSheetUtility;
 use Photobooth\Utility\ProtectedJsonFile;
 use Psr\Log\LoggerInterface;
 
@@ -22,10 +23,11 @@ use Psr\Log\LoggerInterface;
  *
  * Files with version 1 are translated to the same form, but keep their way of drawing, so they look as before.
  *
- * @phpstan-type Slot array{index: int, x: int, y: int, w: int, h: int, fit: string, zoom: int|float, panX: int|float, panY: int|float, rotation: int|float, flip: string, filter: ?string}
+ * @phpstan-type Slot array{index: int, x: int, y: int, w: int, h: int, fit: string, zoom: int|float, panX: int|float, panY: int|float, rotation: int|float, flip: string, filter: ?string, id: ?string, linkedSlotId: ?string}
+ * @phpstan-type PrintCalibration array{offsetX: int, offsetY: int, bleedScale: int|float}
  * @phpstan-type Season array{from: string, to: string}
  * @phpstan-type DateBox array{x: int, y: int, w: int, h: int, font: string, color: string, align: string, format: string}
- * @phpstan-type Design array{schemaVersion: int, id: string, name: string, group: ?string, season: ?Season, shotCount: int, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, slots: list<Slot>, dates: list<DateBox>, day: ?string, template: ?string, templateHash: ?string, version: string}
+ * @phpstan-type Design array{schemaVersion: int, id: string, name: string, group: ?string, season: ?Season, shotCount: int, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, slots: list<Slot>, dates: list<DateBox>, cutGuide: array{safeZone: int}, printCalibration: PrintCalibration, day: ?string, template: ?string, templateHash: ?string, version: string}
  * @phpstan-type Inspection array{enabled: bool, token: string, data: mixed, design: ?Design, reason: ?string, isSeasonal: bool, isToday: bool}
  */
 class StripDesignService
@@ -52,6 +54,13 @@ class StripDesignService
     public const MAX_PICTURE_BYTES = 10485760;
     /** What a slot does if its file does not say more */
     public const SLOT_DEFAULTS = ['zoom' => 1, 'panX' => 0, 'panY' => 0, 'rotation' => 0, 'flip' => 'none', 'filter' => null];
+
+    /** Only for the editor, since version 3. Nothing is drawn differently because of them. */
+    public const SLOT_LINKS = ['id' => null, 'linkedSlotId' => null];
+    public const CUT_GUIDE = ['safeZone' => 24];
+    public const MAX_SAFE_ZONE = 120;
+    /** Correction of the print for one design, see PrintSheetUtility */
+    public const PRINT_CALIBRATION = ['offsetX' => 0, 'offsetY' => 0, 'bleedScale' => 100];
 
     public const DATE_SIZE = ['minW' => 100, 'minH' => 24, 'maxH' => 200];
     /** TTF files, because PHP on Windows cannot draw with the WOFF2 files of the screens. */
@@ -243,7 +252,7 @@ class StripDesignService
     /**
      * What the page needs to show the designs, without server paths.
      *
-     * @return list<array{id: string, name: string, group: ?string, shotCount: int, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, slots: list<Slot>, templateUrl: ?string}>
+     * @return list<array{id: string, name: string, group: ?string, shotCount: int, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, slots: list<array<string, mixed>>, templateUrl: ?string}>
      */
     public function getMenu(): array
     {
@@ -255,7 +264,7 @@ class StripDesignService
             'sheetMode' => $design['sheetMode'],
             'renderLayer' => $design['renderLayer'],
             'canvas' => $design['canvas'],
-            'slots' => $design['slots'],
+            'slots' => self::withoutLinks($design['slots']),
             'templateUrl' => $design['template'] === null ? null : PathUtility::getPublicPath(
                 (dirname($design['template'], 2) === $this->seasonalDirectory ? self::SEASONAL_DIRECTORY : self::DIRECTORY)
                 . '/' . $design['id'] . '/' . rawurlencode(basename($design['template']))
@@ -337,10 +346,46 @@ class StripDesignService
      */
     public function isTwoUpSheet(string $photo): bool
     {
+        return ($this->readUsedDesign($photo)['sheetMode'] ?? null) === self::TWO_UP_SHEET;
+    }
+
+    /**
+     * How the prints of this photo are corrected because of its design. The design as it is now counts, so a better
+     * correction also helps older strips. Null if the photo has no design, or if the design is gone.
+     *
+     * @return PrintCalibration|null
+     */
+    public function getPrintCalibration(string $photo): ?array
+    {
+        $id = $this->readUsedDesign($photo)['id'] ?? null;
+
+        if (!is_string($id) || preg_match('/^[a-z0-9-]{1,40}$/D', $id) !== 1) {
+            return null;
+        }
+        $isOwn = is_dir($this->directory . DIRECTORY_SEPARATOR . $id);
+        if (!$isOwn && !is_dir($this->seasonalDirectory . DIRECTORY_SEPARATOR . $id)) {
+            return null;
+        }
+
+        return $this->inspectFolder($id, $isOwn ? $this->directory : $this->seasonalDirectory, true, $isOwn ? null : [])['design']['printCalibration'] ?? null;
+    }
+
+    /**
+     * What is known about the design of a photo, also if its picture is not kept anymore.
+     *
+     * @return array<string, mixed>
+     */
+    private function readUsedDesign(string $photo): array
+    {
         // Versions with AI styles named the changed pictures after their strip.
         $photo = (string) preg_replace('/_ai_[a-z0-9-]+(?=\.\w+$)/D', '', $photo);
+        try {
+            $design = $this->getRecordFile($photo)->read()['design'] ?? null;
+        } catch (\RuntimeException) {
+            return [];
+        }
 
-        return ($this->recall($photo)['sheetMode'] ?? null) === self::TWO_UP_SHEET;
+        return is_array($design) ? $design : [];
     }
 
     /**
@@ -425,7 +470,8 @@ class StripDesignService
     }
 
     /**
-     * The design as the content of a strip.json with version 2 and all fields.
+     * The design as the content of a strip.json with version 3 and all fields. StripDesignEditorService leaves out
+     * what is not needed, and writes version 2 if a design has nothing new.
      *
      * @param Design $design
      * @return array<string, mixed>
@@ -433,7 +479,7 @@ class StripDesignService
     public static function toData(array $design, bool $enabled): array
     {
         return [
-            'schemaVersion' => 2,
+            'schemaVersion' => 3,
             'id' => $design['id'],
             'name' => $design['name'],
             'enabled' => $enabled,
@@ -444,7 +490,19 @@ class StripDesignService
             'canvas' => $design['canvas'],
         ] + ($design['template'] === null ? [] : ['templateImage' => basename($design['template'])]) + [
             'slots' => $design['slots'],
-        ] + ($design['dates'] === [] ? [] : ['dates' => $design['dates']]);
+        ] + ($design['dates'] === [] ? [] : ['dates' => $design['dates']]) + [
+            'cutGuide' => $design['cutGuide'],
+            'printCalibration' => $design['printCalibration'],
+        ];
+    }
+
+    /**
+     * @param list<Slot> $slots
+     * @return list<array<string, mixed>>
+     */
+    private static function withoutLinks(array $slots): array
+    {
+        return array_map(static fn (array $slot): array => array_diff_key($slot, self::SLOT_LINKS), $slots);
     }
 
     /**
@@ -459,13 +517,13 @@ class StripDesignService
         self::assert(is_array($data) && !array_is_list($data), 'strip.json is not a valid JSON object.');
         self::assert(array_key_exists('schemaVersion', $data), 'schemaVersion is missing.');
         $schemaVersion = $data['schemaVersion'];
-        self::assert($schemaVersion === 1 || $schemaVersion === 2, 'schemaVersion must be 1 or 2.');
+        self::assert(in_array($schemaVersion, [1, 2, 3], true), 'schemaVersion must be 1, 2, or 3.');
         $isFirstVersion = $schemaVersion === 1;
         $pictureField = $isFirstVersion ? 'overlayPng' : 'templateImage';
         self::checkFields(
             $data,
             ['schemaVersion', 'id', 'name', 'shotCount', 'canvas', 'slots', ...($isFirstVersion ? [] : ['sheetMode', 'renderLayer'])],
-            ['enabled', 'group', 'season', 'dates', $pictureField],
+            ['enabled', 'group', 'season', 'dates', $pictureField, ...($schemaVersion < 3 ? [] : ['cutGuide', 'printCalibration'])],
             ''
         );
         self::assert(is_string($data['id']) && preg_match('/^[a-z0-9-]{1,40}$/D', $data['id']) === 1, 'id must have 1 to 40 characters: a-z, 0-9, and -.');
@@ -494,8 +552,10 @@ class StripDesignService
             'canvas must be ' . $canvas['width'] . ' x ' . $canvas['height'] . '.'
         );
 
-        $slots = self::checkSlots($data['slots'], $shotCount, $canvas, $isFirstVersion);
+        $slots = self::checkSlots($data['slots'], $shotCount, $canvas, $schemaVersion);
         $dates = array_key_exists('dates', $data) ? self::checkDates($data['dates'], $sheetMode) : [];
+        $cutGuide = self::checkCutGuide($data['cutGuide'] ?? []);
+        $printCalibration = self::checkPrintCalibration($data['printCalibration'] ?? []);
         $template = $templateHash = null;
         if (array_key_exists($pictureField, $data)) {
             [$template, $templateHash] = $this->checkTemplate($data[$pictureField], $pictureField, $directory, $canvas, $renderLayer === self::OVERLAY ? $slots : null);
@@ -506,7 +566,7 @@ class StripDesignService
         // Finished strips know this number, so it must not change for designs with version 1.
         $content = $isFirstVersion
             ? [array_map(static fn (array $slot): array => array_slice($slot, 0, 6), $slots), $templateHash]
-            : [$slots, $templateHash, $shotCount, $sheetMode, $renderLayer];
+            : [self::withoutLinks($slots), $templateHash, $shotCount, $sheetMode, $renderLayer];
         if ($dates !== []) {
             $content[] = $dates;
         }
@@ -523,6 +583,8 @@ class StripDesignService
             'canvas' => $canvas,
             'slots' => $slots,
             'dates' => $dates,
+            'cutGuide' => $cutGuide,
+            'printCalibration' => $printCalibration,
             'day' => null,
             'template' => $template,
             'templateHash' => $templateHash,
@@ -556,8 +618,14 @@ class StripDesignService
      * @param array{width: int, height: int} $canvas
      * @return list<Slot>
      */
-    private static function checkSlots(mixed $entries, int $shotCount, array $canvas, bool $isFirstVersion): array
+    private static function checkSlots(mixed $entries, int $shotCount, array $canvas, int $schemaVersion): array
     {
+        $isFirstVersion = $schemaVersion === 1;
+        $optional = match ($schemaVersion) {
+            1 => [],
+            2 => self::SLOT_DEFAULTS,
+            default => self::SLOT_DEFAULTS + self::SLOT_LINKS,
+        };
         self::assert(is_array($entries) && array_is_list($entries), 'slots must be a list.');
         if ($isFirstVersion) {
             self::assert(count($entries) === $shotCount, 'slots must have as many entries as shotCount.');
@@ -567,8 +635,8 @@ class StripDesignService
         $slots = [];
         foreach ($entries as $slot) {
             self::assert(is_array($slot), 'Each slot must be an object.');
-            self::checkFields($slot, ['index', 'x', 'y', 'w', 'h', 'fit'], $isFirstVersion ? [] : array_keys(self::SLOT_DEFAULTS), 'slots.');
-            $slot += self::SLOT_DEFAULTS;
+            self::checkFields($slot, ['index', 'x', 'y', 'w', 'h', 'fit'], array_keys($optional), 'slots.');
+            $slot += self::SLOT_DEFAULTS + self::SLOT_LINKS;
             ['index' => $index, 'x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 'fit' => $fit] = $slot;
             self::assert(is_int($index) && $index >= 1 && $index <= $shotCount, 'slots.index must be a number from 1 to shotCount.');
             self::checkBox($slot, $canvas, 'Slot ' . $index);
@@ -580,18 +648,81 @@ class StripDesignService
             }
             self::assert(in_array($slot['flip'], ['none', 'horizontal', 'vertical', 'both'], true), 'Slot ' . $index . ' needs the flip none, horizontal, vertical, or both.');
             self::assert($slot['filter'] === null || (is_string($slot['filter']) && ImageFilterEnum::tryFrom($slot['filter']) !== null), 'Slot ' . $index . ' has an unknown filter.');
+            foreach (array_keys(self::SLOT_LINKS) as $field) {
+                self::assert($slot[$field] === null || is_string($slot[$field]), 'slots.' . $field . ' must be text.');
+            }
             $slots[] = [
                 'index' => $index, 'x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 'fit' => $fit,
                 'zoom' => $slot['zoom'], 'panX' => $slot['panX'], 'panY' => $slot['panY'], 'rotation' => $slot['rotation'],
-                'flip' => $slot['flip'], 'filter' => $slot['filter'],
+                'flip' => $slot['flip'], 'filter' => $slot['filter'], 'id' => $slot['id'], 'linkedSlotId' => $slot['linkedSlotId'],
             ];
         }
+        self::checkLinks($slots, $canvas);
         $used = array_unique(array_column($slots, 'index'));
         self::assert(count($used) === $shotCount, 'slots.index must contain each number from 1 to shotCount' . ($isFirstVersion ? ' once.' : ' at least once.'));
         // Slots with the same photo keep their order.
         usort($slots, static fn (array $a, array $b): int => $a['index'] <=> $b['index']);
 
         return $slots;
+    }
+
+    /**
+     * @param list<Slot> $slots
+     * @param array{width: int, height: int} $canvas
+     */
+    private static function checkLinks(array $slots, array $canvas): void
+    {
+        $byId = [];
+        foreach ($slots as $slot) {
+            $id = $slot['id'];
+            if ($id !== null) {
+                self::assert(preg_match('/^[a-z0-9-]{1,20}$/D', $id) === 1, 'slots.id must have 1 to 20 characters: a-z, 0-9, and -.');
+                self::assert(!isset($byId[$id]), 'slots.id must be different for each slot.');
+                $byId[$id] = $slot;
+            }
+        }
+        foreach ($slots as $slot) {
+            $link = $slot['linkedSlotId'];
+            if ($link === null) {
+                continue;
+            }
+            self::assert($canvas['width'] > self::CUT_X, 'slots.linkedSlotId is only for a two-up-sheet.');
+            $other = $byId[$link] ?? null;
+            self::assert($slot['id'] !== null && $other !== null && $other['linkedSlotId'] === $slot['id'], 'slots.linkedSlotId must be the id of a slot that links back.');
+            self::assert($other['x'] < self::CUT_X !== $slot['x'] < self::CUT_X, 'Linked slots must be in different halves.');
+            self::assert($other['index'] === $slot['index'], 'Linked slots must have the same index.');
+        }
+    }
+
+    /**
+     * @return array{safeZone: int}
+     */
+    private static function checkCutGuide(mixed $guide): array
+    {
+        self::assert(is_array($guide), 'cutGuide must have safeZone.');
+        self::checkFields($guide, [], array_keys(self::CUT_GUIDE), 'cutGuide.');
+        $safeZone = ($guide + self::CUT_GUIDE)['safeZone'];
+        self::assert(is_int($safeZone) && $safeZone >= 0 && $safeZone <= self::MAX_SAFE_ZONE, 'cutGuide.safeZone must be 0 to ' . self::MAX_SAFE_ZONE . '.');
+
+        return ['safeZone' => $safeZone];
+    }
+
+    /**
+     * @return PrintCalibration
+     */
+    private static function checkPrintCalibration(mixed $calibration): array
+    {
+        self::assert(is_array($calibration), 'printCalibration must have offsetX, offsetY, and bleedScale.');
+        self::checkFields($calibration, [], array_keys(self::PRINT_CALIBRATION), 'printCalibration.');
+        ['offsetX' => $x, 'offsetY' => $y, 'bleedScale' => $scale] = $calibration + self::PRINT_CALIBRATION;
+        $max = PrintSheetUtility::MAX_OFFSET;
+        self::assert(is_int($x) && is_int($y) && abs($x) <= $max && abs($y) <= $max, 'printCalibration.offsetX and offsetY must be whole pixels from -' . $max . ' to ' . $max . '.');
+        self::assert(
+            (is_int($scale) || is_float($scale)) && $scale >= PrintSheetUtility::MIN_SCALE && $scale <= PrintSheetUtility::MAX_SCALE,
+            'printCalibration.bleedScale must be ' . PrintSheetUtility::MIN_SCALE . ' to ' . PrintSheetUtility::MAX_SCALE . '.'
+        );
+
+        return ['offsetX' => $x, 'offsetY' => $y, 'bleedScale' => $scale];
     }
 
     /**
@@ -894,9 +1025,12 @@ class StripDesignService
                     $record['schemaVersion'] === 1 ? array_map(static fn (array $slot): array => array_slice($slot, 0, 6), $record['slots'] ?? []) : $record['slots'] ?? null,
                     $record['shotCount'],
                     $canvas,
-                    $record['schemaVersion'] === 1
+                    $record['schemaVersion']
                 ),
                 'dates' => $dates,
+                'cutGuide' => self::CUT_GUIDE,
+                // Prints use the design as it is then, see getPrintCalibration().
+                'printCalibration' => self::PRINT_CALIBRATION,
                 'day' => $day,
                 'template' => $hash === null ? null : (string) ($record['template'] ?? ''),
                 'templateHash' => $hash,
@@ -915,6 +1049,11 @@ class StripDesignService
     {
         FileUtility::createDirectory($this->usedDirectory);
         $this->removeExpired();
+        if ($design !== null) {
+            // Drawing needs nothing of version 3, and so the version of the booth before can finish this strip.
+            $design = array_replace($design, ['schemaVersion' => min(2, $design['schemaVersion']), 'cutGuide' => self::CUT_GUIDE, 'printCalibration' => self::PRINT_CALIBRATION]);
+            $design['slots'] = array_map(static fn (array $slot): array => array_replace($slot, self::SLOT_LINKS), $design['slots']);
+        }
         if ($design !== null && $design['template'] !== null) {
             $copy = $this->getTemplateCopy((string) $design['templateHash'], $design['template']);
             if (!is_file($copy)) {
@@ -928,7 +1067,11 @@ class StripDesignService
             touch($copy);
             $design['template'] = $copy;
         }
-        $this->getRecordFile($photo)->update(static fn (): array => ['design' => $design]);
+        $record = $design === null ? null : array_diff_key($design, ['cutGuide' => 0, 'printCalibration' => 0]);
+        if ($record !== null) {
+            $record['slots'] = self::withoutLinks($design['slots']);
+        }
+        $this->getRecordFile($photo)->update(static fn (): array => ['design' => $record, 'photo' => $photo]);
 
         return $design;
     }
@@ -943,13 +1086,27 @@ class StripDesignService
         return new ProtectedJsonFile($this->usedDirectory . DIRECTORY_SEPARATOR . hash('sha256', $photo) . '.php');
     }
 
+    /**
+     * A print still needs to know the design as long as the photo is there. Looked up once in 30 days for each photo.
+     */
+    private function isNeeded(string $recordFile): bool
+    {
+        try {
+            $photo = (new ProtectedJsonFile($recordFile))->read()['photo'] ?? null;
+        } catch (\RuntimeException) {
+            return false;
+        }
+
+        return is_string($photo) && basename($photo) === $photo && is_file(FolderEnum::IMAGES->absolute() . DIRECTORY_SEPARATOR . $photo) && @touch($recordFile);
+    }
+
     private function removeExpired(): void
     {
         // Pictures stay a day longer than the records that need them.
         foreach (['*.php' => self::MAX_AGE_SECONDS, '*.png' => self::MAX_AGE_SECONDS + 86400, '*.jpg' => self::MAX_AGE_SECONDS + 86400, '*.tmp' => 86400] as $pattern => $maxAge) {
             foreach (glob($this->usedDirectory . DIRECTORY_SEPARATOR . $pattern) ?: [] as $file) {
                 $modified = @filemtime($file);
-                if ($modified !== false && $modified < time() - $maxAge) {
+                if ($modified !== false && $modified < time() - $maxAge && !($pattern === '*.php' && $this->isNeeded($file))) {
                     @unlink($file);
                 }
             }

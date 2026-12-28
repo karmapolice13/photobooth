@@ -2,6 +2,7 @@
 
 namespace Photobooth\Configuration\Section;
 
+use Photobooth\Utility\PrintSheetUtility;
 use Symfony\Component\Config\Definition\Builder\NodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 
@@ -20,6 +21,38 @@ final class PrintConfiguration
                     ->values(['original', '4x6'])
                     ->defaultValue('original')
                     ->end()
+                ->enumNode('page_size')
+                    ->values(['paper', '4x6'])
+                    ->defaultValue('paper')
+                    ->end()
+                ->integerNode('offset_x')
+                    ->min(-PrintSheetUtility::MAX_OFFSET)
+                    ->max(PrintSheetUtility::MAX_OFFSET)
+                    ->defaultValue(0)
+                    ->beforeNormalization()
+                        ->ifString()
+                        ->then(static fn (string $value): int => intval($value))
+                        ->end()
+                    ->end()
+                ->integerNode('offset_y')
+                    ->min(-PrintSheetUtility::MAX_OFFSET)
+                    ->max(PrintSheetUtility::MAX_OFFSET)
+                    ->defaultValue(0)
+                    ->beforeNormalization()
+                        ->ifString()
+                        ->then(static fn (string $value): int => intval($value))
+                        ->end()
+                    ->end()
+                ->floatNode('bleed_scale')
+                    ->min(PrintSheetUtility::MIN_SCALE)
+                    ->max(PrintSheetUtility::MAX_SCALE)
+                    ->defaultValue(100)
+                    ->beforeNormalization()
+                        ->ifString()
+                        ->then(static fn (string $value): float => floatval($value))
+                        ->end()
+                    ->end()
+                ->booleanNode('edge_fill')->defaultValue(true)->end()
                 ->scalarNode('printer')->defaultValue('')->end()
                 ->scalarNode('printer_strips')->defaultValue('')->end()
                 ->booleanNode('from_result')->defaultValue(false)->end()

@@ -54,6 +54,7 @@ final class FrontendConfiguration
             'max_multi',
             'limit',
             'session_limit',
+            'page_size',
             'locking_msg',
             'limit_msg',
             'unlock_notice',

@@ -88,7 +88,7 @@ The cut setting belongs to the printer entry in Windows, so it applies to every 
 
 | | This browser | Print command on the server |
 |---|---|---|
-| Page size | Exactly 4 × 6 inch without margins | Decided by the command |
+| Page size | Fills the paper of the printer driver, without margins | Decided by the command |
 | Copies | Works | Not with the default Windows command |
 | Strips and photos on separate printer entries | No, always the default printer | Yes, with **Printer for strips** |
 | Print dialog | Skipped with `--kiosk-printing` | None |
@@ -98,6 +98,27 @@ The cut setting belongs to the printer entry in Windows, so it applies to every 
 1. Turn off **Let Windows manage my default printer**, then make the HiTi the default.
 2. Start the browser of the booth once **without** `--kiosk-printing`. Print a strip, choose the HiTi and 4x6 inch paper in the dialog, and leave the scale at 100%.
 3. Start it with `--kiosk-printing`. Without this option the normal print dialog opens, which is the fallback.
+
+### Print alignment
+
+Every printer cuts off a bit of the picture or does not hit the middle exactly. The booth can move the print and change its size, so that the strip in your hand looks like the design. You only do this once for each printer, and again after a new driver.
+
+First check the paper: **a white line at an edge** nearly always comes from the driver. Choose the paper for printing without borders, turn margins off, and leave the scale at 100%. **Page size in the browser** should be *Fill the paper*. No correction can reach a part of the paper that the printer leaves empty.
+
+Then use the settings under **Print** in the admin panel. You see them if **General → Admin Options** is *Advanced* or *Expert*. 12 px are about 1 mm:
+
+| What you see on the strip | Setting |
+|---|---|
+| Too much is cut off on the left | **Move the print left or right**: a higher number |
+| Too much is cut off on the right | The same setting: a lower number |
+| Too much is cut off at the top, or at the bottom | **Move the print up or down**: higher for the top, lower for the bottom |
+| The same amount is missing at all edges | **Size of the print**: a lower number, for example 97 |
+
+**Fill the edges with color** stays on: the color at the edge of the design goes on to the edge of the paper. Photos on the screen, the QR download, and the gallery never change. An older strip that is printed again gets the correction, too.
+
+With **Print with** set to the command, the correction needs the format *4x6 inch*.
+
+If prints are wrong since version 1.4.0, set **Page size in the browser** to *Exactly 4x6 inch*. This is how earlier versions printed.
 
 The browser does not report an empty or switched off printer. The booth counts the print anyway, so check the Windows print queue.
 
@@ -223,7 +244,7 @@ In Windows, turn off sleep, notifications, and **USB selective suspend**. Set th
 
 After guests choose a strip, they see themselves and the message "Get your props ready!". The photos start after 15 seconds, or at once with **Start now**. **Back** returns to the strips. Later photos, photos that are taken again, and single photos do not have this page.
 
-Change it in the admin panel under **Strips and collages**:
+Change it in the admin panel under **Strips and collages**, **Get ready page**:
 
 - **Get ready page before the first photo** turns it on or off.
 - **Start the photos by themselves after:** 5 to 60 seconds. At 0, the booth waits for the tap. Without a tap, it goes back to the start page after 60 seconds and takes no photo.
@@ -321,6 +342,15 @@ Choose your own animations below the switch:
 
 Turn the switch off if the screen stutters. If nothing moves although the switch is on, look in Windows under **Settings > Accessibility > Visual effects > Animation effects**. The booth follows this setting as well.
 
+## Settings in the admin panel
+
+The settings are one long list. The menu on the left has the **Booth tools**, such as **Strip Designs**, at the top, and all sections of the **Settings** below them. The green entry shows where you are.
+
+- **Find a setting:** type a word into **Search settings**. The page opens the section and marks the setting.
+- **Descriptions:** the gray text below a name says what the setting does. **More** shows the rest. When you know the settings, turn off **Show descriptions** at the top for a shorter list. This computer remembers it.
+- **Changes:** a yellow line marks each changed setting, and the bar at the bottom says how many are not saved yet. The yellow arrow takes back one change, **Discard changes** takes back all, and **Save** saves all. The page asks before you leave it with changes.
+- **More settings:** **Admin Options** in **General** chooses how many settings you see. Save after you change it.
+
 ## Updates
 
 Open the folder **Sulyap Talâ Booth** on the desktop and double-click **Update Booth**. It shows the installed and the new version and asks before it installs anything. Photos and settings stay, and the old version comes back if the new one does not work. The booth never updates by itself, and it needs the internet only for this step.
@@ -352,6 +382,7 @@ Run it on the real booth with the internet unplugged.
 - [ ] The cut is in the middle, and no text or face is cut off
 - [ ] One photo gives an uncut 4x6 inch print, if you offer photos
 - [ ] Two copies give two sheets and no empty page
+- [ ] No edge of the paper is white, and nothing of the design is missing at the edges. If not, see [Print alignment](#print-alignment).
 - [ ] No print dialog appears with `--kiosk-printing`
 - [ ] The dialog appears without it
 - [ ] Empty the paper and switch the printer off. Note what guests see and what the print queue does afterwards.
@@ -379,6 +410,12 @@ Run it on the real booth with the internet unplugged.
 - [ ] Close the window during "Switching the version". The booth works again within two minutes.
 - [ ] Do the same with the power switch. The booth works after the restart.
 - [ ] Without internet, the updater says so and changes nothing
+
+### Settings
+
+- [ ] The settings are easy to read and to tap on the touchscreen, also at 125% and 150% display scaling
+- [ ] A changed setting is counted at the bottom, and it is still changed after **Save**
+- [ ] **Show descriptions** stays off after the browser was closed
 
 ### Computer
 

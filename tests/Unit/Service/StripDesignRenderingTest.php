@@ -221,6 +221,61 @@ final class StripDesignRenderingTest extends TestCase
         $this->service->validate($data, 'a', $this->root);
     }
 
+    /** @return array<string, array{array<string, mixed>, string}> */
+    public static function brokenNewFields(): array
+    {
+        $slots = [
+            ['index' => 1, 'x' => 0, 'y' => 0, 'w' => 500, 'h' => 500, 'fit' => 'cover', 'id' => 'a', 'linkedSlotId' => 'b'],
+            ['index' => 1, 'x' => 600, 'y' => 0, 'w' => 500, 'h' => 500, 'fit' => 'cover', 'id' => 'b', 'linkedSlotId' => 'a'],
+            ['index' => 2, 'x' => 600, 'y' => 600, 'w' => 500, 'h' => 500, 'fit' => 'cover', 'id' => 'c'],
+        ];
+        $with = static fn (int $number, array $changes): array => ['slots' => array_replace($slots, [$number => array_replace($slots[$number], $changes)])];
+
+        return [
+            'unknown link' => [$with(0, ['linkedSlotId' => 'x']), 'links back'],
+            'one way' => [$with(1, ['linkedSlotId' => null]), 'links back'],
+            'to itself' => [$with(0, ['linkedSlotId' => 'a']), 'different halves'],
+            'without an ID' => [$with(0, ['id' => null]), 'links back'],
+            'same ID' => [$with(2, ['id' => 'a']), 'different'],
+            'ID with a space' => [$with(2, ['id' => 'a b']), '1 to 20'],
+            'long ID' => [$with(2, ['id' => str_repeat('a', 21)]), '1 to 20'],
+            'ID is a number' => [$with(2, ['id' => 5]), 'must be text'],
+            'same half' => [$with(1, ['x' => 0, 'y' => 600]), 'different halves'],
+            'other photo' => [['slots' => [['index' => 2] + $slots[0], $slots[1]]], 'same index'],
+            'safe zone' => [['cutGuide' => ['safeZone' => 121]], 'safeZone'],
+            'safe zone as text' => [['cutGuide' => 'x'], 'cutGuide'],
+            'unknown guide' => [['cutGuide' => ['x' => 600]], 'cutGuide'],
+            'offset' => [['printCalibration' => ['offsetX' => 61]], 'printCalibration'],
+            'half pixel' => [['printCalibration' => ['offsetY' => 0.5]], 'printCalibration'],
+            'scale' => [['printCalibration' => ['bleedScale' => 93.9]], 'printCalibration'],
+            'scale as text' => [['printCalibration' => ['bleedScale' => '100']], 'printCalibration'],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $changes
+     */
+    #[DataProvider('brokenNewFields')]
+    public function testRulesOfVersion3(array $changes, string $reason): void
+    {
+        $data = $this->sheet($changes + ['schemaVersion' => 3]);
+        $this->expectException(StripDesignException::class);
+        $this->expectExceptionMessage($reason);
+        $this->service->validate($data, 'a', $this->root);
+    }
+
+    public function testVersion2HasNoNewFields(): void
+    {
+        foreach ([['cutGuide' => ['safeZone' => 24]], ['printCalibration' => ['offsetX' => 1]]] as $changes) {
+            try {
+                $this->service->validate($this->sheet($changes), 'a', $this->root);
+                self::fail('Not refused');
+            } catch (StripDesignException $e) {
+                self::assertStringContainsString((string) array_key_first($changes), $e->getMessage());
+            }
+        }
+    }
+
     public function testSlotsMayTouchTheCutAndUseTheLimits(): void
     {
         $slots = [
@@ -232,11 +287,11 @@ final class StripDesignRenderingTest extends TestCase
 
         self::assertSame([1, 1, 2], array_column($design['slots'], 'index'));
         self::assertSame([0, 550, 600], array_column($design['slots'], 'x'), 'Slots with the same photo keep their order');
-        self::assertSame($slots[0], $design['slots'][2]);
-        self::assertSame(['zoom' => 1.5, 'panX' => 0, 'panY' => 0, 'rotation' => 180, 'flip' => 'none', 'filter' => null], array_slice($design['slots'][0], 6));
+        self::assertSame($slots[0] + StripDesignService::SLOT_LINKS, $design['slots'][2]);
+        self::assertSame(['zoom' => 1.5, 'panX' => 0, 'panY' => 0, 'rotation' => 180, 'flip' => 'none', 'filter' => null], array_slice($design['slots'][0], 6, 6));
         self::assertSame(2, StripDesignService::applyTo([], $design)['limit']);
         // Reading what was written gives the same design.
-        self::assertSame($design, $this->service->validate(json_decode((string) json_encode(StripDesignService::toData($design, true)), true), 'a', $this->root));
+        self::assertSame(['schemaVersion' => 3] + $design, ['schemaVersion' => 3] + $this->service->validate(json_decode((string) json_encode(StripDesignService::toData($design, true)), true), 'a', $this->root));
     }
 
     public function testBothHalvesOfASheetShowTheSamePhotosOnTheirOwnArtwork(): void
@@ -472,14 +527,14 @@ final class StripDesignRenderingTest extends TestCase
     }
 
     /**
-     * An older design that is saved again in the editor becomes version 2.
+     * An older design that is opened in the editor gets the fields of version 3.
      */
     public function testAPlainDesignLooksTheSameInBothVersions(): void
     {
         $directory = dirname(__DIR__, 2) . '/fixtures/strips/test-3';
         $first = $this->service->validate(json_decode((string) file_get_contents($directory . '/strip.json'), true), 'test-3', $directory);
         $second = $this->service->validate(StripDesignService::toData($first, true), 'test-3', $directory);
-        self::assertSame([1, 2], [$first['schemaVersion'], $second['schemaVersion']]);
+        self::assertSame([1, 3], [$first['schemaVersion'], $second['schemaVersion']]);
 
         $strips = [];
         foreach ([$first, $second] as $design) {

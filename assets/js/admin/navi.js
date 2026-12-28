@@ -47,7 +47,13 @@ $(function () {
         }
     });
 
-    const id = window.location.hash.slice(1);
+    // "#print" opens a section, and "#print:print_format" one setting of it
+    const setting = document.getElementById(window.location.hash.slice(1));
+    if (setting?.matches('.adminSettingCard:not(.hidden)') && setting.closest('.adminSection.visible')) {
+        window.openAdminSetting(setting);
+        return;
+    }
+    const id = window.location.hash.slice(1).split(':')[0];
     if (document.getElementById(id)?.matches('.adminSection.visible') && document.getElementById('nav-' + id)) {
         choose(id);
     } else {

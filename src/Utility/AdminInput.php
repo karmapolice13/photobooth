@@ -12,11 +12,21 @@ use Photobooth\Service\ThemeService;
 class AdminInput
 {
     protected static bool $themeField = false;
+    private static bool $isList = false;
     private static int $idCount = 0;
 
     public static function setThemeFieldFlag(bool $isThemeField): void
     {
         self::$themeField = $isThemeField;
+    }
+
+    /**
+     * The settings of the admin panel are a list: name and help text on the left, the control on the right.
+     * Without this, the name is above the control and the help text opens with a button.
+     */
+    public static function setList(bool $isList): void
+    {
+        self::$isList = $isList;
     }
 
     /**
@@ -55,7 +65,7 @@ class AdminInput
         $value = htmlspecialchars((string) ($setting['value'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
         $placeholder = htmlspecialchars((string) ($setting['placeholder'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
 
-        return self::renderHeadline($label, $id) . '
+        return self::renderRow($label, $id, '
             <input
                 id="' . $id . '"
                 class="adminField mt-auto"
@@ -65,7 +75,7 @@ class AdminInput
                 placeholder="' . $placeholder . '"
 				' . $attributes . '
             />
-        ';
+        ');
     }
 
     public static function renderPassword(array $setting, string $label): string
@@ -74,8 +84,7 @@ class AdminInput
         // The browser must not fill in the password of the login here
         $setting['attributes'] = ['autocomplete' => 'new-password'] + ($setting['attributes'] ?? []);
 
-        return self::renderHeadline($label, $id) . '
-            ' . self::renderPasswordField($id, $setting['name'], LanguageService::getInstance()->translate($label), self::buildAttributes($setting), $setting['value'] ?? '', $setting['placeholder'] ?? '');
+        return self::renderRow($label, $id, self::renderPasswordField($id, $setting['name'], LanguageService::getInstance()->translate($label), self::buildAttributes($setting), $setting['value'] ?? '', $setting['placeholder'] ?? ''));
     }
 
     /**
@@ -108,11 +117,11 @@ class AdminInput
     {
         $id = $label . '-input';
 
-        return self::renderHeadline($label, $id) . '
+        return self::renderRow($label, $id, '
             <textarea id="' . $id . '"
                 class="adminField font-mono"
                 name="' . $setting['name'] . '" rows="8" spellcheck="false" ' . self::buildAttributes($setting) . '>
-' . htmlspecialchars($setting['value'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</textarea>';
+' . htmlspecialchars($setting['value'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</textarea>');
     }
 
     public static function renderHidden(array $setting): string
@@ -124,9 +133,9 @@ class AdminInput
     {
         $value = htmlspecialchars((string) ($setting['value'] ?? ''), ENT_QUOTES);
 
-        return self::renderHeadline($label) . '
+        return self::renderRow($label, '', '
             <div class="adminInfoValue mt-auto text-sm text-brand-1 break-words">' . $value . '</div>
-        ';
+        ');
     }
 
     public static function renderCta(string $label, string $btnId = '', ?array $config = null): string
@@ -176,12 +185,11 @@ class AdminInput
                 break;
         }
 
-        return self::renderHeadline($label) .
-            $info . '
+        return self::renderRow($label, '', $info . '
             <div class="w-full flex flex-col">
                 ' . $btn . '
             </div>
-        ';
+        ', '', $setting['value']);
     }
 
     public static function renderCheckbox(array $setting, string $label): string
@@ -193,8 +201,7 @@ class AdminInput
 
         $attributes = self::buildAttributes($setting);
 
-        return self::renderHeadline($label, $id)
-            . ($note !== '' ? '<div class="mb-2 text-sm text-gray-600">' . htmlspecialchars((string) $note, ENT_QUOTES) . '</div>' : '') . '
+        return self::renderRow($label, $id, '
             <label class="adminCheckbox mt-auto">
                 <input type="hidden" name="' . $setting['name'] . '" value="false" />
                 <input id="' . $id . '" class="sr-only" type="checkbox" ' . ($setting['value'] == 'true' ? ' checked="checked"' : '') . ' name="' . $setting['name'] . '" value="true" ' . $attributes . ' />
@@ -204,7 +211,7 @@ class AdminInput
                     <label class="adminCheckbox-false ' . ($init != 'true' ? '' : 'hidden') . '">' . $languageService->translate('adminpanel_toggletextOFF') . '</label>
                 </span>
             </label>
-        ';
+        ', htmlspecialchars((string) $note, ENT_QUOTES));
     }
 
     public static function renderColor(array $setting, string $label): string
@@ -212,8 +219,7 @@ class AdminInput
         $id = self::createId($label);
         $attributes = self::buildAttributes($setting);
 
-        return '
-            ' . self::renderHeadline($label, $id) . '
+        return self::renderRow($label, $id, '
             <input
                 id="' . $id . '"
                 class="adminField mt-auto"
@@ -223,14 +229,13 @@ class AdminInput
                 placeholder="' . $setting['placeholder'] . '"
 				' . $attributes . '
             />
-        ';
+        ');
     }
 
     public static function renderIcon(array $setting, string $label): string
     {
         $id = self::createId($label);
-        return self::renderHeadline($label, $id) . '
-            ' . ($setting['value'] !== '' ? '<div class="text-center mb-3 p-3 border border-gray-200 rounded-lg"><i class="' . $setting['value'] . '"></i></div>' : '') . '
+        return self::renderRow($label, $id, ($setting['value'] !== '' ? '<div class="adminIcon text-center mb-3 p-3 border border-gray-200 rounded-lg"><i class="' . $setting['value'] . '" aria-hidden="true"></i></div>' : '') . '
             <input
                 id="' . $id . '"
                 class="adminField mt-auto"
@@ -239,7 +244,7 @@ class AdminInput
                 value="' . $setting['value'] . '"
                 placeholder="' . $setting['placeholder'] . '"
             />
-        ';
+        ');
     }
 
     public static function renderRange(array $setting, string $label): string
@@ -249,8 +254,8 @@ class AdminInput
         $inputClass = 'adminRangeInput adminRange';
         $attributes = self::buildAttributes($setting);
 
-        return self::renderHeadline($label, $id) . '
-            <div class="w-full flex flex-col mt-auto">
+        return self::renderRow($label, $id, '
+            <div class="adminRangeBox">
                 <label id="' . $setting['name'] . '-value" for="' . $setting['name'] . '" class="block font-bold">
                     <span class="mr-1">' . $setting['value'] . '</span>
                     ' . ($setting['unit'] == 'empty' ? '' : $languageService->translate($setting['unit'])) . '
@@ -267,12 +272,12 @@ class AdminInput
                     placeholder="' . $setting['placeholder'] . '"
 					' . $attributes . '
                 />
-                <div class="w-full flex -mt-2 text-sm text-gray-500">
+                <div class="adminRangeBox-ends">
                     <span>' . $setting['range_min'] . '</span>
                     <span class="ml-auto">' . $setting['range_max'] . '</span>
                 </div>
             </div>
-        ';
+        ');
     }
 
     public static function renderSelect(array $setting, string $label): string
@@ -305,7 +310,7 @@ class AdminInput
             $options .= '<option ' . $selected . ' value="' . htmlspecialchars((string) ($optionValue instanceof \BackedEnum ? $optionValue->value : $optionValue), ENT_QUOTES) . '"' . $styles . '>' . htmlspecialchars((string) $optionLabel, ENT_QUOTES) . '</option>';
         }
 
-        return self::renderHeadline($label, $id) . '
+        return self::renderRow($label, $id, '
             <select
                 id="' . $id . '"
                 class="' . $className . '"
@@ -315,7 +320,7 @@ class AdminInput
             >
                 ' . $options . '
             </select>
-        ';
+        ');
     }
 
     public static function renderImageSelect(array $setting, string $label): string
@@ -363,7 +368,7 @@ class AdminInput
                                     title="' . $publicPath . '"
                                 >
                             </div>
-                            <div class="w-full text-center text-xs text-gray-700 truncate">
+                            <div class="w-full text-center text-sm text-gray-700 truncate">
                                 ' . $filename . '
                             </div>
                         </div>
@@ -390,20 +395,21 @@ class AdminInput
         $selectedImage = $setting['value'];
         $selectedImagePublic = $selectedImage !== '' ? PathUtility::getPublicPath($selectedImage) : '';
 
-        return '
+        // The list has the name on the left, and the field shows the path.
+        $picker = '
             <div class="adminImageSelection group">
-                <div class="w-full flex items-start">
-                    <div class="w-24 flex mb-3 mr-3 shrink-0 cursor-pointer ' . $hiddenPreview . '" onclick="openAdminImageSelect(this)">
-                        <img class="adminImageSelection-preview object-contain border border-brand-1 hover:shadow-lg" src="' . $selectedImagePublic . '" loading="lazy">
+                <div class="adminPicker">
+                    <div class="adminPicker-preview adminPicker-preview--border hover:shadow-lg ' . $hiddenPreview . '" onclick="openAdminImageSelect(this)">
+                        <img class="adminImageSelection-preview object-contain" src="' . $selectedImagePublic . '" loading="lazy">
                     </div>
-                    <div class="w-full min-w-0 flex flex-col">
-                        ' . self::renderHeadline($label, $id) . '
+                    <div class="w-full min-w-0 flex flex-col"' . (self::$isList ? ' hidden' : '') . '>
+                        ' . (self::$isList ? '' : self::renderHeadline($label, $id)) . '
                         <div class="adminImageSelection-text text-xs mb-3 -mt-2 break-all">
                             ' . $setting['value'] . '
                         </div>
                     </div>
                 </div>
-                ' . ($images !== '' ? '<button type="button" class="qr-button w-full mb-3" onclick="openAdminImageSelect(this)">' . $languageService->translate('choose_image') . '</button>' : '') . '
+                ' . ($images !== '' ? '<button type="button" class="adminPicker-button qr-button" onclick="openAdminImageSelect(this)">' . $languageService->translate('choose_image') . '</button>' : '') . '
                 <div class="hidden group-[&.isOpen]:grid w-full h-full fixed left-0 top-0 z-50 place-items-center">
                     <div class="w-full h-full left-0 top-0 z-10 absolute bg-black/55 cursor-pointer" onclick="closeAdminImageSelect()"></div>
                     <div class="adminChooser">
@@ -430,6 +436,8 @@ class AdminInput
                 />
             </div>
         ';
+
+        return self::$isList ? self::renderRow($label, $id, $picker) : $picker;
     }
 
     public static function renderFontSelect(array $setting, string $label): string
@@ -491,20 +499,21 @@ class AdminInput
 
         $selectedFont = $setting['value'];
 
-        return '
+        // The list has the name on the left, and the field shows the path.
+        $picker = '
             <div class="adminFontSelection group">
-                <div class="w-full flex items-start">
-                    <div class="w-24 flex mb-3 mr-3 shrink-0 cursor-pointer border border-brand-1  hover:shadow-lg" onclick="openAdminFontSelect(this)">
+                <div class="adminPicker">
+                    <div class="adminPicker-preview adminPicker-preview--border hover:shadow-lg" onclick="openAdminFontSelect(this)">
                         ' . FontUtility::getFontPreviewImage(fontPath: $selectedFont, attributes: ['class' => 'adminFontSelection-preview object-contain']) . '
                     </div>
-                    <div class="w-full min-w-0 flex flex-col">
-                        ' . self::renderHeadline($label, $id) . '
+                    <div class="w-full min-w-0 flex flex-col"' . (self::$isList ? ' hidden' : '') . '>
+                        ' . (self::$isList ? '' : self::renderHeadline($label, $id)) . '
                         <div class="adminFontSelection-text text-xs mb-3 -mt-2 break-all">
                             ' . $setting['value'] . '
                         </div>
                     </div>
                 </div>
-                ' . ($fonts !== '' ? '<button type="button" class="qr-button w-full mb-3" onclick="openAdminFontSelect(this)">' . $languageService->translate('choose_font') . '</button>' : '') . '
+                ' . ($fonts !== '' ? '<button type="button" class="adminPicker-button qr-button" onclick="openAdminFontSelect(this)">' . $languageService->translate('choose_font') . '</button>' : '') . '
                 <div class="hidden group-[&.isOpen]:grid w-full h-full fixed left-0 top-0 z-50 place-items-center">
                     <div class="w-full h-full left-0 top-0 z-10 absolute bg-black/55 cursor-pointer" onclick="closeAdminFontSelect()"></div>
                     <div class="adminChooser">
@@ -531,6 +540,8 @@ class AdminInput
                 />
             </div>
         ';
+
+        return self::$isList ? self::renderRow($label, $id, $picker) : $picker;
     }
 
     public static function renderTheme(array $setting, string $label): string
@@ -551,10 +562,9 @@ class AdminInput
             $options .= '<option value="' . htmlspecialchars($name, ENT_QUOTES) . '">' . htmlspecialchars($name, ENT_QUOTES) . '</option>';
         }
 
-        return '
-            ' . self::renderHeadline($label) . '
-            <div class="flex flex-col gap-2">
-                <div class="flex flex-col gap-2">
+        return self::renderRow($label, '', '
+            <div class="adminTheme flex flex-col gap-2">
+                <div class="grid gap-2 lg:grid-cols-2">
                     <input
                         type="hidden"
                         name="theme[current]"
@@ -562,6 +572,7 @@ class AdminInput
                     />
                     <input
                         id="theme-name"
+                        aria-label="' . $languageService->translate('theme_name_placeholder') . '"
                         type="text"
                         value="' . htmlspecialchars($currentTheme, ENT_QUOTES) . '"
                         autocomplete="off"
@@ -570,6 +581,7 @@ class AdminInput
                     />
                     <select
                         id="theme-select"
+                        aria-label="' . $languageService->translate('theme_choose') . '"
                         class="adminField"
                     >
                         ' . $options . '
@@ -628,7 +640,7 @@ class AdminInput
                     </div>
                 </div>
             </div>
-        ';
+        ');
     }
 
     public static function renderVideoSelect(array $setting, string $label): string
@@ -671,7 +683,7 @@ class AdminInput
                                 <div class="relative h-0 pb-2/3 cursor-pointer hover:shadow-lg">' .
                                               VideoUtility::getVideoPreview($relativeVideoPath, $videoAttributes, defer: true) . '
                                 </div>
-                                <div class="w-full text-center text-xs text-gray-700 truncate">
+                                <div class="w-full text-center text-sm text-gray-700 truncate">
                                     ' . $filename . '
                                 </div>
                             </div>
@@ -689,20 +701,21 @@ class AdminInput
 
         $selectedVideo = $setting['value'];
 
-        return '
+        // The list has the name on the left, and the field shows the path.
+        $picker = '
             <div class="adminVideoSelection group">
-                <div class="w-full flex items-start">
-                    <div class="w-24 flex mb-3 mr-3 shrink-0 cursor-pointer border border-brand-1  hover:shadow-lg" onclick="openAdminVideoSelect(this)">
+                <div class="adminPicker">
+                    <div class="adminPicker-preview adminPicker-preview--border hover:shadow-lg" onclick="openAdminVideoSelect(this)">
                         ' . VideoUtility::getVideoPreview($selectedVideo, ['class' => 'adminVideoSelection-preview object-contain'], defer: true) . '
                     </div>
-                    <div class="w-full min-w-0 flex flex-col">
-                        ' . self::renderHeadline($label, $id) . '
+                    <div class="w-full min-w-0 flex flex-col"' . (self::$isList ? ' hidden' : '') . '>
+                        ' . (self::$isList ? '' : self::renderHeadline($label, $id)) . '
                         <div class="adminVideoSelection-text text-xs mb-3 -mt-2 break-all">
                             ' . $setting['value'] . '
                         </div>
                     </div>
                 </div>
-                ' . ($videos !== '' ? '<button type="button" class="qr-button w-full mb-3" onclick="openAdminVideoSelect(this)">' . $languageService->translate('choose_video') . '</button>' : '') . '
+                ' . ($videos !== '' ? '<button type="button" class="adminPicker-button qr-button" onclick="openAdminVideoSelect(this)">' . $languageService->translate('choose_video') . '</button>' : '') . '
                 <div class="hidden group-[&.isOpen]:grid w-full h-full fixed left-0 top-0 z-50 place-items-center">
                     <div class="w-full h-full left-0 top-0 z-10 absolute bg-black/55 cursor-pointer" onclick="closeAdminVideoSelect()"></div>
                     <div class="adminChooser">
@@ -729,6 +742,109 @@ class AdminInput
                 />
             </div>
         ';
+
+        return self::$isList ? self::renderRow($label, $id, $picker) : $picker;
+    }
+
+    /**
+     * Name, help text, and control of one setting.
+     *
+     * @param string $inputId   Field that belongs to the name. Empty for a button or several fields.
+     * @param string $note      A text as HTML that always stays in sight
+     * @param string $controlId Element that gets the help text for screen readers, if it is not the field
+     */
+    private static function renderRow(string $label, string $inputId, string $control, string $note = '', string $controlId = ''): string
+    {
+        if (!self::$isList) {
+            return self::renderHeadline($label, $inputId) . ($note === '' ? '' : '<div class="mb-2 text-sm text-gray-600">' . $note . '</div>') . $control;
+        }
+
+        $id = $inputId === '' ? self::createId($label) : $inputId;
+        $title = LanguageService::getInstance()->translate($label);
+        [$short, $rest] = self::getHelp($label);
+        $texts = array_filter([
+            $note === '' ? '' : $id . '-note',
+            $short === '' ? '' : $id . '-help',
+            $rest === '' ? '' : $id . '-rest',
+        ]);
+        $described = $texts === [] ? '' : ' aria-describedby="' . implode(' ', $texts) . '"';
+
+        $target = $inputId === '' ? $controlId : $inputId;
+        $group = '';
+        if ($target === '') {
+            $group = ' role="group" aria-labelledby="' . $id . '-name"' . $described;
+        } else {
+            // The value of the attribute "aria-controls" is the same, so the space is needed.
+            $control = (string) preg_replace('/(\sid="' . preg_quote($target, '/') . '")/', '$1' . $described, $control, 1);
+        }
+
+        $help = '';
+        if ($short !== '') {
+            $languageService = LanguageService::getInstance();
+            $help = '<div class="adminSettingCard-help"><span id="' . $id . '-help">' . $short . '</span>'
+                . ($rest === '' ? '' : ' <span id="' . $id . '-rest" hidden>' . $rest . '</span> <button type="button" class="adminSettingCard-more" id="' . $id . '-more" aria-expanded="false" aria-controls="' . $id . '-rest" aria-labelledby="' . $id . '-more ' . $id . '-name" data-other="' . htmlspecialchars($languageService->translate('admin_help_less'), ENT_QUOTES) . '">' . $languageService->translate('admin_help_more') . '</button>')
+                . '</div>';
+        }
+
+        return '
+            <div class="adminSettingCard-text">
+                <div class="adminSettingCard-header">
+                    <label id="' . $id . '-name"' . ($inputId === '' ? '' : ' for="' . $inputId . '"') . '>' . $title . '</label>
+                    ' . (self::$themeField ? '<span class="adminSettingCard-theme">Theme</span>' : '') . '
+                </div>
+                ' . ($note === '' ? '' : '<div class="adminSettingCard-note" id="' . $id . '-note">' . $note . '</div>') . $help . '
+            </div>
+            <div class="adminSettingCard-control"' . $group . '>' . $control . '</div>
+        ';
+    }
+
+    /**
+     * The help text of a setting: a short text, and the rest of it for "More".
+     *
+     * @return array{string, string}
+     */
+    private static function getHelp(string $label): array
+    {
+        $key = 'manual:' . $label;
+        $text = LanguageService::getInstance()->translate($key);
+
+        return $text === $key ? ['', ''] : self::splitHelp($text);
+    }
+
+    /**
+     * Cut a long text after its first sentence, but never inside of an element.
+     *
+     * @return array{string, string}
+     */
+    public static function splitHelp(string $text): array
+    {
+        $text = trim($text);
+        if (mb_strlen(strip_tags($text)) <= 130) {
+            return [$text, ''];
+        }
+
+        // A point after a short form such as "e.g." is no end, and a sentence starts with a capital letter.
+        $end = '/(?<![\s.(]\p{L})(?<!etc|usw|bzw|ggf|inkl|min|max|vgl)[.!?]["”)]*(?=\s+["“„(]?[\p{Lu}\p{Lo}]|\s*$)|[。！？]/u';
+        $depth = 0;
+        preg_match_all('/<[^>]*>|[^<]+/', $text, $parts, PREG_OFFSET_CAPTURE);
+        foreach ($parts[0] as [$part, $start]) {
+            $cut = 0;
+            if (preg_match('/^<(?:\/?br\b|p\b)/i', $part) === 1) {
+                $cut = $depth === 0 ? $start : 0;
+                $depth += strncasecmp($part, '<p', 2) === 0 ? 1 : 0;
+            } elseif ($part[0] === '<') {
+                $depth += $part[1] === '/' ? -1 : 1;
+            } elseif ($depth === 0 && preg_match($end, $part, $found, PREG_OFFSET_CAPTURE) === 1) {
+                $cut = $start + $found[0][1] + strlen($found[0][0]);
+            }
+            if ($cut > 0) {
+                $rest = trim((string) preg_replace('/^(?:\s|<\/?br\s*\/?>)+/i', '', substr($text, $cut)));
+
+                return [trim(substr($text, 0, $cut)), $rest];
+            }
+        }
+
+        return [$text, ''];
     }
 
     /**
@@ -772,7 +888,7 @@ class AdminInput
         $name = $setting['name'] . '[]';
         $placeholder = $setting['placeholder'] ?? '';
 
-        $html = self::renderHeadline($label) . '
+        $html = '
         <div class="adminList" data-name="' . $setting['name'] . '">
             <div class="adminList-items flex flex-col gap-2">';
 
@@ -824,7 +940,7 @@ class AdminInput
         </script>
     ';
 
-        return $html;
+        return self::renderRow($label, '', $html);
     }
 
     public static function renderToggleButtonGroupModal(array $setting, string $label): string
@@ -875,7 +991,7 @@ class AdminInput
                 $buttonBaseClasses = 'toggle-button p-1 border rounded-md transition-all flex flex-col ' . $activeClass;
                 $buttonInnerHtml =
                     '<div class="mb-1 rounded bg-white p-1">' . $previewSvg . '</div>' .
-                    '<div class="text-xs leading-tight font-semibold text-center">' . htmlspecialchars((string) $optionLabel, ENT_QUOTES) . '</div>';
+                    '<div class="text-sm leading-tight font-semibold text-center">' . htmlspecialchars((string) $optionLabel, ENT_QUOTES) . '</div>';
             }
 
             $buttons .= '
@@ -897,7 +1013,7 @@ class AdminInput
 
         $gridClass = 'grid gap-2 mt-2';
 
-        return self::renderHeadline($label) . '
+        return self::renderRow($label, '', '
             <div id="' . $uniqueId . '" class="group">
                 <button type="button"
                     class="qr-button w-full"
@@ -1000,7 +1116,7 @@ class AdminInput
                 }
             })();
             </script>
-        ';
+        ');
     }
     public static function renderToggleButtonGroup(array $setting, string $label): string
     {
@@ -1054,7 +1170,7 @@ class AdminInput
                 $buttonBaseClasses = 'toggle-button p-1 border rounded-md transition-all flex flex-col ' . $activeClass;
                 $buttonInnerHtml =
                     '<div class="mb-1 rounded bg-white p-1">' . $previewSvg . '</div>' .
-                    '<div class="text-xs font-semibold text-center">' . htmlspecialchars((string) $optionLabel, ENT_QUOTES) . '</div>';
+                    '<div class="text-sm font-semibold text-center">' . htmlspecialchars((string) $optionLabel, ENT_QUOTES) . '</div>';
             }
 
             $buttons .= '
@@ -1078,7 +1194,7 @@ class AdminInput
             ? 'grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 mt-2 grid-flow-dense'
             : 'grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 mt-2';
 
-        return self::renderHeadline($label) . '
+        return self::renderRow($label, '', '
             <div id="' . $uniqueId . '" class="' . $gridClass . '" data-setting-name="' . htmlspecialchars($settingName, ENT_QUOTES) . '">
                 ' . $buttons . '
             </div>
@@ -1105,7 +1221,7 @@ class AdminInput
                 });
             })();
             </script>
-        ';
+        ');
     }
 
     private static function evaluateLayoutExpression(mixed $expr, float $x, float $y): float

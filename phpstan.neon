@@ -19,6 +19,7 @@ parameters:
         - %currentWorkingDirectory%/admin/admin_boot.php
         - %currentWorkingDirectory%/admin/helper/brand.php
         - %currentWorkingDirectory%/admin/helper/hiddenElement.php
+        - %currentWorkingDirectory%/admin/helper/settingsGroups.php
 
     paths:
         - %currentWorkingDirectory%/api/
