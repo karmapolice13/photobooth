@@ -111,7 +111,7 @@ Today the app has a simpler selection of built-in layouts in a pop-up (`collage.
 | Prints | Not queued | Never repeated. Staff print again from the staff panel. |
 
 - **Reload and navigation:** the booth asks the server first. If it does not answer, the page stays and shows a waiting screen.
-- **Staff panel:** restart or choose the camera, print one of the last strips again, send waiting items, reload, change the paper counter, open the settings. It closes 2 minutes after the last action, or with **Lock**. The server ends the access after 10 minutes at the latest.
+- **Staff panel:** restart or choose the camera, print one of the last strips again, send waiting items, reload, change the paper counter, open the settings. It closes 2 minutes after the last action, or with **Lock**. The server also ends the access 10 minutes after the last request.
 - **Leaving the booth:** Alt+F4 on a keyboard, then **Booth Setup**.
 - **Updates:** only with **Update Booth**, never by themselves. The old version comes back if the new one does not work.
 
