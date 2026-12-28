@@ -597,6 +597,207 @@ final class DownloadServiceTest extends TestCase
         self::assertSame([], $this->takeLog());
     }
 
+    private function getRecordFile(string $file = 'a.jpg'): string
+    {
+        return FolderEnum::VAR->absolute() . '/downloads/strip-' . hash('sha256', $file) . '.php';
+    }
+
+    /** As if the strip was made earlier, because the signatures of the storage need the real time. */
+    private function makeOlder(int $seconds, string $file = 'a.jpg'): void
+    {
+        $record = PrivateJsonFile::read($this->getRecordFile($file));
+        PrivateJsonFile::write($this->getRecordFile($file), ['signed_at' => $record['signed_at'] - $seconds] + $record);
+    }
+
+    private function uploadStrip(string $file = 'a.jpg'): void
+    {
+        $this->downloads->register($file);
+        $this->outbox->process();
+        self::assertSame('synced', $this->getState($file));
+        $this->takeLog();
+    }
+
+    public function testNewSetupsKeepStripsForThreeDays(): void
+    {
+        self::assertSame(3, $this->downloads->getSummary()['days']);
+        $this->setUpStorage();
+        self::assertSame(7, (new DownloadSettingsService())->get()['days'], 'A saved number stays');
+    }
+
+    /**
+     * @return array<string, array{int}>
+     */
+    public static function timesAfterTheEnd(): array
+    {
+        return ['at the end' => [0], 'booth was off for a week' => [7 * 86400], 'booth was off for a month' => [30 * 86400]];
+    }
+
+    #[DataProvider('timesAfterTheEnd')]
+    public function testStripIsDeletedOnlineWhenItsLinkHasEnded(int $late): void
+    {
+        $this->setUpStorage();
+        $this->uploadStrip();
+        $this->uploadStrip('b.jpg');
+        file_put_contents($this->root . '/cloud/objects/' . rawurlencode('other/photo.jpg'), 'of someone else');
+        $folder = PrivateJsonFile::read($this->getRecordFile())['folder'];
+        self::assertSame(['count' => 2, 'next' => $this->time - 600 + 7 * 86400], $this->downloads->getOnline());
+
+        $this->makeOlder(7 * 86400 - 600 - 60);
+        $this->outbox->process();
+        self::assertSame([], $this->takeLog(), 'One minute before the end, nothing happens');
+
+        $this->makeOlder(60 + $late);
+        $this->outbox->process();
+        self::assertSame(['DELETE ' . $folder . '/index.html', 'DELETE ' . $folder . '/strip.jpg'], $this->takeLog());
+        self::assertFileDoesNotExist($this->getRecordFile());
+        self::assertSame(['index.html', 'photo.jpg', 'strip.jpg'], $this->getOnlineFiles());
+        self::assertSame(['count' => 1, 'next' => $this->time - 600 + 7 * 86400], $this->downloads->getOnline());
+        $this->outbox->process();
+        self::assertSame([], $this->takeLog(), 'Only once');
+        self::assertSame(0, $this->outbox->countPending());
+    }
+
+    public function testEndWithoutInternetIsDoneAtTheNextChance(): void
+    {
+        $this->setUpStorage();
+        $this->uploadStrip();
+        $this->makeOlder(8 * 86400);
+        $this->stopServer();
+        $this->outbox->process();
+        self::assertFileExists($this->getRecordFile());
+        self::assertSame(0, $this->outbox->countPending(), 'Nothing is reported as waiting for guests');
+
+        $this->startServer();
+        $this->setMode(['fail' => 'DELETE */strip.jpg']);
+        $this->outbox->process();
+        $this->outbox->process();
+        self::assertSame(1, $this->outbox->countPending());
+        self::assertSame('ended', PrivateJsonFile::read($this->getRecordFile())['state']);
+        self::assertSame('off', $this->getState());
+
+        $this->setMode([]);
+        $this->makeEverythingDue();
+        $this->outbox->process();
+        self::assertSame([], $this->getOnlineFiles());
+        self::assertFileDoesNotExist($this->getRecordFile());
+    }
+
+    public function testUploadsGoBeforeDeletions(): void
+    {
+        $this->setUpStorage();
+        $this->uploadStrip();
+        $this->downloads->cancel('a.jpg');
+        $this->downloads->register('b.jpg');
+        $this->outbox->process();
+
+        self::assertSame(['PUT', 'PUT', 'DELETE', 'DELETE'], array_map(static fn (string $line): string => explode(' ', $line)[0], $this->takeLog()));
+    }
+
+    public function testClockThatIsAheadDeletesNothingBeforeTheEnd(): void
+    {
+        $this->setUpStorage();
+        $this->uploadStrip();
+        $link = (string) $this->downloads->getLink('a.jpg');
+        $this->time += 20 * 86400;
+        $this->outbox->process();
+        self::assertSame([0, []], [$this->outbox->countPending(), $this->takeLog()]);
+
+        // The strip gets a filter while the clock is wrong, and with it a new link.
+        $this->downloads->register('a.jpg');
+        $this->outbox->process();
+        self::assertSame(200, $this->openLikeAPhone($link)['status'], 'The code of the guest still works');
+    }
+
+    public function testClockThatIsBehindDeletesLater(): void
+    {
+        $this->setUpStorage();
+        $this->uploadStrip();
+        $this->makeOlder(8 * 86400);
+        $this->time -= 2 * 86400;
+        $this->outbox->process();
+        self::assertSame(['index.html', 'strip.jpg'], $this->getOnlineFiles());
+
+        $this->time += 2 * 86400;
+        $this->outbox->process();
+        self::assertSame([], $this->getOnlineFiles());
+    }
+
+    public function testChangedStripAfterTheEndDeletesTheOldFiles(): void
+    {
+        $this->setUpStorage();
+        $this->uploadStrip();
+        $folder = PrivateJsonFile::read($this->getRecordFile())['folder'];
+        $this->makeOlder(8 * 86400);
+        $this->downloads->register('a.jpg');
+        $this->outbox->process();
+
+        self::assertSame('synced', $this->getState());
+        self::assertSame(['index.html', 'strip.jpg'], $this->getOnlineFiles());
+        self::assertNotSame($folder, PrivateJsonFile::read($this->getRecordFile())['folder']);
+        self::assertSame([], glob($this->root . '/cloud/objects/' . $folder . '*'));
+    }
+
+    public function testRecordsOfAnotherBucketAreOnlyForgotten(): void
+    {
+        $this->setUpStorage();
+        $this->uploadStrip();
+        $this->save('another');
+        self::assertSame(['count' => 0, 'next' => null], $this->downloads->getOnline());
+        $this->outbox->process();
+        self::assertFileExists($this->getRecordFile());
+
+        $this->makeOlder(8 * 86400);
+        $this->outbox->process();
+        self::assertFileDoesNotExist($this->getRecordFile());
+        self::assertSame([], $this->takeLog());
+        self::assertSame(0, $this->outbox->countPending());
+    }
+
+    public function testRecordsWaitForMissingKeys(): void
+    {
+        $this->setUpStorage();
+        $this->uploadStrip();
+        $this->makeOlder(8 * 86400);
+        $this->settings->forget();
+        $this->outbox->process();
+        self::assertFileExists($this->getRecordFile(), 'The keys may come back');
+        $this->makeOlder(10 * 86400);
+        $this->outbox->process();
+        self::assertFileDoesNotExist($this->getRecordFile());
+    }
+
+    public function testStripThatTheGuestDeletedIsNotDeletedAgainAtItsEnd(): void
+    {
+        $this->setUpStorage();
+        $this->uploadStrip();
+        $this->downloads->cancel('a.jpg');
+        $this->outbox->process();
+        self::assertCount(2, $this->takeLog());
+        self::assertSame('canceled', $this->getState(), 'The page still knows it');
+        self::assertSame(['count' => 0, 'next' => null], $this->downloads->getOnline());
+
+        $this->makeOlder(8 * 86400);
+        $this->outbox->process();
+        self::assertSame([], $this->takeLog());
+        self::assertFileDoesNotExist($this->getRecordFile());
+    }
+
+    public function testManyStripsEndAtOnce(): void
+    {
+        $this->setUpStorage();
+        $this->uploadStrip();
+        $record = PrivateJsonFile::read($this->getRecordFile());
+        for ($i = 0; $i < 12; $i++) {
+            $old = ['file' => 'old-' . $i . '.jpg', 'folder' => 'old' . $i, 'signed_at' => $record['signed_at'] - 8 * 86400] + $record;
+            PrivateJsonFile::write($this->getRecordFile($old['file']), $old);
+        }
+        $this->outbox->process();
+
+        self::assertCount(24, $this->takeLog());
+        self::assertSame(0, $this->outbox->countPending());
+        self::assertCount(1, glob(dirname($this->getRecordFile()) . '/strip-*') ?: []);
+    }
+
     public function testWaitingUploadsContinueWhileTheDownloadIsOff(): void
     {
         $this->setUpStorage();

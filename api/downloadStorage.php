@@ -17,7 +17,7 @@ use Photobooth\Service\LoggerService;
  * GET
  * POST action=save (account, bucket, key_id, secret, days), test, enable (enabled=1|0), forget
  *
- * Empty keys in "save" keep the stored ones. Every answer has "storage", see DownloadService::getSummary(), and
+ * Empty keys in "save" keep the stored ones. Every answer has "storage", see DownloadService::getSummary() and getOnline(), and
  * "test" adds "test", see DownloadService::test(). Keys are never sent back. Errors have "error" for the log and
  * "reason" for the page: a constant of DownloadStorageException, or login_off, login, csrf, method, request, or server.
  */
@@ -41,10 +41,11 @@ if (($_SESSION['auth'] ?? false) !== true) {
 }
 
 $downloads = DownloadService::getInstance();
+$getStorage = static fn (): array => $downloads->getSummary() + ['online' => $downloads->getOnline()];
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($method === 'GET') {
     session_write_close();
-    $respond(['storage' => $downloads->getSummary()]);
+    $respond(['storage' => $getStorage()]);
 }
 if ($method !== 'POST') {
     header('Allow: GET, POST');
@@ -82,7 +83,7 @@ try {
         default:
             $fail(400, 'request', 'Unknown action.');
     }
-    $respond($result + ['storage' => $downloads->getSummary()]);
+    $respond($result + ['storage' => $getStorage()]);
 } catch (DownloadStorageException $e) {
     $fail($e->reason === DownloadStorageException::FOLDER ? 500 : 422, $e->reason, $e->getMessage());
 } catch (\Throwable $e) {

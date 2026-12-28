@@ -223,12 +223,22 @@ $(function () {
         if (storage.tested_at === null && state === 'unknown') {
             key = 'rule_untested';
         }
-        const values = state === 'short' || state === 'long' ? [days, storage.days, storage.days] : [days];
+        const values = state === 'short' || state === 'long' ? [days, storage.days, storage.days] : [storage.days];
         const icon = create('i', 'fa ' + (isGood ? 'fa-circle-check' : 'fa-circle-info'));
         if (['missing', 'short'].includes(state)) {
             icon.className = 'fa fa-triangle-exclamation';
         }
         byId('rule').replaceChildren(icon, ' ' + text(key, ...values));
+    };
+
+    const showOnline = ({ count, next }) => {
+        let content = text('online_none');
+        if (count > 0) {
+            content = text('online_some', count) + ' ';
+            // The booth looks every few minutes while it is open.
+            content += next * 1000 > Date.now() ? text('online_next', formatTime(next)) : text('online_due');
+        }
+        byId('online').textContent = content;
     };
 
     const show = ({ storage: newStorage }, isForm = true) => {
@@ -265,6 +275,7 @@ $(function () {
         byId('facts').hidden = !isComplete();
         byId('pending').textContent =
             storage.pending === 0 ? text('pending_none') : text('pending_some', storage.pending);
+        showOnline(storage.online);
         showRule(storage.rule);
         showMonth(storage.month);
 

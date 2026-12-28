@@ -26,6 +26,7 @@
             <p id="qr-error" hidden></p>
             <dl id="qr-facts" hidden>
                 <dd id="qr-pending"></dd>
+                <dd id="qr-online"></dd>
                 <dd id="qr-rule"></dd>
                 <dt id="qr-month-title"></dt>
                 <dd id="qr-month"></dd>
@@ -75,6 +76,7 @@
             tested_at: null,
             rule: { state: 'unknown', days: null },
             pending: 0,
+            online: { count: 0, next: null },
             error: null,
             month: { name: '2026-12', bytes: 0, free_bytes: 1e10, warning: false, dropped: 0 }
         };
@@ -172,15 +174,24 @@
 
                 // State of the rule, uploads, and the amount
                 for (const [name, days, expected] of [
-                    ['ok', 7, 'after 7 days'],
-                    ['missing', null, 'No rule'],
+                    ['ok', 8, 'deletes strips after 7 days. The rule in Cloudflare does it too'],
+                    ['missing', null, 'after 7 days, but no rule'],
                     ['short', 2, 'after 2 days, but the codes work for 7 days'],
-                    ['long', 30, 'for 30 days, but the codes work for 7 days'],
-                    ['unknown', null, 'cannot see the rule']
+                    ['long', 30, 'after 30 days, but the codes work for 7 days'],
+                    ['unknown', null, 'cannot see this rule']
                 ]) {
                     storage = { ...working, rule: { state: name, days } };
                     await press(byId('enabled'));
                     check(byId('rule').textContent.includes(expected), 'Rule: ' + byId('rule').textContent);
+                }
+                check(byId('online').textContent === 'No strips.', 'Nothing is online');
+                for (const [next, expected] of [
+                    [4102444800, /^Strips: 12\. Next deletion: .+\d/],
+                    [1798000000 - 1e8, /^Strips: 12\. The booth deletes the oldest ones soon\.$/]
+                ]) {
+                    storage = { ...working, online: { count: 12, next } };
+                    await press(byId('enabled'));
+                    check(expected.test(byId('online').textContent), 'Online: ' + byId('online').textContent);
                 }
                 storage = {
                     ...working,

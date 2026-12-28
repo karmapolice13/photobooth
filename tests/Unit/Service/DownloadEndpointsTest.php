@@ -187,6 +187,10 @@ final class DownloadEndpointsTest extends TestCase
 
         self::assertSame(['pending' => 0], $this->request('outbox.php', [])['data']);
         self::assertSame('synced', $this->request('downloadStatus.php?file=strip.jpg')['data']['state']);
+        self::assertSame(
+            ['count' => 1, 'next' => $this->request('downloadStatus.php?file=strip.jpg')['data']['ends']],
+            $this->request('downloadStorage.php')['data']['storage']['online']
+        );
         $files = $this->getStoredFiles();
         self::assertCount(2, $files, 'No single photos');
         self::assertFileEquals($this->root . '/web/data/images/strip.jpg', $files[1]);

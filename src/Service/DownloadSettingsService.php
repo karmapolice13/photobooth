@@ -21,7 +21,7 @@ class DownloadSettingsService
         'bucket' => '',
         'key_id' => '',
         'secret' => '',
-        'days' => 7,
+        'days' => 3,
         'enabled' => true,
         'tested_at' => 0,
         'rule' => 'unknown',
