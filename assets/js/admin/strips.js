@@ -1130,6 +1130,7 @@ $(function () {
         const update = () => {
             const button = dialog.querySelector('[data-answer="save"]');
             nameRow.hidden = choice !== 'new';
+            kept.hidden = choice !== 'replace';
             button.disabled = choice === '' || (choice === 'new' && name.value.trim() === '');
             button.textContent = text(choice === 'replace' ? 'package_replace' : 'package_add');
         };
@@ -1155,7 +1156,8 @@ $(function () {
             });
             words.append(choices);
         }
-        words.append(nameRow, create('p', 'strips-hint', text('package_off')));
+        const kept = create('p', '', text('old_kept'));
+        words.append(kept, nameRow, create('p', 'strips-hint', text('package_off')));
         const content = create('div', 'strips-refusal strips-refusal--large');
         content.append(createFigure(picture, text('preview_title')), words);
         const answer = ask({
@@ -1174,7 +1176,7 @@ $(function () {
             return null;
         }
         if (choice === 'replace') {
-            return { data, token: existing.token };
+            return { data, token: existing.token, keep: '1' };
         }
         const next = { ...data, name: name.value.trim() };
         if (existing) {
@@ -1244,14 +1246,19 @@ $(function () {
         pictures.append(createFigure(found.after, text('picture_after')));
         const answer = await ask({
             title: text('replace_title', name),
-            content: [pictures, ...(found.isCovered ? [createCoveredNote()] : []), text('replace_text')],
+            content: [
+                pictures,
+                ...(found.isCovered ? [createCoveredNote()] : []),
+                text('replace_text'),
+                text('old_kept')
+            ],
             buttons: [
                 ['', text('cancel'), false],
                 ['save', text('replace_picture'), true]
             ]
         });
         if (answer === 'save') {
-            await change(() => request('save', { data: found.data, token }), 'picture_replaced');
+            await change(() => request('save', { data: found.data, token, keep: '1' }), 'picture_replaced');
             showCard(id);
         }
     };

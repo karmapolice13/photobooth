@@ -335,19 +335,20 @@ class StripDesignEditorService
      *
      * @param mixed $data Content of a strip.json with version 2. Without an ID, a new design gets one from its name.
      * @param string|null $token "token" of the design as it was opened, or null for a new design
+     * @param bool $isOldKept True to keep the old version for 30 days, like a deleted design
      * @return Entry
      * @throws StripDesignException invalid, picture_missing, exists, not_found, stale, storage
      */
-    public function save(mixed $data, ?string $token = null): array
+    public function save(mixed $data, ?string $token = null, bool $isOldKept = false): array
     {
         self::assert(is_array($data), StripDesignException::INVALID, 'The design must be an object.');
         $data += ['schemaVersion' => 2];
         self::assert($data['schemaVersion'] === 2, StripDesignException::INVALID, 'schemaVersion must be 2.');
-        if ($token === null) {
+        if ($token === null || $isOldKept) {
             $this->removeOldFiles();
         }
 
-        return $this->locked(function () use ($data, $token): array {
+        return $this->locked(function () use ($data, $token, $isOldKept): array {
             $id = $data['id'] ?? '';
             if ($token === null && $id === '') {
                 $id = $data['id'] = $this->createId($data['name'] ?? '');
@@ -367,6 +368,9 @@ class StripDesignEditorService
             if ($token === null) {
                 $this->createFolder($id, $json, $source, $pictures);
             } else {
+                if ($isOldKept) {
+                    $this->keepOldVersion($id);
+                }
                 $this->replaceContent($id, $json, $source, $pictures);
             }
 
@@ -481,10 +485,40 @@ class StripDesignEditorService
         $this->removeOldFiles();
         $this->locked(function () use ($id, $token): void {
             $this->checkToken($id, $token);
-            $target = $this->directory . DIRECTORY_SEPARATOR . self::DELETED;
-            FileUtility::createDirectory($target);
-            self::move($this->directory . DIRECTORY_SEPARATOR . $id, $target . DIRECTORY_SEPARATOR . time() . '-' . bin2hex(random_bytes(3)) . '-' . $id);
+            self::move($this->directory . DIRECTORY_SEPARATOR . $id, $this->getDeletedFolder($id));
         });
+    }
+
+    private function getDeletedFolder(string $id): string
+    {
+        $directory = $this->directory . DIRECTORY_SEPARATOR . self::DELETED;
+        FileUtility::createDirectory($directory);
+
+        return $directory . DIRECTORY_SEPARATOR . time() . '-' . bin2hex(random_bytes(3)) . '-' . $id;
+    }
+
+    /**
+     * Copies the design to the deleted ones. The design itself stays in its place until its new strip.json is
+     * there, so after a power cut the booth has either the old or the new one.
+     */
+    private function keepOldVersion(string $id): void
+    {
+        $source = $this->directory . DIRECTORY_SEPARATOR . $id;
+        // Removed after a day if the copy is not finished
+        $copy = $this->directory . DIRECTORY_SEPARATOR . '.new-' . bin2hex(random_bytes(6));
+        FileUtility::createDirectory($copy);
+        try {
+            foreach (self::scan($source) as $name) {
+                $file = $source . DIRECTORY_SEPARATOR . $name;
+                if (is_file($file) && !is_link($file) && !str_ends_with($name, '.tmp')) {
+                    $this->copyPicture($file, $copy);
+                }
+            }
+            self::move($copy, $this->getDeletedFolder($id));
+        } catch (\Throwable $e) {
+            (new Filesystem())->remove($copy);
+            throw $e;
+        }
     }
 
     /**

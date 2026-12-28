@@ -698,6 +698,49 @@ final class StripDesignEditorServiceTest extends TestCase
         }
     }
 
+    public function testTheOldVersionOfAReplacedDesignIsKept(): void
+    {
+        $this->useFixture('test-4');
+        $editor = $this->editor();
+        $old = $editor->get('test-4');
+        $picture = $editor->importTemplate($this->saveTemplate('full.png', 600, 1800))['name'];
+        $data = $editor->proposePicture('test-4', $picture)['data'];
+        $getKept = fn (): array => glob($this->strips . '/.deleted/*') ?: [];
+
+        self::assertRefused(StripDesignException::STALE, static fn () => $editor->save($data, 'old', true));
+        self::assertRefused(StripDesignException::INVALID, static fn () => $editor->save(['shotCount' => 0] + $data, $old['token'], true));
+        self::assertSame([], $getKept(), 'Only if something is replaced');
+        // A folder that cannot be made: the old design stays as it is.
+        file_put_contents($this->strips . '/.deleted', '');
+        chmod($this->strips . '/.deleted', 0666);
+        self::assertRefused(StripDesignException::STORAGE, static fn () => $editor->save($data, $old['token'], true));
+        self::assertSame($old, $editor->get('test-4'));
+        self::assertSame([], glob($this->strips . '/.new-*') ?: []);
+        unlink($this->strips . '/.deleted');
+
+        $new = $editor->save($data, $old['token'], true);
+        self::assertSame($picture, $new['data']['templateImage'] ?? null);
+        self::assertCount(1, $getKept());
+        $kept = $getKept()[0];
+        self::assertMatchesRegularExpression('/^\d+-[0-9a-f]{6}-test-4$/D', basename($kept));
+        foreach (['strip.json', 'overlay.png'] as $name) {
+            self::assertFileEquals(self::FIXTURES . '/test-4/' . $name, $kept . '/' . $name);
+        }
+        $new = $editor->save($data, $new['token']);
+        self::assertCount(1, $getKept(), 'Not for each change in the editor');
+
+        // Back again as the guide says
+        $editor->delete('test-4', $new['token']);
+        rename($kept, $this->strips . '/test-4');
+        $restored = $editor->get('test-4');
+        self::assertSame([$old['token'], $old['data'], $old['used']], [$restored['token'], $restored['data'], $restored['used']]);
+
+        rename($getKept()[0], $this->strips . '/.deleted/' . (time() - 31 * 86400) . '-abcdef-test-4');
+        $editor->save($data, $old['token'], true);
+        self::assertCount(1, $getKept(), 'Gone after 30 days');
+        self::assertStringNotContainsString('abcdef', $getKept()[0]);
+    }
+
     public function testVersionsForThreeAndFourPhotosComeTogetherAgain(): void
     {
         foreach (['summer-a', 'summer-a-3'] as $id) {

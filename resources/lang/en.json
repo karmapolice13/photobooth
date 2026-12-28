@@ -1527,6 +1527,7 @@
   "strips:not_saved": "Not saved yet",
   "strips:off": "Off",
   "strips:ok": "OK",
+  "strips:old_kept": "The old version is kept for 30 days in the folder private/strips/.deleted.",
   "strips:on": "On",
   "strips:open": "Open Strip Designs",
   "strips:package_add": "Add design",

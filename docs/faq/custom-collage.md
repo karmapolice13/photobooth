@@ -225,7 +225,7 @@ Under **Guests**, turn the design on or off, and put designs with different numb
 
 If the server stops, the login ends, or the browser is closed, your unsaved work stays in this browser. The page offers it the next time you open it.
 
-A deleted design stays in `private/strips/.deleted` for 30 days. To bring it back, move its folder to `private/strips/` and remove the numbers and letters before its ID from the name.
+A deleted design stays in `private/strips/.deleted` for 30 days. To bring it back, move its folder to `private/strips/` and remove the numbers and letters before its ID from the name. The old version of a design that you replaced with a design file or with **Replace picture** is there, too. To bring that back, delete the new one first.
 
 ### Download, change, and upload
 

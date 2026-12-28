@@ -19,12 +19,12 @@ use Photobooth\Utility\PrintSheetUtility;
  *
  * GET  list, get (id), download (id, only: "picture", or empty for the design file)
  * POST import (file "template"), package (file "template"), propose (id, picture), suggest (picture, id),
- *      cut (picture, boxes, mode, radius, tolerance, id), preview (data, sheet), printed, save (data, token),
+ *      cut (picture, boxes, mode, radius, tolerance, id), preview (data, sheet), printed, save (data, token, keep),
  *      duplicate (id, name), enable (id, enabled, token), season (id, season, token),
  *      seasonal (ids, and enabled or season), delete (id, token)
  *
  * "data", "boxes", "ids", and "season" are JSON. An empty "season" stands for all year. Without a token, "save" adds
- * a new design. "package" (a design file) and "propose" (another picture for a design) only answer with "data" for
+ * a new design. With "keep", the old version of a replaced design is kept like a deleted one. "package" (a design file) and "propose" (another picture for a design) only answer with "data" for
  * "save", so staff see it first.
  *
  * Errors have "error" for the log and "reason" for the page: a constant of StripDesignException or
@@ -153,7 +153,7 @@ try {
             $respond(['counted' => (new DailySummaryService())->addSheets(1) !== null]);
             // no break
         case 'save':
-            $respond(['design' => $editor->save($json('data'), $text('token') === '' ? null : $text('token'))]);
+            $respond(['design' => $editor->save($json('data'), $text('token') === '' ? null : $text('token'), $text('keep') === '1')]);
             // no break
         case 'duplicate':
             $respond(['design' => $editor->duplicate($text('id'), $text('name'))]);
