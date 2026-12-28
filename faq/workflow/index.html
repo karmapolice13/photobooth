@@ -110,8 +110,6 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../faq/go2rtc-troubleshooting/">GO2RTC Troubleshooting</a>
                   </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../faq/ai-themes/">AI Themes</a>
-                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Customize & Extend</span></p>
               <ul>
@@ -347,9 +345,9 @@
 <td>Sent again twice after a lost connection, and the first result is returned</td>
 </tr>
 <tr>
-<td>Online uploads, deletions, and e-mails</td>
+<td>Online uploads and deletions</td>
 <td>Outbox on disk (<code>OutboxService</code>)</td>
-<td>Tried again after 30 s, then more slowly up to every 5 minutes. A job that the other server refuses 10 times stops until staff send it again.</td>
+<td>Tried again after 30 s, then more slowly up to every 5 minutes.</td>
 </tr>
 <tr>
 <td>Prints</td>
@@ -393,21 +391,24 @@
 </table>
 <p>A photo that is being sent at the moment of a power cut is lost. An IndexedDB copy would only help in that second.</p>
 <h2 id="contract-strip-design">Contract: strip design</h2>
-<p><strong>Built.</strong> Each design has its own folder, <code>private/strips/&lt;id&gt;/</code>, with <code>strip.json</code> and its picture. Updates keep <code>private/</code>, and the updater backs it up.</p>
+<p><strong>Built.</strong> Version 2 adds sheets, templates without holes, and settings for each photo. Files with version 1 stay valid.</p>
+<p>Each design has its own folder, <code>private/strips/&lt;id&gt;/</code>, with <code>strip.json</code> and its pictures. Updates keep <code>private/</code>, and the updater backs it up.</p>
 <pre><code class="language-json">{
-  &quot;schemaVersion&quot;: 1,
-  &quot;id&quot;: &quot;classic-4&quot;,
-  &quot;name&quot;: &quot;Classic&quot;,
+  &quot;schemaVersion&quot;: 2,
+  &quot;id&quot;: &quot;holidays&quot;,
+  &quot;name&quot;: &quot;Happy Holidays&quot;,
   &quot;enabled&quot;: true,
-  &quot;group&quot;: &quot;classic&quot;,
-  &quot;shotCount&quot;: 4,
-  &quot;canvas&quot;: { &quot;width&quot;: 600, &quot;height&quot;: 1800 },
-  &quot;overlayPng&quot;: &quot;overlay.png&quot;,
+  &quot;group&quot;: &quot;holidays&quot;,
+  &quot;shotCount&quot;: 2,
+  &quot;sheetMode&quot;: &quot;two-up-sheet&quot;,
+  &quot;renderLayer&quot;: &quot;underlay&quot;,
+  &quot;canvas&quot;: { &quot;width&quot;: 1200, &quot;height&quot;: 1800 },
+  &quot;templateImage&quot;: &quot;template.png&quot;,
   &quot;slots&quot;: [
-    { &quot;index&quot;: 1, &quot;x&quot;: 39, &quot;y&quot;: 72, &quot;w&quot;: 522, &quot;h&quot;: 360, &quot;fit&quot;: &quot;cover&quot; },
-    { &quot;index&quot;: 2, &quot;x&quot;: 39, &quot;y&quot;: 504, &quot;w&quot;: 522, &quot;h&quot;: 360, &quot;fit&quot;: &quot;cover&quot; },
-    { &quot;index&quot;: 3, &quot;x&quot;: 39, &quot;y&quot;: 936, &quot;w&quot;: 522, &quot;h&quot;: 360, &quot;fit&quot;: &quot;cover&quot; },
-    { &quot;index&quot;: 4, &quot;x&quot;: 39, &quot;y&quot;: 1368, &quot;w&quot;: 522, &quot;h&quot;: 360, &quot;fit&quot;: &quot;cover&quot; }
+    { &quot;index&quot;: 1, &quot;x&quot;: 60, &quot;y&quot;: 60, &quot;w&quot;: 480, &quot;h&quot;: 700, &quot;fit&quot;: &quot;cover&quot; },
+    { &quot;index&quot;: 2, &quot;x&quot;: 60, &quot;y&quot;: 800, &quot;w&quot;: 480, &quot;h&quot;: 700, &quot;fit&quot;: &quot;cover&quot;, &quot;zoom&quot;: 1.2, &quot;panX&quot;: 0, &quot;panY&quot;: -20 },
+    { &quot;index&quot;: 1, &quot;x&quot;: 660, &quot;y&quot;: 60, &quot;w&quot;: 480, &quot;h&quot;: 700, &quot;fit&quot;: &quot;cover&quot; },
+    { &quot;index&quot;: 2, &quot;x&quot;: 660, &quot;y&quot;: 800, &quot;w&quot;: 480, &quot;h&quot;: 700, &quot;fit&quot;: &quot;cover&quot;, &quot;rotation&quot;: 5, &quot;flip&quot;: &quot;horizontal&quot;, &quot;filter&quot;: &quot;grayscale&quot; }
   ]
 }
 </code></pre>
@@ -421,7 +422,7 @@
 <tbody>
 <tr>
 <td><code>schemaVersion</code></td>
-<td><code>1</code></td>
+<td><code>2</code>. Version 1 has <code>overlayPng</code> instead of <code>templateImage</code>, no <code>sheetMode</code> and <code>renderLayer</code>, and only the first six slot fields. It is read as a single strip with an overlay.</td>
 </tr>
 <tr>
 <td><code>id</code></td>
@@ -441,50 +442,86 @@
 </tr>
 <tr>
 <td><code>shotCount</code></td>
-<td>1 to 6, and the same as the number of slots</td>
+<td>Number of photos that guests take, 1 to 6</td>
+</tr>
+<tr>
+<td><code>sheetMode</code></td>
+<td><code>single-strip</code>: one 2x6 inch strip, printed twice. <code>two-up-sheet</code>: the whole 4x6 inch sheet, printed as it is. Its two halves may look different.</td>
 </tr>
 <tr>
 <td><code>canvas</code></td>
-<td>Exactly 600 x 1800</td>
+<td>600 x 1800 for <code>single-strip</code>, 1200 x 1800 for <code>two-up-sheet</code></td>
 </tr>
 <tr>
-<td><code>overlayPng</code></td>
-<td>Optional. PNG file in the same folder, 600 x 1800 px, transparent where photos show</td>
+<td><code>renderLayer</code></td>
+<td><code>overlay</code>: photos first, then the template with see-through holes on top. <code>underlay</code>: the template first, then the photos in their boxes on top.</td>
+</tr>
+<tr>
+<td><code>templateImage</code></td>
+<td>PNG or JPG in the same folder, exactly the size of the canvas. An <code>overlay</code> must be a PNG. Optional for an <code>overlay</code>, required for an <code>underlay</code>.</td>
+</tr>
+<tr>
+<td><code>slots</code></td>
+<td>1 to 12 entries. Each photo from 1 to <code>shotCount</code> is used at least once.</td>
 </tr>
 <tr>
 <td><code>slots[].index</code></td>
-<td>Number of the photo. Each number from 1 to <code>shotCount</code> exactly once. Photo 1 goes to the slot with <code>index</code> 1, wherever it is on the strip.</td>
+<td>Number of the photo in this slot. Photo 1 goes to every slot with <code>index</code> 1, wherever it is. The same number in both halves of a sheet makes twin strips.</td>
 </tr>
 <tr>
 <td><code>slots[].x</code>, <code>y</code>, <code>w</code>, <code>h</code></td>
-<td>Whole pixels, inside the canvas, at least 50 px wide and high</td>
+<td>Whole pixels, inside the canvas, at least 50 px wide and high. On a sheet, a slot must not cross the cut at x = 600.</td>
 </tr>
 <tr>
 <td><code>slots[].fit</code></td>
 <td><code>cover</code> fills the slot and crops the edges. <code>contain</code> shows the whole photo with a white border.</td>
 </tr>
+<tr>
+<td><code>slots[].zoom</code></td>
+<td>Optional, 1 to 4, default 1. Enlarges the photo inside its slot.</td>
+</tr>
+<tr>
+<td><code>slots[].panX</code>, <code>panY</code></td>
+<td>Optional, -100 to 100, default 0. Moves the photo by this share of the part that is cut off, so it never leaves a gap. -100 shows the left or upper edge, 100 the right or lower edge of the photo, after flipping and before turning.</td>
+</tr>
+<tr>
+<td><code>slots[].rotation</code></td>
+<td>Optional, -180 to 180 degrees clockwise, default 0. Turns the photo inside its slot. With <code>cover</code>, it is enlarged until no corner is empty.</td>
+</tr>
+<tr>
+<td><code>slots[].flip</code></td>
+<td>Optional: <code>none</code>, <code>horizontal</code>, <code>vertical</code>, or <code>both</code>. Applied after the camera setting <code>picture.flip</code>.</td>
+</tr>
+<tr>
+<td><code>slots[].filter</code></td>
+<td>Optional, one of the filters of the app. This slot keeps it, even if guests choose another filter.</td>
+</tr>
 </tbody>
 </table>
 <ul>
-<li>Unknown fields are refused, so typing mistakes are noticed. <code>strip.json</code> may have 64 KB and the picture 10 MB.</li>
-<li>At least a tenth of each slot must be see-through in the overlay.</li>
+<li>Unknown fields are refused, so typing mistakes are noticed. <code>strip.json</code> may have 64 KB and each picture 10 MB.</li>
+<li>With an <code>overlay</code>, at least a tenth of each slot must be see-through.</li>
 <li>If two designs share <code>group</code> and <code>shotCount</code>, only the first one by <code>id</code> is used.</li>
 <li>The first photo decides. The booth copies the design to <code>var/strips</code>, so changing or deleting it does not affect a strip that is being taken.</li>
 <li>The settings for frame, background, placeholder, polaroid effect, and text do not change a design. Filters, flipping, and turning by 90 degrees do.</li>
-<li>Drawing order: white canvas, photos, then the overlay on top.</li>
-<li>The filmstrip, the review, and the print all use this file. No size or count is repeated in code.</li>
-<li><code>src/Collage.php</code> draws the strip as it does today. A design is translated into its layout format. There is no second renderer.</li>
-<li>A design changes only its own folder. <code>@page</code> rules, the print sheet, and the camera code stay as they are.</li>
+<li>Drawing order: white canvas, then photos and template as <code>renderLayer</code> says. Nothing is ever drawn into the template file.</li>
+<li>The filmstrip shows <code>shotCount</code> places, not the number of slots. The filmstrip, the review, and the print all use this file. No size or count is repeated in code.</li>
+<li><code>src/Collage.php</code> draws the strip. A design is translated into its layout format. There is no second renderer.</li>
+<li>A design changes only its own folder. <code>@page</code> rules, the print sheet, and the camera code stay as they are. A <code>two-up-sheet</code> already has the size of the print sheet, so <code>PrintSheetUtility</code> prints it unchanged, on the printer that is set for strips, because it needs the cut.</li>
 </ul>
 <h2 id="strip-designs-page">Strip designs page</h2>
-<p><strong>Phase 2,</strong> agent <code>admin-customizer</code>. A page in <strong>Booth Setup</strong> to import Canva PNGs and place the photos.</p>
+<p><strong>Built.</strong> A page in <strong>Booth Setup</strong> (<code>admin/strips</code>) to import templates and place the photos.</p>
 <ul>
-<li><strong>Import:</strong> PNG only, 600 x 1800 px or the same shape and larger, then scaled down. It must have transparent areas. Anything else is refused with a clear reason.</li>
-<li><strong>Place photos:</strong> drag and resize boxes on the picture, or type X, Y, W, and H. Snap, reset, and a suggestion from the transparent areas.</li>
-<li><strong>Order:</strong> each box shows its photo number, and staff can swap them.</li>
+<li><strong>Import:</strong> PNG or JPG in the shape of a strip (1:3) or a sheet (2:3). Up to 40 MB and 40 megapixels. Larger sizes are scaled down, smaller ones are refused. The sides may differ from the exact shape by 2%, and the picture is then stretched to fit. The page suggests <code>single-strip</code> or <code>two-up-sheet</code> from the shape, and <code>overlay</code> or <code>underlay</code> from the transparency. Pictures of another shape, such as a poster that shows strips, are refused with a clear reason.</li>
+<li><strong>Place photos:</strong> drag and resize boxes on the template by touch or mouse, or type X, Y, W, and H. Snap, reset, and a suggestion from the see-through areas.</li>
+<li><strong>Twin strips:</strong> a switch keeps both halves of a sheet the same: position, photo number, and photo settings. Turned off, each half is edited on its own.</li>
+<li><strong>Order:</strong> each box shows its photo number, and staff can change or swap them.</li>
+<li><strong>Each photo:</strong> fit, zoom, pan, rotation, flip, and filter, with a sample photo.</li>
+<li><strong>Cut out photo areas:</strong> an optional helper for a template without holes. It makes the boxes, or a plain-colored area inside them, see-through and saves the result as a new file. The imported picture stays as it is.</li>
 <li><strong>Preview:</strong> drawn by the real renderer with sample photos, plus a test print.</li>
-<li><strong>Save:</strong> writes the file above, checked by the same server code that reads it. The admin login and CSRF token are required.</li>
-<li><strong>Artwork:</strong> the picture is stored unchanged. The built-in strip stays as the fallback and cannot be deleted.</li>
+<li><strong>Save:</strong> checked by the same server code that reads the file. The admin login and CSRF token are required.</li>
+<li><strong>Manage:</strong> turn on or off, rename, duplicate, and delete after a question. A deleted design stays in <code>private/strips/.deleted</code> for 30 days. The built-in strip stays as the fallback and cannot be deleted.</li>
+<li><strong>Artwork:</strong> an imported picture is never redrawn or recolored.</li>
 </ul>
               
             </div>

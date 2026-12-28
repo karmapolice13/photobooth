@@ -110,8 +110,6 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../faq/go2rtc-troubleshooting/">GO2RTC Troubleshooting</a>
                   </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../faq/ai-themes/">AI Themes</a>
-                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Customize & Extend</span></p>
               <ul>
@@ -179,7 +177,7 @@
 <li><strong>Updates take one double click.</strong> <strong>Update Booth</strong> downloads, checks, and installs a release, and the old version comes back if the new one fails. It is not tested on Windows yet and needs a first release.</li>
 <li><strong>QR on the guest's phone needs a real test.</strong> The network address and the Wi-Fi code are built. A router and real phones are still needed.</li>
 <li><strong>Cloud features are optional.</strong> Online galleries, SMS, and remote dashboards are not needed to run an event.</li>
-<li><strong>Cost:</strong> LumaBooth for Windows is listed at $17 a month billed yearly (about $204 a year) or $49.99 month to month [1]. This fork has no licence fee. Printing, a router, and optional AI services still cost money.</li>
+<li><strong>Cost:</strong> LumaBooth for Windows is listed at $17 a month billed yearly (about $204 a year) or $49.99 month to month [1]. This fork has no licence fee. Printing and a router still cost money.</li>
 </ul>
 <h2 id="names-and-method">Names and method</h2>
 <ul>
@@ -253,8 +251,8 @@
 <tr>
 <td>Green screen</td>
 <td>Yes [4]</td>
-<td><strong>Present.</strong> <code>chroma/</code>, <code>assets/js/chromakeying.js</code></td>
-<td>Yes</td>
+<td><strong>Removed</strong> in 1.2.0</td>
+<td>-</td>
 </tr>
 </tbody>
 </table>
@@ -363,13 +361,13 @@
 <tr>
 <td>Email</td>
 <td>Yes [12]</td>
-<td><strong>Present.</strong> <code>api/sendPic.php</code>, with your own SMTP account</td>
-<td>Needs internet to send</td>
+<td><strong>Removed</strong> in 1.2.0. Guests use the local QR code</td>
+<td>-</td>
 </tr>
 <tr>
 <td>Retry when internet returns</td>
 <td>Yes for email and SMS; the Windows source is from 2014 [12]</td>
-<td><strong>Present.</strong> Server outbox for FTP and email (<code>src/Service/OutboxService.php</code>)</td>
+<td><strong>Present.</strong> Server outbox for the FTP upload (<code>src/Service/OutboxService.php</code>)</td>
 <td>Yes, it waits</td>
 </tr>
 <tr>
@@ -430,7 +428,7 @@
 <tr>
 <td>Operator recovery menu</td>
 <td>Not confirmed</td>
-<td><strong>Present.</strong> Staff panel: restart the camera, print again, send waiting items, reload (<code>assets/js/staffpanel.js</code>, <code>api/staff.php</code>). Off by default. It cannot show paper or printer errors.</td>
+<td><strong>Present.</strong> Staff panel: restart the camera, print again, send waiting uploads, reload (<code>assets/js/staffpanel.js</code>, <code>api/staff.php</code>). Off by default. It cannot show paper or printer errors.</td>
 <td>Yes</td>
 </tr>
 <tr>
@@ -491,7 +489,7 @@
 <tr>
 <td>Consent, disclaimer, survey</td>
 <td>Yes [15]</td>
-<td><strong>Missing.</strong> There is only a notice for AI uploads</td>
+<td><strong>Missing</strong></td>
 <td>-</td>
 </tr>
 <tr>
@@ -503,14 +501,14 @@
 <tr>
 <td>Counters</td>
 <td>Sharing status in LumaShare [11]</td>
-<td><strong>Partial.</strong> Print count, file counts, and AI use</td>
+<td><strong>Partial.</strong> Print count and file counts</td>
 <td>Yes</td>
 </tr>
 <tr>
 <td>AI portraits</td>
 <td>20 free, then $0.10 each [1]</td>
-<td><strong>Present.</strong> Several paid services, or ComfyUI on your own hardware (<code>src/Ai/ComfyUiAdapter.php</code>)</td>
-<td>Only with ComfyUI and a strong enough PC</td>
+<td><strong>Removed</strong> in 1.2.0</td>
+<td>-</td>
 </tr>
 </tbody>
 </table>
@@ -527,7 +525,7 @@
 <h2 id="must-have-parity-and-paid-features">Must-have parity and paid features</h2>
 <p><strong>Must have, offline and free</strong></p>
 <ul>
-<li><strong>Built:</strong> capture, countdown, strips, retake, filters, frames, camera recovery, safe reset, idle screen, branding, doubled print sheets, staff panel, Windows setup, upload and email retry.</li>
+<li><strong>Built:</strong> capture, countdown, strips, retake, filters, frames, camera recovery, safe reset, idle screen, branding, doubled print sheets, staff panel, Windows setup, and upload retry.</li>
 <li><strong>Works after manual setup:</strong> QR that opens on phones without internet, the staff panel, and the admin login.</li>
 <li><strong>To verify on the real booth:</strong> the Canon, printing, cutting, and copies on the HiTi.</li>
 <li><strong>To build:</strong> clear guest screens, a clear message when no print comes out, and a safe one-click update.</li>
@@ -548,8 +546,8 @@
 <td>Replace</td>
 </tr>
 <tr>
-<td>SMS and WhatsApp</td>
-<td>QR or email</td>
+<td>SMS, WhatsApp, and email</td>
+<td>Local QR</td>
 <td>Skip</td>
 </tr>
 <tr>
@@ -569,8 +567,8 @@
 </tr>
 <tr>
 <td>AI portraits</td>
-<td>ComfyUI on a suitable PC, or leave it off</td>
-<td>Optional</td>
+<td>None</td>
+<td>Skip</td>
 </tr>
 <tr>
 <td>LumaShare station</td>
@@ -591,7 +589,7 @@
 </thead>
 <tbody>
 <tr>
-<td>Retry queue for FTP and email</td>
+<td>Retry queue for the FTP upload</td>
 <td><code>src/Service/OutboxService.php</code>, <code>api/outbox.php</code></td>
 </tr>
 <tr>

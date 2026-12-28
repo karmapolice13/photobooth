@@ -100,6 +100,8 @@
     <ul class="current">
     <li class="toctree-l2"><a class="reference internal" href="#what-it-can-show">What it can show</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#add-pictures-and-videos">Add pictures and videos</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#text-overlay-and-styling">Text overlay and styling</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#timing">Timing</a>
@@ -117,8 +119,6 @@
                   <li class="toctree-l1"><a class="reference internal" href="../gphoto2-troubleshooting/">gphoto2 Troubleshooting</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../go2rtc-troubleshooting/">GO2RTC Troubleshooting</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../ai-themes/">AI Themes</a>
                   </li>
               </ul>
               <p class="caption"><span class="caption-text">Customize & Extend</span></p>
@@ -182,9 +182,17 @@
 <ul>
 <li><strong>Image</strong>: Display a single image. Use <code>Screensaver image path</code>.</li>
 <li><strong>Video</strong>: Loop a single video. Use <code>Screensaver video path</code>.</li>
-<li><strong>Folder</strong>: Cycle through images in the configured folder. Set <strong>Folder path</strong> to a directory relative to the Photobooth root, for example <code>private/screensavers/</code> (the default) or <code>private/event/screensavers/</code>. Supported: <code>.jpg</code>, <code>.jpeg</code>, <code>.png</code>, <code>.gif</code>.</li>
+<li><strong>Folder</strong>: Cycle through images in the configured folder. Set <strong>Folder path</strong> to a directory relative to the Photobooth root, for example <code>private/screensavers/</code> (the default) or <code>private/event/screensavers/</code>. Supported: <code>.jpg</code>, <code>.jpeg</code>, <code>.png</code>, <code>.gif</code>. Backslashes and the full path also work.</li>
 <li><strong>Gallery</strong>: Cycle through gallery photos guests already took; falls back to the image path if the gallery is empty.</li>
 </ul>
+<h2 id="add-pictures-and-videos">Add pictures and videos</h2>
+<ol>
+<li>Open <strong>General</strong> in the admin panel and choose <strong>Open Photobooth files uploader</strong>.</li>
+<li>Choose the folder <strong>screensavers</strong>, select your pictures or MP4 videos, and click <strong>Upload</strong>.</li>
+<li>Reload the admin panel. The files are now in the picture and video choosers.</li>
+</ol>
+<p>Spaces and special characters in the names are replaced, so <code>photo (1).jpg</code> becomes <code>photo_1.jpg</code>. The page checks the size and the number of the files before it sends them, and lists every file that was not saved with the reason.</p>
+<p>If the folder is missing or has no pictures, guests keep seeing the start page, and the screensaver starts by itself once there are pictures. <strong>Open preview</strong> in the <strong>Screensaver</strong> section tells you when the folder is empty and how to add pictures. The preview uses the saved settings, so save first.</p>
 <h2 id="text-overlay-and-styling">Text overlay and styling</h2>
 <ul>
 <li>Optional <strong>Screensaver text</strong> shows on top of the media.</li>

@@ -228,8 +228,6 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../faq/go2rtc-troubleshooting/">GO2RTC Troubleshooting</a>
                   </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../faq/ai-themes/">AI Themes</a>
-                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Customize & Extend</span></p>
               <ul>
@@ -303,6 +301,10 @@ An updated FAQ can always be found at <a href="http://localhost/faq">localhost/f
 <ul>
 <li>Add your own strip designs as folders in <code>private/strips/</code>, each with its own artwork and 1 to 6 photos. The booth checks them, counts the photos, and leaves out broken designs. See <a href="../faq/custom-collage/#strip-designs">Strip designs</a>.</li>
 <li>With more than one strip design, <strong>Tap to start</strong> and <strong>Retake</strong> ask guests for a design and, for designs of the same group, for the number of photos.</li>
+<li>Strip designs can be whole 4x6 inch sheets with two different strips, use artwork without holes, show a photo in several places, and zoom, move, turn, flip, or filter it there. Designs from before still work. See <a href="../faq/custom-collage/#strip-designs">Strip designs</a>.</li>
+<li>New page <strong>Strip Designs</strong> in the admin panel: import a PNG or JPG from Canva, place the photos by mouse or touch, adjust each photo, see the finished picture, and print a test sheet. Unsaved work is kept in the browser. See <a href="../faq/custom-collage/#strip-designs">Strip designs</a>.</li>
+<li>Every setting in the admin panel has a <strong>?</strong> button that explains what it does, by mouse, touch, or keyboard. The explanation always stays inside the window, and many texts are clearer and name the value for the Windows booth. Other languages keep their texts until they are translated.</li>
+<li>The cards of the strip designs show a 4x6 inch sheet as two strips with a gap, and all previews have the same height.</li>
 <li>Calmer guest screens in one booth font: a large <strong>Tap to start</strong> button under the logo, messages on a dark label at the edge of the live picture, <strong>Looks good</strong> and <strong>Start over</strong> on the photo review, and a result page with a large <strong>Print</strong> button. The result page has a plain background instead of the blurred photo, and buttons that are turned off leave no gap. Other languages show the new labels in English until they are translated.</li>
 <li>Show the countdown as a ring in the corner, and the photos of a collage as a filmstrip along the lower edge.</li>
 <li>Set a longer countdown before the first photo of a collage. Until it is set, all photos use the same countdown.</li>
@@ -320,10 +322,20 @@ An updated FAQ can always be found at <a href="http://localhost/faq">localhost/f
 <li>The result picture fills its space by default (100% instead of 60%). A size saved in the admin panel is kept.</li>
 <li>Send the processing request again when the connection was lost for a moment.</li>
 <li>The Windows shortcuts are now in one desktop folder, <strong>Sulyap Talâ Booth</strong>, and each has its own icon. <strong>Backup Booth</strong> is new. The next update moves the old shortcuts and keeps your own.</li>
-<li><strong>Update Booth</strong> in this folder looks for a new release, compares its checksum, and installs it after a confirmation. Photos and settings stay, and the old version comes back if the new one does not work. <code>previous-booth.cmd</code> goes back one version.</li>
+<li><strong>Update Booth</strong> in this folder looks for a new release, compares its checksum, and installs it after a confirmation. Photos and settings stay, and the old version comes back if the new one does not work. <code>previous-booth.cmd</code> goes back one version. When there is nothing new, it names the folder where it looks for a ZIP.</li>
 <li>The version check in the admin panel asks this fork and says so when there is no internet. Releases carry their real version number and a SHA-256 file.</li>
 <li>Fixed <code>view.php</code> and <code>package-lock.json</code> missing from release packages. <code>view.php</code> is the page behind the QR code.</li>
-<li>Optional staff panel behind a PIN: tap the hidden corner of the start page six times to restart or choose the camera, print one of the last photos again, send waiting uploads and e-mails, or reload the booth. Turn it on under <strong>Admin → Login</strong>.</li>
+<li>Removed AI styles, e-mail, Magic Greenscreen, and the green screen (chroma keying). Guests get their photos with the QR code. A booth with these settings keeps working. They stay in <code>config/my.config.inc.php</code> without effect, and your files stay in place. Custom scripts no longer get the photo style <code>chroma</code> or <code>$vars['isChroma']</code>.</li>
+<li>Optional staff panel behind a PIN: tap the hidden corner of the start page six times to restart or choose the camera, print one of the last photos again, send waiting uploads, or reload the booth. Turn it on under <strong>Admin → Login</strong>.</li>
+<li>The admin panel asks before you leave with unsaved changes: with the home button, a link in the menu, the back button of the browser, or when closing the tab.</li>
+<li>The menu of the admin panel marks the section on the screen, also short sections and the last one. The back button of the browser leaves the page instead of going through all sections.</li>
+<li>After saving, the admin panel lists the settings that were turned off because they need another setting, for example the logo without a picture.</li>
+<li>Clear messages in the admin panel: a refused setting is shown and marked in red, deleting a theme, reboot, and shutdown ask first, and a failed reset, rebuild, theme import, or version check says so.</li>
+<li>With an empty screensaver folder, guests stay on the start page, and the preview explains how to add pictures.</li>
+<li>The admin panel names the setting when something cannot be saved, for example a login without a password or PIN, a PIN that does not have 4 digits, or a number field without a number. Nothing is saved until it is corrected.</li>
+<li>The file uploader accepts names with spaces and special characters, videos for the screensaver, and TTF fonts. Files get a safe name, never replace other files, and every refused file shows the reason. The size and the number of files are checked before the upload starts.</li>
+<li>The admin panel on Windows no longer shows the settings and buttons that only work on Linux: hardware buttons, USB sync, reboot, and shutdown. Stored values stay.</li>
+<li>The Windows setup takes the time zone from Windows for a new booth. Existing settings stay.</li>
 <li>Recover from a missing, busy, blocked or frozen device cam. Guests see what is wrong, and an unplugged camera continues by itself, also during a collage.</li>
 <li>Choose the device cam of a booth on the preview test page.</li>
 <li>Print 4x6 inch sheets at 300 DPI. Single 2x6 inch strips are printed twice per sheet for printers that cut them, and can use their own printer entry. The new layout <code>1x4-02</code> has even margins.</li>
@@ -335,11 +347,11 @@ An updated FAQ can always be found at <a href="http://localhost/faq">localhost/f
 <li>Fixed <strong>Retake</strong> after the last photo of a collage, which did nothing.</li>
 <li>Set the network address of the booth, so QR codes open on phones while the booth itself runs on <code>localhost</code>. The admin panel says when phones cannot open the code.</li>
 <li>Optionally show a second QR code that lets guests join the Wi-Fi. The Wi-Fi name moved from <strong>General</strong> to <strong>QR Code</strong>.</li>
-<li>Uploads and e-mails wait in an outbox and are sent again when the internet is back. Guests no longer wait for them. The debug panel shows what is waiting.</li>
-<li>Fixed the e-mail security setting, which was ignored. <code>SSL</code> now works, and <code>TLS</code> now requires an encrypted connection.</li>
+<li>Uploads wait in an outbox and are sent again when the internet is back. Guests no longer wait for them. The debug panel shows what is waiting.</li>
+<li>Fixed the text color of the buttons on the online gallery page.</li>
 <li>Process photos while the shutter animation plays, and process a continuous collage right after its last shot.</li>
 <li>Returning to the start page reuses downloaded files. The reload button and key still download everything again.</li>
-<li>The browser only receives the settings it needs. Commands, server paths, access rules, mail and FTP details stay on the server. Custom scripts that read them from <code>config</code> need to be adjusted.</li>
+<li>The browser only receives the settings it needs. Commands, server paths, access rules, and FTP details stay on the server. Custom scripts that read them from <code>config</code> need to be adjusted.</li>
 <li>Keep the device cam open between the shots of a collage, retakes, and the next guest, and close it after 3 minutes. A camera that starts slowly no longer repeats a whole countdown without a message.</li>
 <li>The staff panel notices a camera that is asleep or frozen.</li>
 <li>The booth stays responsive while a photo is taken or processed. Repeated requests return the same photo or collage, and the single photos are only removed once the collage is saved.</li>
@@ -374,6 +386,9 @@ An updated FAQ can always be found at <a href="http://localhost/faq">localhost/f
 </ul>
 <p><strong>Bug fixes</strong></p>
 <ul>
+<li><strong>Capture screenshot</strong> stays on when another preview mode is chosen for a while, so the device cam takes photos again afterwards.</li>
+<li>The screensaver folder can be written with backslashes or with its full path. A missing or empty folder no longer shows sample pictures, and the reason is in the log.</li>
+<li>Save a photo rotation below 0, and an empty collage frame, which turns the frame off.</li>
 <li>Photobooth no longer ends up on a browser error page when it reloads while the server is unreachable. It shows a reconnecting message and continues once the server is back.</li>
 <li>Restart when guests leave an unfinished collage. The time can be changed under <strong>Admin → Collage</strong> (default 120 seconds, <code>0</code> = disabled).</li>
 <li>Logs can no longer be opened in a browser. They moved from <code>var/log/*.log</code> to <code>var/log/*.log.php</code>, and existing logs are moved automatically. The debug panel shows them as before. Session tokens are no longer logged.</li>

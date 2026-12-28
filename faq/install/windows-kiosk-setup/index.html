@@ -174,8 +174,6 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../faq/go2rtc-troubleshooting/">GO2RTC Troubleshooting</a>
                   </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../../faq/ai-themes/">AI Themes</a>
-                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Customize & Extend</span></p>
               <ul>
@@ -344,7 +342,8 @@ $config = [
 ];
 '@
 </code></pre>
-<p>This sets up strips of four photos, retakes, browser printing, and the check for a sleeping camera. Single photos and the gallery are off. You can change everything later in the admin panel.</p>
+<p>This sets up strips of four photos, retakes, browser printing, and the check for a sleeping camera. Single photos and the gallery are off. You can change everything later in the admin panel. Tap <strong>?</strong> on a setting to read what it does.</p>
+<p>The setup script also takes the time zone from Windows. If you use this block instead, choose <strong>General → Timezone</strong> in the admin panel after step 1.6. Windows has one time zone for Singapore, Kuala Lumpur, and Manila. The setup script uses <code>Asia/Manila</code> for it.</p>
 <p>Use this block only for a new installation. It replaces existing settings.</p>
 <h3 id="16-start-the-server">1.6 Start the server</h3>
 <pre><code class="language-powershell">cd C:\Apache24\bin
@@ -626,7 +625,7 @@ Start-Service Apache2.4
 </tr>
 <tr>
 <td><strong>Send now</strong></td>
-<td>Uploads or e-mails are waiting. This is only shown if you use them.</td>
+<td>Uploads are waiting. This is only shown if you use them.</td>
 </tr>
 <tr>
 <td><strong>Reload booth</strong></td>
