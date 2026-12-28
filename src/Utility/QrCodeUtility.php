@@ -2,10 +2,12 @@
 
 namespace Photobooth\Utility;
 
+use Endroid\QrCode\Bacon\MatrixFactory;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Encoding\Encoding;
 use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\Label\Margin\Margin;
+use Endroid\QrCode\QrCode;
 use Endroid\QrCode\RoundBlockSizeMode;
 use Endroid\QrCode\Writer\PngWriter;
 use Endroid\QrCode\Writer\Result\ResultInterface;
@@ -31,5 +33,26 @@ class QrCodeUtility
         $result = $builder->build();
 
         return $result;
+    }
+
+    /**
+     * A code for a link of about 400 characters. Such a code is dense, so it uses the lowest error correction, which
+     * is enough for a clean screen, and every module has the same whole number of pixels.
+     */
+    public static function createForLongLink(string $text, int $pixelsPerModule = 8): ResultInterface
+    {
+        $encoding = new Encoding('ISO-8859-1');
+        $modules = (new MatrixFactory())->create(new QrCode($text, $encoding, ErrorCorrectionLevel::Low, 1000))->getBlockCount();
+
+        return (new Builder(
+            writer: new PngWriter(),
+            data: $text,
+            encoding: $encoding,
+            errorCorrectionLevel: ErrorCorrectionLevel::Low,
+            size: $modules * $pixelsPerModule,
+            // The quiet zone of the standard
+            margin: 4 * $pixelsPerModule,
+            roundBlockSizeMode: RoundBlockSizeMode::Margin
+        ))->build();
     }
 }

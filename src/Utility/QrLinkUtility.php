@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Photobooth\Utility;
 
+use Photobooth\Service\DownloadService;
 use Photobooth\Service\RemoteStorageService;
 
 /**
@@ -12,7 +13,25 @@ use Photobooth\Service\RemoteStorageService;
 final class QrLinkUtility
 {
     /**
-     * Full link to a photo. A relative QR URL uses the network address of the
+     * Link for the QR code that a guest scans: the online download, if the strip has one, or the photo on the booth.
+     * Null for a strip that the guest deleted. The online link is secret, so never log or cache it.
+     *
+     * @param array<string, mixed> $config
+     * @return array{url: string, online: bool}|null
+     */
+    public static function forGuest(array $config, string $filename): ?array
+    {
+        $downloads = DownloadService::getInstance();
+        $url = $downloads->getLink($filename);
+        if ($url !== null) {
+            return ['url' => $url, 'online' => true];
+        }
+
+        return $downloads->getStatus($filename)['state'] === 'canceled' ? null : ['url' => self::forPhoto($config, $filename), 'online' => false];
+    }
+
+    /**
+     * Full link to a photo on the booth. A relative QR URL uses the network address of the
      * booth, because the booth itself usually runs on localhost.
      *
      * @param array<string, mixed> $config

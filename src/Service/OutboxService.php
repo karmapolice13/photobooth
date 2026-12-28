@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Photobooth\Service;
 
 use Photobooth\Enum\FolderEnum;
+use Photobooth\Exception\DownloadStorageException;
 use Photobooth\Logger\NamedLogger;
 use Photobooth\Utility\ProtectedJsonFile;
 
@@ -19,6 +20,10 @@ class OutboxService
 {
     private const TYPE_UPLOAD = 'upload';
     private const TYPE_DELETE = 'delete';
+    /** For the QR download. Other names than for FTP, so version 1.2.0 leaves these jobs alone after a step back. */
+    public const TYPE_ONLINE_UPLOAD = 'online_upload';
+    public const TYPE_ONLINE_DELETE = 'online_delete';
+    private const ONLINE_TYPES = [self::TYPE_ONLINE_UPLOAD, self::TYPE_ONLINE_DELETE];
 
     private const FIRST_DELAY = 30;
     private const MAX_DELAY = 300;
@@ -26,7 +31,7 @@ class OutboxService
     private readonly string $directory;
     private readonly NamedLogger $logger;
 
-    public function __construct(private readonly ?RemoteStorageService $remoteStorage = null)
+    public function __construct(private readonly ?RemoteStorageService $remoteStorage = null, private readonly ?DownloadService $downloads = null)
     {
         $this->directory = FolderEnum::VAR->absolute() . DIRECTORY_SEPARATOR . 'outbox';
         $this->logger = LoggerService::getInstance()->getLogger('outbox');
@@ -43,7 +48,20 @@ class OutboxService
     }
 
     /**
-     * @param array<string, string> $job
+     * Only DownloadService calls this. It decides again if the job is still needed when it is sent.
+     */
+    public function addOnlineUpload(string $file, string $folder, int $revision): bool
+    {
+        return $this->add(['type' => self::TYPE_ONLINE_UPLOAD, 'file' => $file, 'folder' => $folder, 'revision' => $revision]);
+    }
+
+    public function addOnlineDeletion(string $file, string $folder, string $storage): bool
+    {
+        return $this->add(['type' => self::TYPE_ONLINE_DELETE, 'file' => $file, 'folder' => $folder, 'storage' => $storage]);
+    }
+
+    /**
+     * @param array<string, string|int> $job
      */
     private function add(array $job): bool
     {
@@ -101,7 +119,7 @@ class OutboxService
                 continue;
             }
             // E-mails of version 1.1.0 stay in the folder, but are never sent.
-            if (isset($job['file'], $job['folder']) && in_array($job['type'] ?? '', [self::TYPE_UPLOAD, self::TYPE_DELETE], true)) {
+            if (isset($job['file'], $job['folder']) && in_array($job['type'] ?? '', [self::TYPE_UPLOAD, self::TYPE_DELETE, ...self::ONLINE_TYPES], true)) {
                 $jobs[basename($path, '.php')] = $job;
             }
         }
@@ -112,6 +130,19 @@ class OutboxService
     public function countPending(): int
     {
         return count($this->getJobs());
+    }
+
+    public function countOnline(): int
+    {
+        return count(array_filter($this->getJobs(), self::isOnline(...)));
+    }
+
+    /**
+     * @param array<string, mixed> $job
+     */
+    private static function isOnline(array $job): bool
+    {
+        return in_array($job['type'], self::ONLINE_TYPES, true);
     }
 
     /**
@@ -125,9 +156,13 @@ class OutboxService
         }
         try {
             $end = time() + $maxSeconds;
+            $dead = [];
             do {
-                $jobs = $this->getDueJobs();
+                $jobs = array_filter($this->getDueJobs(), static fn (array $job): bool => !in_array(self::isOnline($job), $dead, true));
                 foreach ($jobs as $id => $job) {
+                    if (in_array(self::isOnline($job), $dead, true)) {
+                        continue;
+                    }
                     // The job may have been cancelled since the list was read.
                     if (!is_file($this->path($id))) {
                         continue;
@@ -136,8 +171,8 @@ class OutboxService
                         return;
                     }
                     if (!$this->send($id, $job)) {
-                        // Do not wait for the same dead connection again. The other jobs stay due.
-                        return;
+                        // Do not wait for the same dead connection again. Its other jobs stay due.
+                        $dead[] = self::isOnline($job);
                     }
                 }
             } while ($jobs !== []);
@@ -180,6 +215,10 @@ class OutboxService
         // Only the latest upload or deletion of a photo counts.
         $latest = [];
         foreach ($jobs as $id => $job) {
+            // DownloadService knows by itself which upload is the latest, also if the clock was changed.
+            if (self::isOnline($job)) {
+                continue;
+            }
             $key = $job['folder'] . '/' . $job['file'];
             if (isset($latest[$key])) {
                 $this->remove($latest[$key]);
@@ -189,7 +228,7 @@ class OutboxService
         }
 
         if (!ConfigurationService::getInstance()->getConfiguration()['ftp']['enabled']) {
-            return [];
+            $jobs = array_filter($jobs, self::isOnline(...));
         }
         $now = time();
         // A longer wait than possible means that the clock was changed.
@@ -207,7 +246,7 @@ class OutboxService
     private function send(string $id, array $job): bool
     {
         $image = FolderEnum::IMAGES->absolute() . DIRECTORY_SEPARATOR . $job['file'];
-        if ($job['type'] !== self::TYPE_DELETE && !is_file($image)) {
+        if ($job['type'] === self::TYPE_UPLOAD && !is_file($image)) {
             $this->logger->info('The photo was deleted, so it is not sent.', ['type' => $job['type'], 'file' => $job['file']]);
             $this->remove($id);
 
@@ -218,6 +257,7 @@ class OutboxService
             match ($job['type']) {
                 self::TYPE_UPLOAD => $this->remoteStorage()->upload($job['file'], $image, FolderEnum::THUMBS->absolute() . DIRECTORY_SEPARATOR . $job['file'], $job['folder']),
                 self::TYPE_DELETE => $this->remoteStorage()->deletePhoto($job['file'], $job['folder']),
+                default => $this->downloads()->process($job),
             };
             $this->remove($id);
 
@@ -225,6 +265,9 @@ class OutboxService
         } catch (\Throwable $e) {
         }
 
+        if (self::isOnline($job)) {
+            $this->downloads()->markDelayed($job, $e instanceof DownloadStorageException ? $e->reason : DownloadStorageException::FILE);
+        }
         // Keep account names that look like an address out of the log.
         $error = (string) preg_replace('/[^\s<>()\[\]"\':,;]+@[^\s<>()\[\]"\':,;]+/', '…', strip_tags(mb_scrub($e->getMessage())));
         $job['attempts']++;
@@ -249,6 +292,18 @@ class OutboxService
         foreach ($this->getJobs() as $id => $job) {
             if ($job['type'] === self::TYPE_UPLOAD) {
                 $this->remove($id);
+            } elseif ($job['type'] === self::TYPE_ONLINE_UPLOAD) {
+                $this->downloads()->cancel($job['file']);
+                $this->remove($id);
+            }
+        }
+    }
+
+    public function clearOnline(): void
+    {
+        foreach ($this->getJobs() as $id => $job) {
+            if (self::isOnline($job)) {
+                $this->remove($id);
             }
         }
     }
@@ -268,6 +323,11 @@ class OutboxService
     private function remoteStorage(): RemoteStorageService
     {
         return $this->remoteStorage ?? RemoteStorageService::getInstance();
+    }
+
+    private function downloads(): DownloadService
+    {
+        return $this->downloads ?? DownloadService::getInstance();
     }
 
     public static function getInstance(): self
