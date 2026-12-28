@@ -58,7 +58,7 @@ final class AnimatedGif
 
         [$colorTable, $colorBits, $data] = self::split($gif);
         $this->content .= "\x21\xF9\x04\x04" . pack('v', $this->delay) . "\x00\x00"
-            . "\x2C" . pack('v4', 0, 0, $width, $height) . chr(0x80 | $colorBits) . $colorTable
+            . "\x2C" . pack('v4', 0, 0, $width, $height) . pack('C', 0x80 | $colorBits) . $colorTable
             . $data;
         $this->width = $width;
         $this->height = $height;
