@@ -149,7 +149,7 @@ Open <http://localhost> in a browser. You should see the Sulyap Talâ start page
 
 Use Google Chrome: <https://www.google.com/chrome/>. Edge also works, but its kiosk mode forgets the camera choice at every start.
 
-This block creates two desktop shortcuts and starts the booth with Windows. Run it in **Terminal (Admin)** while signed in as the Windows user of the booth:
+This block creates two shortcuts in the folder **Sulyap Talâ Booth** on the desktop and starts the booth with Windows. Run it in **Terminal (Admin)** while signed in as the Windows user of the booth:
 
 ```powershell
 New-Item -ItemType Directory -Force "C:\photobooth" | Out-Null
@@ -170,17 +170,22 @@ Set-Content -Path "C:\photobooth\setup-booth.cmd" -Encoding Ascii -Value @'
 start "" "C:\Program Files\Google\Chrome\Application\chrome.exe" --user-data-dir="C:\photobooth\chrome" --no-first-run --no-default-browser-check --new-window http://localhost/admin http://localhost/test/preview.php http://localhost
 '@
 
+$folder = "$([Environment]::GetFolderPath('Desktop'))\Sulyap Tal$([char]0xE2) Booth"
+New-Item -ItemType Directory -Force $folder | Out-Null
 $shell = New-Object -ComObject WScript.Shell
 $links = @{
-    "$([Environment]::GetFolderPath('Desktop'))\Photo Booth.lnk" = "C:\photobooth\start-booth.cmd"
-    "$([Environment]::GetFolderPath('Desktop'))\Booth Setup.lnk" = "C:\photobooth\setup-booth.cmd"
+    "$folder\Photo Booth.lnk" = "C:\photobooth\start-booth.cmd"
+    "$folder\Booth Setup.lnk" = "C:\photobooth\setup-booth.cmd"
     "$([Environment]::GetFolderPath('Startup'))\Photo Booth.lnk" = "C:\photobooth\start-booth.cmd"
 }
 foreach ($link in $links.Keys) {
-    $shortcut = $shell.CreateShortcut($link)
+    # Windows cannot always save a shortcut directly in a folder with an accent in its name.
+    $shortcut = $shell.CreateShortcut("C:\photobooth\new-shortcut.lnk")
     $shortcut.TargetPath = $links[$link]
     $shortcut.WindowStyle = 7
     $shortcut.Save()
+    Copy-Item "C:\photobooth\new-shortcut.lnk" $link -Force
+    Remove-Item "C:\photobooth\new-shortcut.lnk"
 }
 ```
 
@@ -192,6 +197,8 @@ foreach ($link in $links.Keys) {
 Close one before you open the other. Both share the same Chrome profile, and Chrome only reads the options when it starts.
 
 To check automatic start, press **Win+R**, type `shell:startup`, and press Enter. **Photo Booth** must be in the folder.
+
+The setup script also adds **Update Booth**, **Backup Booth**, and an [icon for each shortcut](https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md#shortcuts).
 
 **Edge instead of Chrome:** replace the last line of `start-booth.cmd` with this one. Edge starts a private session, so it uses the first camera it finds.
 
@@ -367,7 +374,7 @@ If the corner does nothing, check that **Show Admin Shortcut** is on under **Fro
 | Stuck prints | **Settings → Printers & scanners → HiTi → Open print queue**, then cancel them |
 | Shut down | **Alt+F4**, then **Start → Power → Shut down**. Never pull the plug during a print. |
 
-If you used the setup script, double-click `backup-booth.cmd` in `C:\photobooth` instead of the block below.
+If you used the setup script, double-click **Backup Booth** in the folder on the desktop instead of the block below.
 
 **Backup:** plug in a USB drive and change `E:` to its letter:
 
@@ -380,9 +387,9 @@ foreach ($folder in "data", "config", "private") {
 
 The backup contains guest photos and passwords, so keep the drive safe.
 
-**Update:** double-click **Update booth** on the desktop. It looks for a new version and asks before it installs anything. Your photos and settings stay, and the old version comes back if the new one does not work.
+**Update:** open the folder **Sulyap Talâ Booth** on the desktop and double-click **Update Booth**. It looks for a new version and asks before it installs anything. Your photos and settings stay, and the old version comes back if the new one does not work.
 
-If you installed the booth without the setup script, or before **Update booth** existed, follow [Once only: get the updater](https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md#once-only-get-the-updater-on-a-booth-that-was-set-up-before).
+If you installed the booth without the setup script, or before **Update Booth** existed, follow [Once only: get the updater](https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md#once-only-get-the-updater-on-a-booth-that-was-set-up-before).
 
 ## Troubleshooting
 

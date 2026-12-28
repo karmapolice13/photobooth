@@ -18,6 +18,32 @@ test('Windows scripts use ASCII and Windows line endings', () => {
     }
 });
 
+test('Every shortcut has an icon in all sizes', () => {
+    const setup = read('setup-sulyaptala.ps1');
+    const names = [...new Set(setup.match(/booth-\w+\.ico/g))].sort();
+    const folderNames = fs.readdirSync(path.join(folder, 'icons'));
+    assert.deepEqual(names, folderNames.filter((name) => name.endsWith('.ico')).sort());
+    assert.equal(names.length, 4);
+    for (const name of names) {
+        assert.ok(fs.existsSync(path.join(folder, 'icons/source', name.replace('.ico', '.svg'))), name);
+        const data = fs.readFileSync(path.join(folder, 'icons', name));
+        assert.deepEqual([data.readUInt16LE(0), data.readUInt16LE(2)], [0, 1], name);
+        const sizes = Array.from({ length: data.readUInt16LE(4) }, (_, index) => {
+            const at = 6 + index * 16;
+            const size = data[at] || 256;
+            const start = data.readUInt32LE(at + 12);
+            assert.ok(start + data.readUInt32LE(at + 8) <= data.length, name);
+            // A PNG or a bitmap of the same width
+            const isPng = data.toString('latin1', start + 1, start + 4) === 'PNG';
+            assert.equal(isPng ? data.readUInt32BE(start + 16) : data.readUInt32LE(start + 4), size, name);
+            return size;
+        });
+        assert.deepEqual(sizes, [16, 24, 32, 48, 64, 128, 256], name);
+    }
+    const pack = fs.readFileSync(path.join(root, 'scripts/pack-build.js'), 'utf8');
+    assert.ok(pack.includes("archive.directory('resources')"));
+});
+
 test('Every label in the .cmd files exists', () => {
     for (const name of scripts.filter((file) => file.endsWith('.cmd'))) {
         const text = read(name);

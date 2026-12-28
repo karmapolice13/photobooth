@@ -1398,7 +1398,7 @@
   "toggleFullscreen": "Toggle Fullscreen",
   "translate": "Translate",
   "update_available": "There is an update available.",
-  "update_available_howto": "Close the booth and double-click Update booth on the desktop.",
+  "update_available_howto": "Close the booth, open the folder Sulyap Talâ Booth on the desktop, and double-click Update Booth.",
   "update_check_failed": "Could not check for updates. The booth works without internet.",
   "upload": "Upload",
   "upload_error": "An error occurred while uploading your file(s)!",

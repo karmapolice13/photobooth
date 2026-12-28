@@ -145,7 +145,7 @@ In Windows, turn off sleep, notifications, and **USB selective suspend**. Set th
 
 ## Updates
 
-Double-click **Update booth** on the desktop. It shows the installed and the new version and asks before it installs anything. Photos and settings stay, and the old version comes back if the new one does not work. The booth never updates by itself, and it needs the internet only for this step.
+Open the folder **Sulyap Talâ Booth** on the desktop and double-click **Update Booth**. It shows the installed and the new version and asks before it installs anything. Photos and settings stay, and the old version comes back if the new one does not work. The booth never updates by itself, and it needs the internet only for this step.
 
 `C:\photobooth\previous-booth.cmd` goes back to the version before the last update. The [setup README](https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md#update) has all steps.
 
@@ -186,7 +186,9 @@ Run it on the real booth with the internet unplugged.
 
 ### Update
 
-- [ ] **Update booth** installs a new version. Photos, settings, PIN, and the camera choice are still there.
+- [ ] The desktop has the folder **Sulyap Talâ Booth** with four shortcuts and four different icons. The old shortcuts on the desktop are gone, and your own are still there.
+- [ ] **Photo Booth** still starts with Windows
+- [ ] **Update Booth** installs a new version. Photos, settings, PIN, and the camera choice are still there.
 - [ ] `previous-booth.cmd` goes back, and a second run returns to the newer version
 - [ ] Close the window during "Switching the version". The booth works again within two minutes.
 - [ ] Do the same with the power switch. The booth works after the restart.
