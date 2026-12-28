@@ -24,7 +24,9 @@
             photoboothTools
         } = deps;
 
-        const fallbackSource = galleryFallbackSource || (() => config.screensaver.image_source || '');
+        // The pictures and texts of the shop, for example its opening hours, are wrong at an event. Its photos are not.
+        const isEvent = overlay.is('[data-event]');
+        const fallbackSource = galleryFallbackSource || (() => (isEvent ? '' : config.screensaver.image_source || ''));
 
         let screensaverTimeout;
         let screensaverSwitchTimeout;
@@ -64,10 +66,36 @@
             }
         };
 
+        const activate = function () {
+            startPage.addClass('stage--screensaver');
+            overlay.addClass('screensaver-overlay--active');
+            overlay.css('display', 'flex');
+        };
+
+        /**
+         * The start page of the event without its buttons. If its screen has no logo, the start page stays as it is.
+         */
+        const showEventPicture = function () {
+            clearInterval(screensaverSwitchTimeout);
+            if (startPage.find('.logo img').css('visibility') !== 'visible') {
+                giveUp('', false);
+                return;
+            }
+            videoEl.hide();
+            imageEl.hide();
+            overlay.css('background-image', 'none').addClass('screensaver-overlay--event');
+            startPage.addClass('stage--event-attract');
+            activate();
+        };
+
         const showGalleryPicture = function (source) {
             imageEl
                 .off('error')
                 .one('error', function () {
+                    if (isEvent) {
+                        showEventPicture();
+                        return;
+                    }
                     const fallback = fallbackSource();
                     if (!fallback || fallback === source) {
                         giveUp('screensaver:empty_gallery');
@@ -152,7 +180,8 @@
             }
             overlay.removeClass('screensaver-overlay--active');
             overlay.css('display', 'none');
-            startPage.removeClass('stage--screensaver');
+            overlay.removeClass('screensaver-overlay--event');
+            startPage.removeClass('stage--screensaver stage--event-attract');
             clearInterval(screensaverSwitchTimeout);
             screensaverRun++;
             isPreview = false;
@@ -175,6 +204,9 @@
         };
 
         api.toggleGalleryText = function toggleGalleryText() {
+            if (isEvent) {
+                return;
+            }
             const screensaverText = config.screensaver.text;
             const baseColor = config.screensaver.text_backdrop_color || '#202020';
             const alpha = parseFloat(config.screensaver.text_backdrop_opacity);
@@ -320,6 +352,11 @@
                 return;
             }
 
+            if (isEvent && mode !== 'gallery') {
+                showEventPicture();
+                return;
+            }
+
             if (mode === 'gallery') {
                 overlay.addClass('screensaver-overlay--gallery');
                 const width = config.screensaver.gallery_width || 800;
@@ -370,9 +407,7 @@
                 overlay.css('background-size', isBrandArtwork ? 'contain' : 'cover');
             }
 
-            startPage.addClass('stage--screensaver');
-            overlay.addClass('screensaver-overlay--active');
-            overlay.css('display', 'flex');
+            activate();
 
             clearInterval(screensaverSwitchTimeout);
             if ((mode === 'folder' || mode === 'gallery') && screensaverSwitchMs > 0) {

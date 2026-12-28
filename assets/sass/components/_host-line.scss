@@ -1,0 +1,41 @@
+/**
+ * The words of the hosts on the start page while an event runs, between the logo and the buttons. The seasonal looks
+ * have their artwork at the sides, so the line stays in the middle.
+ */
+.host-line {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  max-width: 36vw;
+  margin: 0 0 1vmin;
+  color: inherit;
+  font-size: clamp(1.25rem, 3.4vmin, 2rem);
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+
+  &--long {
+    font-size: clamp(1.125rem, 3.1vmin, 2rem);
+  }
+
+  @media (max-aspect-ratio: 1 / 1) {
+    max-width: 80vw;
+  }
+
+  // The question after a crash needs the room.
+  .stage-inner:has(.unfinished-strip) > & {
+    display: none;
+  }
+}
+
+// Makes room for the line. The logo is only smaller.
+.stage--start:not(.stage--hero):has(.host-line) .logo {
+  max-width: 24vw;
+}
+
+.stage--hero:has(.host-line) .logo {
+  width: min(36vw, 72vmin);
+}
