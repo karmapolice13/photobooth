@@ -1,6 +1,7 @@
 <?php
 
 use Photobooth\Service\LanguageService;
+use Photobooth\Utility\AdminInput;
 
 $languageService = LanguageService::getInstance();
 
@@ -23,8 +24,7 @@ $languageService = LanguageService::getInstance();
         <!-- pw -->
         <div class="relative mt-2">
             <label class="<?=$labelClass?>" for="password"><?=$languageService->translate('login_password')?></label>
-            <input class="<?=$inputClass?>"  type="password" name="password" id="password" autocomplete="on" required>
-            <span toggle="#password" class="absolute w-11! h-11 bottom-0 right-0 cursor-pointer text-brand-1 text-center leading-11! password-toggle <?=$config['icons']['password_visibility']?>"></span>
+            <?=AdminInput::renderPasswordField('password', 'password', $languageService->translate('login_password'), 'autocomplete="current-password" required')?>
         </div>
 
         <!-- btn -->

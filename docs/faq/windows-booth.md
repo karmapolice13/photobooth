@@ -116,7 +116,7 @@ The booth can count the sheets in the printer and warn staff before the paper ru
 
 ## Daily summary
 
-**Daily Summary** below **Print** in the admin panel shows the finished strips, printed sheets, retakes, and most chosen designs of today, the last 7 or 30 days, or your own dates.
+**Daily Summary** below **Print** in the admin panel shows the finished strips, printed sheets, photos taken again, and most chosen designs of today, the last 7 or 30 days, or your own dates.
 
 - **Save for Excel** downloads the days as a CSV file.
 - **Delete** removes the counts of the days on the screen after a question. Photos and the paper counter stay.

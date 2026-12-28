@@ -375,7 +375,7 @@ They wait in the outbox on the Photobooth server. This is the same for uploads t
 
 There's different reasons if you get the error "Something went wrong. Please try it again. Photobooth reloads automatically." while taking an image.
 
-First of all, please set the **Loglevel** to **2** via admin panel (GENERAL section, [http://localhost/admin](http://localhost/admin)
+First of all, please set **Details in the log files** to **2** via admin panel (GENERAL section, [http://localhost/admin](http://localhost/admin)
 or [http://localhost/photobooth/admin](http://localhost/photobooth/admin)) and try again. You'll still see the error message, but we make sure to log enough information to see what's wrong.
 
 Now open the Debug panel ([http://localhost/admin/debug](http://localhost/admin/debug) or [http://localhost/photobooth/admin/debug](http://localhost/photobooth/admin/debug)) and
