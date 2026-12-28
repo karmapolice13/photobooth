@@ -17,7 +17,7 @@ Guarantee zero lost captures, strips, QR/code scans, or session metadata during 
 - **Modify (owned):**
   - Service worker and cache versioning
   - Offline queue and persistence modules (IndexedDB wrapper, sync/retry state machine, quota monitor)
-  - Capture, processing, and mail endpoints listed in the ground rules, and the server outbox for FTP and mail
+  - Capture, processing, and upload endpoints listed in the ground rules, and the server outbox for uploads
   - Shared error/telemetry event hooks for queue states
 - **Do NOT touch:** `getUserMedia` / camera hardware logic, frame/collage rendering, kiosk CSS/layouts, or `.github/workflows/`. In `api/applyEffects.php`, change storage and upload handling, not image effects.
 

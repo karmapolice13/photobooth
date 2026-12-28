@@ -107,7 +107,7 @@ Today the app has a simpler selection of built-in layouts in a pop-up (`collage.
 | Photo during upload | Memory of the page | Sent again with the same `captureId` |
 | Finished photos and strips | Disk of the booth PC (`data/images`) | Survive reloads, power cuts, and updates |
 | Making the strip | Server | Sent again twice after a lost connection, and the first result is returned |
-| Online uploads, deletions, and e-mails | Outbox on disk (`OutboxService`) | Tried again after 30 s, then more slowly up to every 5 minutes. A job that the other server refuses 10 times stops until staff send it again. |
+| Online uploads and deletions | Outbox on disk (`OutboxService`) | Tried again after 30 s, then more slowly up to every 5 minutes. |
 | Prints | Not queued | Never repeated. Staff print again from the staff panel. |
 
 - **Reload and navigation:** the booth asks the server first. If it does not answer, the page stays and shows a waiting screen.
