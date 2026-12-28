@@ -58,6 +58,49 @@ final class JpegUtility
     }
 
     /**
+     * False if the end of the picture is missing, for example after a broken download.
+     *
+     * Only the part after the headers counts, because a preview picture in them has an end of its own.
+     */
+    public static function hasEnd(string $path): bool
+    {
+        $handle = @fopen($path, 'rb');
+        if ($handle === false) {
+            return false;
+        }
+        try {
+            if (fread($handle, 2) !== "\xFF\xD8") {
+                return false;
+            }
+            do {
+                $header = (string) fread($handle, 4);
+                if (strlen($header) !== 4) {
+                    return false;
+                }
+                $length = (ord($header[2]) << 8 | ord($header[3])) - 2;
+                // GD decides about files with unusual headers.
+                if ($header[0] !== "\xFF" || $length < 0) {
+                    return true;
+                }
+                fseek($handle, $length, SEEK_CUR);
+            } while (ord($header[1]) !== self::START_OF_SCAN);
+
+            $last = '';
+            while (!feof($handle)) {
+                $content = $last . fread($handle, 65536);
+                if (str_contains($content, "\xFF\xD9")) {
+                    return true;
+                }
+                $last = substr($content, -1);
+            }
+
+            return false;
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    /**
      * How a camera or phone says the picture has to be turned: 1 to 8, or 1 if it does not say.
      *
      * The Exif extension of PHP is off on the Windows booth.

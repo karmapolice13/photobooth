@@ -87,4 +87,31 @@ final class JpegUtilityTest extends TestCase
         file_put_contents($this->file, $content);
         self::assertSame($expected, JpegUtility::getOrientation($this->file));
     }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function endings(): iterable
+    {
+        $jpeg = self::jpeg();
+        $preview = self::segment(0xE1, "Exif\0\0" . $jpeg);
+
+        yield 'complete' => [$jpeg, true];
+        yield 'data after the picture' => [$jpeg . str_repeat("\0", 70000), true];
+        yield 'last byte missing' => [substr($jpeg, 0, -1), false];
+        yield 'cut off in the picture' => [substr($jpeg, 0, -20), false];
+        yield 'cut off in the headers' => [substr($jpeg, 0, 40), false];
+        yield 'cut off, with a complete preview' => [substr($jpeg, 0, 2) . $preview . substr($jpeg, 2, -20), false];
+        yield 'not a JPEG' => ["\x89PNG\r\n", false];
+        yield 'empty' => ['', false];
+        // The first block that is read ends between the two bytes of the end marker.
+        $scan = (int) strpos($jpeg, "\xFF\xDA");
+        $start = substr($jpeg, 0, $scan + 14);
+        yield 'marker on the edge of a block' => [$start . str_repeat('a', 65535) . "\xFF\xD9", true];
+    }
+
+    #[DataProvider('endings')]
+    public function testFindsTheEndOfThePicture(string $content, bool $expected): void
+    {
+        file_put_contents($this->file, $content);
+        self::assertSame($expected, JpegUtility::hasEnd($this->file));
+    }
 }

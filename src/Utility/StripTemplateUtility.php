@@ -193,7 +193,10 @@ final class StripTemplateUtility
         if ($isPng) {
             return @imagecreatefrompng($file) ?: null;
         }
-        // By default, GD fills the missing part of a damaged JPG with gray.
+        // GD fills the missing part of a damaged JPG with gray. Not every build of GD follows the setting below.
+        if (!JpegUtility::hasEnd($file)) {
+            return null;
+        }
         $previous = ini_set('gd.jpeg_ignore_warning', '0');
         try {
             return @imagecreatefromjpeg($file) ?: null;

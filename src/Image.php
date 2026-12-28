@@ -780,9 +780,7 @@ class Image
         $y = $cameraFlipY ? imagesy($photo) - $y - $partHeight : $y;
 
         $picture = self::createWhite($width, $height);
-        if (!imagecopyresampled($picture, $photo, 0, 0, $x, $y, $width, $height, $partWidth, $partHeight)) {
-            throw new \Exception('Failed to resize the photo.');
-        }
+        imagecopyresampled($picture, $photo, 0, 0, $x, $y, $width, $height, $partWidth, $partHeight);
 
         self::flip($picture, $cameraFlipX, $cameraFlipY);
         if ($cameraRotation !== 0) {
