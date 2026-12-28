@@ -11,6 +11,19 @@
   margin: 0;
   background-color: transparent;
 
+  // The dot of the staff lock, see _capture.scss
+  &--notice::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin: auto;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--primary-color);
+  }
+
   &--top-left {
     top: 0rem;
     left: 0rem;

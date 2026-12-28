@@ -81,7 +81,8 @@ final class GuestScreensTest extends TestCase
     {
         $html = $this->renderStart(['picture' => ['enabled' => true], 'collage' => self::STRIP, 'video' => ['enabled' => true]]);
 
-        self::assertSame(['takePic', 'takeCollage', 'takeVideo'], $this->commands($html));
+        self::assertSame(['takeCollage', 'takePic', 'takeVideo'], $this->commands($html));
+        self::assertSame(3, substr_count($html, 'button--start'));
         self::assertStringNotContainsString('Tap to start', $html);
     }
 
@@ -95,6 +96,22 @@ final class GuestScreensTest extends TestCase
 
         self::assertStringContainsString('Boomerang', $html);
         self::assertStringNotContainsString('Tap to start', $html);
+    }
+
+    public function testWithoutTheLockTheHiddenCornerOpensTheStaffPanel(): void
+    {
+        $settings = [
+            'ui' => ['admin_shortcut' => false],
+            'login' => ['staff_panel' => true, 'staff_pin' => password_hash('4321', PASSWORD_DEFAULT)],
+        ];
+        self::assertStringContainsString('class="staff-lock ', $this->render('start.stafflock.php', $settings));
+        self::assertStringNotContainsString('adminsettings()', $this->render('start.adminshortcut.php', $settings));
+
+        $settings['ui']['start_lock'] = false;
+        self::assertSame('', $this->render('start.stafflock.php', $settings));
+        $corner = $this->render('start.adminshortcut.php', $settings);
+        self::assertMatchesRegularExpression('/<button type="button" class="adminshortcut [^"]*adminshortcut--staff[^>]*aria-label="[^"]+"[^>]*adminsettings\(\)/', $corner);
+        self::assertStringContainsString('staffpanel.js', $corner);
     }
 
     public function testStripMenuIsHiddenAndCanBeLeft(): void

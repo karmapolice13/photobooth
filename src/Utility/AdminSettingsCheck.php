@@ -90,6 +90,22 @@ final class AdminSettingsCheck
     }
 
     /**
+     * Guests need a strip or a single photo to start. A stored setup without both is left alone, as above.
+     *
+     * @param array<string, mixed> $new
+     * @param array<string, mixed> $stored
+     * @return array{string, string}|null The setting and the translation key of the reason
+     */
+    public static function findStartProblem(array $new, array $stored): ?array
+    {
+        if (StartPageUtility::canStart($new) || !StartPageUtility::canStart($stored)) {
+            return null;
+        }
+
+        return [StartPageUtility::isOn($stored, 'strip') ? 'collage[enabled]' : 'picture[enabled]', 'settings_check:start'];
+    }
+
+    /**
      * Settings that are turned off while saving, because another setting they need is missing.
      */
     private const NEEDED_SETTINGS = [

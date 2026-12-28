@@ -6,6 +6,7 @@ namespace Photobooth\Service;
 
 use Photobooth\Utility\MotionUtility;
 use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\StartPageUtility;
 
 /**
  * Decides which seasonal look the screens of the guests wear today. docs/workflow.md has the rules.
@@ -130,7 +131,7 @@ class SeasonLookService
      * Everything the Booth Screens page shows. api/screens.php describes it.
      *
      * @param array<string, mixed> $config
-     * @return array{season: string, looks: array<string, string>, today: string, dates: \ArrayObject<string, non-empty-list<Season>>, isCameraBehind: bool, animations: bool, motion: array<string, string>, own: list<Entry>}
+     * @return array{season: string, looks: array<string, string>, today: string, dates: \ArrayObject<string, non-empty-list<Season>>, isCameraBehind: bool, animations: bool, motion: array<string, string>, own: list<Entry>, start: array<string, mixed>, view: array{data: array<string, mixed>, urls: array<string, string>}|null}
      */
     public function getOverview(array $config): array
     {
@@ -139,16 +140,21 @@ class SeasonLookService
             $looks[$season] = $config['ui']['season_' . $season] ?? $values[0];
         }
 
+        $today = $this->getLook($config) ?? self::OFF;
+
         return [
             'season' => $config['ui']['season'] ?? self::OFF,
             'looks' => $looks,
-            'today' => $this->getLook($config) ?? self::OFF,
+            'today' => $today,
             // An object in JSON, also without a season
             'dates' => new \ArrayObject($this->getSeasons()),
             'isCameraBehind' => self::isCameraBehind($config),
             'animations' => $config['ui']['animations'] ?? true,
             'motion' => MotionUtility::getChoices($config),
             'own' => $this->screens->list(),
+            'start' => StartPageUtility::describe($config),
+            // The content of a look of the app that is shown today, for the small picture of the start page
+            'view' => $today === self::OFF || ScreenDesignService::getOwnId($today) !== null ? null : $this->screens->getAppView($today),
         ];
     }
 

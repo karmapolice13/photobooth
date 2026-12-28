@@ -167,8 +167,10 @@ const staffPanel = (function () {
 
     // The server writes the mark when the page loads. Only staff can change it afterwards.
     const markLock = (isNotice) =>
-        document.querySelectorAll('.staff-lock').forEach((lockButton) => {
-            lockButton.classList.toggle('staff-lock--notice', isNotice);
+        // Without the lock, the hidden corner has the mark.
+        document.querySelectorAll('.staff-lock, .adminshortcut--staff').forEach((lockButton) => {
+            const name = lockButton.matches('.staff-lock') ? 'staff-lock' : 'adminshortcut';
+            lockButton.classList.toggle(name + '--notice', isNotice);
             lockButton.setAttribute('aria-label', translate(isNotice ? 'staff_panel_notice' : 'staff_panel'));
         });
 

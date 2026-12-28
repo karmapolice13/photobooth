@@ -32,6 +32,7 @@ $settings = [
     // Words of the guest screens, for the small pictures of own screens
     'startLabel' => $languageService->translate('tap_to_start'),
     'menuLabel' => $languageService->translate('strip_design_title'),
+    'galleryLabel' => $languageService->translate('gallery'),
     'printLabel' => $languageService->translate('print'),
     'motions' => ScreenDesignService::MOTIONS,
     // The animation menu
@@ -76,6 +77,12 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
             </div>
             <p class="qr-note screens__note"><i class="fa fa-circle-info" aria-hidden="true"></i> <?= $t('apply_note') ?></p>
             <p class="qr-note qr-note--error" id="screens-camera" hidden><?= $t('camera_behind') ?></p>
+        </section>
+
+        <section class="qr-card qr-status" aria-labelledby="screens-start-title">
+            <h2 id="screens-start-title"><?= $t('start') ?></h2>
+            <p><?= $t('start_text') ?></p>
+            <div class="start-menu" id="screens-start"></div>
         </section>
 
         <section class="qr-card qr-status" aria-labelledby="screens-animations-title">
@@ -152,6 +159,7 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
 
 <?php
 include PathUtility::getAbsolutePath('admin/components/footer.scripts.php');
+echo '<script src="' . $assetService->getUrl('resources/js/admin/start-menu.js') . '"></script>';
 echo '<script src="' . $assetService->getUrl('resources/js/admin/motion-menu.js') . '"></script>';
 echo '<script src="' . $assetService->getUrl('resources/js/admin/screens.js') . '"></script>';
 include PathUtility::getAbsolutePath('admin/components/footer.admin.php');

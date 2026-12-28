@@ -304,6 +304,11 @@ if ($action === 'reset') {
         }
     }
 
+    $problem = AdminSettingsCheck::findStartProblem($newConfig, $config);
+    if ($problem !== null) {
+        $refuseSetting(...$problem);
+    }
+
     if ($newConfig['picture']['take_frame'] && $newConfig['picture']['frame'] === '') {
         $newConfig['picture']['take_frame'] = false;
         $logger->debug('Picture frame empty. Disabled picture frame.');

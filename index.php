@@ -7,6 +7,7 @@ use Photobooth\Service\AssetService;
 use Photobooth\Service\ProcessService;
 use Photobooth\Service\SeasonLookService;
 use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\StartPageUtility;
 use Photobooth\Utility\ThemeUtility;
 
 $assetService = AssetService::getInstance();
@@ -49,11 +50,17 @@ if (
 
 $useGalleryStatusBar = true;
 $season = SeasonLookService::getInstance()->describe($config);
+$isCameraBehind = SeasonLookService::isCameraBehind($config);
 include PathUtility::getAbsolutePath('template/components/main.head.php');
 ?>
 
-<body id="<?= ThemeUtility::getEventId($config) ?>" class="gallery-mode--overlay ">
-<?php include PathUtility::getAbsolutePath('template/components/video.background.php'); ?>
+<body id="<?= ThemeUtility::getEventId($config) ?>" class="gallery-mode--overlay <?= $isCameraBehind ? 'camera-behind' : '' ?>" data-start-page="<?= StartPageUtility::getVersion($config) ?>">
+<?php
+// The camera picture takes its place.
+if (!$isCameraBehind) {
+    include PathUtility::getAbsolutePath('template/components/video.background.php');
+}
+?>
 <?php include PathUtility::getAbsolutePath('template/components/preview.php'); ?>
 
 <?php if ($config['video']['enabled'] && $config['video']['animation']): ?>

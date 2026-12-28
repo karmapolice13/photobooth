@@ -46,6 +46,9 @@
                 </div>
                 <p class="qr-note qr-note--error" id="screens-camera" hidden>camera_behind</p>
             </section>
+            <section class="qr-card qr-status">
+                <div class="start-menu" id="screens-start"></div>
+            </section>
             <section class="qr-card qr-status" aria-labelledby="screens-animations-title">
                 <div class="qr-status__head">
                     <div>
@@ -307,7 +310,17 @@
             isCameraBehind: false,
             animations: true,
             motion: { start: 'fade', scene: 'screen', countdown: 'pop' },
-            own: []
+            own: [],
+            view: null,
+            start: {
+                switches: { strip: true, photo: false, gallery: true, lock: true, camera: false },
+                buttons: [{ label: 'Tap', icon: 'fa fa-camera' }],
+                message: '',
+                hasStaffPanel: true,
+                hasCamera: true,
+                corner: 'top-left',
+                lockCorner: 'bottom-left'
+            }
         };
         const sets = {
             calm: { start: 'fade', scene: 'screen', countdown: 'pop' },
@@ -381,7 +394,20 @@
                     return answer(200, { ...server, today: server.season });
                 }
                 posts.push(fields.name + '=' + fields.value);
-                if (fields.name === 'motion_set') {
+                if (fields.name.startsWith('start_')) {
+                    const name = fields.name.slice(6);
+                    const switches = { ...server.start.switches, [name]: fields.value === 'on' };
+                    if (!switches.strip && !switches.photo) {
+                        return answer(422, { reason: 'start_empty' });
+                    }
+                    const names = ['strip', 'photo'].filter((key) => switches[key]);
+                    server.start = {
+                        ...server.start,
+                        switches,
+                        buttons: names.map((label) => ({ label, icon: 'fa fa-camera' }))
+                    };
+                    server.isCameraBehind = switches.camera;
+                } else if (fields.name === 'motion_set') {
                     server.motion = sets[fields.value];
                 } else if (fields.name.startsWith('motion_')) {
                     server.motion = { ...server.motion, [fields.name.slice(7)]: fields.value };
@@ -400,6 +426,7 @@
         };
         // Texts are their keys, with the values behind them.
         const values = [
+            'start_lock_off',
             'anim_used',
             'now_title',
             'dates',
@@ -427,6 +454,7 @@
             motionSets: sets,
             shapes: '../../resources/img/motion/scenes.svg',
             guests: '../../resources/img/motion/guests.svg',
+            galleryLabel: 'gallery',
             maxLayers: 6,
             minContrast: 4.5,
             maxBytes: 1000,
@@ -436,6 +464,7 @@
             )
         });
     </script>
+    <script src="../../assets/js/admin/start-menu.js"></script>
     <script src="../../assets/js/admin/motion-menu.js"></script>
     <script src="../../assets/js/admin/screens.js"></script>
     <script>
@@ -757,6 +786,41 @@
                 save().click();
                 await wait();
                 check(posts.at(-1) === 'delete=party,token3' && !card('own:party'), 'It should be deleted');
+
+                // The start page: five switches and a small picture
+                const start = byId('start');
+                const part = (name) => start.querySelector(`[data-start="${name}"]`);
+                const hint = (name) => part(name).parentElement.querySelector('.start-menu__hint');
+                const view = () => start.querySelector('.screens-view--page');
+                const names = (selector) =>
+                    [...view().querySelectorAll(selector)].map((item) => item.textContent.trim());
+                const turn = async (name) => {
+                    part(name).click();
+                    await wait();
+                };
+                check(start.querySelectorAll('[role="switch"]').length === 5, 'There should be five switches');
+                for (const button of start.querySelectorAll('[role="switch"]')) {
+                    const { width, height } = button.getBoundingClientRect();
+                    check(Math.min(width, height) >= 44, button.dataset.start + ' is too small');
+                }
+                check(part('strip').disabled && hint('strip').textContent === 'start_only', 'The last one stays on');
+                check(getComputedStyle(part('strip')).display !== 'none', 'It should stay in sight');
+                check(view().querySelector('.screens-view__lock[data-corner="bottom-left"]'), 'The lock is missing');
+                await turn('photo');
+                check(posts.at(-1) === 'start_photo=on' && !part('strip').disabled, 'Both can be turned off now');
+                check(names('.screens-view__button').join() === 'strip,photo', 'The picture should show both');
+                check(toasts.at(-1) === 'saved_start', 'It should say when the booth follows');
+                await turn('strip');
+                check(part('photo').disabled && names('.screens-view__button').join() === 'photo', 'Only the photo');
+                await turn('gallery');
+                check(!view().querySelector('.screens-view__small-button'), 'The gallery should be gone');
+                await turn('lock');
+                check(!view().querySelector('.screens-view__lock'), 'The lock should be gone');
+                check(hint('lock').textContent === 'start_lock_off start_corner_top-left', hint('lock').textContent);
+                check(!view().querySelector('.screens-view__picture'), 'There is no camera picture yet');
+                await turn('camera');
+                check(view().querySelector('.screens-view__picture'), 'The camera picture should be shown');
+                check(!hint('camera').hidden, 'It should say what it hides');
                 result.textContent = 'PASS: Staff choose, upload, make, and delete booth screens';
             } catch (error) {
                 result.textContent = 'FAIL: ' + error.message;
