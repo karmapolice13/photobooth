@@ -240,8 +240,8 @@ A failure never stops the strip, the print, or the next guest. Waiting uploads s
 **Planned for 1.3.0.** The [plan](roadmap-phases.md#seasonal-designs) has the designs.
 
 - **Shipped designs** are in `resources/strips/<id>/`, in the format of the [strip design contract](#contract-strip-design). An update may replace them. They are never written to `private/strips/`.
-- **On or off:** shipped designs are off until staff turn them on in **Strip Designs**. This choice is kept in `private/strips/`, so it survives updates. To change a shipped design, staff make a copy, and the copy is theirs.
+- **On or off:** shipped designs are off until staff turn them on in **Strip Designs**. This choice and changed dates are kept in `private/strips/seasonal.json`, so they survive updates. To change a shipped design, staff make a copy, and the copy is theirs.
 - **Dates:** a design may have `"season": {"from": "MM-DD", "to": "MM-DD"}`. Both days count, every year, in the time zone of the booth. `from` after `to` goes past New Year. Without it, a design is offered all year. An own design can have dates, too.
-- **During a strip** nothing changes. The dates count when a guest opens the menu. If no design is left, the booth uses `collage.layout` as without designs.
+- **During a strip** nothing changes. The dates count when a guest opens the menu. A page that stays open over midnight gets the designs of the new day from `api/stripMenu.php`. If no design is left, the booth uses `collage.layout` as without designs.
 - **Screens:** a setting has the values `off`, `auto`, or one look (`christmas-a` to `summer-c`). With `auto`, the look follows the dates of the season, and staff choose the look for each season. The server decides and writes it as `data-season` on `<html>`. `off` is the default and changes nothing.
 
