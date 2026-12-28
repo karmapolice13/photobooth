@@ -245,3 +245,24 @@ A failure never stops the strip, the print, or the next guest. Waiting uploads s
 - **During a strip** nothing changes. The dates count when a guest opens the menu. A page that stays open over midnight gets the designs of the new day from `api/stripMenu.php`. If no design is left, the booth uses `collage.layout` as without designs.
 - **Screens:** a setting has the values `off`, `auto`, or one look (`christmas-a` to `summer-c`). With `auto`, the look follows the dates of the season, and staff choose the look for each season. The server decides and writes it as `data-season` on `<html>`. `off` is the default and changes nothing.
 
+## Contract: paper counter and daily summary
+
+**Planned for 1.3.0.** The [plan](roadmap-phases.md#paper-counter) has the reasons.
+
+### Paper counter
+
+- One sheet is one 4x6 inch print, so one copy is one sheet with two strips.
+- It counts where `PrintManagerService` records a print, under the same lock. That covers guests, automatic prints, and staff reprints. A print that is taken back gives its sheets back.
+- States: `off` (no number entered), `ok`, `low` (at or below the warning number), `empty` (0). It never goes below 0 and never stops a print. A problem with the counter never stops a print either.
+- Only an open staff panel or the admin can read or change it. Guests see nothing.
+- Resetting the print limit or the photos does not change it.
+
+### Daily summary
+
+- One entry for each day in the time zone of the booth: finished strips, printed sheets, retakes, and strips for each design. Each design is kept with its name, so it can still be read after the design is deleted.
+- A strip counts once, on the day it is finished, also when the request is repeated or a filter is chosen later. A single photo that is taken again counts as a retake.
+- Printed sheets are those of the paper counter, also while that counter is off.
+- Counts only: no file names, times, links, or session IDs. They stay when photos are deleted. Staff with the admin login can read, export, and delete them.
+- Counting never delays a guest and never stops a strip or a print. A lost count is logged.
+- The CSV opens in Excel, and names cannot start a formula there.
+

@@ -143,7 +143,7 @@ Guests scan one code with their own mobile data. They do not join the shop's Wi-
   - **Summer:** sun, surf, and beach. No words.
 - They are new artwork made for this project. On dark strips the owner allows the Sulyap Talâ logo in reversed colors (cream, with a gold or orange camera on black). Its shapes and lettering stay as they are, and it is never redrawn. The normal booth keeps the original colors.
 - They are off until staff turn them on. Staff can copy and change them, and an update never overwrites what staff changed.
-- Each design has a version for 3 and one for 4 photos. The owner sees the 3-photo versions before the release.
+- Each design has a version for 3 and one for 4 photos. The owner approved the 3-photo versions on 2026-12-28.
 - **Seasonal booth screens:** start page, strip menu, capture, review, and result page can wear the same season as the strips, on the same dates. Style is minimal: one motif and one accent color, with today's layout and buttons. Nothing covers the camera picture. Off until staff turn it on. Each season has three looks that match its strips. Staff choose the look, and whether it follows the dates or stays on, in the settings.
 - **Owner:** `print-imaging-hw` for dates and files, `admin-customizer` for the page.
 
