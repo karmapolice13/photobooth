@@ -82,7 +82,7 @@ Ranked by expected effect. The numbers stay the same as in the first audit. Each
 | 3 | PHP recompiled the app on every request | OPcache is on in `resources/windows/php.ini:976` and `:1777`. The setup script installs this file. A booth set up by hand needs the same two lines. |
 | 4 | The countdown forced layout work on every frame | Only `transform` and `opacity` are animated (`assets/sass/components/_countdown.scss:31-40`). The new countdown design must keep that. |
 | 6 | Every reset downloaded unchanged files again | Only a manual reload adds `refresh=1` (`assets/js/tools.js:734-742`). Item 22 is what remains. |
-| 15 | FTP upload delayed the result | Uploads go through the outbox (`api/applyEffects.php:302`). Chroma photos still upload at once when `keying.show_all` is off (`:298-300`). |
+| 15 | FTP upload delayed the result | Uploads go through the outbox (`api/applyEffects.php:302`). |
 
 ### High
 

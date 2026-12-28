@@ -184,7 +184,7 @@ Unmounting follows the same order: udisksctl first, `sudo umount` as fallback.
 ### Sync not running / nothing copied
 
 - Is USB Sync enabled in the Admin Panel?
-- Check the server logs at the Debug panel: [http://localhost/admin/debugpanel](http://localhost/admin/debugpanel).
+- Check the server logs at the Debug panel: [http://localhost/admin/debug](http://localhost/admin/debug).
 - Look for `[synctodrive]` log lines — they show device detection, mount status, and rsync output.
 
 ### Move2USB fails or does not delete files

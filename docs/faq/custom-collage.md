@@ -348,7 +348,7 @@ To print the date, add `dates` with one entry for a strip, or up to two for a sh
   "dates": [{ "x": 60, "y": 1700, "w": 480, "h": 48, "font": "dosis", "color": "#4c371c", "align": "center", "format": "long" }],
 ```
 
-`font` is `dosis` or `script`, `align` is `left`, `center`, or `right`, and `format` is `long`, `short`, or `day`. All fields are needed.
+`font` is `dosis` or `script`, `align` is `left`, `center`, or `right`, and `format` is `long`, `short`, or `day`. All fields are needed. The box for the date must be at least 100 px wide and 24 to 200 px high.
 
 Each place can also have these settings:
 

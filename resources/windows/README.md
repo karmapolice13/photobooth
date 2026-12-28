@@ -44,6 +44,7 @@ The setup copies all `.cmd` files and `setup-sulyaptala.ps1` to `C:\photobooth`,
 | `C:\Apache24\htdocs` | The booth |
 | `C:\Apache24\htdocs-previous` | The version before the last update. The next update deletes it. |
 | `C:\Apache24\conf\httpd.conf` | One `# Photobooth` block. The old file is kept as `httpd.conf.before-photobooth`. |
+| `C:\Apache24\photobooth-private` | The keys of **QR Download**. The booth makes this folder when you save the keys. Setup and updates do not touch it, and it is not in the backups of the booth. |
 | `C:\photobooth` | Launchers, icons, Chrome profile, `setup.log`, `backup`, and `update` |
 | Windows | Service `Apache2.4`, shortcuts, and power settings. During an update, also a task that repairs an interrupted update. |
 
@@ -116,6 +117,8 @@ Photos and settings stay. The folder on the desktop now has **Update Booth**, an
 ## Backup
 
 Double-click **Backup Booth** in the folder on the desktop and enter the drive, for example `E:\`. It copies photos, settings, and private files.
+
+The keys of **QR Download** are not in the backup. Keep them in a safe place, or create a new token at Cloudflare after moving to another PC.
 
 ## Windows warnings
 
