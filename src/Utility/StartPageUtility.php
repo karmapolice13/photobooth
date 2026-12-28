@@ -56,6 +56,11 @@ final class StartPageUtility
 
         // The texts of the get ready page come with the page, too.
         $version = trim(implode(' ', array_filter(array_keys(self::SWITCHES), $isShown)) . ' ' . ReadyPageUtility::getVersion($config));
+        // So do the words while a photo is taken.
+        $cheese = $config['picture']['cheese_text'] ?? '';
+        if ($cheese !== '') {
+            $version = trim($version . ' cheese-' . substr(hash('sha256', $cheese), 0, 8));
+        }
         $event = $config[EventService::SECTION]['version'] ?? null;
 
         // Another event, or none, changes more than the start page, for example the limits and the gallery.

@@ -263,6 +263,10 @@ Change it in the admin panel under **Strips and collages**, **Get ready page**:
 
 The seconds begin when the camera picture is visible, or after 5 seconds without one. They stop while staff enter their PIN. A booth on the start page shows new texts within half a minute.
 
+### Words while a photo is taken
+
+The camera picture says "Cheeeeeeeese!" at the moment of each photo. For your own words, open **Pictures** in the admin panel and change **Message while a photo is taken**. Up to 40 characters fit. An empty field uses the normal words. Strips and single photos have the same message.
+
 ### If the booth stops in the middle of a strip
 
 After a crash, a power cut, or a reload, the start page asks: "Continue your strip? 2 of 4 photos are taken."

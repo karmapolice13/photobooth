@@ -18,6 +18,7 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - **Copy to USB** for the hosts, on Windows: strips, single photos, or both. The booth only adds files, checks each one, waits for guests, and goes on with the missing files if the stick was pulled out.
 - While an event runs, the start page can show a line of the hosts, for example that they receive a copy of all photos. The picture after 3 minutes is the logo with the screen of the event, without the opening hours of the shop.
 - The staff panel says which event is running, or "Shop". The settings, **Strip Designs**, **Booth Screens**, and **QR Download** say that changes count for the shop while an event runs.
+- The words "Cheeeeeeeese!" on the camera picture can be changed: **Pictures**, **Message while a photo is taken**, up to 40 characters.
 - **Randomize theme** on the page **Booth Screens**: the booth shows all screens of the chosen theme in random order, also your own screens of that theme. The next one comes after each visit, or after 10 minutes without one. Off by default, and an event always shows its one screen.
 
 **Bugfixes**

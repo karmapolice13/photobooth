@@ -25,6 +25,9 @@ final class ReadyPageUtility
     /** Less is not enough to take a prop. 0 waits for a tap. */
     public const MIN_SECONDS = 5;
 
+    /** Longest text of picture.cheese_text, the words on the camera while a photo is taken */
+    public const CHEESE_LIMIT = 40;
+
     public static function normalizeSeconds(int $seconds): int
     {
         return $seconds > 0 ? max(self::MIN_SECONDS, $seconds) : $seconds;
@@ -36,10 +39,19 @@ final class ReadyPageUtility
      */
     public static function normalize(string $setting, string $text): string
     {
+        return self::clean($text, self::LIMITS[$setting], $setting === 'ready_text');
+    }
+
+    public static function normalizeCheese(string $text): string
+    {
+        return self::clean($text, self::CHEESE_LIMIT, false);
+    }
+
+    private static function clean(string $text, int $limit, bool $hasLines): string
+    {
         $text = str_replace(["\r\n", "\r", "\u{2028}", "\u{2029}"], "\n", mb_scrub($text, 'UTF-8'));
         // Control characters, but not the line breaks
         $text = (string) preg_replace('/(?!\n)\p{Cc}/u', ' ', $text);
-        $hasLines = $setting === 'ready_text';
         $text = $hasLines ? (string) preg_replace(['/[^\S\n]+\n/u', '/\n{3,}/'], ["\n", "\n\n"], $text) : str_replace("\n", ' ', $text);
         if ($hasLines) {
             $lines = explode("\n", self::trim($text));
@@ -47,7 +59,7 @@ final class ReadyPageUtility
             $text = implode("\n", $lines) . ($rest === [] ? '' : ' ' . implode(' ', $rest));
         }
 
-        return self::trim(mb_substr(self::trim($text), 0, self::LIMITS[$setting], 'UTF-8'));
+        return self::trim(mb_substr(self::trim($text), 0, $limit, 'UTF-8'));
     }
 
     /**

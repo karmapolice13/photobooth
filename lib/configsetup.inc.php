@@ -740,6 +740,14 @@ return [
             'range_step' => 1,
             'unit' => 'seconds',
         ],
+        'picture_cheese_text' => [
+            'view' => 'basic',
+            'type' => 'input',
+            'name' => 'picture[cheese_text]',
+            'placeholder' => LanguageService::getInstance()->translate('cheese'),
+            'value' => htmlentities($config['picture']['cheese_text']),
+            'attributes' => ['maxlength' => ReadyPageUtility::CHEESE_LIMIT],
+        ],
         'picture_cheese_time' => [
             'view' => 'advanced',
             'type' => 'range',

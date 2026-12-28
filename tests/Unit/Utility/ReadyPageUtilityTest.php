@@ -104,6 +104,19 @@ final class ReadyPageUtilityTest extends TestCase
         self::assertSame($versions[0], StartPageUtility::getVersion($this->config(['ready_title' => ' '])));
     }
 
+    public function testTheWordsWhileAPhotoIsTakenAreSavedAsOnePlainLine(): void
+    {
+        $save = static fn (mixed $text): array => (new Processor())->processConfiguration(new PhotoboothConfiguration(), [['picture' => ['cheese_text' => $text]]]);
+
+        self::assertSame('', $this->config()['picture']['cheese_text']);
+        foreach ([" Say\r\nTala! " => 'Say Tala!', " \t " => '', '<b>Hi</b>' => '<b>Hi</b>', str_repeat('ä', 41) => str_repeat('ä', 40)] as $posted => $saved) {
+            self::assertSame($saved, $save($posted)['picture']['cheese_text']);
+        }
+        self::assertSame('', $save(['x'])['picture']['cheese_text']);
+        self::assertNotSame(StartPageUtility::getVersion($this->config()), StartPageUtility::getVersion($save('Say Tala!')), 'A waiting start page loads again');
+        self::assertSame(StartPageUtility::getVersion($this->config()), StartPageUtility::getVersion($save(' ')));
+    }
+
     public function testThePageShowsHtmlAsText(): void
     {
         $config = $this->config(['ready_title' => '<img src=x onerror=alert(1)>', 'ready_text' => "A\n\"B\"", 'ready_button' => "</button>'"]);

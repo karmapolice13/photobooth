@@ -94,6 +94,7 @@ const ADMIN_SEARCH_WORDS = [
         'animation animations effect motion move countdown flash confetti stars bubbles hearts petals bounce glow',
         ['page/screens']
     ],
+    ['cheese smile message words text while taking photo', ['pictures:picture_cheese_text', 'video:video_cheese']],
     ['shutter animation circle flash', ['userinterface:ui_shutter_animation', 'userinterface:ui_shutter_cheese_img']],
     ['sound music voice mute volume noise audio', ['sound:sound_enabled', 'sound:sound_voice']],
     ['language english tagalog filipino translation', ['general:ui_language', 'general:translate']],

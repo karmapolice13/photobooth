@@ -1869,6 +1869,7 @@ const photoBooth = (function () {
     api.cheese = {
         element: null,
         audioElement: null,
+        getText: () => config.picture.cheese_text || photoboothTools.getTranslation('cheese'),
         create: () => {
             if (api.cheese.audioElement === null) {
                 const audioElement = document.createElement('audio');
@@ -1898,12 +1899,12 @@ const photoBooth = (function () {
                     const countElement = document.createElement('span');
                     countElement.classList.add('cheese-count');
                     countElement.textContent = api.nextCollageNumber + 1 + ' / ' + api.collageLimit;
-                    labelElement.append(photoboothTools.getTranslation('cheese'), countElement);
+                    labelElement.append(api.cheese.getText(), countElement);
                     element.appendChild(labelElement);
                 } else {
                     const labelElement = document.createElement('div');
                     labelElement.classList.add('cheese-label');
-                    labelElement.textContent = photoboothTools.getTranslation('cheese');
+                    labelElement.textContent = api.cheese.getText();
                     element.appendChild(labelElement);
                 }
 

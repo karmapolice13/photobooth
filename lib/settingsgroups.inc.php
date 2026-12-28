@@ -58,7 +58,7 @@ return [
         'text' => ['screensaver_text', 'screensaver_text_position', 'screensaver_text_backdrop_color', 'screensaver_text_backdrop_opacity'],
     ],
     'pictures' => [
-        'photo' => ['picture_enabled', 'picture_cntdwn_time', 'picture_cheese_time', 'picture_flip', 'picture_rotation', 'picture_key'],
+        'photo' => ['picture_enabled', 'picture_cntdwn_time', 'picture_cheese_text', 'picture_cheese_time', 'picture_flip', 'picture_rotation', 'picture_key'],
         'effects' => [
             'picture_polaroid_effect',
             'picture_polaroid_rotation',

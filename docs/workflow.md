@@ -450,6 +450,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 
 - **Place:** after the strip menu, and directly after the start if there is only one design. Before the first photo only: not before later photos, retakes, or a strip that continues after a crash. Single photos and videos do not have it.
 - **Settings:** in **Strips and collages**, group **Get ready page**: `collage.ready_page` (on by default), `collage.ready_seconds` (15 by default, 5 to 60, or 0 to wait for the tap), `collage.ready_title` (up to 40 characters), `collage.ready_text` (up to 200 characters, line breaks allowed), and `collage.ready_button` (up to 24 characters). An empty text uses the default in the language of the booth.
+- **Words during the photo** are not part of this page: `picture.cheese_text` (up to 40 characters, plain text) replaces "Cheeeeeeeese!" for strips and single photos. Asked for by the owner on 2026-12-28 for 1.5.0.
 - **Defaults:** "Get your props ready!", "Pick a hat, glasses, or a sign, and get close together.", and "Start now".
 - **Texts are plain text.** HTML is shown as text and never run.
 - **Live picture:** the camera picture of the guests is large and clear, mirrored and rotated like the preview before a photo. Texts, button, and seconds stand beside or below it, or on a calm bar at its edge, and never over faces in the middle. The frame of a design is not shown. Without a camera picture, for example with another camera program, the page works without it.
