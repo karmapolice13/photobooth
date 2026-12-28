@@ -101,6 +101,28 @@ The cut setting belongs to the printer entry in Windows, so it applies to every 
 
 The browser does not report an empty or switched off printer. The booth counts the print anyway, so check the Windows print queue.
 
+## Paper counter
+
+The booth can count the sheets in the printer and warn staff before the paper runs out. One sheet is one 4x6 inch print and makes two strips.
+
+1. Tap the lock on the start page and enter the staff PIN. The staff panel is turned on under **Admin → Login**.
+2. Tap **Count paper** and enter how many sheets are in the printer.
+3. Tap **Warn at** to choose when the booth warns. It starts with 20 sheets.
+
+- **The warning:** the lock on the start page gets a small dot. Guests see no number and no message. The number is only in the staff panel.
+- **New paper loaded** replaces the number. **Correct the number** is for a wrong count, for example after a paper jam.
+- **It never stops a print**, also at 0. It counts what the booth sends to the printer, because it cannot ask the printer. A print from another program is not counted.
+- The dot is updated when the start page loads, which happens after every guest.
+
+## Daily summary
+
+**Daily Summary** below **Print** in the admin panel shows the finished strips, printed sheets, retakes, and most chosen designs of today, the last 7 or 30 days, or your own dates.
+
+- **Save for Excel** downloads the days as a CSV file.
+- **Delete** removes the counts of the days on the screen after a question. Photos and the paper counter stay.
+- It holds only numbers and the names of designs. The counts stay when photos are deleted, and **Backup Booth** includes them.
+- If a file was damaged, for example by a power cut, the page names the month. The other months are right.
+
 ## QR download with mobile data
 
 Guests scan one code on the result page and open their strip with their own mobile data. They do not join your Wi-Fi. The booth uploads each finished strip to a private storage, a Cloudflare R2 bucket in your own account. Photos and prints never wait for it.
@@ -218,6 +240,8 @@ Run it on the real booth with the internet unplugged.
 - [ ] No print dialog appears with `--kiosk-printing`
 - [ ] The dialog appears without it
 - [ ] Empty the paper and switch the printer off. Note what guests see and what the print queue does afterwards.
+- [ ] Enter 5 sheets in the staff panel and print one strip. The panel shows 4, and the printer used one sheet.
+- [ ] The lock on the start page has a small dot, and staff can see it from where they stand
 
 ### QR code
 

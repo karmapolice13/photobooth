@@ -182,7 +182,7 @@ class StripDesignEditorService
     }
 
     /**
-     * The finished strip or sheet with sample photos, drawn by the renderer of the booth.
+     * The finished strip or sheet with sample photos and the date of today, drawn by the renderer of the booth.
      * PrintSheetUtility::create() makes the print sheet from it.
      *
      * @param mixed $data Content of a strip.json, saved or not. ID and name may be missing.

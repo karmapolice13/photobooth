@@ -103,13 +103,32 @@
   color: var(--primary-color);
   background: transparent;
   font-size: 1.125rem;
-  opacity: 0.45;
   cursor: pointer;
+
+  i {
+    opacity: 0.45;
+  }
+
+  // Tells staff to open the panel, and tells guests nothing
+  &--notice::after {
+    content: '';
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--primary-color);
+  }
 
   &.focused,
   &:focus-visible {
-    opacity: 1;
     outline: 3px solid var(--highlight-color);
+
+    i {
+      opacity: 1;
+    }
   }
 
   &--bottom-left {

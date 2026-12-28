@@ -24,7 +24,8 @@ use Psr\Log\LoggerInterface;
  *
  * @phpstan-type Slot array{index: int, x: int, y: int, w: int, h: int, fit: string, zoom: int|float, panX: int|float, panY: int|float, rotation: int|float, flip: string, filter: ?string}
  * @phpstan-type Season array{from: string, to: string}
- * @phpstan-type Design array{schemaVersion: int, id: string, name: string, group: ?string, season: ?Season, shotCount: int, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, slots: list<Slot>, template: ?string, templateHash: ?string, version: string}
+ * @phpstan-type DateBox array{x: int, y: int, w: int, h: int, font: string, color: string, align: string, format: string}
+ * @phpstan-type Design array{schemaVersion: int, id: string, name: string, group: ?string, season: ?Season, shotCount: int, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, slots: list<Slot>, dates: list<DateBox>, day: ?string, template: ?string, templateHash: ?string, version: string}
  * @phpstan-type Inspection array{enabled: bool, token: string, data: mixed, design: ?Design, reason: ?string, isSeasonal: bool, isToday: bool}
  */
 class StripDesignService
@@ -51,6 +52,15 @@ class StripDesignService
     public const MAX_PICTURE_BYTES = 10485760;
     /** What a slot does if its file does not say more */
     public const SLOT_DEFAULTS = ['zoom' => 1, 'panX' => 0, 'panY' => 0, 'rotation' => 0, 'flip' => 'none', 'filter' => null];
+
+    public const DATE_SIZE = ['minW' => 100, 'minH' => 24, 'maxH' => 200];
+    /** TTF files, because PHP on Windows cannot draw with the WOFF2 files of the screens. */
+    public const DATE_FONTS = [
+        'dosis' => 'resources/fonts/dosis/Dosis-SemiBold.ttf',
+        'script' => 'resources/fonts/GreatVibes-Regular.ttf',
+    ];
+    /** For DateTimeInterface::format(), which always writes English month names */
+    public const DATE_FORMATS = ['long' => 'F j, Y', 'short' => 'm.d.Y', 'day' => 'j M Y'];
 
     private const MAX_JSON_BYTES = 65536;
     private const MAX_CHECKED = 200;
@@ -299,6 +309,10 @@ class StripDesignService
         }
 
         $design = $this->resolve($requestedId);
+        if ($design !== null && $design['dates'] !== []) {
+            // The day of the first photo. Midnight or a filter later does not change it.
+            $design['day'] = ($this->clock)()->format('Y-m-d');
+        }
         try {
             return $this->remember($photo, $design);
         } catch (\Exception $e) {
@@ -349,9 +363,27 @@ class StripDesignService
         ]);
     }
 
+    public static function formatDate(string $format, \DateTimeInterface $day): string
+    {
+        return $day->format(self::DATE_FORMATS[$format]);
+    }
+
     /**
-     * The design in the format of the layout files. "fit", "slots", "photos", and "template" are only
+     * All characters that a format can have. The space for them is the same on every day, so the date does not
+     * jump or change its height from one month to the next.
+     */
+    public static function getDateLetters(string $format): string
+    {
+        $months = array_map(static fn (int $month): string => self::formatDate($format, new \DateTimeImmutable('2000-' . $month . '-1')), range(1, 12));
+
+        return implode('', array_unique(mb_str_split(implode('', $months) . '0123456789')));
+    }
+
+    /**
+     * The design in the format of the layout files. "fit", "slots", "photos", "template", and "dates" are only
      * known to strip designs.
+     *
+     * The date is that of the strip, or today if the design does not belong to one.
      *
      * @param Design $design
      * @return array<string, mixed>
@@ -365,6 +397,14 @@ class StripDesignService
                 $design['slots']
             ),
         ];
+        if ($design['dates'] !== []) {
+            $day = new \DateTimeImmutable($design['day'] ?? 'today');
+            $layout['dates'] = array_map(static fn (array $date): array => array_replace($date, [
+                'text' => self::formatDate($date['format'], $day),
+                'letters' => self::getDateLetters($date['format']),
+                'font' => PathUtility::getAbsolutePath(self::DATE_FONTS[$date['font']]),
+            ]), $design['dates']);
+        }
         if ($design['schemaVersion'] > 1) {
             return $layout + [
                 'photos' => $design['shotCount'],
@@ -404,7 +444,7 @@ class StripDesignService
             'canvas' => $design['canvas'],
         ] + ($design['template'] === null ? [] : ['templateImage' => basename($design['template'])]) + [
             'slots' => $design['slots'],
-        ];
+        ] + ($design['dates'] === [] ? [] : ['dates' => $design['dates']]);
     }
 
     /**
@@ -425,7 +465,7 @@ class StripDesignService
         self::checkFields(
             $data,
             ['schemaVersion', 'id', 'name', 'shotCount', 'canvas', 'slots', ...($isFirstVersion ? [] : ['sheetMode', 'renderLayer'])],
-            ['enabled', 'group', 'season', $pictureField],
+            ['enabled', 'group', 'season', 'dates', $pictureField],
             ''
         );
         self::assert(is_string($data['id']) && preg_match('/^[a-z0-9-]{1,40}$/D', $data['id']) === 1, 'id must have 1 to 40 characters: a-z, 0-9, and -.');
@@ -455,6 +495,7 @@ class StripDesignService
         );
 
         $slots = self::checkSlots($data['slots'], $shotCount, $canvas, $isFirstVersion);
+        $dates = array_key_exists('dates', $data) ? self::checkDates($data['dates'], $sheetMode) : [];
         $template = $templateHash = null;
         if (array_key_exists($pictureField, $data)) {
             [$template, $templateHash] = $this->checkTemplate($data[$pictureField], $pictureField, $directory, $canvas, $renderLayer === self::OVERLAY ? $slots : null);
@@ -466,6 +507,9 @@ class StripDesignService
         $content = $isFirstVersion
             ? [array_map(static fn (array $slot): array => array_slice($slot, 0, 6), $slots), $templateHash]
             : [$slots, $templateHash, $shotCount, $sheetMode, $renderLayer];
+        if ($dates !== []) {
+            $content[] = $dates;
+        }
 
         return [
             'schemaVersion' => $schemaVersion,
@@ -478,6 +522,8 @@ class StripDesignService
             'renderLayer' => $renderLayer,
             'canvas' => $canvas,
             'slots' => $slots,
+            'dates' => $dates,
+            'day' => null,
             'template' => $template,
             'templateHash' => $templateHash,
             'version' => substr(hash('sha256', json_encode($content, JSON_THROW_ON_ERROR)), 0, 16),
@@ -549,15 +595,44 @@ class StripDesignService
     }
 
     /**
+     * @return list<DateBox>
+     * @throws StripDesignException
+     */
+    private static function checkDates(mixed $entries, string $sheetMode): array
+    {
+        $max = $sheetMode === self::TWO_UP_SHEET ? 2 : 1;
+        self::assert(is_array($entries) && array_is_list($entries) && $entries !== [] && count($entries) <= $max, 'dates must be a list with ' . ($max === 1 ? '1 entry.' : '1 or 2 entries.'));
+        $dates = [];
+        foreach ($entries as $date) {
+            self::assert(is_array($date), 'Each date must be an object.');
+            self::checkFields($date, ['x', 'y', 'w', 'h', 'font', 'color', 'align', 'format'], [], 'dates.');
+            ['x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 'font' => $font, 'color' => $color, 'align' => $align, 'format' => $format] = $date;
+            self::checkBox($date, self::CANVAS[$sheetMode], 'The date', self::DATE_SIZE['minW'], self::DATE_SIZE['minH']);
+            self::assert($h <= self::DATE_SIZE['maxH'], 'The date must be at most ' . self::DATE_SIZE['maxH'] . ' px high.');
+            self::assert($x >= self::CUT_X || $x + $w <= self::CUT_X, 'The date must not cross the cut at x = ' . self::CUT_X . '.');
+            self::assert(is_string($font) && isset(self::DATE_FONTS[$font]), 'dates.font must be dosis or script.');
+            self::assert(is_string($color) && preg_match('/^#[0-9a-f]{6}$/Di', $color) === 1, 'dates.color must be # and six hex digits.');
+            self::assert(in_array($align, ['left', 'center', 'right'], true), 'dates.align must be left, center, or right.');
+            self::assert(is_string($format) && isset(self::DATE_FORMATS[$format]), 'dates.format must be long, short, or day.');
+            $dates[] = ['x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 'font' => $font, 'color' => $color, 'align' => $align, 'format' => $format];
+        }
+
+        return $dates;
+    }
+
+    /**
      * @param array<mixed> $box
      * @param array{width: int, height: int} $canvas
      * @throws StripDesignException
      */
-    public static function checkBox(array $box, array $canvas, string $name): void
+    public static function checkBox(array $box, array $canvas, string $name, int $minWidth = self::MIN_SLOT_SIZE, int $minHeight = self::MIN_SLOT_SIZE): void
     {
         [$x, $y, $w, $h] = [$box['x'] ?? null, $box['y'] ?? null, $box['w'] ?? null, $box['h'] ?? null];
         self::assert(is_int($x) && is_int($y) && is_int($w) && is_int($h), $name . ' needs whole pixels.');
-        self::assert($w >= self::MIN_SLOT_SIZE && $h >= self::MIN_SLOT_SIZE, $name . ' must be at least ' . self::MIN_SLOT_SIZE . ' px wide and high.');
+        self::assert(
+            $w >= $minWidth && $h >= $minHeight,
+            $name . ' must be at least ' . $minWidth . ' px wide and ' . ($minWidth === $minHeight ? '' : $minHeight . ' px ') . 'high.'
+        );
         // Compared without adding, so huge numbers cannot overflow.
         self::assert(
             $x >= 0 && $y >= 0 && $w <= $canvas['width'] && $h <= $canvas['height'] && $x <= $canvas['width'] - $w && $y <= $canvas['height'] - $h,
@@ -754,7 +829,7 @@ class StripDesignService
         if ($record['design'] === null) {
             return ['design' => null];
         }
-        $design = is_array($record['design']) ? self::fromRecord($record['design']) : null;
+        $design = is_array($record['design']) ? $this->fromRecord($record['design']) : null;
         if ($design !== null && $design['templateHash'] !== null) {
             $design['template'] = $this->getTemplateCopy($design['templateHash'], (string) $design['template']);
             if (!is_file($design['template'])) {
@@ -771,7 +846,7 @@ class StripDesignService
      * @param array<string, mixed> $record
      * @return Design|null Null if another version of the booth wrote something unknown
      */
-    private static function fromRecord(array $record): ?array
+    private function fromRecord(array $record): ?array
     {
         if (array_key_exists('overlayHash', $record)) {
             $record += [
@@ -790,6 +865,19 @@ class StripDesignService
             $hash = $record['templateHash'] ?? null;
             self::assert($hash === null || (is_string($hash) && preg_match('/^[0-9a-f]{64}$/D', $hash) === 1), 'Unknown record.');
             $canvas = self::CANVAS[$record['sheetMode']];
+            $dates = [];
+            $day = null;
+            if (($record['dates'] ?? []) !== []) {
+                try {
+                    // Without its day, the strip would get the date of today.
+                    $day = $record['day'] ?? null;
+                    self::assert(is_string($day) && \DateTimeImmutable::createFromFormat('!Y-m-d', $day) !== false, 'The day is missing.');
+                    $dates = self::checkDates($record['dates'], $record['sheetMode']);
+                } catch (StripDesignException $e) {
+                    $this->logger->error('A strip comes without its date.', ['error' => $e->getMessage()]);
+                    $day = null;
+                }
+            }
 
             return [
                 'schemaVersion' => $record['schemaVersion'],
@@ -808,6 +896,8 @@ class StripDesignService
                     $canvas,
                     $record['schemaVersion'] === 1
                 ),
+                'dates' => $dates,
+                'day' => $day,
                 'template' => $hash === null ? null : (string) ($record['template'] ?? ''),
                 'templateHash' => $hash,
                 'version' => $record['version'],

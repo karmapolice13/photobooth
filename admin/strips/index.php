@@ -11,6 +11,7 @@ use Photobooth\Factory\CollageConfigFactory;
 use Photobooth\Service\ApplicationService;
 use Photobooth\Service\AssetService;
 use Photobooth\Service\LanguageService;
+use Photobooth\Service\StripDesignService;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\StripTemplateUtility;
@@ -36,9 +37,14 @@ $limits = array_filter([
     ini_parse_quantity((string) ini_get('post_max_size')),
     StripTemplateUtility::MAX_FILE_BYTES,
 ], static fn (int $limit): bool => $limit > 0);
+$dates = [];
+foreach (array_keys(StripDesignService::DATE_FORMATS) as $format) {
+    $dates[$format] = ['text' => StripDesignService::formatDate($format, new DateTimeImmutable()), 'letters' => StripDesignService::getDateLetters($format)];
+}
 $collageConfig = CollageConfigFactory::fromConfig($config);
 $settings = [
     'samples' => $samples,
+    'dates' => $dates,
     'language' => $config['ui']['language'],
     'cameraFlip' => $collageConfig->pictureFlip,
     'cameraRotation' => $collageConfig->pictureRotation,
@@ -150,6 +156,7 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
             <aside class="strips-panel">
                 <div class="strips-tabs" role="tablist">
                     <button type="button" role="tab" id="strips-tab-photos" aria-controls="strips-photos" data-tab="photos"><?= $t('tab_photos') ?></button>
+                    <button type="button" role="tab" id="strips-tab-date" aria-controls="strips-date" data-tab="date"><?= $t('tab_date') ?></button>
                     <button type="button" role="tab" id="strips-tab-template" aria-controls="strips-template" data-tab="template"><?= $t('tab_template') ?></button>
                     <button type="button" role="tab" id="strips-tab-guests" aria-controls="strips-guests" data-tab="guests"><?= $t('tab_guests') ?></button>
                 </div>
@@ -220,6 +227,55 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                         <div class="strips-buttons">
                             <button type="button" data-action="reset-photo"><?= $t('reset_photo') ?></button>
                             <button type="button" data-action="use-for-all"><?= $t('use_for_all') ?></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="strips-tabpage" role="tabpanel" id="strips-date" aria-labelledby="strips-tab-date" hidden>
+                    <div class="strips-choice" id="strips-date-sides" role="group" aria-label="<?= $t('date_side') ?>">
+                        <button type="button" data-date-half="0"><?= $t('side_left') ?></button>
+                        <button type="button" data-date-half="1"><?= $t('side_right') ?></button>
+                    </div>
+                    <label class="strips-switch">
+                        <input type="checkbox" role="switch" id="strips-date-on">
+                        <span><strong><?= $t('date_on') ?></strong><small><?= $t('date_text') ?></small></span>
+                    </label>
+                    <div id="strips-date-box">
+                        <h2><?= $t('date_format') ?></h2>
+                        <div class="strips-formats" id="strips-date-formats" role="group" aria-label="<?= $t('date_format') ?>"></div>
+                        <h2><?= $t('date_look') ?></h2>
+                        <div class="strips-row">
+                            <span><?= $t('date_font') ?></span>
+                            <div class="strips-choice" role="group" aria-label="<?= $t('date_font') ?>">
+                                <button type="button" class="strips-font--dosis" data-date-value="font:dosis"><?= $t('date_font_dosis') ?></button>
+                                <button type="button" class="strips-font--script" data-date-value="font:script"><?= $t('date_font_script') ?></button>
+                            </div>
+                        </div>
+                        <div class="strips-row">
+                            <span><?= $t('date_align') ?></span>
+                            <div class="strips-choice" role="group" aria-label="<?= $t('date_align') ?>">
+                                <?php foreach (['left', 'center', 'right'] as $align): ?>
+                                    <button type="button" data-date-value="align:<?= $align ?>" title="<?= $t('align_' . $align) ?>" aria-label="<?= $t('align_' . $align) ?>"><i class="fa fa-align-<?= $align ?>"></i></button>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <div class="strips-row">
+                            <span><?= $t('date_color') ?></span>
+                            <div class="strips-colors" id="strips-date-colors" role="group" aria-label="<?= $t('date_color') ?>"></div>
+                        </div>
+                        <div class="strips-row">
+                            <label for="strips-date-color"><?= $t('date_color_own') ?></label>
+                            <div class="strips-color">
+                                <input type="color" id="strips-date-color">
+                                <button type="button" class="strips-button strips-button--plain" data-action="pick-color" hidden><i class="fa fa-eye-dropper"></i> <?= $t('date_pick') ?></button>
+                            </div>
+                        </div>
+                        <h2><?= $t('date_place') ?></h2>
+                        <p class="strips-hint"><?= $t('date_place_text') ?></p>
+                        <div class="strips-fields">
+                            <?php foreach (['x', 'y', 'w', 'h'] as $field): ?>
+                                <label><span><?= $t('field_' . $field) ?></span><input type="number" inputmode="numeric" step="1" data-date-box="<?= $field ?>"></label>
+                            <?php endforeach; ?>
                         </div>
                     </div>
                 </div>

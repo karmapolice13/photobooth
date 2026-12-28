@@ -216,7 +216,7 @@ Open the admin panel and choose **Strip Designs** in the menu, or **Open Strip D
 3. Without see-through areas, tap the number of photos. Drag the boxes to their places and pull the white dots to change the size. You can also type the numbers, or use the arrow keys.
 4. Tap a box to choose its photo number. If another box of the same strip has this number, the two swap. Below, set the zoom, position, rotation, and filter of the photo, or drag the photo itself after tapping **Move photo**.
 5. On a sheet, **Both strips the same** lets the right strip follow the left one. Turn it off to edit each strip on its own.
-6. **Finished picture** shows what the booth prints, with sample photos. **Test print** sends one sheet to the printer of this computer. It uses paper, but does not count as a print of a guest. The frame, text, and QR code from the print settings are not on it.
+6. **Finished picture** shows what the booth prints, with sample photos. **Test print** sends one sheet to the printer of this computer. It does not count as a print of a guest, but as one sheet in the paper counter and the daily summary. A canceled test print counts too, because the booth cannot see that. Then correct the number in the staff panel. The frame, text, and QR code from the print settings are not on it.
 7. **Save**, then reload the booth.
 
 Under **Template**, choose whether the template or the photos are in front. **Cut out holes** makes see-through holes in a template without them, for example with round corners. The imported picture is kept, so you can always go back to it. If you move a box later, cut the holes again.
@@ -226,6 +226,21 @@ Under **Guests**, turn the design on or off, and put designs with different numb
 If the server stops, the login ends, or the browser is closed, your unsaved work stays in this browser. The page offers it the next time you open it.
 
 A deleted design stays in `private/strips/.deleted` for 30 days. To bring it back, move its folder to `private/strips/` and remove the numbers and letters before its ID from the name.
+
+### Date on the strip
+
+Open a design, choose **Date**, and turn on **Show the date**. The date gets a calm place beside the photos, and you can change it:
+
+- Drag it, pull its two white dots, use the arrow keys, or type the numbers. The text is as large as its box allows. The box can be 24 to 200 px high.
+- **Format:** `December 28, 2026`, `12.28.2026`, or `28 Dec 2026`. Month names are always English.
+- **Font, alignment, and color:** choose a brand color or your own. In Chrome and Edge, **Pipette** takes a color from the artwork.
+- On a sheet with **Both strips the same**, both strips get the same date. Otherwise, choose **Left strip** or **Right strip** first.
+
+The printed date is the day of the first photo, in the time zone under **Timezone** in the settings. It stays the same when guests take the last photo after midnight, choose a filter later, or print again. Finished strips from before do not get a date.
+
+The seasonal designs have no date. Make a **Copy** and add it there. The cards of the guest menu do not show the date.
+
+If the date cannot be drawn, for example because a font file is missing, the strip comes without it, and the reason is in the log.
 
 ### Seasonal designs
 
@@ -293,6 +308,14 @@ To offer a design only on some days of each year, add `season` with the first an
 ```json
   "season": { "from": "11-16", "to": "01-06" },
 ```
+
+To print the date, add `dates` with one entry for a strip, or up to two for a sheet:
+
+```json
+  "dates": [{ "x": 60, "y": 1700, "w": 480, "h": 48, "font": "dosis", "color": "#4c371c", "align": "center", "format": "long" }],
+```
+
+`font` is `dosis` or `script`, `align` is `left`, `center`, or `right`, and `format` is `long`, `short`, or `day`. All fields are needed.
 
 Each place can also have these settings:
 
