@@ -66,7 +66,7 @@ const ADMIN_SEARCH_WORDS = [
         ]
     ],
     [
-        'season seasonal christmas halloween summer holiday theme look screen screens background wallpaper animation snow canva own',
+        'season seasonal christmas halloween summer holiday theme look screen screens background wallpaper animation snow canva own random randomize mix',
         ['page/screens', 'userinterface:booth_screens', 'general:theme_manager']
     ],
     [

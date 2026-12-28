@@ -151,7 +151,7 @@ final class EventService
             'kind' => self::KINDS[0],
             'date' => $this->getToday(),
             'designs' => [],
-            'screen' => $screen === SeasonLookService::AUTO ? SeasonLookService::getInstance()->getLook($config) ?? SeasonLookService::OFF : $screen,
+            'screen' => $screen === SeasonLookService::AUTO ? SeasonLookService::getInstance()->getLook(array_replace_recursive($config, ['ui' => ['season_random' => false]])) ?? SeasonLookService::OFF : $screen,
             'animations' => [],
             'print_limit' => 0,
             'guest_limit' => min(self::MAX_LIMIT, max(0, (int) $config['print']['session_limit'])),
@@ -522,6 +522,8 @@ final class EventService
             $config['collage']['placeholder'] = $limit['placeholderEnabled'];
         }
         $config['ui']['season'] = SeasonLookService::isValue('season', $event['screen']) ? $event['screen'] : SeasonLookService::OFF;
+        // An event has one screen.
+        $config['ui']['season_random'] = false;
         foreach ($event['animations'] as $moment => $value) {
             $config['ui'][MotionUtility::PREFIX . $moment] = $value;
         }

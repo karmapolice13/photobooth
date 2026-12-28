@@ -13,6 +13,7 @@ use Photobooth\Service\DailySummaryService;
 use Photobooth\Service\EventCountService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\PrintManagerService;
+use Photobooth\Service\SeasonLookService;
 use Photobooth\Service\StripDesignService;
 use Photobooth\Service\UnfinishedStripService;
 use Photobooth\Utility\EventList;
@@ -160,6 +161,8 @@ try {
                 'session' => $printSession,
             ]);
         }
+
+        SeasonLookService::getInstance()->rememberVisit($config, $_SERVER);
 
         return $captureHandler->returnData();
     };

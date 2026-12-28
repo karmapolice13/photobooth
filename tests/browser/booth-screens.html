@@ -44,6 +44,17 @@
                         <span class="qr-switch__value" aria-hidden="true"></span>
                     </button>
                 </div>
+                <div class="screens-random">
+                    <label class="screens-random__label">
+                        <input
+                            type="checkbox"
+                            id="screens-random"
+                            aria-describedby="screens-random-text"
+                            disabled
+                        /><span>random</span>
+                    </label>
+                    <p id="screens-random-text">random_text</p>
+                </div>
                 <p class="qr-note qr-note--error" id="screens-camera" hidden>camera_behind</p>
             </section>
             <section class="qr-card qr-status">
@@ -308,6 +319,7 @@
                 ]
             },
             isCameraBehind: false,
+            isRandom: false,
             animations: true,
             motion: { start: 'fade', scene: 'screen', countdown: 'pop' },
             own: [],
@@ -344,6 +356,32 @@
             newName: 'Party <b>'
         };
         let refusal = null;
+        // It is Christmas.
+        const getTheme = () =>
+            server.season === 'auto'
+                ? 'christmas'
+                : (server.own.find(({ look }) => look === server.season)?.season ??
+                  Object.keys(server.looks).find((name) => server.season.startsWith(name + '-')) ??
+                  null);
+        const isMixed = () => server.isRandom && getTheme() === 'christmas';
+        const describe = () => ({
+            ...server,
+            random: {
+                on: server.isRandom,
+                theme: getTheme(),
+                screens: Object.fromEntries(
+                    Object.keys(server.looks).map((name) => [
+                        name,
+                        [
+                            ...['a', 'b', 'c'].map((letter) => name + '-' + letter),
+                            ...server.own
+                                .filter(({ season, reason }) => season === name && !reason)
+                                .map(({ look }) => look)
+                        ]
+                    ])
+                )
+            }
+        });
         const saves = [];
         const posts = [];
         let failure = null;
@@ -385,13 +423,13 @@
                         }
                     ];
 
-                    return answer(200, { ...server, today: server.season, saved: data.id });
+                    return answer(200, { ...describe(), today: server.season, saved: data.id });
                 }
                 if (fields.action === 'delete') {
                     server.own = server.own.filter(({ id }) => id !== fields.id);
                     posts.push('delete=' + fields.id + ',' + fields.token);
 
-                    return answer(200, { ...server, today: server.season });
+                    return answer(200, { ...describe(), today: server.season });
                 }
                 posts.push(fields.name + '=' + fields.value);
                 if (fields.name.startsWith('start_')) {
@@ -413,6 +451,8 @@
                     server.motion = { ...server.motion, [fields.name.slice(7)]: fields.value };
                 } else if (fields.name === 'animations') {
                     server.animations = fields.value === 'on';
+                } else if (fields.name === 'season_random') {
+                    server.isRandom = fields.value === 'on';
                 } else if (fields.name === 'season') {
                     server.season = fields.value;
                 } else {
@@ -422,7 +462,7 @@
             // It is Christmas.
             const today = server.season === 'auto' ? server.looks.christmas : server.season;
 
-            return answer(200, { ...server, today });
+            return answer(200, { ...describe(), today: isMixed() ? 'christmas-c' : today });
         };
         // Texts are their keys, with the values behind them.
         const values = [
@@ -434,6 +474,9 @@
             'saved_season',
             'contrast_text',
             'saved_own',
+            'random_title',
+            'random_saved_chosen',
+            'random_saved_theme',
             'refused_package_extra_file',
             'error_offline',
             'error_changed'
@@ -460,7 +503,13 @@
             maxBytes: 1000,
             maxPackageBytes: 1000,
             texts: Object.fromEntries(
-                values.map((key) => ['screens:' + key, key + ' %s' + (/^(dates|saved_)/.test(key) ? ' %s' : '')])
+                values.map((key) => [
+                    'screens:' + key,
+                    key +
+                        ' %s' +
+                        (/^(dates|saved_|random_title)/.test(key) ? ' %s' : '') +
+                        (key === 'random_title' ? ' %s' : '')
+                ])
             )
         });
     </script>
@@ -547,6 +596,71 @@
                     'The season should get its look'
                 );
                 check(byId('today').textContent === 'now_title name_christmas-a', 'Today should stay the same');
+
+                // "Randomize theme" mixes all screens of a theme. The chosen one stays for later.
+                const random = byId('random');
+                const randomText = () => byId('random-text').textContent;
+                const isInMix = (look) => marks(look).split(',').includes('mark_random');
+                check(!random.disabled && !random.checked, 'The box should be off');
+                random.click();
+                await wait();
+                check(posts.at(-1) === 'season_random=on' && random.checked, 'The box should be on');
+                check(toasts.at(-1) === 'random_saved_on', 'Staff should see that it is saved');
+                check(
+                    byId('today').textContent === 'random_title christmas 3 name_christmas-c' &&
+                        byId('mode').textContent === 'random_when random_by_date',
+                    'The page should say what is mixed: ' + byId('today').textContent + byId('mode').textContent
+                );
+                check(
+                    marks('christmas-c') === 'mark_random,mark_random_now' &&
+                        marks('christmas-a') === 'mark_random,mark_random_chosen' &&
+                        isInMix('summer-a') &&
+                        marks('off') === 'mark_outside',
+                    'With dates, every season should be mixed: ' + marks('christmas-c') + ' ' + marks('christmas-a')
+                );
+                server.own = [
+                    { id: 'x', name: 'X', look: 'own:x', season: 'christmas', reason: null, data: null, urls: {} },
+                    { id: 'y', name: 'Y', look: 'own:y', season: null, reason: null, data: null, urls: {} },
+                    { id: 'z', name: 'Z', look: 'own:z', season: 'christmas', reason: 'bad', data: null, urls: {} }
+                ];
+                byId('by-date').click();
+                await wait();
+                check(
+                    random.disabled && !random.checked && randomText() === 'random_normal',
+                    'The normal screens have nothing to mix'
+                );
+                check(!isInMix('christmas-a') && marks('off') === 'mark_active', 'Nothing should be mixed');
+                await choose('own:y');
+                check(random.disabled && randomText() === 'random_no_theme', 'This screen has no theme');
+                await choose('christmas-b');
+                check(toasts.at(-1) === 'random_saved_theme christmas', 'Staff should see the new theme');
+                check(!random.disabled && random.checked, 'The box should be on again');
+                check(
+                    byId('today').textContent === 'random_title christmas 4 name_christmas-c' &&
+                        byId('mode').textContent === 'random_when',
+                    'The own screen should count: ' + byId('today').textContent
+                );
+                check(
+                    isInMix('own:x') && !isInMix('own:y') && !isInMix('own:z') && !isInMix('summer-a'),
+                    'Only the screens of the theme should be marked'
+                );
+                await choose('christmas-a');
+                check(toasts.at(-1) === 'random_saved_chosen name_christmas-a', 'The random order should go on');
+                failure = 'changed';
+                random.click();
+                await wait();
+                check(random.checked && dialog.open, 'A change that is not saved should be taken back');
+                dialog.close();
+                failure = null;
+                random.click();
+                await wait();
+                check(
+                    posts.at(-1) === 'season_random=off' && !random.checked && marks('christmas-a') === 'mark_active',
+                    'The chosen screen should be back: ' + marks('christmas-a')
+                );
+                server.own = [];
+                byId('by-date').click();
+                await wait();
 
                 // Animations have their own switch, and the look stays.
                 const animations = byId('animations');

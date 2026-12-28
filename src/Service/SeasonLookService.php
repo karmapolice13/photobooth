@@ -18,8 +18,12 @@ use Photobooth\Utility\StartPageUtility;
  * design counts, but only of designs that are on. If none of them is on, all of them count. Designs that are
  * offered all year have no dates, so they do not count. If staff let seasons overlap, the one that began last wins.
  *
+ * With ui.season_random, all screens of the theme take turns, see RandomScreenService. The theme is the season of
+ * the chosen screen, or of today with "auto".
+ *
  * @phpstan-import-type Season from StripDesignService
  * @phpstan-import-type Entry from ScreenDesignService
+ * @phpstan-import-type Mix from RandomScreenService
  */
 class SeasonLookService
 {
@@ -33,17 +37,23 @@ class SeasonLookService
     ];
 
     /** The names in the section ui of the configuration. Only api/screens.php changes them. */
-    public const SETTINGS = ['season', 'season_christmas', 'season_halloween', 'season_summer', 'animations'];
+    public const SETTINGS = ['season', 'season_christmas', 'season_halloween', 'season_summer', 'season_random', 'animations'];
 
     /** @var \Closure(): \DateTimeImmutable */
     private readonly \Closure $clock;
+    private readonly RandomScreenService $random;
 
     /**
      * @param (\Closure(): \DateTimeImmutable)|null $clock Time in the time zone of the booth, only given by tests
      */
-    public function __construct(private readonly StripDesignService $designs, ?\Closure $clock = null, private readonly ScreenDesignService $screens = new ScreenDesignService())
-    {
+    public function __construct(
+        private readonly StripDesignService $designs,
+        ?\Closure $clock = null,
+        private readonly ScreenDesignService $screens = new ScreenDesignService(),
+        ?RandomScreenService $random = null,
+    ) {
         $this->clock = $clock ?? static fn (): \DateTimeImmutable => new \DateTimeImmutable();
+        $this->random = $random ?? new RandomScreenService();
     }
 
     public static function getInstance(): self
@@ -67,6 +77,7 @@ class SeasonLookService
             'season' => [self::OFF, self::AUTO, ...array_merge(...array_values(self::LOOKS))],
             // Stored as true or false
             'animations' => ['on', 'off'],
+            'season_random' => ['off', 'on'],
             default => self::LOOKS[str_replace('season_', '', $setting)] ?? [],
         };
     }
@@ -77,7 +88,15 @@ class SeasonLookService
     public static function isValue(string $setting, mixed $value): bool
     {
         return in_array($value, self::getValues($setting), true)
-            || (in_array($setting, self::SETTINGS, true) && $setting !== 'animations' && ScreenDesignService::getOwnId($value) !== null);
+            || (in_array($setting, self::SETTINGS, true) && !self::isSwitch($setting) && ScreenDesignService::getOwnId($value) !== null);
+    }
+
+    /**
+     * True for settings that are stored as true or false.
+     */
+    public static function isSwitch(string $setting): bool
+    {
+        return $setting === 'animations' || $setting === 'season_random';
     }
 
     /**
@@ -99,6 +118,10 @@ class SeasonLookService
         if ($setting === self::OFF || self::isCameraBehind($config)) {
             return null;
         }
+        $mix = $this->getMix($config);
+        if ($mix !== null) {
+            return $this->random->getCurrent($mix);
+        }
         $season = $setting === self::AUTO ? $this->getSeason() : null;
         $look = $season === null ? $setting : $config['ui']['season_' . $season] ?? self::LOOKS[$season][0];
         $id = ScreenDesignService::getOwnId($look);
@@ -118,6 +141,104 @@ class SeasonLookService
     }
 
     /**
+     * Call this while the start page waits, before the look is asked for. With "Randomize theme", the next screen may
+     * be due. Only the booth itself moves it, so phones and other computers in the network change nothing.
+     *
+     * @param array<string, mixed> $config
+     * @param array<string, mixed> $server $_SERVER
+     */
+    public function moveOn(array $config, array $server): void
+    {
+        // Guests who are asked to continue their strip are still on their visit.
+        $mix = UnfinishedStripService::isBooth($server) ? $this->getMix($config) : null;
+        if ($mix !== null && !(new UnfinishedStripService($config))->isWaiting()) {
+            $this->random->moveOn($mix);
+        }
+    }
+
+    /**
+     * Call this for each photo. With "Randomize theme", the next guests see another screen.
+     *
+     * @param array<string, mixed> $config
+     * @param array<string, mixed> $server $_SERVER
+     */
+    public function rememberVisit(array $config, array $server): void
+    {
+        $mix = UnfinishedStripService::isBooth($server) ? $this->getMix($config) : null;
+        if ($mix !== null) {
+            $this->random->rememberVisit($mix);
+        }
+    }
+
+    /**
+     * Staff turned "Randomize theme" on, so it begins with the chosen screen.
+     */
+    public function restartRandom(): void
+    {
+        $this->random->restart();
+    }
+
+    /**
+     * What takes turns now, or null if there is only the chosen screen.
+     *
+     * @param array<string, mixed> $config
+     * @return Mix|null
+     */
+    private function getMix(array $config): ?array
+    {
+        if (empty($config['ui']['season_random']) || self::isCameraBehind($config)) {
+            return null;
+        }
+        $theme = $this->getTheme($config);
+        $screens = $theme === null ? [] : $this->getScreens($theme, $this->screens->list());
+        if ($theme === null || count($screens) < 2) {
+            return null;
+        }
+        $setting = $config['ui']['season'];
+
+        return [
+            'theme' => $theme,
+            'screens' => $screens,
+            'chosen' => $setting === self::AUTO ? $config['ui']['season_' . $theme] ?? self::LOOKS[$theme][0] : $setting,
+        ];
+    }
+
+    /**
+     * The season of the chosen screen, or of today with "auto". Null for the normal screens and own ones without a season.
+     *
+     * @param array<string, mixed> $config
+     */
+    private function getTheme(array $config): ?string
+    {
+        $setting = $config['ui']['season'] ?? self::OFF;
+        if ($setting === self::AUTO) {
+            return $this->getSeason();
+        }
+        $id = ScreenDesignService::getOwnId($setting);
+        if ($id !== null) {
+            return $this->screens->find($id)['screen']['season'] ?? null;
+        }
+
+        return array_find_key(self::LOOKS, static fn (array $looks): bool => in_array($setting, $looks, true));
+    }
+
+    /**
+     * All screens of a season that work, those of the app first.
+     *
+     * @param list<Entry> $own
+     * @return list<string>
+     */
+    private function getScreens(string $season, array $own): array
+    {
+        $own = array_filter($own, static fn (array $screen): bool => $screen['season'] === $season && $screen['reason'] === null);
+
+        return [
+            ...array_values(array_filter(self::LOOKS[$season], static fn (string $look): bool => is_file(PathUtility::getAbsolutePath(self::getStylesheet($look))))),
+            ...array_column($own, 'look'),
+        ];
+    }
+
+    /**
      * The camera picture is behind the start page then, and nothing may cover it.
      *
      * @param array<string, mixed> $config
@@ -131,7 +252,7 @@ class SeasonLookService
      * Everything the Booth Screens page shows. api/screens.php describes it.
      *
      * @param array<string, mixed> $config
-     * @return array{season: string, looks: array<string, string>, today: string, dates: \ArrayObject<string, non-empty-list<Season>>, isCameraBehind: bool, animations: bool, motion: array<string, string>, own: list<Entry>, start: array<string, mixed>, view: array{data: array<string, mixed>, urls: array<string, string>}|null}
+     * @return array{season: string, looks: array<string, string>, today: string, dates: \ArrayObject<string, non-empty-list<Season>>, isCameraBehind: bool, random: array{on: bool, theme: string|null, screens: array<string, list<string>>}, animations: bool, motion: array<string, string>, own: list<Entry>, start: array<string, mixed>, view: array{data: array<string, mixed>, urls: array<string, string>}|null}
      */
     public function getOverview(array $config): array
     {
@@ -141,6 +262,11 @@ class SeasonLookService
         }
 
         $today = $this->getLook($config) ?? self::OFF;
+        $own = $this->screens->list();
+        $screens = [];
+        foreach (array_keys(self::LOOKS) as $season) {
+            $screens[$season] = $this->getScreens($season, $own);
+        }
 
         return [
             'season' => $config['ui']['season'] ?? self::OFF,
@@ -149,9 +275,14 @@ class SeasonLookService
             // An object in JSON, also without a season
             'dates' => new \ArrayObject($this->getSeasons()),
             'isCameraBehind' => self::isCameraBehind($config),
+            'random' => [
+                'on' => !empty($config['ui']['season_random']),
+                'theme' => $this->getTheme($config),
+                'screens' => $screens,
+            ],
             'animations' => $config['ui']['animations'] ?? true,
             'motion' => MotionUtility::getChoices($config),
-            'own' => $this->screens->list(),
+            'own' => $own,
             'start' => StartPageUtility::describe($config),
             // The content of a look of the app that is shown today, for the small picture of the start page
             'view' => $today === self::OFF || ScreenDesignService::getOwnId($today) !== null ? null : $this->screens->getAppView($today),
