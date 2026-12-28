@@ -251,7 +251,10 @@ A failure never stops the strip, the print, or the next guest. Waiting uploads s
 
 - `<random>/strip.jpg` and `<random>/index.html`, later also `<random>/strip.gif`. Nothing else, and no list of files.
 - The page has the logo, the strip, a **Download** button, and the last day. It uses no outside files, no tracking, and asks search engines to stay away. Its links to the picture are signed, too, and end at the same time.
-- The link is an S3 signature version 4 for `<account>.r2.cloudflarestorage.com`. The number of days is 1 to 7, and 7 by default. The bucket deletes the files by its own rule. The setup page explains it and checks the rule where the key allows it.
+- The link is an S3 signature version 4 for `<account>.r2.cloudflarestorage.com`. The number of days is 1 to 7, and 3 by default. A change counts only for new strips.
+- The booth deletes both files when the link has ended by the clock of the storage, or at the next chance. The rule of the bucket is the safety net for a booth that is off. The setup page explains it and checks the rule where the key allows it.
+- The booth forgets a strip only when its deletion is done or impossible. A reset of the photos deletes online strips, too.
+- If the clock of the booth was ahead, an upload waits as `delayed` until its link works. If the link starts more than 7 days ahead, the upload is dropped and counted.
 
 ### Safety
 
