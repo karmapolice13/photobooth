@@ -94,7 +94,7 @@ final class AdminInputTest extends TestCase
         self::assertSame(1, preg_match('/<button type="button" class="adminHelp-button" popovertarget="([^"]+)" aria-label="Help: Print &quot;now&quot;" aria-expanded="false" aria-controls="\1">/', $html, $matches));
         self::assertMatchesRegularExpression('/<div id="' . ($matches[1] ?? '') . '" class="adminHelp-text" popover="auto"[^>]*>.*Prints at once\./s', $html);
         self::assertSame(1, preg_match('/<label [^>]*for="([^"]+)">Print/', $html, $matches));
-        self::assertStringContainsString('<input id="' . ($matches[1] ?? '') . '" class="hidden peer" type="checkbox"', $html);
+        self::assertStringContainsString('<input id="' . ($matches[1] ?? '') . '" class="sr-only" type="checkbox"', $html);
     }
 
     public function testSettingWithoutTextHasNoHelpButton(): void
