@@ -3,22 +3,67 @@
 namespace Photobooth\Service;
 
 use Photobooth\Enum\FolderEnum;
+use Photobooth\Utility\EventList;
 
 /**
  * Class DatabaseManager
  *
  * Manages the database, including adding and deleting files.
+ *
+ * The shop and each event have their own list. It shows only their photos. A photo that is added or deleted finds its
+ * list by its name (EventList), because the event may have changed since it was taken.
  */
 class DatabaseManagerService
 {
     public string $databaseFile = '';
     public string $imageDirectory = '';
 
-    public function __construct()
+    /**
+     * @param string|null $list Name of the list. Without it, that of the running event or of the shop.
+     */
+    public function __construct(?string $list = null)
     {
-        $config = ConfigurationService::getInstance()->getConfiguration();
-        $this->databaseFile = FolderEnum::DATA->absolute() . DIRECTORY_SEPARATOR . $config['database']['file'] . '.txt';
+        $list ??= ConfigurationService::getInstance()->getConfiguration()['database']['file'];
+        $this->databaseFile = self::getPath($list);
         $this->imageDirectory = FolderEnum::IMAGES->absolute();
+    }
+
+    public static function forShop(): self
+    {
+        return new self(ConfigurationService::getInstance()->getShopConfiguration()['database']['file']);
+    }
+
+    public static function forEvent(string $id): self
+    {
+        return new self(EventList::getName($id));
+    }
+
+    private static function getPath(string $list): string
+    {
+        return FolderEnum::DATA->absolute() . DIRECTORY_SEPARATOR . $list . '.txt';
+    }
+
+    private function getEventId(): ?string
+    {
+        return EventList::getIdOfList(basename($this->databaseFile, '.txt'));
+    }
+
+    private function isInThisList(string $file): bool
+    {
+        return EventList::getIdOfFile($file) === $this->getEventId();
+    }
+
+    /**
+     * This list, or the one that the photo belongs to.
+     */
+    private function getListOf(string $file): self
+    {
+        if ($this->isInThisList($file)) {
+            return $this;
+        }
+        $id = EventList::getIdOfFile($file);
+
+        return $id === null ? self::forShop() : self::forEvent($id);
     }
 
     /**
@@ -43,7 +88,8 @@ class DatabaseManagerService
                     throw new \Exception('Failed to decode JSON: ' . json_last_error_msg());
                 }
 
-                return is_array($decodedData) ? $decodedData : [];
+                // An older version of the booth may have put photos of an event into the list of the shop.
+                return is_array($decodedData) ? array_values(array_filter($decodedData, fn (mixed $name): bool => $this->isInThisList((string) $name))) : [];
             } else {
                 throw new \Exception('File not found: ' . $this->databaseFile);
             }
@@ -84,7 +130,7 @@ class DatabaseManagerService
                 return [];
             }
 
-            return $images;
+            return array_filter($images, $this->isInThisList(...));
         } catch (\Exception $e) {
             // do nothing
         }
@@ -169,6 +215,12 @@ class DatabaseManagerService
         if (!$content) {
             throw new \Exception('Invalid content.');
         }
+        $list = $this->getListOf($content);
+        if ($list !== $this) {
+            $list->appendContentToDB($content);
+
+            return;
+        }
 
         // check if the database file is defined and non-empty
         if (empty($this->databaseFile)) {
@@ -196,6 +248,12 @@ class DatabaseManagerService
     {
         if (!$content) {
             throw new \Exception('Invalid filename.');
+        }
+        $list = $this->getListOf($content);
+        if ($list !== $this) {
+            $list->deleteContentFromDB($content);
+
+            return;
         }
 
         // check if the database file is defined and non-empty
@@ -312,7 +370,7 @@ class DatabaseManagerService
 
         $output = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->imageDirectory, \FilesystemIterator::SKIP_DOTS | \FilesystemIterator::UNIX_PATHS)) as $value) {
-            if ($value->isFile() && strtolower(pathinfo($value->getFilename(), PATHINFO_EXTENSION)) === 'jpg') {
+            if ($value->isFile() && $this->isInThisList($value->getFilename()) && strtolower(pathinfo($value->getFilename(), PATHINFO_EXTENSION)) === 'jpg') {
                 $output[] = [$value->getMTime(), $value->getFilename()];
             }
         }

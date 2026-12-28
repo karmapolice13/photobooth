@@ -7,6 +7,7 @@ namespace Photobooth\Service;
 use Photobooth\Collage;
 use Photobooth\Enum\FolderEnum;
 use Photobooth\FileDelete;
+use Photobooth\Utility\EventList;
 use Photobooth\Utility\FileLock;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\ProtectedJsonFile;
@@ -234,6 +235,8 @@ final class UnfinishedStripService
             $reason = 'too old, or the clock was changed';
         } elseif (empty($this->config['collage']['enabled'])) {
             $reason = 'strips are off';
+        } elseif (EventList::getIdOfFile($strip['file']) !== (EventService::getInstance()->getRunning()['id'] ?? null)) {
+            $reason = 'an event was started or ended';
         } elseif (!$this->isSameDesign($strip)) {
             $reason = 'the design was changed or turned off';
         } else {
@@ -382,7 +385,7 @@ final class UnfinishedStripService
             return null;
         }
         $photos = $record['photos'] ?? null;
-        $isUsable = is_string($record['file'] ?? null) && preg_match('/^\w+\.jpg$/D', $record['file']) === 1
+        $isUsable = is_string($record['file'] ?? null) && preg_match('/^(?:event-[0-9a-f]{8}_)?\w+\.jpg$/D', $record['file']) === 1
             && array_key_exists('design', $record) && ($record['design'] === null || is_string($record['design']))
             && is_string($record['layout'] ?? null)
             && is_string($record['version'] ?? null)

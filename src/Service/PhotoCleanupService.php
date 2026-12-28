@@ -9,12 +9,14 @@ use Photobooth\Enum\FolderEnum;
 use Photobooth\Exception\PhotoCleanupException;
 use Photobooth\Logger\NamedLogger;
 use Photobooth\Utility\CleanupClock;
+use Photobooth\Utility\EventList;
 use Photobooth\Utility\FileLock;
 use Photobooth\Utility\GuestPhotos;
 use Photobooth\Utility\PrivateJsonFile;
+use Photobooth\Utility\VisitCheck;
 
 /**
- * Deletes the photos of guests after a number of days. See the contract in docs/workflow.md.
+ * Deletes the photos of guests after a number of days. See the contract in docs/workflow.md. Photos of events stay.
  *
  * The waiting start page calls run() with the outbox (api/outbox.php), because the booth has no scheduler.
  *
@@ -61,8 +63,6 @@ class PhotoCleanupService
     private const MAX_QUEUE = 500;
     /** Between two looks at all photos, and before a photo is tried again */
     private const SCAN_SECONDS = 3600;
-    /** Nothing is deleted so long after the last photo or print. */
-    private const VISIT_SECONDS = 120;
     /** Photos with a newer file are in use, for example by an unfinished strip or a new print. */
     private const IN_USE_SECONDS = 86400;
     /** The time is only saved so often, to spare the disk. */
@@ -531,7 +531,7 @@ class PhotoCleanupService
     private function getUsedBySettings(GuestPhotos $photos): array
     {
         $used = [];
-        $config = ConfigurationService::getInstance()->getConfiguration();
+        $config = ConfigurationService::getInstance()->getShopConfiguration();
         array_walk_recursive($config, static function (mixed $value) use ($photos, &$used): void {
             $value = is_string($value) ? str_replace('\\', '/', $value) : '';
             $key = str_contains($value, 'data/') ? $photos->getKey(GuestPhotos::getName($value)) : null;
@@ -549,41 +549,32 @@ class PhotoCleanupService
     }
 
     /**
-     * The gallery list and those of other names that were used before. Photos start with the name of their list.
+     * The gallery list of the shop and those of other names that were used before. Photos start with the name of their
+     * list. The lists of events are left out, so their photos are never found here.
      *
      * @return array<int|string, DatabaseManagerService>
      */
     private static function getLists(): array
     {
-        $current = DatabaseManagerService::getInstance();
+        $current = DatabaseManagerService::forShop();
         $getName = static fn (string $path): string => substr(GuestPhotos::getName($path), 0, -4);
         $lists = [$getName($current->databaseFile) => $current];
         foreach (glob(FolderEnum::DATA->absolute() . DIRECTORY_SEPARATOR . '*.txt') ?: [] as $file) {
+            if (EventList::getIdOfList($getName($file)) !== null) {
+                continue;
+            }
             $content = json_decode((string) @file_get_contents($file), true);
             if (is_array($content) && array_is_list($content) && !isset($lists[$getName($file)])) {
-                $list = new DatabaseManagerService();
-                $list->databaseFile = $file;
-                $lists[$getName($file)] = $list;
+                $lists[$getName($file)] = new DatabaseManagerService($getName($file));
             }
         }
 
         return $lists;
     }
 
-    /**
-     * Every photo and every print leaves a trace. The start page may belong to another device than the camera.
-     */
     private function isVisit(): bool
     {
-        foreach ([FolderEnum::VAR->absolute() . '/captures', PrintManagerService::getInstance()->printDb] as $path) {
-            clearstatcache(true, $path);
-            $time = @filemtime($path);
-            if ($time !== false && abs($this->now() - $time) < self::VISIT_SECONDS) {
-                return true;
-            }
-        }
-
-        return false;
+        return VisitCheck::getSecondsLeft($this->now(), [PrintManagerService::getInstance()->printDb]) > 0;
     }
 
     private static function deletesOnFtp(): bool

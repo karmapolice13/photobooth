@@ -68,9 +68,17 @@ class DownloadSettingsService
      */
     public function isReady(int $now): bool
     {
-        $settings = $this->get();
+        return $this->get()['enabled'] && $this->isTested($now);
+    }
 
-        return $this->isComplete() && $settings['enabled'] && $settings['tested_at'] > 0 && $now >= $settings['tested_at'] - 3600;
+    /**
+     * True when the last test succeeded, also if the download is turned off.
+     */
+    public function isTested(int $now): bool
+    {
+        $testedAt = $this->get()['tested_at'];
+
+        return $this->isComplete() && $testedAt > 0 && $now >= $testedAt - 3600;
     }
 
     /**

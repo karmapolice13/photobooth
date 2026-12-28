@@ -5,10 +5,17 @@ namespace Photobooth\Service;
 use Photobooth\Enum\FolderEnum;
 use Photobooth\Environment;
 use Photobooth\Utility\AdminKeypad;
+use Photobooth\Utility\EventList;
 use Photobooth\Utility\FileLock;
+use Photobooth\Utility\FileUtility;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\ProtectedJsonFile;
+use Symfony\Component\Filesystem\Filesystem;
 
+/**
+ * The shop and each event have their own list, counter, lock, and guests. Those of the running event are used, so the
+ * shop finds its own as they were when the event ends.
+ */
 class PrintManagerService
 {
     /**
@@ -39,14 +46,41 @@ class PrintManagerService
      */
     private readonly string $sessionsFile;
 
+    private readonly ?string $event;
+
+    /**
+     * @param string|false|null $event The ID of an event, null for the shop, or false for what runs now
+     */
     public function __construct(
         private readonly PaperCounterService $paper = new PaperCounterService(),
         private readonly DailySummaryService $summary = new DailySummaryService(),
+        string|false|null $event = false,
+        private readonly EventCountService $eventCounts = new EventCountService(),
     ) {
-        $this->printDb = FolderEnum::DATA->absolute() . DIRECTORY_SEPARATOR . 'printed.csv';
-        $this->printCounter = FolderEnum::DATA->absolute() . DIRECTORY_SEPARATOR . 'print.count';
-        $this->printLockFile = FolderEnum::DATA->absolute() . DIRECTORY_SEPARATOR . 'print.lock';
-        $this->sessionsFile = PathUtility::getAbsolutePath('var/run/print_sessions.php');
+        $this->event = $event === false ? EventService::getInstance()->getRunning()['id'] ?? null : $event;
+        $folder = $this->event === null ? FolderEnum::DATA->absolute() : self::getEventFolder($this->event);
+        $this->printDb = $folder . DIRECTORY_SEPARATOR . 'printed.csv';
+        $this->printCounter = $folder . DIRECTORY_SEPARATOR . 'print.count';
+        $this->printLockFile = $folder . DIRECTORY_SEPARATOR . 'print.lock';
+        $this->sessionsFile = PathUtility::getAbsolutePath('var/run/print_sessions' . ($this->event === null ? '' : '-' . $this->event) . '.php');
+    }
+
+    public static function forShop(): self
+    {
+        return new self(event: null);
+    }
+
+    public static function forEvent(string $id): self
+    {
+        return new self(event: $id);
+    }
+
+    /**
+     * Next to the other counts, which are in every backup and stay in an update.
+     */
+    private static function getEventFolder(string $id): string
+    {
+        return FolderEnum::DATA->absolute() . DIRECTORY_SEPARATOR . 'counts' . DIRECTORY_SEPARATOR . EventList::getName($id);
     }
 
     /**
@@ -105,6 +139,10 @@ class PrintManagerService
     public function recordPrint(string $filename, string $uniquename, int $copies, int $limit, string $session, bool $isGuest): bool
     {
         $isRecorded = true;
+        if (!is_dir(dirname($this->printDb))) {
+            // If this fails, the list below cannot be written, and the caller learns about it.
+            @mkdir(dirname($this->printDb), 0775, true);
+        }
         for ($i = 1; $i <= $copies; $i++) {
             $isRecorded = $this->addToPrintDb($filename, $uniquename . ($copies > 1 ? '-' . $i : '')) && $isRecorded;
         }
@@ -118,6 +156,9 @@ class PrintManagerService
 
         // Neither of them can fail the print. undoPrint() needs what they really counted.
         $counted = ['copies' => $copies, 'day' => $this->summary->addSheets($copies), 'paper' => $this->paper->take($copies)];
+        if ($this->event !== null) {
+            $counted['event'] = $this->eventCounts->addSheets($this->event, $copies);
+        }
 
         try {
             $this->updateSessions(static function (array $sessions) use ($session, $isGuest, $copies, $uniquename, $isLocking, $counted): array {
@@ -137,9 +178,30 @@ class PrintManagerService
     }
 
     /**
-     * Take back the last print of this browser, which never reached the printer.
+     * Take back the last print of this browser, which never reached the printer. It is taken back where it was
+     * counted, also if an event was started or ended since.
+     *
+     * @phpstan-impure
      */
     public function undoPrint(string $uniquename, string $session): bool
+    {
+        if ($this->undoOwnPrint($uniquename, $session)) {
+            return true;
+        }
+        $others = array_map(
+            static fn (string $file): string => substr(basename($file, '.php'), strlen('print_sessions-')),
+            glob(PathUtility::getAbsolutePath('var/run') . DIRECTORY_SEPARATOR . 'print_sessions-*.php') ?: []
+        );
+        foreach (array_diff([null, ...array_filter($others, EventList::isId(...))], [$this->event]) as $event) {
+            if ((new self($this->paper, $this->summary, $event, $this->eventCounts))->undoOwnPrint($uniquename, $session)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function undoOwnPrint(string $uniquename, string $session): bool
     {
         $lock = FileLock::acquire(self::LOCK);
         try {
@@ -180,6 +242,9 @@ class PrintManagerService
             }
             if (isset($counted['paper'])) {
                 $this->paper->giveBack($counted['paper']);
+            }
+            if ($this->event !== null && ($counted['event'] ?? false) === true) {
+                $this->eventCounts->addSheets($this->event, -(int) $counted['copies']);
             }
 
             return true;
@@ -375,6 +440,7 @@ class PrintManagerService
     public function lockPrint(): bool
     {
         try {
+            FileUtility::createDirectory(dirname($this->printLockFile));
             $handle = fopen($this->printLockFile, 'w');
             if (!$handle) {
                 throw new \Exception('Failed to lock print.');
@@ -485,6 +551,22 @@ class PrintManagerService
         $this->removePrintDb();
         $this->clearCounters();
         $lock->release();
+    }
+
+    /**
+     * Deletes everything of a deleted event here.
+     */
+    public function removeEvent(): void
+    {
+        if ($this->event === null) {
+            throw new \LogicException('The shop is no event.');
+        }
+        $lock = FileLock::acquire(self::LOCK);
+        try {
+            (new Filesystem())->remove([self::getEventFolder($this->event), $this->sessionsFile]);
+        } finally {
+            $lock->release();
+        }
     }
 
     public static function getPrinters(): array
