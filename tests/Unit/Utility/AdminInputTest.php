@@ -105,6 +105,47 @@ final class AdminInputTest extends TestCase
         self::assertStringNotContainsString('manual:', $html);
     }
 
+    public function testPasswordIsHiddenAndHasALabeledButton(): void
+    {
+        $setting = ['name' => 'webserver[wifi_password]', 'value' => '&lt;b&gt;"', 'attributes' => ['inputmode' => 'numeric']];
+        $texts = ['qr:key' => 'Wi-Fi password:', 'password_show' => 'Show %s', 'password_hide' => 'Hide %s'];
+        $html = $this->withTexts($texts, static fn (): string => AdminInput::renderPassword($setting, 'qr:key'));
+
+        self::assertSame(1, preg_match('/<input\s+id="([^"]+)"[^>]*type="password"[^>]*>/', $html, $input));
+        self::assertStringContainsString('name="webserver[wifi_password]"', $input[0] ?? '');
+        self::assertStringContainsString('value="&lt;b&gt;&quot;"', $input[0] ?? '');
+        self::assertStringContainsString('autocomplete="new-password" inputmode="numeric"', $input[0] ?? '');
+        self::assertStringContainsString('aria-controls="' . ($input[1] ?? '') . '" aria-label="Show Wi-Fi password" title="Show Wi-Fi password" data-other-label="Hide Wi-Fi password"', $html);
+        self::assertStringContainsString('for="' . ($input[1] ?? '') . '"', $html);
+    }
+
+    public function testEveryPasswordAndPinIsHidden(): void
+    {
+        $definition = (string) file_get_contents(dirname(__DIR__, 3) . '/lib/configsetup.inc.php');
+        preg_match_all("/'type'\s*=> '([\w-]+)',(?:(?!\n {8}\],).)*?'name' => '(\w+\[(?:\w*password|\w*pin)\])'/s", $definition, $found);
+
+        self::assertSame([
+            'webserver[wifi_password]' => 'password',
+            'ftp[password]' => 'password',
+            'login[password]' => 'password',
+            'login[pin]' => 'password',
+            'login[rental_pin]' => 'password',
+            'login[staff_pin]' => 'password',
+        ], array_combine($found[2], $found[1]));
+    }
+
+    public function testSectionsForStripsNameStripsAndCollages(): void
+    {
+        $texts = json_decode((string) file_get_contents(dirname(__DIR__, 3) . '/resources/lang/en.json'), true, 512, JSON_THROW_ON_ERROR);
+
+        foreach (['collage', 'collage:collage_continuous', 'collage:collage_review', 'collage:collage_idle_timeout'] as $key) {
+            self::assertMatchesRegularExpression('/strip.*collage/i', $texts[$key]);
+        }
+        foreach (['collage_idle_warning', 'busyCollage', 'processPhoto'] as $key) {
+            self::assertStringNotContainsStringIgnoringCase('collage', $texts[$key]);
+        }
+    }
+
     /**
      * Reads the definition as text, because including it needs a configured booth.
      */
@@ -145,12 +186,21 @@ final class AdminInputTest extends TestCase
      */
     private function renderWithTexts(array $texts, string $label): string
     {
+        return $this->withTexts($texts, static fn (): string => AdminInput::renderCheckbox(['name' => 'print[auto]', 'value' => 'false'], $label));
+    }
+
+    /**
+     * @param array<string, string> $texts
+     * @param callable(): string $render
+     */
+    private function withTexts(array $texts, callable $render): string
+    {
         $previous = $GLOBALS[LanguageService::class] ?? null;
         $language = $this->createStub(LanguageService::class);
         $language->method('translate')->willReturnCallback(static fn (string $id): string => $texts[$id] ?? $id);
         $GLOBALS[LanguageService::class] = $language;
         try {
-            return AdminInput::renderCheckbox(['name' => 'print[auto]', 'value' => 'false'], $label);
+            return $render();
         } finally {
             if ($previous === null) {
                 unset($GLOBALS[LanguageService::class]);

@@ -1394,69 +1394,44 @@ const photoBooth = (function () {
         }
     };
 
+    // A short, soft white flash when a photo was taken.
     api.shutter = {
         element: null,
-        create: () => {
-            if (api.shutter.element === null) {
-                const flash = document.createElement('div');
-                flash.classList.add('shutter-flash');
-                const aperture = document.createElement('div');
-                aperture.classList.add('shutter-aperture');
-                const element = document.createElement('div');
-                element.classList.add('shutter');
-                element.appendChild(flash);
-                element.appendChild(aperture);
-                document.body.append(element);
-                api.shutter.element = element;
-            }
-        },
         destroy: () => {
             if (api.shutter.element !== null) {
                 api.shutter.element.remove();
                 api.shutter.element = null;
             }
         },
-        start: () => {
-            api.shutter.create();
+        play: () => {
+            if (api.motion.isReduced()) {
+                return Promise.resolve();
+            }
+            api.shutter.destroy();
+            const element = document.createElement('div');
+            element.classList.add('shutter');
+            document.body.append(element);
+            api.shutter.element = element;
+            photoboothTools.console.log('Shutter: Flash');
 
             return new Promise((resolve) => {
-                photoboothTools.console.log('Shutter: Start');
-                const flash = api.shutter.element.querySelector('.shutter-flash');
-                flash.style.transition = 'opacity 0.5s';
-                const flashAnimation = flash.animate([{}, { opacity: 1 }], {
-                    duration: 500,
-                    fill: 'forwards'
-                });
-                flashAnimation.onfinish = () => {
-                    resolve();
-                };
-            });
-        },
-        stop: () => {
-            api.shutter.create();
-
-            return new Promise((resolve) => {
-                photoboothTools.console.log('Shutter: Stop');
-                const aperture = api.shutter.element.querySelector('.shutter-aperture');
-                api.shutter.element.classList.add('shutter--closing');
-                const apertureAnimation = aperture.animate([{}, { transform: 'translate(-50%, -50%) scale(0)' }], {
-                    duration: 500,
-                    fill: 'forwards'
-                });
-                apertureAnimation.onfinish = () => {
-                    api.shutter.destroy();
+                const flash = element.animate(
+                    [
+                        { opacity: 0, easing: 'ease-out' },
+                        { opacity: 0.85, offset: 0.25, easing: 'ease-in-out' },
+                        { opacity: 0 }
+                    ],
+                    { duration: 500, fill: 'forwards' }
+                );
+                // Removing the element cancels the flash. Processing waits for it, so it must end in any case.
+                flash.onfinish = flash.oncancel = () => {
+                    if (api.shutter.element === element) {
+                        api.shutter.destroy();
+                    }
                     resolve();
                 };
             });
         }
-    };
-
-    api.shutter.play = async () => {
-        if (api.motion.isReduced()) {
-            return;
-        }
-        await api.shutter.start();
-        await api.shutter.stop();
     };
 
     api.clearLoaderImage = () => {

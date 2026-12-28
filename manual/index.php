@@ -107,6 +107,7 @@ foreach ($configsetup as $panel => $fields) {
             case 'range':
             case 'select':
             case 'input':
+            case 'password':
                 echo '<div class="w-full max-w-3xl pb-3 mb-3 border-b border-solid border-gray-200">';
                 echo '<h3 class="text-brand-1 text-md font-bold mb-1">' . $languageService->translate($panel . ':' . $key) . '</h3>';
                 echo '<p class="leading-normal">' . $languageService->translate('manual:' . $panel . ':' . $key) . '</p>';

@@ -90,7 +90,6 @@ final class UiConfiguration
                 ->scalarNode('shutter_cheese_img')->defaultValue('')->end()
                 ->booleanNode('result_buttons')->defaultValue(true)->end()
                 ->booleanNode('decore_lines')->defaultValue(true)->end()
-                ->booleanNode('rounded_corners')->defaultValue(false)->end()
                 ->scalarNode('custom_css')
                     ->defaultValue('')
                     ->validate()

@@ -1,46 +1,11 @@
 /**
- * Shutter
+ * Soft white flash when a photo was taken, see api.shutter in core.js
  */
 .shutter {
   z-index: 1500;
   position: fixed;
-  top: 0;
-  left: 0;
-  height: 100%;
-  width: 100%;
-  overflow: hidden;
+  inset: 0;
   pointer-events: none;
-
-  &-flash {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    background-color: #fff;
-  }
-  // White circle that shrinks on black. Scaling keeps the animation off the main thread.
-  &-aperture {
-    display: none;
-    width: 150vmax;
-    height: 150vmax;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    border-radius: 50%;
-    background-color: #fff;
-  }
-
-  &--closing {
-    background-color: #000;
-
-    .shutter-flash {
-      display: none;
-    }
-    .shutter-aperture {
-      display: block;
-    }
-  }
+  opacity: 0;
+  background-color: #fff;
 }

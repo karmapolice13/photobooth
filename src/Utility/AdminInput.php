@@ -68,6 +68,42 @@ class AdminInput
         ';
     }
 
+    public static function renderPassword(array $setting, string $label): string
+    {
+        $id = self::createId($label);
+        // The browser must not fill in the password of the login here
+        $setting['attributes'] = ['autocomplete' => 'new-password'] + ($setting['attributes'] ?? []);
+
+        return self::renderHeadline($label, $id) . '
+            ' . self::renderPasswordField($id, $setting['name'], LanguageService::getInstance()->translate($label), self::buildAttributes($setting), $setting['value'] ?? '', $setting['placeholder'] ?? '');
+    }
+
+    /**
+     * A field for a password or PIN with a button that shows the text. assets/js/admin/index.js handles the button.
+     */
+    public static function renderPasswordField(string $id, string $name, string $title, string $attributes = '', string $value = '', string $placeholder = ''): string
+    {
+        global $config;
+        $languageService = LanguageService::getInstance();
+        $escape = static fn (string $text, bool $isDouble = true): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', $isDouble);
+        $title = trim(strip_tags($title), ': ');
+        $show = $escape(sprintf($languageService->translate('password_show'), $title), false);
+        $hide = $escape(sprintf($languageService->translate('password_hide'), $title), false);
+
+        return '<div class="adminPassword mt-auto">
+                <input
+                    id="' . $escape($id) . '"
+                    class="adminField"
+                    type="password"
+                    name="' . $escape($name) . '"
+                    value="' . $escape($value, false) . '"
+                    placeholder="' . $escape($placeholder, false) . '"
+                    ' . $attributes . '
+                />
+                <button type="button" class="adminPassword-toggle" aria-controls="' . $escape($id) . '" aria-label="' . $show . '" title="' . $show . '" data-other-label="' . $hide . '" data-icons="' . $escape($config['icons']['password_toggle'] ?? 'fa-eye fa-eye-slash') . '"><i class="' . $escape($config['icons']['password_visibility'] ?? 'fa fa-eye') . '" aria-hidden="true"></i></button>
+            </div>';
+    }
+
     public static function renderTextarea(array $setting, string $label): string
     {
         $id = $label . '-input';

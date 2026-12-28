@@ -69,13 +69,15 @@
 
         // section, title, needs, settings: [key, name, help, needs]
         const sections = [
+            // Before the strips and hidden or not listed for the word, but found after them
+            ['fonts', 'Fonts', '', [['countdown_sounds', 'Countdown sounds', '', 'expert'], ['countdown_font', 'Countdown font', '', ''], ['countdown_color', 'Countdown color', '', '']]],
             ['general', 'General', '', [['adminpanel_view', 'Admin Options', 'How many settings you see.', '']]],
             [
                 'collage',
-                'Collage',
+                'Strips and collages',
                 '',
                 [
-                    ['collage_enabled', 'Allow photo collage', 'Guests take a strip. The countdown starts with a tap.', ''],
+                    ['collage_enabled', 'Allow strips', 'Guests take a strip. The countdown starts with a tap.', ''],
                     ['collage_first_cntdwn_time', 'Countdown before photo 1:', 'Seconds before the first photo.', ''],
                     ['collage_cntdwn_time', 'Countdown before the other photos:', 'Seconds.', '']
                 ]
@@ -160,13 +162,13 @@
 
                 // Order: name, other words, help
                 let names = type('countdown');
-                check(names[0].startsWith('Countdown') && names[1].startsWith('Countdown'), names.join());
-                check(names.at(-1) === 'Allow photo collage' && names.length === 3, 'help: ' + names.join());
-                check(list.children[2].textContent.includes('countdown starts'), 'No part of the help text');
-                check(list.children[0].children[1].textContent === 'Collage', 'No section');
+                check(names.slice(0, 5).join() === 'Countdown before photo 1:,Countdown before the other photos:,Countdown font,Countdown color,Countdown sounds', names.join());
+                check(names.at(-1) === 'Allow strips' && names.length === 6, 'help: ' + names.join());
+                check(list.children[5].textContent.includes('countdown starts'), 'No part of the help text');
+                check(list.children[0].children[1].textContent === 'Strips and collages', 'No section');
                 check(menu.hidden && !list.hidden && field.getAttribute('aria-expanded') === 'true', 'The list is closed');
                 await wait(600);
-                check(document.getElementById('admin-search-status').textContent === '3 results', 'The number is not read out');
+                check(document.getElementById('admin-search-status').textContent === '6 results', 'The number is not read out');
 
                 // Common words
                 for (const [word, name] of [
@@ -181,18 +183,21 @@
                     ['christmas', 'Booth Screens'],
                     ['sales', 'Daily Summary'],
                     ['wifi passwords', 'Wi-Fi password'],
-                    ['print', 'Print']
+                    ['print', 'Print'],
+                    ['collage', 'Strips and collages'],
+                    ['strip', 'Strip Designs']
                 ]) {
                     names = type(word);
                     check(names[0] === name, `${word}: ${names.join()}`);
                 }
+                check(type('strip').includes('Countdown before photo 1:') && type('collage').includes('Countdown before photo 1:'), 'A setting for strips is missing');
                 check(!type('copies').includes('Copies for another computer'), 'A setting of another computer is found');
 
                 // Keyboard
                 type('countdown');
                 check(press('ArrowDown') && field.getAttribute('aria-activedescendant') === list.children[0].id, 'Arrow down');
                 press('ArrowUp');
-                check(list.children[2].getAttribute('aria-selected') === 'true', 'Arrow up goes to the last one');
+                check(list.children[5].getAttribute('aria-selected') === 'true', 'Arrow up goes to the last one');
                 press('ArrowDown');
                 press('ArrowDown');
                 check(list.querySelectorAll('[aria-selected="true"]').length === 1, 'More than one is marked');
@@ -244,6 +249,11 @@
                 check(!menu.hidden && list.hidden, 'Signs only');
                 type('<img onerror=1>');
                 check(!list.querySelector('img'), 'HTML');
+
+                // No lines between the results
+                type('countdown');
+                const { borderTopColor, borderBottomColor, boxShadow } = getComputedStyle(list.children[1]);
+                check(borderTopColor === borderBottomColor && boxShadow === 'none', 'A line below a result');
 
                 // Targets
                 type('c');
