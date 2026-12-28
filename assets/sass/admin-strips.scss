@@ -1,4 +1,4 @@
-/* The Strip Designs page of the admin panel (admin/strips) */
+/* The Strip Designs page of the admin panel (admin/strips). The colors come from admin/_parts.scss. */
 
 /* The files that src/Collage.php draws the date with */
 @font-face {
@@ -12,10 +12,6 @@
 }
 
 .strips {
-  --line: #d6d3c8;
-  --soft: #f6f4ec;
-  --text: #2c2a24;
-  --quiet: #5d594e;
   position: fixed;
   inset: 0;
   color: var(--text);
@@ -64,7 +60,7 @@
   }
 
   :focus-visible {
-    outline: 3px solid #2563eb;
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
 }
@@ -84,9 +80,13 @@
   background: #fff;
   border-bottom: 1px solid var(--line);
 
-  h1 {
-    flex: 1;
-    text-align: center;
+  // The buttons need the space first.
+  .adminLogo {
+    display: none;
+
+    @media (min-width: 1280px) {
+      display: block;
+    }
   }
 }
 

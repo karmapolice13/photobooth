@@ -13,8 +13,21 @@ export default {
       colors: {
         'brand-1': 'var(--brand-1, #1B3FAA)',
         'brand-1-hover': 'var(--brand-1-hover, #153288)',
-        'content-1': 'var(--content-1, #F1F5F8)',
-        'brand-2': 'var(--brand-2, #E8EBF6)',
+        'content-1': 'var(--brand-2, #EFE8D3)',
+        'brand-2': 'var(--brand-2, #EFE8D3)',
+        // Warm grays that fit to the cream background. Text needs 500 or more.
+        gray: {
+          50: '#fbfaf6',
+          100: '#f6f4ec',
+          200: '#d6d3c8',
+          300: '#d6d3c8',
+          400: '#7a766a',
+          500: '#5d594e',
+          600: '#5d594e',
+          700: '#3f3c34',
+          800: '#2c2a24',
+          900: '#2c2a24',
+        },
       },
       boxShadow: {
         'xl': '0 3px 20px #0000001c'
