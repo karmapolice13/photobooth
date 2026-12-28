@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="author" content="Photobooth Team" /><link rel="canonical" href="https://photoboothproject.github.io/install/windows-kiosk-setup/" />
+      <link rel="shortcut icon" href="../../img/favicon.ico" />
+    <title>Set up the Windows booth - Photobooth Project</title>
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../../assets/css/extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Set up the Windows booth";
+        var mkdocs_page_input_path = "install/windows-kiosk-setup.md";
+        var mkdocs_page_url = "/install/windows-kiosk-setup/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/yaml.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/rust.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../.." class="icon icon-home"> Photobooth Project
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../news/">News & Releases</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Install & Setup</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="../">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../prerequisites/">Prerequisites</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../supported_platformscand_cameras/">Supported Platforms and Cameras</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../setup_wizard/">Photobooth Setup Wizard</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install-debian/">Install on Debian</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install-nginx/">Enable PHP in nginx</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install-windows/">Install on Windows</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Set up the Windows booth</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#quick-way-the-setup-script">Quick way: the setup script</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#1-install-the-booth-software">1. Install the booth software</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#where-it-runs">Where it runs</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#11-get-the-booth-zip">1.1 Get the booth ZIP</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#12-download-the-web-server">1.2 Download the web server</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#13-unpack-everything">1.3 Unpack everything</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#14-connect-apache-and-php">1.4 Connect Apache and PHP</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#15-load-the-settings-of-this-booth">1.5 Load the settings of this booth</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#16-start-the-server">1.6 Start the server</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#2-start-the-booth-like-an-app">2. Start the booth like an app</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#21-install-chrome-and-create-the-shortcuts">2.1 Install Chrome and create the shortcuts</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#22-keep-windows-awake">2.2 Keep Windows awake</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#3-canon-eos-2000d">3. Canon EOS 2000D</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#31-on-the-camera">3.1 On the camera</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#32-on-the-mini-pc">3.2 On the Mini PC</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#33-choose-the-camera">3.3 Choose the camera</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#4-hiti-p525l">4. HiTi P525L</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#41-driver">4.1 Driver</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#42-test-with-the-print-dialog">4.2 Test with the print dialog</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#43-test-silent-printing">4.3 Test silent printing</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#5-protect-the-booth-and-connect-phones">5. Protect the booth and connect phones</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#6-check-everything">6. Check everything</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#7-daily-work">7. Daily work</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#staff-panel">Staff panel</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#other-tasks">Other tasks</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#troubleshooting">Troubleshooting</a>
+    </li>
+    </ul>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Upgrade & Maintenance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../update/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../update/update-linux/">Update on Linux</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../changelog/">Changelog</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../security/">Security Policy</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Troubleshooting & Tutorials</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/">FAQ</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/preview/">Preview and live background</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/pi-camera/">Pi Camera setup</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/custom-collage/">Custom collage design</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/kiosk-mode/">Kiosk mode</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/windows-booth/">Windows booth with Canon and HiTi</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/hide-cursor/">Hide cursor & screen blanking</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/screensaver/">Screensaver</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/tutorials/">Tutorials</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/remote-button/">Remote Buttons</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/usb-sync/">USB Sync & Move2USB</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/printer-troubleshooting/">Printer Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/gphoto2-troubleshooting/">gphoto2 Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/go2rtc-troubleshooting/">GO2RTC Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/ai-themes/">AI Themes</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Customize & Extend</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../customizing/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../customizing/sounds/">Sounds</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../customizing/themes/">Themes</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../customizing/styles/">CSS styles</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../scripts/">Scripts</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Community</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="" href="https://t.me/PhotoboothGroup">Chat on Telegram</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../code_of_conduct/">Contributor Covenant Code of Conduct</a>
+                  </li>
+                  <li class="toctree-l1"><a class="" href="https://crowdin.com/project/photobooth">Translate Photobooth</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../contributing/">Contribute to Photobooth</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../contributing-docs/">Contribute to the docs</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../donation/">Donation</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../..">Photobooth Project</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../.." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Install & Setup</li>
+      <li class="breadcrumb-item active">Set up the Windows booth</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/PhotoboothProject/photobooth/blob/dev/docs/install/windows-kiosk-setup.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="sulyap-tala-set-up-the-windows-booth">Sulyap Talâ: set up the Windows booth</h1>
+<p>Step-by-step setup for one Windows Mini PC with a Canon EOS 2000D and a HiTi P525L that prints 2x6 inch strips.</p>
+<p>Plan two to three hours. You need internet, a keyboard, and a mouse for the setup. The booth itself runs without internet.</p>
+<p><strong>Not tested on your hardware yet:</strong> the server steps were checked on a Linux test system, not on the real Mini PC, camera, or printer. Points marked <strong>check</strong> depend on your driver or software version.</p>
+<p><strong>How to use the commands:</strong> right-click <strong>Start</strong>, choose <strong>Terminal (Admin)</strong>, and paste one grey block at a time. If a block shows red text, stop and read <a href="#troubleshooting">Troubleshooting</a>.</p>
+<h2 id="quick-way-the-setup-script">Quick way: the setup script</h2>
+<p><code>setup-sulyaptala.cmd</code> does steps 1.3 to 2.2 for you. Use the steps below if you want to do it by hand, or if the script stops.</p>
+<ol>
+<li>Do steps 1.1 and 1.2, but do not run <code>vc_redist.x64.exe</code>. Install Chrome from step 2.1.</li>
+<li>Copy the folder <a href="https://github.com/karmapolice13/photobooth/tree/claude/festive-galileo-601v3q/resources/windows">resources/windows</a> to the Mini PC. It is also inside the inner ZIP of <code>photobooth.zip</code>.</li>
+<li>Double-click <code>setup-sulyaptala.cmd</code> and click <strong>Yes</strong>.</li>
+<li>Continue with the Windows settings at the end of step 2.2, then with step 3.</li>
+</ol>
+<p>Its <a href="https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md">README</a> explains Windows warnings, installation from a USB drive, backups, and updates.</p>
+<h2 id="1-install-the-booth-software">1. Install the booth software</h2>
+<h3 id="where-it-runs">Where it runs</h3>
+<p>The booth is a PHP program, so it needs a web server on the Mini PC. <strong>GitHub Pages cannot run it.</strong> Pages only shows fixed files, and this fork has no Pages site.</p>
+<p>You do not need WSL or Docker. The browser uses the camera and the printer, so a normal Apache and PHP installation is enough and starts with Windows.</p>
+<h3 id="11-get-the-booth-zip">1.1 Get the booth ZIP</h3>
+<p>GitHub builds a ready-made ZIP. Do not use the green <strong>Code → Download ZIP</strong> button, because that file is not built.</p>
+<p>Open the <a href="https://github.com/karmapolice13/photobooth/releases/latest">newest release</a> and save <code>photobooth-….zip</code> in <strong>Downloads</strong>.</p>
+<h3 id="12-download-the-web-server">1.2 Download the web server</h3>
+<p>Save these three files in <strong>Downloads</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Program</th>
+<th>Page</th>
+<th>File</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Visual C++</td>
+<td><a href="https://aka.ms/vc14/vc_redist.x64.exe">https://aka.ms/vc14/vc_redist.x64.exe</a></td>
+<td><code>vc_redist.x64.exe</code></td>
+</tr>
+<tr>
+<td>Apache</td>
+<td><a href="https://www.apachelounge.com/download/">https://www.apachelounge.com/download/</a></td>
+<td><code>httpd-2.4…Win64….zip</code></td>
+</tr>
+<tr>
+<td>PHP 8.4</td>
+<td><a href="https://windows.php.net/download">https://windows.php.net/download</a></td>
+<td><strong>VS17 x64 Thread Safe</strong>, Zip</td>
+</tr>
+</tbody>
+</table>
+<p>PHP must be <strong>8.4</strong> and <strong>Thread Safe</strong>. The file name must not contain <code>nts</code>.</p>
+<p>Run <code>vc_redist.x64.exe</code> first. Apache files named <code>VS18</code> need version 14.51 or newer, so do not use an older copy of it.</p>
+<h3 id="13-unpack-everything">1.3 Unpack everything</h3>
+<pre><code class="language-powershell">$downloads = &quot;$HOME\Downloads&quot;
+Expand-Archive -Path &quot;$downloads\httpd-2.4*.zip&quot; -DestinationPath &quot;C:\&quot;
+Expand-Archive -Path &quot;$downloads\php-8.4*.zip&quot; -DestinationPath &quot;C:\php&quot;
+Remove-Item &quot;C:\Apache24\htdocs\index.html&quot; -ErrorAction SilentlyContinue
+Expand-Archive -Path &quot;$downloads\photobooth-*.zip&quot; -DestinationPath &quot;C:\Apache24\htdocs&quot;
+Test-Path &quot;C:\Apache24\bin\httpd.exe&quot;, &quot;C:\php\php8apache2_4.dll&quot;, &quot;C:\Apache24\htdocs\index.php&quot;
+</code></pre>
+<p>The last line must print <code>True</code> three times.</p>
+<h3 id="14-connect-apache-and-php">1.4 Connect Apache and PHP</h3>
+<pre><code class="language-powershell">Copy-Item &quot;C:\Apache24\htdocs\resources\windows\php.ini&quot; &quot;C:\php\php.ini&quot;
+Add-Content -Path &quot;C:\Apache24\conf\httpd.conf&quot; -Encoding Ascii -Value @'
+
+# Photobooth
+ServerName localhost:80
+LoadModule php_module &quot;C:/php/php8apache2_4.dll&quot;
+PHPIniDir &quot;C:/php&quot;
+&lt;FilesMatch \.php$&gt;
+    SetHandler application/x-httpd-php
+&lt;/FilesMatch&gt;
+&lt;Directory &quot;C:/Apache24/htdocs&quot;&gt;
+    Options -Indexes +FollowSymLinks
+    AllowOverride All
+    DirectoryIndex index.php
+&lt;/Directory&gt;
+&lt;LocationMatch &quot;^/(config|var)/&quot;&gt;
+    Require all denied
+&lt;/LocationMatch&gt;
+'@
+</code></pre>
+<p>Paste this block only once. It also hides file lists, logs, and settings from phones in the Wi-Fi.</p>
+<h3 id="15-load-the-settings-of-this-booth">1.5 Load the settings of this booth</h3>
+<pre><code class="language-powershell">$booth = &quot;C:\Apache24\htdocs&quot;
+New-Item -ItemType Directory -Force &quot;$booth\private\collage\layouts\landscape&quot; | Out-Null
+Copy-Item &quot;$booth\template\collage\community\1x4-02.json&quot; &quot;$booth\private\collage\layouts\landscape\&quot;
+Set-Content -Path &quot;$booth\config\my.config.inc.php&quot; -Encoding Ascii -Value @'
+&lt;?php
+
+$config = [
+    'ui' =&gt; ['skip_welcome' =&gt; true],
+    'preview' =&gt; ['mode' =&gt; 'device_cam', 'camTakesPic' =&gt; true, 'detect_sleep' =&gt; true],
+    'picture' =&gt; ['enabled' =&gt; false, 'naming' =&gt; 'random'],
+    'collage' =&gt; [
+        'enabled' =&gt; true,
+        'orientation' =&gt; 'landscape',
+        'layout' =&gt; '1x4-02',
+        'allow_selection' =&gt; false,
+        'keep_single_images' =&gt; false,
+        'review' =&gt; true,
+    ],
+    'textoncollage' =&gt; ['enabled' =&gt; false],
+    'print' =&gt; [
+        'method' =&gt; 'browser',
+        'from_result' =&gt; true,
+        'from_gallery' =&gt; false,
+        'max_multi' =&gt; 2,
+    ],
+    'gallery' =&gt; ['enabled' =&gt; false],
+];
+'@
+</code></pre>
+<p>This sets up strips of four photos, retakes, browser printing, and the check for a sleeping camera. Single photos and the gallery are off. You can change everything later in the admin panel.</p>
+<p>Use this block only for a new installation. It replaces existing settings.</p>
+<h3 id="16-start-the-server">1.6 Start the server</h3>
+<pre><code class="language-powershell">cd C:\Apache24\bin
+.\httpd.exe -t
+.\httpd.exe -k install
+.\httpd.exe -k start
+Set-Service Apache2.4 -StartupType Automatic
+</code></pre>
+<ul>
+<li><code>httpd.exe -t</code> must say <code>Syntax OK</code>.</li>
+<li>If Windows asks about the firewall, choose <strong>Cancel</strong> for now. Phones are set up in step 5.</li>
+</ul>
+<p>Open <a href="http://localhost">http://localhost</a> in a browser. You should see the Sulyap Talâ start page.</p>
+<h2 id="2-start-the-booth-like-an-app">2. Start the booth like an app</h2>
+<h3 id="21-install-chrome-and-create-the-shortcuts">2.1 Install Chrome and create the shortcuts</h3>
+<p>Use Google Chrome: <a href="https://www.google.com/chrome/">https://www.google.com/chrome/</a>. Edge also works, but its kiosk mode forgets the camera choice at every start.</p>
+<p>This block creates two shortcuts in the folder <strong>Sulyap Talâ Booth</strong> on the desktop and starts the booth with Windows. Run it in <strong>Terminal (Admin)</strong> while signed in as the Windows user of the booth:</p>
+<pre><code class="language-powershell">New-Item -ItemType Directory -Force &quot;C:\photobooth&quot; | Out-Null
+
+Set-Content -Path &quot;C:\photobooth\start-booth.cmd&quot; -Encoding Ascii -Value @'
+@echo off
+title Starting the photo booth
+:wait
+curl.exe -s -o nul http://localhost/ &amp;&amp; goto start
+timeout /t 2 /nobreak &gt;nul
+goto wait
+:start
+start &quot;&quot; &quot;C:\Program Files\Google\Chrome\Application\chrome.exe&quot; --kiosk http://localhost --kiosk-printing --user-data-dir=&quot;C:\photobooth\chrome&quot; --no-first-run --no-default-browser-check --disable-features=Translate --hide-crash-restore-bubble --disable-pinch --overscroll-history-navigation=0
+'@
+
+Set-Content -Path &quot;C:\photobooth\setup-booth.cmd&quot; -Encoding Ascii -Value @'
+@echo off
+start &quot;&quot; &quot;C:\Program Files\Google\Chrome\Application\chrome.exe&quot; --user-data-dir=&quot;C:\photobooth\chrome&quot; --no-first-run --no-default-browser-check --new-window http://localhost/admin http://localhost/test/preview.php http://localhost
+'@
+
+$folder = &quot;$([Environment]::GetFolderPath('Desktop'))\Sulyap Tal$([char]0xE2) Booth&quot;
+New-Item -ItemType Directory -Force $folder | Out-Null
+$shell = New-Object -ComObject WScript.Shell
+$links = @{
+    &quot;$folder\Photo Booth.lnk&quot; = &quot;C:\photobooth\start-booth.cmd&quot;
+    &quot;$folder\Booth Setup.lnk&quot; = &quot;C:\photobooth\setup-booth.cmd&quot;
+    &quot;$([Environment]::GetFolderPath('Startup'))\Photo Booth.lnk&quot; = &quot;C:\photobooth\start-booth.cmd&quot;
+}
+foreach ($link in $links.Keys) {
+    # Windows cannot always save a shortcut directly in a folder with an accent in its name.
+    $shortcut = $shell.CreateShortcut(&quot;C:\photobooth\new-shortcut.lnk&quot;)
+    $shortcut.TargetPath = $links[$link]
+    $shortcut.WindowStyle = 7
+    $shortcut.Save()
+    Copy-Item &quot;C:\photobooth\new-shortcut.lnk&quot; $link -Force
+    Remove-Item &quot;C:\photobooth\new-shortcut.lnk&quot;
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Shortcut</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Photo Booth</strong></td>
+<td>For guests: full screen, prints without a dialog</td>
+</tr>
+<tr>
+<td><strong>Booth Setup</strong></td>
+<td>For you: normal window with the admin panel, the camera test, and the start page. Prints with a dialog.</td>
+</tr>
+</tbody>
+</table>
+<p>Close one before you open the other. Both share the same Chrome profile, and Chrome only reads the options when it starts.</p>
+<p>To check automatic start, press <strong>Win+R</strong>, type <code>shell:startup</code>, and press Enter. <strong>Photo Booth</strong> must be in the folder.</p>
+<p>The setup script also adds <strong>Update Booth</strong>, <strong>Backup Booth</strong>, and an <a href="https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md#shortcuts">icon for each shortcut</a>.</p>
+<p><strong>Edge instead of Chrome:</strong> replace the last line of <code>start-booth.cmd</code> with this one. Edge starts a private session, so it uses the first camera it finds.</p>
+<pre><code class="language-bat">start &quot;&quot; &quot;C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe&quot; --kiosk http://localhost --edge-kiosk-type=fullscreen --kiosk-printing --no-first-run
+</code></pre>
+<p>Allow the camera for Edge once in <strong>Terminal (Admin)</strong>:</p>
+<pre><code class="language-powershell">$key = &quot;HKLM:\SOFTWARE\Policies\Microsoft\Edge\VideoCaptureAllowedUrls&quot;
+New-Item -Path $key -Force | Out-Null
+New-ItemProperty -Path $key -Name &quot;1&quot; -Value &quot;http://localhost&quot; -PropertyType String -Force | Out-Null
+</code></pre>
+<h3 id="22-keep-windows-awake">2.2 Keep Windows awake</h3>
+<pre><code class="language-powershell">powercfg /change standby-timeout-ac 0
+powercfg /change hibernate-timeout-ac 0
+powercfg /change monitor-timeout-ac 0
+powercfg /setacvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0
+powercfg /setactive SCHEME_CURRENT
+</code></pre>
+<p>The fourth line stops Windows from switching off USB ports. Then, in Windows <strong>Settings</strong>:</p>
+<ul>
+<li><strong>System → Notifications:</strong> off.</li>
+<li><strong>Windows Update → Advanced options → Active hours:</strong> your opening hours, 12 PM to 7 PM plus some time before and after.</li>
+<li><strong>Accounts → Sign-in options:</strong> set the booth to sign in without a password only if the Mini PC is locked away. Otherwise somebody signs in after each start.</li>
+</ul>
+<h2 id="3-canon-eos-2000d">3. Canon EOS 2000D</h2>
+<h3 id="31-on-the-camera">3.1 On the camera</h3>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Power</td>
+<td>Mains adapter that replaces the LP-E10 battery: Canon ACK-E10 with DC coupler DR-E10, or a dummy battery made for the EOS 2000D</td>
+</tr>
+<tr>
+<td>Auto power off</td>
+<td>Off</td>
+</tr>
+<tr>
+<td>Wi-Fi</td>
+<td>Off. It can block USB.</td>
+</tr>
+<tr>
+<td>Mode dial</td>
+<td>Movie. Set exposure and white balance by hand for your lights.</td>
+</tr>
+<tr>
+<td>Lens switch</td>
+<td><strong>MF</strong>. Focus on the spot where guests stand. Autofocus is reported not to work as a webcam.</td>
+</tr>
+</tbody>
+</table>
+<p>Connect the camera to a USB port on the Mini PC itself, not to a hub.</p>
+<h3 id="32-on-the-mini-pc">3.2 On the Mini PC</h3>
+<ol>
+<li>Install <strong>EOS Webcam Utility</strong> from Canon: <a href="https://www.usa.canon.com/cameras/eos-webcam-utility">https://www.usa.canon.com/cameras/eos-webcam-utility</a>. The free version is enough for one camera. Restart Windows afterwards.</li>
+<li>Do not run EOS Utility, digiCamControl, Teams, Zoom, or the Windows Camera app at the same time. Only one program can use the camera.</li>
+<li>Press <strong>Win+R</strong>, type <code>ms-settings:privacy-webcam</code>, and press Enter. Turn on <strong>Camera access</strong> and <strong>Let desktop apps access your camera</strong>.</li>
+</ol>
+<p><strong>HDMI capture card:</strong> use it only if USB does not work. Canon forum moderators say this camera has no clean HDMI output, so camera information can end up in the photos.</p>
+<h3 id="33-choose-the-camera">3.3 Choose the camera</h3>
+<ol>
+<li>Switch the camera on and open <strong>Booth Setup</strong>.</li>
+<li>Go to the tab <code>http://localhost/test/preview.php</code>. Click <strong>Allow</strong> when Chrome asks for the camera.</li>
+<li>Choose <strong>EOS Webcam Utility</strong> in the camera list. You should see the live picture.</li>
+</ol>
+<p>Chrome remembers both for the booth.</p>
+<h2 id="4-hiti-p525l">4. HiTi P525L</h2>
+<h3 id="41-driver">4.1 Driver</h3>
+<ol>
+<li>Install the Windows driver from HiTi, <a href="https://www.hiti.com">https://www.hiti.com</a>. Load the 4x6 inch paper and ribbon, connect USB, and switch the printer on.</li>
+<li>Open <strong>Settings → Bluetooth &amp; devices → Printers &amp; scanners</strong>. Turn off <strong>Let Windows manage my default printer</strong>.</li>
+<li>Open the HiTi P525L and click <strong>Set as default</strong>.</li>
+<li>
+<p>Click <strong>Printing preferences</strong> and set:</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Paper</td>
+<td>4x6 inch with split. HiTi calls it <code>4x6-2 split (2x6*2, cut)</code>. <strong>Check</strong> the name in your driver.</td>
+</tr>
+<tr>
+<td>Orientation</td>
+<td>Portrait</td>
+</tr>
+<tr>
+<td>Borders</td>
+<td>Borderless, if the driver offers it</td>
+</tr>
+<tr>
+<td>Scaling</td>
+<td>None or 100%</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p>Open <strong>Printer properties → Advanced → Printing Defaults</strong> and set the same values there.</p>
+</li>
+</ol>
+<p>The booth sends a finished sheet of 1200 × 1800 px at 300 DPI with the strip on it <strong>twice</strong>. If the driver offers to duplicate a strip, leave that off.</p>
+<h3 id="42-test-with-the-print-dialog">4.2 Test with the print dialog</h3>
+<ol>
+<li>Close the booth and open <strong>Booth Setup</strong>. Go to the tab <code>http://localhost</code>.</li>
+<li>Take a strip and tap <strong>Print</strong>. The Chrome dialog opens.</li>
+<li>Set <strong>Destination</strong> to the HiTi, and under <strong>More settings</strong> set the 4x6 inch split paper, <strong>Margins: None</strong>, and <strong>Scale: Default</strong> or 100. Print.</li>
+</ol>
+<p>Chrome remembers these choices for silent printing.</p>
+<h3 id="43-test-silent-printing">4.3 Test silent printing</h3>
+<ol>
+<li>Close all booth windows and open <strong>Photo Booth</strong>.</li>
+<li>Take a strip and tap <strong>Print</strong>. No dialog may appear.</li>
+<li>Lay the two strips on top of each other. They must look the same, with even side borders.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Result</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sheet is not cut</td>
+<td>Choose the split paper in both places in step 4.1, then repeat step 4.2</td>
+</tr>
+<tr>
+<td>Cut is not in the middle, or one side is wider</td>
+<td>Scaling must be 100% and margins <strong>None</strong>. A small shift can be adjusted only in the driver.</td>
+</tr>
+<tr>
+<td>White border around the sheet</td>
+<td>Turn on borderless and set margins to <strong>None</strong></td>
+</tr>
+<tr>
+<td>Edges are cut off</td>
+<td>Borderless printing enlarges the picture a little. Lower that amount in the driver, if it offers it.</td>
+</tr>
+<tr>
+<td>Four strips from one print</td>
+<td>Turn off duplicating in the driver</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-protect-the-booth-and-connect-phones">5. Protect the booth and connect phones</h2>
+<p>Do this before guests join the Wi-Fi.</p>
+<ol>
+<li>Open <strong>Booth Setup</strong>, go to the admin panel, and choose <strong>Login</strong>. Turn on <strong>Login enabled</strong>, enter your own <strong>Username</strong> and a strong <strong>Password</strong>, and save.</li>
+<li>On the same page, turn on <strong>Staff panel</strong> and enter a <strong>Staff PIN</strong> with 4 digits, then save. Give this PIN only to your staff. See <a href="#staff-panel">Staff panel</a>.</li>
+<li>Follow <a href="../../faq/windows-booth/#qr-codes-without-internet">QR codes without internet</a> to set up the router and the QR settings.</li>
+<li>
+<p>Let phones reach the booth:</p>
+<p><code>powershell
+New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow</code></p>
+</li>
+</ol>
+<p>Without QR codes, skip steps 3 and 4. Phones then cannot reach the booth.</p>
+<h2 id="6-check-everything">6. Check everything</h2>
+<p>Unplug the internet for these tests.</p>
+<ul>
+<li>[ ] Restart Windows. The booth opens by itself in full screen.</li>
+<li>[ ] Take a strip. The countdown shows a sharp live picture.</li>
+<li>[ ] Tap one photo on the review screen and take it again. Only that photo changes.</li>
+<li>[ ] Unplug the camera during a countdown, then plug it in. The booth continues.</li>
+<li>[ ] Switch the camera off during a countdown. The booth says that it is asleep. Switch it on again.</li>
+<li>[ ] Leave the booth alone for 45 minutes, then take a strip.</li>
+<li>[ ] Print two copies. You get two sheets, four strips, and no dialog.</li>
+<li>[ ] Take the paper out and print. Note what guests see, then refill it.</li>
+<li>[ ] Stop the web server as shown below. The booth shows a waiting message, then continues after you start it.</li>
+<li>[ ] Scan the QR code with an iPhone and an Android phone.</li>
+<li>[ ] Open the staff panel with a wrong PIN, then with the right one. Restart the camera and print the last strip again.</li>
+<li>[ ] Open <code>http://192.168.8.10/admin</code> on a phone, with your own address. It must ask for a password.</li>
+</ul>
+<p><strong>About offline use:</strong> all pages come from the Mini PC, so the booth works without internet. Chrome also keeps the program files and a waiting page. If the Apache service stops, guests see "One moment, please", and the booth continues by itself once the service runs again. It cannot take photos without the service.</p>
+<p>Test the waiting page in <strong>Terminal (Admin)</strong>. Tap <strong>Home</strong> or open the booth again between the two commands:</p>
+<pre><code class="language-powershell">Stop-Service Apache2.4
+Start-Service Apache2.4
+</code></pre>
+<p>The full list is in the <a href="../../faq/windows-booth/#test-plan">Windows booth test plan</a>.</p>
+<h2 id="7-daily-work">7. Daily work</h2>
+<h3 id="staff-panel">Staff panel</h3>
+<p>The staff panel fixes common problems without a keyboard. Tap the <strong>bottom right corner</strong> of the booth screen <strong>six times within five seconds</strong>, enter the staff PIN, and tap <strong>Open</strong>. Nothing is visible in that corner.</p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Restart camera</strong></td>
+<td>The picture is frozen or black. Choose another camera in the list above it if the wrong one is shown.</td>
+</tr>
+<tr>
+<td>A strip under <strong>Print again</strong></td>
+<td>A print failed or a guest wants more. The last eight photos are shown. You choose the number of copies.</td>
+</tr>
+<tr>
+<td><strong>Send now</strong></td>
+<td>Uploads or e-mails are waiting. This is only shown if you use them.</td>
+</tr>
+<tr>
+<td><strong>Reload booth</strong></td>
+<td>The booth behaves strangely. An unfinished strip is lost.</td>
+</tr>
+<tr>
+<td><strong>Settings</strong></td>
+<td>You need the admin panel. It asks for the owner password.</td>
+</tr>
+</tbody>
+</table>
+<p>The panel closes by itself after two minutes, and guests cannot start a strip while it is open. After ten wrong PINs, wait five minutes. The panel cannot see paper, ribbon, or printer errors, so check the printer itself before you print again.</p>
+<p>If the corner does nothing, check that <strong>Show Admin Shortcut</strong> is on under <strong>Frontpage</strong> in the admin panel. If you forget the PIN, enter a new one under <strong>Login</strong>.</p>
+<h3 id="other-tasks">Other tasks</h3>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Leave the full screen</td>
+<td>Press <strong>Alt+F4</strong> on a keyboard. If nothing happens, tap the screen once and try again.</td>
+</tr>
+<tr>
+<td>Change settings</td>
+<td><strong>Alt+F4</strong>, then <strong>Booth Setup</strong></td>
+</tr>
+<tr>
+<td>Go back to guests</td>
+<td>Close all Chrome windows, then <strong>Photo Booth</strong></td>
+</tr>
+<tr>
+<td>Restart the server</td>
+<td>Terminal (Admin): <code>Restart-Service Apache2.4</code></td>
+</tr>
+<tr>
+<td>Stuck prints</td>
+<td><strong>Settings → Printers &amp; scanners → HiTi → Open print queue</strong>, then cancel them</td>
+</tr>
+<tr>
+<td>Shut down</td>
+<td><strong>Alt+F4</strong>, then <strong>Start → Power → Shut down</strong>. Never pull the plug during a print.</td>
+</tr>
+</tbody>
+</table>
+<p>If you used the setup script, double-click <strong>Backup Booth</strong> in the folder on the desktop instead of the block below.</p>
+<p><strong>Backup:</strong> plug in a USB drive and change <code>E:</code> to its letter:</p>
+<pre><code class="language-powershell">$target = &quot;E:\booth-backup-$(Get-Date -Format yyyy-MM-dd)&quot;
+foreach ($folder in &quot;data&quot;, &quot;config&quot;, &quot;private&quot;) {
+    Copy-Item &quot;C:\Apache24\htdocs\$folder&quot; &quot;$target\$folder&quot; -Recurse -Force
+}
+</code></pre>
+<p>The backup contains guest photos and passwords, so keep the drive safe.</p>
+<p><strong>Update:</strong> open the folder <strong>Sulyap Talâ Booth</strong> on the desktop and double-click <strong>Update Booth</strong>. It looks for a new version and asks before it installs anything. Your photos and settings stay, and the old version comes back if the new one does not work.</p>
+<p>If you installed the booth without the setup script, or before <strong>Update Booth</strong> existed, follow <a href="https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md#once-only-get-the-updater-on-a-booth-that-was-set-up-before">Once only: get the updater</a>.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Try this</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>httpd.exe -t</code> shows an error</td>
+<td>Check that PHP is 8.4 <strong>Thread Safe</strong> and in <code>C:\php</code>, and that Visual C++ is installed</td>
+</tr>
+<tr>
+<td><code>VCRUNTIME140.dll</code> is missing or too old</td>
+<td>Install the newest Visual C++ from step 1.2 and restart Windows</td>
+</tr>
+<tr>
+<td>Apache does not start</td>
+<td>Another program may use port 80. Run <code>Get-NetTCPConnection -LocalPort 80 -State Listen</code> and compare <strong>OwningProcess</strong> with Task Manager → Details.</td>
+</tr>
+<tr>
+<td>You see code instead of a page</td>
+<td>The block from step 1.4 is missing in <code>C:\Apache24\conf\httpd.conf</code></td>
+</tr>
+<tr>
+<td>"One moment, please" stays</td>
+<td>The web server is not running. In Terminal (Admin): <code>Start-Service Apache2.4</code></td>
+</tr>
+<tr>
+<td>Old design after an update</td>
+<td>Tap the reload button, or press <strong>Ctrl+F5</strong> in <strong>Booth Setup</strong></td>
+</tr>
+<tr>
+<td>Blank page</td>
+<td>Read the last lines of <code>C:\Apache24\logs\error.log</code></td>
+</tr>
+<tr>
+<td>"Camera asleep" while the camera works</td>
+<td>Turn off <strong>Pause while the camera sends a still picture</strong> in the admin panel and report it</td>
+</tr>
+<tr>
+<td>Camera is in use</td>
+<td>Close all other programs that use a camera, then tap <strong>Try again</strong></td>
+</tr>
+<tr>
+<td>No camera at all</td>
+<td>Check the USB cable, the camera's Wi-Fi setting, and step 3.2. Test on <code>http://localhost/test/preview.php</code>.</td>
+</tr>
+<tr>
+<td>Camera is blocked</td>
+<td>The address must be <code>http://localhost</code>. In <strong>Booth Setup</strong>, click the icon left of the address and allow the camera.</td>
+</tr>
+<tr>
+<td>Print dialog appears</td>
+<td>Chrome was already open. Close all Chrome windows, then open <strong>Photo Booth</strong>.</td>
+</tr>
+<tr>
+<td>Nothing prints</td>
+<td>Open the Windows print queue. The booth cannot see paper or printer errors.</td>
+</tr>
+<tr>
+<td>Wrong printer</td>
+<td>The HiTi must be the Windows default. Repeat step 4.2.</td>
+</tr>
+<tr>
+<td>QR code does not open on phones</td>
+<td>Follow <a href="../../faq/windows-booth/#qr-codes-without-internet">QR codes without internet</a></td>
+</tr>
+</tbody>
+</table>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../install-windows/" class="btn btn-neutral float-left" title="Install on Windows"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../../update/" class="btn btn-neutral float-right" title="Overview">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/PhotoboothProject/photobooth" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+      <span><a href="../install-windows/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../../update/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../..";</script>
+    <script src="../../js/theme_extra.js"></script>
+    <script src="../../js/theme.js"></script>
+      <script src="../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="author" content="Photobooth Team" /><link rel="canonical" href="https://photoboothproject.github.io/workflow/" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>Booth workflow - Photobooth Project</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../assets/css/extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Booth workflow";
+        var mkdocs_page_input_path = "workflow.md";
+        var mkdocs_page_url = "/workflow/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/yaml.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/rust.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> Photobooth Project
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../news/">News & Releases</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Install & Setup</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/prerequisites/">Prerequisites</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/supported_platformscand_cameras/">Supported Platforms and Cameras</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/setup_wizard/">Photobooth Setup Wizard</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/install-debian/">Install on Debian</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/install-nginx/">Enable PHP in nginx</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/install-windows/">Install on Windows</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/windows-kiosk-setup/">Set up the Windows booth</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Upgrade & Maintenance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../update/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../update/update-linux/">Update on Linux</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../changelog/">Changelog</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../security/">Security Policy</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Troubleshooting & Tutorials</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/">FAQ</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/preview/">Preview and live background</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/pi-camera/">Pi Camera setup</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/custom-collage/">Custom collage design</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/kiosk-mode/">Kiosk mode</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/windows-booth/">Windows booth with Canon and HiTi</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/hide-cursor/">Hide cursor & screen blanking</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/screensaver/">Screensaver</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/tutorials/">Tutorials</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/remote-button/">Remote Buttons</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/usb-sync/">USB Sync & Move2USB</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/printer-troubleshooting/">Printer Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/gphoto2-troubleshooting/">gphoto2 Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/go2rtc-troubleshooting/">GO2RTC Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/ai-themes/">AI Themes</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Customize & Extend</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../customizing/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../customizing/sounds/">Sounds</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../customizing/themes/">Themes</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../customizing/styles/">CSS styles</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../scripts/">Scripts</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Community</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="" href="https://t.me/PhotoboothGroup">Chat on Telegram</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../code_of_conduct/">Contributor Covenant Code of Conduct</a>
+                  </li>
+                  <li class="toctree-l1"><a class="" href="https://crowdin.com/project/photobooth">Translate Photobooth</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../contributing/">Contribute to Photobooth</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../contributing-docs/">Contribute to the docs</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../donation/">Donation</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Photobooth Project</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Booth workflow</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/PhotoboothProject/photobooth/blob/dev/docs/workflow.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="booth-workflow">Booth workflow</h1>
+<p>How the <strong>Sulyap Talâ</strong> booth works from the first tap to the printed strip. This page is the reference for every change to the booth. Written 2026-12-28 against <code>868eacb</code>.</p>
+<p><strong>Rules for changes</strong></p>
+<ul>
+<li>Every agent checks its change against this page and lists each difference in its handoff.</li>
+<li>If code and page disagree, that is a finding. Do not silently change either one.</li>
+<li>Change this page first, in the same pull request, when the owner wants another behavior.</li>
+<li>Each part is marked <strong>Built</strong>, <strong>Next</strong>, or <strong>Phase 2</strong>. Only <strong>Built</strong> describes the code today.</li>
+</ul>
+<p>Settings are written as in the config, for example <code>collage.cntdwn_time</code>. The <a href="../roadmap-phases/">roadmap</a> has the order of work, and <a href="../faq/windows-booth/">Windows booth</a> the devices and the test plan.</p>
+<h2 id="overview">Overview</h2>
+<pre><code class="language-text">IDLE ──tap──&gt; SELECT ──design chosen──&gt; CAPTURE ──last photo──&gt; REVIEW ──Looks good──&gt; PROCESS ──&gt; RESULT ──Done──&gt; IDLE
+  ^             │ only one design:         │  ^                    │  ^                                 │
+  │             │ skipped                  │  └──retake one photo──┘  │                                 │
+  │             └──X──&gt; IDLE               └──X──&gt; IDLE               └── a retake returns here         │
+  └────────────────────────── Start over, idle timers, Done ──────────────────────────────────────────┘
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Status</th>
+<th>Leaves with</th>
+<th>Automatic exit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Idle</td>
+<td>Built</td>
+<td>Tap to start</td>
+<td>Attract picture after <code>screensaver.timeout_minutes</code> (3)</td>
+</tr>
+<tr>
+<td>Select</td>
+<td>Built</td>
+<td>A design, or X</td>
+<td><code>collage.idle_timeout</code> (120 s)</td>
+</tr>
+<tr>
+<td>Capture</td>
+<td>Built</td>
+<td>Last photo, or X</td>
+<td><code>collage.idle_timeout</code> while the camera is missing or a question is open</td>
+</tr>
+<tr>
+<td>Review</td>
+<td>Built</td>
+<td>Looks good, Start over, or one photo</td>
+<td>Continues after <code>collage.review_time</code> (20 s)</td>
+</tr>
+<tr>
+<td>Process</td>
+<td>Built</td>
+<td>Strip is ready, or an error</td>
+<td>None, the server always answers or the request fails</td>
+</tr>
+<tr>
+<td>Result</td>
+<td>Built</td>
+<td>Done, Retake, or Delete</td>
+<td><code>picture.time_to_live</code> (90 s)</td>
+</tr>
+</tbody>
+</table>
+<p>Values in brackets are the defaults.</p>
+<h2 id="1-idle-and-attract">1. Idle and attract</h2>
+<p><strong>Built</strong></p>
+<ul>
+<li>Cream background, unchanged Sulyap Talâ logo, and one large <strong>Tap to start</strong> button.</li>
+<li>After 3 minutes the attract picture appears: the whole brand banner with the opening hours, Tuesday to Sunday, 12PM to 7PM. The hours are part of the artwork. A tap returns to the start.</li>
+<li>Staff enter through a small, quiet lock in the corner, or six taps on the hidden corner. Both ask for the staff PIN and exist only while <code>login.staff_panel</code> is on.</li>
+<li>The camera closes 3 minutes after the last photo.</li>
+</ul>
+<h2 id="2-strip-design-and-number-of-photos">2. Strip design and number of photos</h2>
+<p><strong>Built</strong></p>
+<ul>
+<li><strong>Tap to start</strong> opens cards. Each has a preview, a name, and the number of photos.</li>
+<li>Designs with the same <code>group</code> share one card. After the tap, guests choose the number of photos, for example 3 or 4. If all designs are in one group, this question comes first.</li>
+<li><strong>Only one design is on:</strong> this state is skipped, and capture starts at once.</li>
+<li><strong>No design is on, or none is valid:</strong> the booth uses <code>collage.layout</code>, today <code>1x4-02</code> with 4 photos. A broken design is left out and logged. It never stops the booth.</li>
+<li><strong>X</strong> and <code>collage.idle_timeout</code> return to the start.</li>
+<li><strong>Retake</strong> on the result page opens this state again.</li>
+<li><strong>Keys and remote buttons</strong> open the cards too, but cannot choose. While the cards are open, only a tap, the Enter key on a card, or the rotary encoder chooses a design.</li>
+<li>The choice belongs to this strip only. The next guest starts without it.</li>
+<li>The server decides which designs exist and how many photos they need. It never trusts a layout or a number from the page.</li>
+</ul>
+<p>Today the app has a simpler selection of built-in layouts in a pop-up (<code>collage.allow_selection</code>, <code>template/components/collageSelection.php</code>). It stays for other installations. Once at least one valid design exists, strip designs replace it and <code>collage.layout</code>.</p>
+<h2 id="3-capture-loop">3. Capture loop</h2>
+<p><strong>Built.</strong> For each photo of the strip:</p>
+<ol>
+<li>The camera opens, or continues if it is still open. It stays open between photos and for 3 minutes afterwards.</li>
+<li>The countdown ring runs in the top right corner, away from faces. Photo 1 uses <code>collage.first_cntdwn_time</code>. The others and all retakes use <code>collage.cntdwn_time</code>. With 0, photo 1 uses the same time as the others.</li>
+<li>The booth takes the photo and sends it to the server with its own <code>captureId</code>.</li>
+<li>
+<p>The photo is shown for <code>collage.continuous_time</code>, and its place in the filmstrip fills.</p>
+</li>
+<li>
+<p><strong>Filmstrip:</strong> one place per photo of the chosen design. The next one has a white frame.</p>
+</li>
+<li><strong>X:</strong> before the first photo it returns to the start. Later it asks once. While a photo is being saved, it waits for the answer first. A canceled shot is never taken later.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>What guests see</th>
+<th>What the booth does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Camera starts slowly</td>
+<td>First number of the countdown</td>
+<td>Waits up to 2.5 s, then shows a message</td>
+</tr>
+<tr>
+<td>Camera is unplugged or used by another program</td>
+<td>Message with <strong>Try again</strong> and <strong>Home</strong></td>
+<td>Tries again by itself and continues with the same photo</td>
+</tr>
+<tr>
+<td>Canon sleeps and sends a still picture</td>
+<td>Message to wake the camera</td>
+<td><code>preview.detect_sleep</code> notices it and never takes that picture</td>
+</tr>
+<tr>
+<td>Server does not answer</td>
+<td>Nothing, or a retry message</td>
+<td>Sends the photo again if <code>picture.retry_on_error</code> is above 0. The same <code>captureId</code> prevents doubles.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-review-and-retake-of-one-photo">4. Review and retake of one photo</h2>
+<p><strong>Built.</strong> On when <code>collage.review</code> is on.</p>
+<ul>
+<li>All photos are shown. <strong>Looks good</strong> makes the strip.</li>
+<li><strong>Start over</strong> discards them and returns to the start.</li>
+<li>A tap on a photo takes only that one again and returns here. The others stay. <strong>X</strong> during the retake keeps the old photo.</li>
+</ul>
+<h2 id="5-result-share-and-print">5. Result, share, and print</h2>
+<p><strong>Built</strong></p>
+<ul>
+<li>Calm cream page with the strip and a large <strong>Print</strong> button.</li>
+<li><strong>Copies:</strong> guests choose if <code>print.max_multi</code> is above 1. The server refuses more.</li>
+<li><strong>Limits:</strong> <code>print.session_limit</code> per guest and <code>print.limit</code> per event. The server counts. At the guest's limit, <strong>Print</strong> is off and a message points to the staff. At the event limit, printing is locked until staff unlock it.</li>
+<li><strong>A session</strong> ends with Done, X, Start over, Delete, or an automatic return to the start. It does not end with a reload or <strong>Retake</strong>.</li>
+<li><strong>Automatic print:</strong> with <code>print.auto</code>, each strip prints once, without the filter that guests choose later.</li>
+<li><strong>Print sheet:</strong> 1200 x 1800 px at 300 DPI with two identical 600 x 1800 px strips. <code>PrintSheetUtility</code> is the only place that builds it, and prints are never repeated automatically.</li>
+<li><strong>QR code:</strong> opens the photo over the local Wi-Fi. The button appears only when <code>qr.address</code> gives phones an address they can open.</li>
+<li><strong>Done</strong> returns to the start. <strong>Filter</strong> and <strong>Retake</strong> are smaller. <strong>Delete</strong> is set apart and asks first.</li>
+<li>A standing line sends guests to the staff if no strip comes out, because the browser cannot see an empty paper tray.</li>
+</ul>
+<h2 id="6-queue-recovery-and-staff">6. Queue, recovery, and staff</h2>
+<p><strong>Built</strong></p>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Kept where</th>
+<th>After a failure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Photo during upload</td>
+<td>Memory of the page</td>
+<td>Sent again with the same <code>captureId</code></td>
+</tr>
+<tr>
+<td>Finished photos and strips</td>
+<td>Disk of the booth PC (<code>data/images</code>)</td>
+<td>Survive reloads, power cuts, and updates</td>
+</tr>
+<tr>
+<td>Making the strip</td>
+<td>Server</td>
+<td>Sent again twice after a lost connection, and the first result is returned</td>
+</tr>
+<tr>
+<td>Online uploads, deletions, and e-mails</td>
+<td>Outbox on disk (<code>OutboxService</code>)</td>
+<td>Tried again after 30 s, then more slowly up to every 5 minutes. A job that the other server refuses 10 times stops until staff send it again.</td>
+</tr>
+<tr>
+<td>Prints</td>
+<td>Not queued</td>
+<td>Never repeated. Staff print again from the staff panel.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Reload and navigation:</strong> the booth asks the server first. If it does not answer, the page stays and shows a waiting screen.</li>
+<li><strong>Staff panel:</strong> restart or choose the camera, print one of the last strips again, send waiting items, reload, open the settings. It locks itself 10 minutes after the last action, or with <strong>Lock</strong>.</li>
+<li><strong>Leaving the booth:</strong> Alt+F4 on a keyboard, then <strong>Booth Setup</strong>.</li>
+<li><strong>Updates:</strong> only with <strong>Update Booth</strong>, never by themselves. The old version comes back if the new one does not work.</li>
+</ul>
+<h2 id="differences-from-the-owners-request">Differences from the owner's request</h2>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>What the booth does</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IndexedDB queue in the browser</td>
+<td>Queue on the disk of the booth PC</td>
+<td>The server runs on the same PC. A second copy in the browser would hold guest photos that nobody deletes, and could print or send twice.</td>
+</tr>
+<tr>
+<td><code>beforeunload</code> warning</td>
+<td>Checks the server before each reload</td>
+<td>The warning is a browser pop-up. It can cover the kiosk until staff close it, and it does not protect against a power cut.</td>
+</tr>
+<tr>
+<td>Hidden lock</td>
+<td>Small visible lock and the hidden corner</td>
+<td>The owner approved the visible lock in Phase 1.</td>
+</tr>
+</tbody>
+</table>
+<p>A photo that is being sent at the moment of a power cut is lost. An IndexedDB copy would only help in that second.</p>
+<h2 id="contract-strip-design">Contract: strip design</h2>
+<p><strong>Built.</strong> Each design has its own folder, <code>private/strips/&lt;id&gt;/</code>, with <code>strip.json</code> and its picture. Updates keep <code>private/</code>, and the updater backs it up.</p>
+<pre><code class="language-json">{
+  &quot;schemaVersion&quot;: 1,
+  &quot;id&quot;: &quot;classic-4&quot;,
+  &quot;name&quot;: &quot;Classic&quot;,
+  &quot;enabled&quot;: true,
+  &quot;group&quot;: &quot;classic&quot;,
+  &quot;shotCount&quot;: 4,
+  &quot;canvas&quot;: { &quot;width&quot;: 600, &quot;height&quot;: 1800 },
+  &quot;overlayPng&quot;: &quot;overlay.png&quot;,
+  &quot;slots&quot;: [
+    { &quot;index&quot;: 1, &quot;x&quot;: 39, &quot;y&quot;: 72, &quot;w&quot;: 522, &quot;h&quot;: 360, &quot;fit&quot;: &quot;cover&quot; },
+    { &quot;index&quot;: 2, &quot;x&quot;: 39, &quot;y&quot;: 504, &quot;w&quot;: 522, &quot;h&quot;: 360, &quot;fit&quot;: &quot;cover&quot; },
+    { &quot;index&quot;: 3, &quot;x&quot;: 39, &quot;y&quot;: 936, &quot;w&quot;: 522, &quot;h&quot;: 360, &quot;fit&quot;: &quot;cover&quot; },
+    { &quot;index&quot;: 4, &quot;x&quot;: 39, &quot;y&quot;: 1368, &quot;w&quot;: 522, &quot;h&quot;: 360, &quot;fit&quot;: &quot;cover&quot; }
+  ]
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schemaVersion</code></td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>id</code></td>
+<td>Same as the folder name. 1 to 40 characters: <code>a-z</code>, <code>0-9</code>, <code>-</code></td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>1 to 40 characters, shown to guests</td>
+</tr>
+<tr>
+<td><code>enabled</code></td>
+<td>Optional, <code>true</code> if missing</td>
+</tr>
+<tr>
+<td><code>group</code></td>
+<td>Optional. Designs with the same value share one card. Each needs another <code>shotCount</code>.</td>
+</tr>
+<tr>
+<td><code>shotCount</code></td>
+<td>1 to 6, and the same as the number of slots</td>
+</tr>
+<tr>
+<td><code>canvas</code></td>
+<td>Exactly 600 x 1800</td>
+</tr>
+<tr>
+<td><code>overlayPng</code></td>
+<td>Optional. PNG file in the same folder, 600 x 1800 px, transparent where photos show</td>
+</tr>
+<tr>
+<td><code>slots[].index</code></td>
+<td>Number of the photo. Each number from 1 to <code>shotCount</code> exactly once. Photo 1 goes to the slot with <code>index</code> 1, wherever it is on the strip.</td>
+</tr>
+<tr>
+<td><code>slots[].x</code>, <code>y</code>, <code>w</code>, <code>h</code></td>
+<td>Whole pixels, inside the canvas, at least 50 px wide and high</td>
+</tr>
+<tr>
+<td><code>slots[].fit</code></td>
+<td><code>cover</code> fills the slot and crops the edges. <code>contain</code> shows the whole photo with a white border.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Unknown fields are refused, so typing mistakes are noticed. <code>strip.json</code> may have 64 KB and the picture 10 MB.</li>
+<li>At least a tenth of each slot must be see-through in the overlay.</li>
+<li>If two designs share <code>group</code> and <code>shotCount</code>, only the first one by <code>id</code> is used.</li>
+<li>The first photo decides. The booth copies the design to <code>var/strips</code>, so changing or deleting it does not affect a strip that is being taken.</li>
+<li>The settings for frame, background, placeholder, polaroid effect, and text do not change a design. Filters, flipping, and turning by 90 degrees do.</li>
+<li>Drawing order: white canvas, photos, then the overlay on top.</li>
+<li>The filmstrip, the review, and the print all use this file. No size or count is repeated in code.</li>
+<li><code>src/Collage.php</code> draws the strip as it does today. A design is translated into its layout format. There is no second renderer.</li>
+<li>A design changes only its own folder. <code>@page</code> rules, the print sheet, and the camera code stay as they are.</li>
+</ul>
+<h2 id="strip-designs-page">Strip designs page</h2>
+<p><strong>Phase 2,</strong> agent <code>admin-customizer</code>. A page in <strong>Booth Setup</strong> to import Canva PNGs and place the photos.</p>
+<ul>
+<li><strong>Import:</strong> PNG only, 600 x 1800 px or the same shape and larger, then scaled down. It must have transparent areas. Anything else is refused with a clear reason.</li>
+<li><strong>Place photos:</strong> drag and resize boxes on the picture, or type X, Y, W, and H. Snap, reset, and a suggestion from the transparent areas.</li>
+<li><strong>Order:</strong> each box shows its photo number, and staff can swap them.</li>
+<li><strong>Preview:</strong> drawn by the real renderer with sample photos, plus a test print.</li>
+<li><strong>Save:</strong> writes the file above, checked by the same server code that reads it. The admin login and CSRF token are required.</li>
+<li><strong>Artwork:</strong> the picture is stored unchanged. The built-in strip stays as the fallback and cannot be deleted.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/PhotoboothProject/photobooth" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

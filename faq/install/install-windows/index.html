@@ -104,6 +104,8 @@
     </li>
     </ul>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../windows-kiosk-setup/">Set up the Windows booth</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Upgrade & Maintenance</span></p>
               <ul>
@@ -127,6 +129,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../../faq/custom-collage/">Custom collage design</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../faq/kiosk-mode/">Kiosk mode</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/windows-booth/">Windows booth with Canon and HiTi</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../faq/hide-cursor/">Hide cursor & screen blanking</a>
                   </li>
@@ -323,7 +327,12 @@ Find <code>;extension=fileinfo</code> and remove the <code>;</code> in front of 
 Find <code>;extension=gd</code> and remove the <code>;</code> in front of the line.
 Find <code>;extension=mbstring</code> and remove the <code>;</code> in front of the line.
 Find <code>;extension_dir = "ext"</code> and remove the <code>;</code> in front of the
-line and change it to <code>extension_dir = "C:/php/ext"</code>.</p>
+line and change it to <code>extension_dir = "C:/php/ext"</code>.
+Find <code>;zend_extension=opcache</code> and remove the <code>;</code> in front of the line.
+Find <code>;opcache.enable=1</code> and remove the <code>;</code> in front of the line.</p>
+<p>The last two keep the compiled PHP code in memory, which makes every page and photo faster.
+Restart Apache after changing the <code>php.ini</code>. The <code>info.php</code> page below should then list <em>Zend OPcache</em>
+as <em>Up and Running</em>.</p>
 <p>For reference see <a href="https://github.com/PhotoboothProject/photobooth/commit/ff4259aece2094922c1d9b8fc2825fb44a710560">ff4259a</a></p>
 <h3 id="start-apache-server">Start Apache Server</h3>
 <p>Go to <code>C:\Apache24</code> and right click on the cmd.bat, choose "Run as administrator":
@@ -350,7 +359,7 @@ your "<em>take picture command</em>" (inside the "<em>Commands</em>" section):</
           </div><footer>
     <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
         <a href="../install-nginx/" class="btn btn-neutral float-left" title="Enable PHP in nginx"><span class="icon icon-circle-arrow-left"></span> Previous</a>
-        <a href="../../update/" class="btn btn-neutral float-right" title="Overview">Next <span class="icon icon-circle-arrow-right"></span></a>
+        <a href="../windows-kiosk-setup/" class="btn btn-neutral float-right" title="Set up the Windows booth">Next <span class="icon icon-circle-arrow-right"></span></a>
     </div>
 
   <hr/>
@@ -380,7 +389,7 @@ your "<em>take picture command</em>" (inside the "<em>Commands</em>" section):</
       <span><a href="../install-nginx/" style="color: #fcfcfc">&laquo; Previous</a></span>
     
     
-      <span><a href="../../update/" style="color: #fcfcfc">Next &raquo;</a></span>
+      <span><a href="../windows-kiosk-setup/" style="color: #fcfcfc">Next &raquo;</a></span>
     
   </span>
 </div>

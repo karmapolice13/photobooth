@@ -66,6 +66,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../install/install-windows/">Install on Windows</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/windows-kiosk-setup/">Set up the Windows booth</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Upgrade & Maintenance</span></p>
               <ul>
@@ -91,6 +93,10 @@
     <li class="toctree-l2"><a class="reference internal" href="#ive-a-white-page-after-updating-to-latest-source-how-can-i-solve-this">I've a white page after updating to latest Source, how can I solve this?</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#how-do-i-change-the-configuration">How do I change the configuration?</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#what-happens-when-the-webcam-is-unplugged-or-blocked">What happens when the webcam is unplugged or blocked?</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#how-can-staff-fix-the-booth-without-the-admin-password">How can staff fix the booth without the admin password?</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#how-do-i-set-up-the-screensaver">How do I set up the screensaver?</a>
     </li>
@@ -137,6 +143,8 @@
     <li class="toctree-l2"><a class="reference internal" href="#raspberry-touchpanel-dsi-simultaneously-with-hdmi">Raspberry Touchpanel DSI simultaneously with HDMI</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#how-does-the-connection-to-the-ftp-server-work">How does the connection to the FTP server work?</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#what-happens-to-uploads-and-e-mails-when-the-internet-is-down">What happens to uploads and e-mails when the internet is down?</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#i-get-the-error-message-something-went-wrong-while-taking-a-picure-what-can-i-do">I get the error message "Something went wrong." while taking a picure, what can i do?</a>
     </li>
@@ -207,6 +215,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="custom-collage/">Custom collage design</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="kiosk-mode/">Kiosk mode</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="windows-booth/">Windows booth with Canon and HiTi</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="hide-cursor/">Hide cursor & screen blanking</a>
                   </li>
@@ -303,6 +313,18 @@
 <p>Open <a href="http://localhost/admin">http://localhost/admin</a> (
 or <a href="http://localhost/photobooth/admin">http://localhost/photobooth/admin</a>) in your Webbrowser and change the configuration for your personal needs.
 Changed options are stored inside <code>config/my.config.inc.php</code> to prevent sharing personal data on Github by accident and to make an update of Photobooth easier.</p>
+<hr />
+<h2 id="what-happens-when-the-webcam-is-unplugged-or-blocked">What happens when the webcam is unplugged or blocked?</h2>
+<p>See <a href="webcam/">Webcam recovery</a> for the messages, the camera picker, and how to allow the camera permanently on a Windows kiosk.</p>
+<hr />
+<h2 id="how-can-staff-fix-the-booth-without-the-admin-password">How can staff fix the booth without the admin password?</h2>
+<p>Turn on <strong>Staff panel</strong> under <strong>Admin → Login</strong> and set a <strong>Staff PIN</strong> with 4 digits. Then tap the hidden corner of the start page six times within five seconds and enter the PIN.</p>
+<p>Staff can restart or choose the device camera, print one of the last eight photos again, send waiting uploads and e-mails at once, and reload the booth. The PIN does not open the admin panel, but <strong>Settings</strong> leads to the login page, so also turn on <strong>Login enabled</strong> with a password.</p>
+<ul>
+<li>The corner is set with <strong>Admin Shortcut position</strong> under <strong>Admin → Frontpage</strong>. <strong>Show Admin Shortcut</strong> must be on.</li>
+<li>The panel closes after two minutes without a touch. The PIN prompt closes after 30 seconds.</li>
+<li>After ten wrong PINs, a device has to wait up to five minutes. To reset this at once, delete <code>var/run/staff_attempts.php</code>.</li>
+</ul>
 <hr />
 <h2 id="how-do-i-set-up-the-screensaver">How do I set up the screensaver?</h2>
 <p>Use the Admin Panel → General → Screensaver and follow <a href="screensaver/">Screensaver function</a> for modes, file locations, and timing tips.</p>
@@ -412,6 +434,7 @@ your video in "Background video path".</p>
 <li>
 <p>Should be obvious but the photobooth must be connected to WIFI/internet to send photos live.</p>
 <p>Otherwise, tell them to check the box to send them the photo later and it will add everyone's email to a list for you.</p>
+<p>The list is stored in <code>data/mail-adresses.php</code> (the name can be changed in the admin panel). Open it with a text editor on the Photobooth server. It cannot be opened in a browser, so guests cannot read it.</p>
 </li>
 <li>
 <p>For gmail you need to generate an app password if you have 2-factor authentication on.</p>
@@ -546,6 +569,18 @@ The variable to manage this feature are the following:</p>
 </ul>
 <p>In the end you can enable the <code>delete</code> functionality that will delete photos (and collages) from the ftp server when they are deleted from the photobooth gallery (no admin reset)</p>
 <hr />
+<h2 id="what-happens-to-uploads-and-e-mails-when-the-internet-is-down">What happens to uploads and e-mails when the internet is down?</h2>
+<p>They wait in the outbox on the Photobooth server. Guests can keep taking photos, and the result screen does not wait for the upload. This also works after a restart.</p>
+<ul>
+<li>The booth sends new photos and e-mails right away. After a failure it tries again after 30 seconds, then less often, and at least about every 5 minutes.</li>
+<li>The start page has to stay open on the booth, because it starts the sending. Keep the Photobooth server running until the outbox is empty, for example after an event at a place without internet.</li>
+<li><code>Debug panel</code> &gt; <code>Outbox</code> in the admin panel shows what is waiting and the last error. For example, a wrong FTP or e-mail password shows up here. Correct the setting and the outbox continues by itself. A guest sees that the e-mail will be sent, even if the settings are wrong, so send yourself a photo before an event.</li>
+<li>When the mail server keeps rejecting an address, the booth stops after 10 tries, which takes about 40 minutes.</li>
+<li>A photo that is deleted before it was sent is not sent. An admin reset with <code>Remove media</code> or <code>Delete e-mail addresses database</code> also removes the matching jobs. The reset page shows how many are waiting.</li>
+<li>When a connection breaks at the wrong moment, a guest can receive the same e-mail twice.</li>
+<li>A QR code that points to your website works only after the photo was uploaded.</li>
+</ul>
+<hr />
 <h2 id="i-get-the-error-message-something-went-wrong-while-taking-a-picure-what-can-i-do">I get the error message "Something went wrong." while taking a picure, what can i do?</h2>
 <p>There's different reasons if you get the error "Something went wrong. Please try it again. Photobooth reloads automatically." while taking an image.</p>
 <p>First of all, please set the <strong>Loglevel</strong> to <strong>2</strong> via admin panel (GENERAL section, <a href="http://localhost/admin">http://localhost/admin</a>
@@ -622,6 +657,8 @@ Array
 <li>Touch-friendly viewer page: <code>view.php?image=&lt;filename&gt;</code> shows the photo/video with a large download button.</li>
 <li>Direct file download (no UI): <code>api/download.php?image=&lt;filename&gt;</code>.</li>
 <li>Set the QR target in the admin config under <code>qr[url]</code>; a good default is <code>view.php?image=</code> so guests open the viewer after scanning.</li>
+<li>If the booth runs on <code>localhost</code>, enter its <strong>Network address</strong> in the QR settings. It is used for every QR URL that does not start with <code>http</code>.</li>
+<li><strong>Show a QR code to join the Wi-Fi</strong> adds a second code to the QR window. See <a href="windows-booth/#qr-codes-without-internet">Windows booth</a> for a setup without internet.</li>
 <li>Network reminder: guests must reach the URL in the QR. Either put them on the same Wi-Fi/LAN as the Photobooth (no internet needed) or point the QR to a public endpoint that serves the image.</li>
 </ul>
 <h2 id="how-to-use-the-image-randomizer">How to use the image randomizer</h2>

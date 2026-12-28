@@ -66,6 +66,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../install/install-windows/">Install on Windows</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/windows-kiosk-setup/">Set up the Windows booth</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Upgrade & Maintenance</span></p>
               <ul class="current">
@@ -208,6 +210,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../faq/kiosk-mode/">Kiosk mode</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/windows-booth/">Windows booth with Canon and HiTi</a>
+                  </li>
                   <li class="toctree-l1"><a class="reference internal" href="../faq/hide-cursor/">Hide cursor & screen blanking</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../faq/screensaver/">Screensaver</a>
@@ -297,6 +301,51 @@ An updated FAQ can always be found at <a href="http://localhost/faq">localhost/f
 </ul>
 <p><strong>Features</strong></p>
 <ul>
+<li>Add your own strip designs as folders in <code>private/strips/</code>, each with its own artwork and 1 to 6 photos. The booth checks them, counts the photos, and leaves out broken designs. See <a href="../faq/custom-collage/#strip-designs">Strip designs</a>.</li>
+<li>With more than one strip design, <strong>Tap to start</strong> and <strong>Retake</strong> ask guests for a design and, for designs of the same group, for the number of photos.</li>
+<li>Calmer guest screens in one booth font: a large <strong>Tap to start</strong> button under the logo, messages on a dark label at the edge of the live picture, <strong>Looks good</strong> and <strong>Start over</strong> on the photo review, and a result page with a large <strong>Print</strong> button. The result page has a plain background instead of the blurred photo, and buttons that are turned off leave no gap. Other languages show the new labels in English until they are translated.</li>
+<li>Show the countdown as a ring in the corner, and the photos of a collage as a filmstrip along the lower edge.</li>
+<li>Set a longer countdown before the first photo of a collage. Until it is set, all photos use the same countdown.</li>
+<li><strong>Print automatically</strong> now also works with filters. Each finished picture is printed once, without the filter that guests may choose afterwards.</li>
+<li>Limit the prints of each guest. A session ends with <strong>Done</strong>, after canceling, or when the booth goes back to the start by itself, but not with a reload or <strong>Retake</strong>. Reprints from the staff panel do not count.</li>
+<li>The print settings show how many prints were made. A reset sets the counter to 0, unlocks printing, and keeps the print list as <code>data/printed-&lt;date&gt;.csv</code>.</li>
+<li>The server refuses more copies than allowed, and guests are only offered copies that the limits still allow. Parallel prints are counted correctly.</li>
+<li>A print that fails before it reaches the printer no longer counts, and guests are asked to call the staff.</li>
+<li>Fixed the print limit on Windows, which locked printing after the first print.</li>
+<li><code>api/print.php</code> closes the PHP session before it prints, so other requests do not wait. A custom <code>private/api/print.php</code> can no longer change <code>$_SESSION</code>.</li>
+<li>Guests can leave the capture screen with the <strong>X</strong> or the Escape key. They are asked first if photos were already taken. In a retake, the old photo is kept.</li>
+<li><strong>Done</strong> on the result page goes back to the start. <strong>Retake</strong> starts a new strip and keeps the finished one.</li>
+<li>Open the staff panel with a small lock on the start page, and end the staff session with <strong>Lock</strong>. The hidden corner still works.</li>
+<li>Hide the QR code button on the result page when phones cannot open the code.</li>
+<li>The result picture fills its space by default (100% instead of 60%). A size saved in the admin panel is kept.</li>
+<li>Send the processing request again when the connection was lost for a moment.</li>
+<li>The Windows shortcuts are now in one desktop folder, <strong>Sulyap Talâ Booth</strong>, and each has its own icon. <strong>Backup Booth</strong> is new. The next update moves the old shortcuts and keeps your own.</li>
+<li><strong>Update Booth</strong> in this folder looks for a new release, compares its checksum, and installs it after a confirmation. Photos and settings stay, and the old version comes back if the new one does not work. <code>previous-booth.cmd</code> goes back one version.</li>
+<li>The version check in the admin panel asks this fork and says so when there is no internet. Releases carry their real version number and a SHA-256 file.</li>
+<li>Fixed <code>view.php</code> and <code>package-lock.json</code> missing from release packages. <code>view.php</code> is the page behind the QR code.</li>
+<li>Optional staff panel behind a PIN: tap the hidden corner of the start page six times to restart or choose the camera, print one of the last photos again, send waiting uploads and e-mails, or reload the booth. Turn it on under <strong>Admin → Login</strong>.</li>
+<li>Recover from a missing, busy, blocked or frozen device cam. Guests see what is wrong, and an unplugged camera continues by itself, also during a collage.</li>
+<li>Choose the device cam of a booth on the preview test page.</li>
+<li>Print 4x6 inch sheets at 300 DPI. Single 2x6 inch strips are printed twice per sheet for printers that cut them, and can use their own printer entry. The new layout <code>1x4-02</code> has even margins.</li>
+<li>Print from the browser, without a dialog when it runs with <code>--kiosk-printing</code>.</li>
+<li>Optionally pause while a DSLR used as a webcam is asleep and only sends a still picture.</li>
+<li>Windows setup script that installs the booth with a double-click, plus launchers, a backup, and an update helper in <code>resources/windows/</code>.</li>
+<li>Offline cache for the booth on <code>localhost</code> or over HTTPS. If the web server does not answer, guests see a branded waiting page and the booth continues by itself. Photos, settings, and private files are never stored in the browser.</li>
+<li>Optionally show all photos of a collage before it is made, so guests can take single photos again. This also works when the collage is taken without interruption. If nobody touches the screen, the collage is made by itself.</li>
+<li>Fixed <strong>Retake</strong> after the last photo of a collage, which did nothing.</li>
+<li>Set the network address of the booth, so QR codes open on phones while the booth itself runs on <code>localhost</code>. The admin panel says when phones cannot open the code.</li>
+<li>Optionally show a second QR code that lets guests join the Wi-Fi. The Wi-Fi name moved from <strong>General</strong> to <strong>QR Code</strong>.</li>
+<li>Uploads and e-mails wait in an outbox and are sent again when the internet is back. Guests no longer wait for them. The debug panel shows what is waiting.</li>
+<li>Fixed the e-mail security setting, which was ignored. <code>SSL</code> now works, and <code>TLS</code> now requires an encrypted connection.</li>
+<li>Process photos while the shutter animation plays, and process a continuous collage right after its last shot.</li>
+<li>Returning to the start page reuses downloaded files. The reload button and key still download everything again.</li>
+<li>The browser only receives the settings it needs. Commands, server paths, access rules, mail and FTP details stay on the server. Custom scripts that read them from <code>config</code> need to be adjusted.</li>
+<li>Keep the device cam open between the shots of a collage, retakes, and the next guest, and close it after 3 minutes. A camera that starts slowly no longer repeats a whole countdown without a message.</li>
+<li>The staff panel notices a camera that is asleep or frozen.</li>
+<li>The booth stays responsive while a photo is taken or processed. Repeated requests return the same photo or collage, and the single photos are only removed once the collage is saved.</li>
+<li>Deleting photos and uploading selfies now follow the login protection of the start page. Custom scripts that call these endpoints need the CSRF token.</li>
+<li>Turn on OPcache in the Windows <code>php.ini</code>, and look up the Git version only where it is shown.</li>
+<li>Use the Sulyap Talâ logo, colours, app icon and idle screen by default. Settings already changed in the admin panel are kept.</li>
 <li>Add AI theme support, with optional source image uploads for style previews.</li>
 <li>Add selectable AI style sort order (<code>manual</code>, <code>name</code>, <code>most_used</code>, <code>last_used</code>, <code>random</code>, <code>enabled_first</code>) with style pinning, persistent usage tracking in <code>var/ai-jobs/usage.json</code>, and automatic switch to <code>manual</code> on drag or arrow reordering.</li>
 <li>Add an optional AI button in the gallery viewer to apply styles using pre-processed originals from <code>tmp</code>.</li>
@@ -325,6 +374,14 @@ An updated FAQ can always be found at <a href="http://localhost/faq">localhost/f
 </ul>
 <p><strong>Bug fixes</strong></p>
 <ul>
+<li>Photobooth no longer ends up on a browser error page when it reloads while the server is unreachable. It shows a reconnecting message and continues once the server is back.</li>
+<li>Restart when guests leave an unfinished collage. The time can be changed under <strong>Admin → Collage</strong> (default 120 seconds, <code>0</code> = disabled).</li>
+<li>Logs can no longer be opened in a browser. They moved from <code>var/log/*.log</code> to <code>var/log/*.log.php</code>, and existing logs are moved automatically. The debug panel shows them as before. Session tokens are no longer logged.</li>
+<li>Stored e-mail addresses can no longer be opened in a browser. The list moved from <code>data/mail-adresses.txt</code> to <code>data/mail-adresses.php</code>, and existing lists are moved automatically. The admin panel now shows the correct number of stored addresses.</li>
+<li>Retrying a capture after a lost response returns the first photo instead of taking a second one.</li>
+<li>Photos taken by several devices in the same second no longer overwrite each other. Date-based names get a counter (for example <code>20260101_120000_2.jpg</code>) when needed.</li>
+<li>Reject empty or damaged photos from the device camera instead of saving them.</li>
+<li>A failed FTP or SFTP upload no longer shows an error for a photo that was saved. The failure is logged in the remote storage log.</li>
 <li>Windows: normalize path separators and use case-insensitive root matching in <code>PathUtility</code>, and resolve symlinked <code>private/collage/layouts</code> directories with <code>realpath()</code> (@reloxx13).</li>
 <li>Validate each file separately when an admin upload batch contains duplicate filenames.</li>
 <li>Collage shot previews now follow the live preview rotation.</li>

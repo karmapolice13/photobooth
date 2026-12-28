@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="author" content="Photobooth Team" /><link rel="canonical" href="https://photoboothproject.github.io/feature-benchmark/" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>Feature benchmark - Photobooth Project</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../assets/css/extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Feature benchmark";
+        var mkdocs_page_input_path = "feature-benchmark.md";
+        var mkdocs_page_url = "/feature-benchmark/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/yaml.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/rust.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> Photobooth Project
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../news/">News & Releases</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Install & Setup</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/prerequisites/">Prerequisites</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/supported_platformscand_cameras/">Supported Platforms and Cameras</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/setup_wizard/">Photobooth Setup Wizard</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/install-debian/">Install on Debian</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/install-nginx/">Enable PHP in nginx</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/install-windows/">Install on Windows</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/windows-kiosk-setup/">Set up the Windows booth</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Upgrade & Maintenance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../update/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../update/update-linux/">Update on Linux</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../changelog/">Changelog</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../security/">Security Policy</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Troubleshooting & Tutorials</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/">FAQ</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/preview/">Preview and live background</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/pi-camera/">Pi Camera setup</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/custom-collage/">Custom collage design</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/kiosk-mode/">Kiosk mode</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/windows-booth/">Windows booth with Canon and HiTi</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/hide-cursor/">Hide cursor & screen blanking</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/screensaver/">Screensaver</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/tutorials/">Tutorials</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/remote-button/">Remote Buttons</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/usb-sync/">USB Sync & Move2USB</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/printer-troubleshooting/">Printer Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/gphoto2-troubleshooting/">gphoto2 Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/go2rtc-troubleshooting/">GO2RTC Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/ai-themes/">AI Themes</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Customize & Extend</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../customizing/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../customizing/sounds/">Sounds</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../customizing/themes/">Themes</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../customizing/styles/">CSS styles</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../scripts/">Scripts</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Community</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="" href="https://t.me/PhotoboothGroup">Chat on Telegram</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../code_of_conduct/">Contributor Covenant Code of Conduct</a>
+                  </li>
+                  <li class="toctree-l1"><a class="" href="https://crowdin.com/project/photobooth">Translate Photobooth</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../contributing/">Contribute to Photobooth</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../contributing-docs/">Contribute to the docs</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../donation/">Donation</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Photobooth Project</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Feature benchmark</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/PhotoboothProject/photobooth/blob/dev/docs/feature-benchmark.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="feature-benchmark">Feature benchmark</h1>
+<p>What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and what to build next. Updated 2026-12-27 against <code>70743a6</code>.</p>
+<p><strong>Status: "Now" list approved by the owner on 2026-12-27.</strong> The ranking is for a shop that sells photo strips only. "Next" and "Later" are not approved yet. The owner has since added guest flow and print features. The <a href="../roadmap-phases/">roadmap</a> lists them and wins where the two differ.</p>
+<h2 id="summary">Summary</h2>
+<ul>
+<li><strong>The features for a strip shop are built.</strong> Four-photo strips, retake, doubled 4x6 sheets, a staff panel, and Windows setup scripts are in the code and need no internet.</li>
+<li><strong>The real booth is not tested yet.</strong> The owner confirmed that the setup and one strip work on a Windows laptop with its own webcam. The Mini PC, the Canon EOS 2000D, and the HiTi P525L are still open.</li>
+<li><strong>Guest screens come next.</strong> They mix fonts, use small buttons, and give every result button the same weight.</li>
+<li><strong>A failed print can go unnoticed.</strong> When the browser prints, the booth cannot see empty paper or a switched off printer.</li>
+<li><strong>Updates take one double click.</strong> <strong>Update Booth</strong> downloads, checks, and installs a release, and the old version comes back if the new one fails. It is not tested on Windows yet and needs a first release.</li>
+<li><strong>QR on the guest's phone needs a real test.</strong> The network address and the Wi-Fi code are built. A router and real phones are still needed.</li>
+<li><strong>Cloud features are optional.</strong> Online galleries, SMS, and remote dashboards are not needed to run an event.</li>
+<li><strong>Cost:</strong> LumaBooth for Windows is listed at $17 a month billed yearly (about $204 a year) or $49.99 month to month [1]. This fork has no licence fee. Printing, a router, and optional AI services still cost money.</li>
+</ul>
+<h2 id="names-and-method">Names and method</h2>
+<ul>
+<li><strong>LumaBooth for Windows</strong> was called <strong>dslrBooth</strong> until version 8.0 in March 2026 [2]. It is the baseline, and "LumaBooth" below means this app.</li>
+<li><strong>LumaBooth for iPad, iPhone, and Mac</strong> is a separate app with its own subscription [1]. <strong>LumaShare</strong> is a companion app for a sharing station [3].</li>
+<li>Fork scores come from reading the code. A setting counts only when code uses it. This review tested no booth, printer, or phone.</li>
+<li>"Setup" below means the settings that <code>resources/windows/setup-sulyaptala.ps1</code> writes for a new booth. Features that are off by default may be on there.</li>
+<li>The browser and the PHP server run on the same Mini PC, so "offline" means "no internet", not "no server".</li>
+<li>LumaBooth claims come from vendor pages <strong>read through search summaries</strong>. The pages could not be opened directly, and the product was not tested. <strong>Not confirmed</strong> means no source was found, not that the feature is absent.</li>
+</ul>
+<h2 id="feature-matrix">Feature matrix</h2>
+<h3 id="capture-and-session">Capture and session</h3>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>LumaBooth</th>
+<th>This fork</th>
+<th>Offline on Mini PC?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Countdown per mode</td>
+<td>Yes [4]</td>
+<td><strong>Present.</strong> <code>api.countdown</code> in <code>assets/js/core.js</code>; separate times for photo, collage, video, and custom</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>USB webcam</td>
+<td>Yes [5]</td>
+<td><strong>Present.</strong> <code>preview.mode=device_cam</code> with <code>preview.camTakesPic</code>, both set by the setup. Default size is 1280x720 (<code>PreviewConfiguration.php</code>).</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Canon, Nikon, Sony</td>
+<td>Yes, live control [5]</td>
+<td><strong>Partial.</strong> The Canon EOS 2000D is used as a webcam, untested (<code>docs/faq/windows-booth.md</code>). Direct control runs an outside command, digiCamControl by default (<code>CommandsConfiguration.php</code>).</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Retake the latest shot</td>
+<td>Yes [6]</td>
+<td><strong>Present</strong> for every photo (<code>api.collageReview</code> in <code>assets/js/core.js</code>, setting <code>collage.review</code>). Off by default, on in the setup</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Retake any earlier shot</td>
+<td>Not confirmed</td>
+<td><strong>Present</strong>, same screen</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>GIF and boomerang</td>
+<td>Yes [5], [7]</td>
+<td><strong>Partial.</strong> <code>api/applyVideoEffects.php</code> needs ffmpeg and a video command. The Windows <code>take_video</code> command is empty.</td>
+<td>Only with a custom command</td>
+</tr>
+<tr>
+<td>Button labels guests understand</td>
+<td>Not confirmed</td>
+<td><strong>Partial.</strong> The start button says "Collage", and review offers "Continue" and "Abort" (<code>resources/lang/en.json</code>)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Filters</td>
+<td>Yes [4]</td>
+<td><strong>Present.</strong> 25 filters plus "plain" in <code>src/Enum/ImageFilterEnum.php</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Green screen</td>
+<td>Yes [4]</td>
+<td><strong>Present.</strong> <code>chroma/</code>, <code>assets/js/chromakeying.js</code></td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<h3 id="layouts-and-print">Layouts and print</h3>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>LumaBooth</th>
+<th>This fork</th>
+<th>Offline on Mini PC?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strip and collage templates</td>
+<td>Editor and 820+ templates [2]</td>
+<td><strong>Present.</strong> JSON layouts in <code>template/collage/</code>, each with its own frame, background, and text (<code>Collage::renderCollage</code>)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Layout editor</td>
+<td>Yes [8]</td>
+<td><strong>Partial.</strong> <code>admin/generator/index.php</code> saves one layout only (<code>Collage::EDITOR_LAYOUT_FILE</code>). More layouts are JSON files placed in <code>private/collage/layouts/</code>.</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Two identical 2x6 strips on 4x6</td>
+<td>Prints 4x6 and 2x6 [5]</td>
+<td><strong>Present.</strong> <code>template/collage/community/1x4-02.json</code> makes one 600x1800 strip. <code>PrintSheetUtility::create</code> places it twice on a 1200x1800 sheet. Cutting is up to the printer driver.</td>
+<td>Yes, untested on the HiTi</td>
+</tr>
+<tr>
+<td>300 DPI output</td>
+<td>Not confirmed</td>
+<td><strong>Present.</strong> Print sheets are marked as 300 DPI (<code>PrintSheetUtility::DPI</code>). Each photo on <code>1x4-02</code> is about 522x360 px, so a 1280x720 camera picture is large enough. On a full 4x6 page it is enlarged.</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Date on the print</td>
+<td>Yes [9]</td>
+<td><strong>Missing.</strong> Text lines are fixed strings (<code>Image::applyText</code>)</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Printer choice and print limit</td>
+<td>Yes [4]</td>
+<td><strong>Present.</strong> <code>PrintManagerService</code>, <code>api/print.php</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Several copies</td>
+<td>Yes, exact options not confirmed</td>
+<td><strong>Present</strong> in the browser (<code>photoboothTools.printSheet</code>). The setup allows 2 sheets, or 4 strips. The default Windows command only accepts a file name.</td>
+<td>Yes, untested on a printer</td>
+</tr>
+<tr>
+<td>Print without a dialog</td>
+<td>Not confirmed</td>
+<td><strong>Present.</strong> <code>print.method=browser</code> with <code>--kiosk-printing</code> in <code>resources/windows/start-booth.cmd</code></td>
+<td>Yes, untested on the HiTi</td>
+</tr>
+<tr>
+<td>Message when a print fails</td>
+<td>Not confirmed</td>
+<td><strong>Partial.</strong> Server errors are shown as technical English text (<code>api/print.php</code>, <code>photoboothTools.printImage</code>). Browser printing does not notice printer errors and still counts the print.</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Print an earlier photo again</td>
+<td>Not confirmed</td>
+<td><strong>Present.</strong> The last eight photos in the staff panel, or <code>print.from_gallery</code> in <code>assets/js/photoswipe.js</code>. Both off by default</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<h3 id="sharing">Sharing</h3>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>LumaBooth</th>
+<th>This fork</th>
+<th>Offline on Mini PC?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>QR over local Wi-Fi</td>
+<td>Yes, in the Windows app and LumaShare [10]</td>
+<td><strong>Present</strong> (<code>qr.address</code>, <code>QrLinkUtility</code>), untested on real phones. Without an address the QR button still shows, with a note to ask the staff. See <a href="#qr-without-internet">QR without internet</a>.</td>
+<td>Yes, with a router</td>
+</tr>
+<tr>
+<td>QR to join the Wi-Fi</td>
+<td>Yes, in LumaShare [11]</td>
+<td><strong>Present</strong> (<code>webserver.wifi_qr</code>), off by default, untested on real phones</td>
+<td>Yes, with a router</td>
+</tr>
+<tr>
+<td>Online gallery</td>
+<td>Yes, fotoShare Cloud [1]</td>
+<td><strong>Partial.</strong> FTP upload to web space you already have (<code>RemoteStorageService</code>)</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Email</td>
+<td>Yes [12]</td>
+<td><strong>Present.</strong> <code>api/sendPic.php</code>, with your own SMTP account</td>
+<td>Needs internet to send</td>
+</tr>
+<tr>
+<td>Retry when internet returns</td>
+<td>Yes for email and SMS; the Windows source is from 2014 [12]</td>
+<td><strong>Present.</strong> Server outbox for FTP and email (<code>src/Service/OutboxService.php</code>)</td>
+<td>Yes, it waits</td>
+</tr>
+<tr>
+<td>SMS</td>
+<td>$10 a month extra [1]</td>
+<td><strong>Missing</strong></td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<h3 id="reliability-and-kiosk">Reliability and kiosk</h3>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>LumaBooth</th>
+<th>This fork</th>
+<th>Offline on Mini PC?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Camera unplugged</td>
+<td>Clearer message and no crash since 8.1.8 and 8.3; auto reconnect not confirmed [4]</td>
+<td><strong>Present.</strong> Named errors, frozen-picture check, and automatic retry in <code>assets/js/preview.js</code>. <code>preview.detect_sleep</code> pauses when a sleeping Canon sends a still picture; untested on the Canon</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Camera picker</td>
+<td>Not confirmed</td>
+<td><strong>Present.</strong> In the staff panel and on the test page <code>test/preview.php</code>, saved per browser</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Idle attract screen</td>
+<td>Start screen video [13]</td>
+<td><strong>Present.</strong> <code>assets/js/screensaver.js</code>: image, video, folder, or gallery</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Return to start</td>
+<td>Not confirmed</td>
+<td><strong>Present.</strong> <code>api.resetTimeOut</code> and <code>api.collageIdle</code> in <code>assets/js/core.js</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>No lost or duplicate photos</td>
+<td>Not confirmed</td>
+<td><strong>Present.</strong> One capture ID per shot (<code>CaptureResultService</code>)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>PIN lock</td>
+<td>Yes, with a delay after wrong tries [14]</td>
+<td><strong>Partial.</strong> Admin PIN in <code>login/index.php</code> and a separate staff PIN (<code>StaffAccessService</code>), both off by default. Leaving the kiosk browser with a keyboard is not covered.</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Operator recovery menu</td>
+<td>Not confirmed</td>
+<td><strong>Present.</strong> Staff panel: restart the camera, print again, send waiting items, reload (<code>assets/js/staffpanel.js</code>, <code>api/staff.php</code>). Off by default. It cannot show paper or printer errors.</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Server stops for a moment</td>
+<td>Not confirmed</td>
+<td><strong>Present.</strong> <code>sw.js</code> shows <code>offline.html</code>, then continues. Photos need the server.</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Install and start on Windows</td>
+<td>Not confirmed</td>
+<td><strong>Present.</strong> Scripts in <code>resources/windows/</code>. The setup worked on the owner's laptop, not yet on the Mini PC.</td>
+<td>Yes, with the downloads in <code>bundle/</code></td>
+</tr>
+<tr>
+<td>Update</td>
+<td>Not confirmed</td>
+<td><strong>Present.</strong> <code>setup-sulyaptala.ps1</code> downloads a release, compares its checksum, and restores the old version after a failure. Not tested on Windows yet.</td>
+<td>Yes, with a ZIP in Downloads</td>
+</tr>
+<tr>
+<td>Resume a half-finished collage</td>
+<td>Not confirmed</td>
+<td><strong>Missing.</strong> A reload loses the unfinished strip</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Copy photos to USB</td>
+<td>Not confirmed</td>
+<td><strong>Partial.</strong> By hand with <code>resources/windows/backup-booth.cmd</code>. The automatic copy in <code>assets/js/sync-to-drive.js</code> stops on Windows.</td>
+<td>Yes, by hand</td>
+</tr>
+</tbody>
+</table>
+<h3 id="events-and-data">Events and data</h3>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>LumaBooth</th>
+<th>This fork</th>
+<th>Offline on Mini PC?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Look per event</td>
+<td>Events with settings, synced online [2]</td>
+<td><strong>Present.</strong> Themes with export and import (<code>ThemeService</code>)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Photos separated per event</td>
+<td>Yes [6]</td>
+<td><strong>Missing.</strong> One shared image folder, cleared by the reset in <code>api/admin.php</code></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Consent, disclaimer, survey</td>
+<td>Yes [15]</td>
+<td><strong>Missing.</strong> There is only a notice for AI uploads</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Automatic delete after N days</td>
+<td>Not confirmed</td>
+<td><strong>Missing.</strong> Manual reset only</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Counters</td>
+<td>Sharing status in LumaShare [11]</td>
+<td><strong>Partial.</strong> Print count, file counts, and AI use</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>AI portraits</td>
+<td>20 free, then $0.10 each [1]</td>
+<td><strong>Present.</strong> Several paid services, or ComfyUI on your own hardware (<code>src/Ai/ComfyUiAdapter.php</code>)</td>
+<td>Only with ComfyUI and a strong enough PC</td>
+</tr>
+</tbody>
+</table>
+<h2 id="qr-without-internet">QR without internet</h2>
+<p>Yes, it can work without internet. The photo page and the download come from the Mini PC, and <code>view.php</code> uses no outside files. It needs:</p>
+<ol>
+<li><strong>A local network.</strong> Use a small router or access point with no internet, with the Mini PC on it. Windows Mobile hotspot is risky here: users report that it will not start without an internet connection [16].</li>
+<li><strong>A fixed address</strong> for the Mini PC, such as <code>192.168.8.10</code>, reserved in the router.</li>
+<li><strong>The network address in the admin panel</strong> under <strong>QR Code</strong>. The booth itself stays on <code>http://localhost</code> for the camera. The panel warns when phones cannot open the code.</li>
+<li><strong>A firewall rule</strong> that lets the guest network reach the web server.</li>
+<li><strong>FTP QR turned off</strong> (<code>ftp.useForQr</code>), because that link needs the internet.</li>
+</ol>
+<p>Guests must join the Wi-Fi first. Phones may warn about "no internet" or use mobile data instead. Test with an iPhone and an Android phone.</p>
+<h2 id="must-have-parity-and-paid-features">Must-have parity and paid features</h2>
+<p><strong>Must have, offline and free</strong></p>
+<ul>
+<li><strong>Built:</strong> capture, countdown, strips, retake, filters, frames, camera recovery, safe reset, idle screen, branding, doubled print sheets, staff panel, Windows setup, upload and email retry.</li>
+<li><strong>Works after manual setup:</strong> QR that opens on phones without internet, the staff panel, and the admin login.</li>
+<li><strong>To verify on the real booth:</strong> the Canon, printing, cutting, and copies on the HiTi.</li>
+<li><strong>To build:</strong> clear guest screens, a clear message when no print comes out, and a safe one-click update.</li>
+</ul>
+<p><strong>Paid or server-dependent</strong></p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Free alternative</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>fotoShare online gallery</td>
+<td>Local QR. Optional FTP upload to web space you already have.</td>
+<td>Replace</td>
+</tr>
+<tr>
+<td>SMS and WhatsApp</td>
+<td>QR or email</td>
+<td>Skip</td>
+</tr>
+<tr>
+<td>Event sync and web dashboard</td>
+<td>Theme export and import</td>
+<td>Replace</td>
+</tr>
+<tr>
+<td>Template library</td>
+<td>Own artwork with JSON layouts</td>
+<td>Replace</td>
+</tr>
+<tr>
+<td>Direct camera control</td>
+<td>USB webcam, or digiCamControl for DSLR</td>
+<td>Replace</td>
+</tr>
+<tr>
+<td>AI portraits</td>
+<td>ComfyUI on a suitable PC, or leave it off</td>
+<td>Optional</td>
+</tr>
+<tr>
+<td>LumaShare station</td>
+<td>The booth gallery opened on a second device</td>
+<td>Replace</td>
+</tr>
+</tbody>
+</table>
+<h2 id="backlog">Backlog</h2>
+<p>Effort: S is one small PR, M is one normal PR, L is several. Owners are listed in the <a href="https://github.com/karmapolice13/photobooth/blob/dev/.agents/docs/kiosk-agents.md">ground rules</a>. <code>release-ci</code> adds docs and tests for each item.</p>
+<h3 id="done">Done</h3>
+<table>
+<thead>
+<tr>
+<th>Upgrade</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Retry queue for FTP and email</td>
+<td><code>src/Service/OutboxService.php</code>, <code>api/outbox.php</code></td>
+</tr>
+<tr>
+<td>Local QR and Wi-Fi code</td>
+<td><code>src/Utility/QrLinkUtility.php</code>, <code>api/qrcode.php</code></td>
+</tr>
+<tr>
+<td>4x6 sheets, doubled strips, copies, printing without a dialog</td>
+<td><code>src/Utility/PrintSheetUtility.php</code>, <code>photoboothTools.printSheet</code></td>
+</tr>
+<tr>
+<td>Retake any photo of a strip</td>
+<td><code>api.collageReview</code></td>
+</tr>
+<tr>
+<td>Staff panel behind a PIN</td>
+<td><code>assets/js/staffpanel.js</code>, <code>api/staff.php</code></td>
+</tr>
+<tr>
+<td>Waiting page and cached program files</td>
+<td><code>sw.js</code>, <code>offline.html</code></td>
+</tr>
+<tr>
+<td>Windows setup, start, backup, and manual update</td>
+<td><code>resources/windows/</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="now">Now</h3>
+<p>No item has a recurring fee, and the booth works offline with all of them. Only downloading an update (item 5) needs the internet.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Upgrade</th>
+<th>Impact</th>
+<th>Effort</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Run the <a href="#before-switching-a-live-event">test plan</a> on the Mini PC, Canon, and HiTi. It decides whether the booth can open.</td>
+<td>High</td>
+<td>S, no code</td>
+<td>Booth owner. Print defects go to <code>print-imaging-hw</code>, camera defects to <code>camera-recovery</code>.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>One booth font everywhere, and rounded pop-ups and PIN window with big buttons</td>
+<td>Medium</td>
+<td>M</td>
+<td><code>ui-theme-screens</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Clear guest screens, see below</td>
+<td>High</td>
+<td>M</td>
+<td><code>ui-theme-screens</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Clear message when a print fails, see below</td>
+<td>High</td>
+<td>S</td>
+<td><code>print-imaging-hw</code> for the cause, <code>ui-theme-screens</code> for the text</td>
+</tr>
+<tr>
+<td>5</td>
+<td>One-click updater, see below</td>
+<td>Medium</td>
+<td>L</td>
+<td><code>print-imaging-hw</code> for the updater, <code>ui-theme-screens</code> for the admin notice, <code>release-ci</code> for releases</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Item 2, font.</strong> Text without its own font falls back to a plain one. In <code>assets/sass/components/_reboot.scss</code>, <code>var(--font-family-default, --font-family)</code> names the second variable without <code>var()</code>. The booth font Dosis is already bundled (<code>assets/sass/fonts.scss</code>).</p>
+<p><strong>Item 3, guest screens:</strong></p>
+<ul>
+<li><strong>Start:</strong> a large "Tap to start" button under the logo. Today it says "Collage".</li>
+<li><strong>Countdown:</strong> light text on a dark label, away from faces. Today one dark number fills 80% of the screen height (<code>_countdown.scss</code>).</li>
+<li><strong>Review:</strong> a big "Looks good" and a smaller "Start over". Tapping a photo still retakes it.</li>
+<li><strong>Result:</strong> calm cream background, larger strip, and a big "Print". "QR code", "Filter", and "New strip" are smaller, and "Delete" is set apart. Today all buttons share one row (<code>template/components/stage.results.php</code>).</li>
+<li><strong>QR code:</strong> hide the button while phones cannot open the link (<code>config.qr.local_only</code>).</li>
+</ul>
+<p><strong>Item 4, failed print.</strong> The browser cannot tell whether paper came out, so the booth needs two messages:</p>
+<ul>
+<li><strong>The booth knows it failed:</strong> replace the technical text with "Your strip was not printed. Please ask the staff." Keep the details in the log.</li>
+<li><strong>The booth cannot know:</strong> after every print, show "No strip? Please ask the staff."</li>
+</ul>
+<p>Staff then check the printer and print again from the staff panel. The guest text should not mention the PIN or the hidden corner. Never print again automatically.</p>
+<p><strong>Item 5, updater.</strong> Only staff start it, best after closing. It never runs by itself.</p>
+<ol>
+<li><strong>Releases first.</strong> This fork has none yet. <code>.github/workflows/release.yml</code> publishes a ZIP for each <code>v*.*.*</code> tag. It still needs a checksum file and the real version number: <code>package.json</code> holds the placeholder <code>4.99.0</code>.</li>
+<li><strong>Notice in the admin panel</strong> when this fork has a newer release. Today's check asks the original project, whose version would replace the booth's own features. Without internet it must stay silent and must not slow the panel.</li>
+<li><strong>"Update Booth" on the desktop</strong> downloads the release, compares the checksum, and backs up <code>config</code> and <code>private</code>.</li>
+<li><strong>A way back.</strong> It also keeps the old program files, checks that the booth answers, and restores the previous version and settings if it does not.</li>
+</ol>
+<p>A failed or stopped download must leave the booth unchanged. Photos are never touched.</p>
+<h3 id="next">Next</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Upgrade</th>
+<th>Impact</th>
+<th>Effort</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6</td>
+<td>Printer state and stuck jobs from the Windows print queue in the staff panel. Needs the HiTi, because it is not known what its driver reports.</td>
+<td>High</td>
+<td>M</td>
+<td><code>print-imaging-hw</code>, <code>ui-theme-screens</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Date and event placeholders in the strip text</td>
+<td>Medium</td>
+<td>S</td>
+<td><code>print-imaging-hw</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Automatic photo backup to USB. A backup by hand exists.</td>
+<td>Medium</td>
+<td>M</td>
+<td><code>print-imaging-hw</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Optional delete after N days, never touching unsent items</td>
+<td>Medium</td>
+<td>M</td>
+<td><code>queue-resilience</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Optional consent notice before the first capture. Until then, a printed sign at the booth is free.</td>
+<td>Medium</td>
+<td>S</td>
+<td><code>ui-theme-screens</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td>Resume a strip after a crash or restart</td>
+<td>Medium</td>
+<td>M</td>
+<td><code>queue-resilience</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="later">Later</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Upgrade</th>
+<th>Impact</th>
+<th>Effort</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12</td>
+<td>Save several named layouts in the editor. A shop with one strip layout does not need it yet.</td>
+<td>Low</td>
+<td>M</td>
+<td><code>print-imaging-hw</code></td>
+</tr>
+<tr>
+<td>13</td>
+<td>Separate photos and counts per event</td>
+<td>Low</td>
+<td>M</td>
+<td><code>queue-resilience</code>, <code>ui-theme-screens</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td>GIF and boomerang from the webcam</td>
+<td>Low</td>
+<td>L</td>
+<td><code>camera-recovery</code>, <code>ui-theme-screens</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td>Browser photo queue. Browser and server share one PC, so it helps less than on a tablet.</td>
+<td>Low</td>
+<td>L</td>
+<td><code>queue-resilience</code></td>
+</tr>
+<tr>
+<td>16</td>
+<td>Share button on <code>view.php</code>. It needs HTTPS [17], so it will not work on a plain local network.</td>
+<td>Low</td>
+<td>S</td>
+<td><code>ui-theme-screens</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="skip-for-now">Skip for now</h2>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SMS and WhatsApp</td>
+<td>Needs the internet, and SMS needs a paid gateway. Both store phone numbers.</td>
+</tr>
+<tr>
+<td>360 and slow motion</td>
+<td>Needs special hardware</td>
+</tr>
+<tr>
+<td>Surveys</td>
+<td>Extra guest data to protect, with no request for it</td>
+</tr>
+<tr>
+<td>Card payments, cloud dashboard</td>
+<td>Need the internet and an outside service</td>
+</tr>
+<tr>
+<td>Direct posting to social networks</td>
+<td>Needs app approval and guest logins</td>
+</tr>
+<tr>
+<td>Seasonal strip artwork</td>
+<td>Cancelled for now; the template format already supports it</td>
+</tr>
+</tbody>
+</table>
+<h2 id="before-switching-a-live-event">Before switching a live event</h2>
+<p>For the Canon EOS 2000D and HiTi P525L, also run the <a href="../faq/windows-booth/#test-plan">Windows booth test plan</a>.</p>
+<p>Run this on the real Mini PC with the internet unplugged. Keep a second way to take photos until it all passes.</p>
+<ul>
+<li>[ ] <strong>Camera:</strong> open the booth on <code>http://localhost</code>, allow the camera permanently, and pick it on the preview test page. 1280x720 is enough for strips.</li>
+<li>[ ] <strong>Camera recovery:</strong> unplug it during a countdown and during a collage. The booth must continue by itself.</li>
+<li>[ ] <strong>Printer:</strong> make it the default printer in Windows, then print one strip. Check that both halves match, the cut is in the middle, and the colours are right.</li>
+<li>[ ] <strong>Copies:</strong> print two copies. Two sheets and four strips must come out, with no dialog.</li>
+<li>[ ] <strong>Print failure:</strong> empty the paper and switch the printer off. Note what the booth shows and whether the job prints later.</li>
+<li>[ ] <strong>Layouts:</strong> take a full session in every layout you sell. Check frame, text, and the cut line of 2x6 strips.</li>
+<li>[ ] <strong>Retake:</strong> tap one photo on the review screen and take it again. Only that photo changes.</li>
+<li>[ ] <strong>Staff panel:</strong> turn it on, try a wrong PIN, then restart the camera and print the last strip again.</li>
+<li>[ ] <strong>QR:</strong> follow <a href="#qr-without-internet">QR without internet</a>, then scan the screen and a print with an iPhone and an Android phone.</li>
+<li>[ ] <strong>Access:</strong> turn on the admin login with a strong password and PIN before guests join the network. Decide if guests may browse the gallery.</li>
+<li>[ ] <strong>Windows:</strong> turn off sleep, screen timeout, and notifications, and set update hours outside the event.</li>
+<li>[ ] <strong>Restart:</strong> pull the power once. The server and booth page must come back without a keyboard.</li>
+<li>[ ] <strong>Long run:</strong> take 50 sessions in a row and check free disk space.</li>
+<li>[ ] <strong>Backup:</strong> run <code>backup-booth.cmd</code> after each event. Check the copy before you reset.</li>
+</ul>
+<h2 id="not-confirmed">Not confirmed</h2>
+<ul>
+<li>Whether LumaBooth needs the internet to activate, or how long it runs offline. Vendor pages describe offline capture, but no current rule was found.</li>
+<li>What happens on screen when a LumaBooth subscription ends.</li>
+<li>Exact settings for offline QR in the current Windows version. Some support text points to LumaShare.</li>
+<li>Whether LumaBooth shows a template over the live picture, reconnects a webcam by itself, or deletes data after a set time.</li>
+<li>LumaBooth details in rows based on older sources [6], [9], and [12] may have changed.</li>
+<li>Whether the Canon and HiTi behave as described. No test on them has been reported.</li>
+<li>Whether the default Windows print command reports errors. <code>rundll32</code> is reported to always return success [18], so the booth's error check in <code>api/print.php</code> may not see a failure.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<p>Read through search summaries on 2026-12-27.</p>
+<ol>
+<li><a href="https://dslrbooth.com/pricing">LumaBooth pricing</a> and <a href="https://dslrbooth.com/compare">vendor comparison</a></li>
+<li><a href="https://dslrbooth.com/blog/dslrbooth-is-now-lumabooth-for-windows-introducing-version-8-0">dslrBooth is now LumaBooth for Windows</a></li>
+<li><a href="https://dslrbooth.com/lumashare-sharing-print-slideshow-app">LumaShare</a></li>
+<li><a href="https://dslrbooth.com/releases/lumabooth_windows/">LumaBooth for Windows release notes</a> and <a href="https://support.dslrbooth.com/hc/en-us/articles/208242117-Getting-Perfect-Green-Screen-Results">green screen help</a></li>
+<li><a href="https://dslrbooth.com/dslrBooth-Photo-Booth-Software">LumaBooth for Windows product page</a></li>
+<li>Retake: <a href="https://dslrbooth.com/blog/dslrbooth-for-windows-v5-5-31">v5.5.31</a> for the previous photo, <a href="https://dslrbooth.com/blog/dslrbooth-for-windows-v6-40-360-video-booth-and-spinner-support">v6.40</a> for the whole session</li>
+<li><a href="https://dslrbooth.com/blog/lumabooth-windows-8-3-mirrored-photos-videos">Version 8.3</a> and <a href="https://dslrbooth.com/360">360 booths</a></li>
+<li><a href="https://dslrbooth.com/blog/lumabooth-windows-8-5-screen-editor">Version 8.5 editors</a></li>
+<li><a href="https://dslrbooth.com/blog/dslrbooth-for-windows-5-22-update">v5.22: date in templates</a></li>
+<li><a href="https://dslrbooth.com/releases/lumabooth_windows/v7.43.0612.1/">v7.43 release notes</a> and <a href="https://support.dslrbooth.com/hc/en-us/articles/201432420-QR-Codes">QR code help</a></li>
+<li><a href="https://dslrbooth.com/blog/lumashare-v3-6-offline-qr-code-and-whatsapp-sharing">LumaShare v3.6: offline QR</a></li>
+<li><a href="https://dslrbooth.com/blog/offline-sharing-qr-code-prints-windows-v2-9-2-1">Offline sharing, 2014</a></li>
+<li><a href="https://dslrbooth.com/blog/dslrbooth-for-windows-v5-21-update">v5.21</a> and the <a href="https://support.dslrbooth.com/hc/en-us/articles/360021676233-LumaBooth-How-to-Overview">Apple app guide</a></li>
+<li><a href="https://dslrbooth.com/blog/dslrbooth-v7-47-photo-booth-cashless-payments-with-qr-codes-credit-cards">v7.47: PIN delay</a></li>
+<li><a href="https://dslrbooth.com/blog/dslrbooth-for-windows-v6-36">v6.36: disclaimer and survey</a></li>
+<li><a href="https://techcommunity.microsoft.com/discussions/windows11/windows-11-mobile-hot-spot-bug/4471462">Microsoft community: hotspot without internet</a>, a user report</li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share">MDN: Navigator.share</a></li>
+<li><a href="https://jira.reactos.org/browse/CORE-9477">ReactOS CORE-9477</a> and <a href="https://www.robvanderwoude.com/2kprintcontrol.php">scripting notes</a></li>
+</ol>
+              
+            </div>
+          </div><footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/PhotoboothProject/photobooth" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

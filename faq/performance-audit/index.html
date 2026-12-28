@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="author" content="Photobooth Team" /><link rel="canonical" href="https://photoboothproject.github.io/performance-audit/" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>Performance audit - Photobooth Project</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../assets/css/extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Performance audit";
+        var mkdocs_page_input_path = "performance-audit.md";
+        var mkdocs_page_url = "/performance-audit/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/yaml.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/rust.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> Photobooth Project
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../news/">News & Releases</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Install & Setup</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/prerequisites/">Prerequisites</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/supported_platformscand_cameras/">Supported Platforms and Cameras</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/setup_wizard/">Photobooth Setup Wizard</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/install-debian/">Install on Debian</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/install-nginx/">Enable PHP in nginx</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/install-windows/">Install on Windows</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/windows-kiosk-setup/">Set up the Windows booth</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Upgrade & Maintenance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../update/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../update/update-linux/">Update on Linux</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../changelog/">Changelog</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../security/">Security Policy</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Troubleshooting & Tutorials</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/">FAQ</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/preview/">Preview and live background</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/pi-camera/">Pi Camera setup</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/custom-collage/">Custom collage design</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/kiosk-mode/">Kiosk mode</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/windows-booth/">Windows booth with Canon and HiTi</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/hide-cursor/">Hide cursor & screen blanking</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/screensaver/">Screensaver</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/tutorials/">Tutorials</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/remote-button/">Remote Buttons</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/usb-sync/">USB Sync & Move2USB</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/printer-troubleshooting/">Printer Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/gphoto2-troubleshooting/">gphoto2 Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/go2rtc-troubleshooting/">GO2RTC Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/ai-themes/">AI Themes</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Customize & Extend</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../customizing/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../customizing/sounds/">Sounds</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../customizing/themes/">Themes</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../customizing/styles/">CSS styles</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../scripts/">Scripts</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Community</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="" href="https://t.me/PhotoboothGroup">Chat on Telegram</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../code_of_conduct/">Contributor Covenant Code of Conduct</a>
+                  </li>
+                  <li class="toctree-l1"><a class="" href="https://crowdin.com/project/photobooth">Translate Photobooth</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../contributing/">Contribute to Photobooth</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../contributing-docs/">Contribute to the docs</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../donation/">Donation</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Photobooth Project</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Performance audit</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/PhotoboothProject/photobooth/blob/dev/docs/performance-audit.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="performance-audit">Performance audit</h1>
+<p>What makes the booth feel slow on a Windows Mini PC that runs both the browser and the PHP server. First written 2026-12-27 against <code>f878341</code>, checked again the same day against <code>70743a6</code>.</p>
+<p><strong>Status: no High item is open.</strong> Items 1 to 6, 8, 13, and 15 are fixed. Line numbers of fixed items describe the state before. No timing has been measured on the booth yet.</p>
+<h2 id="how-to-read-this">How to read this</h2>
+<ul>
+<li><strong>Measured</strong> means an exact file size or count. <strong>From code</strong> means a fact read in the source. <strong>Calculated</strong> means arithmetic on such facts. <strong>Estimate</strong> means a judgement.</li>
+<li>No running booth was timed. Every runtime timing is <code>To measure on target Windows Mini PC</code>. Impact ratings are estimates until then.</li>
+<li><strong>Default setup:</strong> landscape screen, USB webcam, <code>preview.mode=device_cam</code>, <code>preview.camTakesPic=on</code>, all other settings at their defaults, no guest photos in the gallery.</li>
+<li><strong>Kiosk setup:</strong> what <code>resources/windows/setup-sulyaptala.ps1:75-98</code> installs. Four-photo strips (<code>1x4-02</code>) with a review screen, printing in the browser, <code>preview.detect_sleep</code> on, single photos and gallery off.</li>
+<li>Production hardware: Windows Mini PC, Canon EOS 2000D as a webcam, and HiTi P525L. None of it was available for this audit.</li>
+<li>Not in the repository: an IndexedDB queue. It gets a budget only.</li>
+</ul>
+<h2 id="start-page-payload">Start page payload</h2>
+<p>Measured from the output of <code>index.php</code> and a built copy of the same code. Gzip is level 6. Neither the Windows guide nor the setup script turns on compression, so assume raw sizes there.</p>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th style="text-align: right;">Files</th>
+<th style="text-align: right;">Raw bytes</th>
+<th style="text-align: right;">Gzip bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTML</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">19,548</td>
+<td style="text-align: right;">3,601</td>
+</tr>
+<tr>
+<td>CSS</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">286,817</td>
+<td style="text-align: right;">57,491</td>
+</tr>
+<tr>
+<td>JavaScript, including <code>api/settings.php</code></td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">452,505</td>
+<td style="text-align: right;">123,341</td>
+</tr>
+<tr>
+<td>Logo and background</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">174,331</td>
+<td style="text-align: right;">173,604</td>
+</tr>
+<tr>
+<td>Fonts (Dosis 400 and 700, Font Awesome solid)</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">152,768</td>
+<td style="text-align: right;">152,367</td>
+</tr>
+<tr>
+<td>Translations and sound list</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">116,492</td>
+<td style="text-align: right;">28,811</td>
+</tr>
+<tr>
+<td><strong>Total, default setup</strong></td>
+<td style="text-align: right;"><strong>29</strong></td>
+<td style="text-align: right;"><strong>1,202,461</strong></td>
+<td style="text-align: right;"><strong>539,215</strong></td>
+</tr>
+<tr>
+<td><strong>Total, kiosk setup with staff panel</strong></td>
+<td style="text-align: right;"><strong>30</strong></td>
+<td style="text-align: right;"><strong>1,224,080</strong></td>
+<td style="text-align: right;"><strong>545,673</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The total grew by 22,634 bytes since the first audit, mostly in <code>core.js</code> and <code>framework.css</code>. The staff panel adds <code>staffpanel.js</code> (23,690 bytes) when it is turned on. The font list is inferred from the CSS. Icons and the manifest add 16,878 bytes. The largest files:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th style="text-align: right;">Raw</th>
+<th style="text-align: right;">Gzip</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>resources/img/brand/logo.png</code></td>
+<td style="text-align: right;">174,184</td>
+<td style="text-align: right;">173,462</td>
+<td>858 x 534, shown at up to 30% of the screen width</td>
+</tr>
+<tr>
+<td>Font Awesome <code>fa-solid-900.woff2</code></td>
+<td style="text-align: right;">119,488</td>
+<td style="text-align: right;">119,105</td>
+<td>Used by the default icons</td>
+</tr>
+<tr>
+<td><code>material-icons/css/material-icons.css</code></td>
+<td style="text-align: right;">116,066</td>
+<td style="text-align: right;">19,284</td>
+<td>Not used by the default booth page</td>
+</tr>
+<tr>
+<td><code>api/translations.php</code></td>
+<td style="text-align: right;">115,857</td>
+<td style="text-align: right;">28,673</td>
+<td>Also contains the admin texts</td>
+</tr>
+<tr>
+<td><code>resources/js/core.js</code></td>
+<td style="text-align: right;">103,410</td>
+<td style="text-align: right;">21,092</td>
+<td>Not minified</td>
+</tr>
+<tr>
+<td><code>resources/css/framework.css</code></td>
+<td style="text-align: right;">62,633</td>
+<td style="text-align: right;">10,839</td>
+<td>Not minified</td>
+</tr>
+</tbody>
+</table>
+<p>Render-blocking: eight stylesheets and jQuery in the head (<code>template/components/main.head.php:40-53</code>). The other scripts sit at the end of the body, but none is deferred.</p>
+<p><strong>Service worker:</strong> <code>sw.js</code> (4,667 bytes) loads five files in advance, 496,527 bytes in total. 305,202 of them are the banner, which is the default screensaver picture. Pages and <code>api/</code> requests always go to the server, so the cache protects against outages but does not remove PHP work from a reset.</p>
+<h2 id="critical-path">Critical path</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What happens</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Launch</td>
+<td>PHP builds the page. With the gallery on, every photo is in it. The browser loads the CSS and 13 or 14 scripts.</td>
+<td><code>index.php:55</code>, <code>template/components/main.footer.php:7-19</code>, <code>index.php:111-119</code></td>
+</tr>
+<tr>
+<td>2. Ready</td>
+<td>Translations load, then the sound list, one after the other.</td>
+<td><code>assets/js/tools.js:284-293</code></td>
+</tr>
+<tr>
+<td>3. Preview</td>
+<td>A tap opens the webcam while the countdown is already running.</td>
+<td><code>assets/js/core.js:795</code>, <code>assets/js/preview.js:331</code></td>
+</tr>
+<tr>
+<td>4. Countdown</td>
+<td>5 s for a photo or 3 s per collage shot, then 1 s of "cheese".</td>
+<td><code>assets/js/core.js:844-845</code></td>
+</tr>
+<tr>
+<td>5. Capture</td>
+<td>The frame goes to a canvas, the webcam closes, and the canvas becomes a base64 JPEG.</td>
+<td><code>assets/js/core.js:429-441</code>, <code>:961</code></td>
+</tr>
+<tr>
+<td>6. Upload</td>
+<td>PHP decodes the JPEG to check it, then saves it.</td>
+<td><code>api/capture.php:96</code>, <code>src/Utility/ImageUtility.php:50-68</code></td>
+</tr>
+<tr>
+<td>7. Shutter</td>
+<td>A 1 s animation plays. A photo or the last shot of a continuous collage is processed behind it.</td>
+<td><code>assets/js/core.js:1012-1018</code>, <code>:1325</code></td>
+</tr>
+<tr>
+<td>8. Review (kiosk setup)</td>
+<td>The guest sees all shots, can retake one, and taps to continue. After 20 s it continues by itself.</td>
+<td><code>assets/js/core.js:163-263</code>, <code>:1035-1041</code></td>
+</tr>
+<tr>
+<td>9. Processing</td>
+<td>PHP applies filter, frame, and collage, writes a thumbnail, and saves the result.</td>
+<td><code>assets/js/core.js:1355-1366</code>, <code>api/applyEffects.php:99-287</code></td>
+</tr>
+<tr>
+<td>10. Result</td>
+<td>The browser loads the full-size JPEG and shows it over a blurred copy.</td>
+<td><code>assets/js/core.js:1802-1816</code>, <code>assets/sass/components/_stage.scss:60-90</code></td>
+</tr>
+<tr>
+<td>11. Print</td>
+<td>PHP builds the 1200 x 1800 px sheet, and a hidden frame loads and prints it.</td>
+<td><code>api/print.php:123-223</code>, <code>assets/js/tools.js:864-895</code></td>
+</tr>
+<tr>
+<td>12. Reset</td>
+<td>After 90 s or the home button, the booth checks the server and reloads the whole page.</td>
+<td><code>assets/js/core.js:119-121</code>, <code>assets/js/tools.js:261-274</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Built-in waits</strong> (from code):</p>
+<ul>
+<li>Photo: none before processing. The result appears after the 1 s animation at the earliest.</li>
+<li>Four-shot collage: 34 s until the last shot. That is 4 x (3 s countdown + 1 s cheese) and 3 x (1 s shutter + 5 s showing the shot). The 5 s is the setting <code>collage.continuous_time</code>.</li>
+<li>With the review screen, processing starts when the guest taps, or after <code>collage.review_time</code> (20 s).</li>
+<li>A retake takes 4 s plus the shutter, and then the review starts again.</li>
+</ul>
+<p><strong>PHP requests:</strong> 6 for each reset (reachability check, page, settings, translations, sounds, outbox), 3 for each photo, 6 for each four-shot collage, and 1 for each print.</p>
+<h2 id="bottlenecks">Bottlenecks</h2>
+<p>Ranked by expected effect. The numbers stay the same as in the first audit. Each row names the agent that would make the fix.</p>
+<h3 id="fixed">Fixed</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Bottleneck</th>
+<th>Now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td>Guests waited for animations before processing started</td>
+<td><code>processPic(result, shutter)</code> starts processing at once and only shows the result after the animation (<code>assets/js/core.js:1072-1075</code>, <code>:1175</code>, <code>:1370</code>)</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td>Every PHP request started Git twice</td>
+<td>Git runs only for a development version (<code>src/Service/ApplicationService.php:41-45</code>)</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td>PHP recompiled the app on every request</td>
+<td>OPcache is on in <code>resources/windows/php.ini:976</code> and <code>:1777</code>. The setup script installs this file. A booth set up by hand needs the same two lines.</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td>The countdown forced layout work on every frame</td>
+<td>Only <code>transform</code> and <code>opacity</code> are animated (<code>assets/sass/components/_countdown.scss:31-40</code>). The new countdown design must keep that.</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td>Every reset downloaded unchanged files again</td>
+<td>Only a manual reload adds <code>refresh=1</code> (<code>assets/js/tools.js:734-742</code>). Item 22 is what remains.</td>
+</tr>
+<tr>
+<td style="text-align: right;">15</td>
+<td>FTP upload delayed the result</td>
+<td>Uploads go through the outbox (<code>api/applyEffects.php:302</code>). Chroma photos still upload at once when <code>keying.show_all</code> is off (<code>:298-300</code>).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="high">High</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Bottleneck</th>
+<th>Evidence</th>
+<th>Suggested fix</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">5</td>
+<td><strong>Fixed.</strong> The webcam closed after every shot</td>
+<td><code>stopPreviewAndCaptureFromVideo</code> (<code>assets/js/core.js:429-441</code>) calls <code>stopPreview</code>, and <code>stopVideo</code> stops the camera (<code>assets/js/preview.js:500-518</code>). A strip opens the camera at least four times, and once more for each retake.</td>
+<td>Hide the video but keep the stream open for the session. See <a href="#keeping-the-camera-open">Keeping the camera open</a>.</td>
+<td><code>camera-recovery</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="medium">Medium</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Bottleneck</th>
+<th>Evidence</th>
+<th>Suggested fix</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">8</td>
+<td><strong>Fixed.</strong> Results were always saved again at quality 100</td>
+<td>Making the thumbnail sets <code>imageModified</code> (<code>src/Image.php:635</code>, <code>api/applyEffects.php:242</code>), so the quick copy at <code>:283</code> is never used. Every strip is encoded twice in full size.</td>
+<td>Remember the flag before making the thumbnail</td>
+<td><code>queue-resilience</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td>Collages decode the same photos again and again</td>
+<td>See <a href="#image-work">Image work</a>. Copies are decoded even when nothing changes (<code>src/Collage.php:522-534</code>), then again when placed (<code>:591-595</code>).</td>
+<td>Keep the decoded photo, and skip the edit copy when nothing changes</td>
+<td><code>print-imaging-hw</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">13</td>
+<td><strong>Fixed, except <code>api/print.php</code>.</strong> PHP requests from the booth waited for each other</td>
+<td><code>lib/boot.php:69</code> opens the session, and only <code>api/outbox.php:13</code> releases it early. During a long request the reachability check waits too, and after 1 s the reconnecting screen appears (<code>assets/js/tools.js:267</code>).</td>
+<td>Release the session in <code>api/capture.php</code> and <code>api/applyEffects.php</code> once the CSRF check has passed</td>
+<td><code>queue-resilience</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">10</td>
+<td>Encoding the photo blocks the page</td>
+<td><code>assets/js/core.js:961</code> uses synchronous <code>toDataURL</code>. Base64 and form encoding make the upload about 42% larger (calculated average).</td>
+<td><code>toBlob</code> with <code>FormData</code>, keeping the server's JPEG check</td>
+<td><code>queue-resilience</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">11</td>
+<td>The result photo is painted three times, once with a 40px blur</td>
+<td><code>assets/sass/components/_stage.scss:29</code>, <code>:68-79</code>, and <code>:81-90</code>, all from the full-size file</td>
+<td>Solved by the planned cream background. See <a href="#result-screen-redesign">Result screen redesign</a>.</td>
+<td><code>ui-theme-screens</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">12</td>
+<td>Collage shots are loaded again under new addresses</td>
+<td><code>assets/js/core.js:1058</code> preloads one address, and <code>:1056</code> shows another. The review screen uses a third one, new each time it opens (<code>:171</code>, <code>:189</code>).</td>
+<td>Use one address per shot, and change it only after a retake</td>
+<td><code>ui-theme-screens</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">23</td>
+<td>The print sheet is built only after the tap</td>
+<td><code>api/print.php:125-223</code> decodes the strip, turns it by 90 degrees, and <code>src/Utility/PrintSheetUtility.php:38-43</code> turns it back. Then it is saved at quality 100.</td>
+<td>Turn the strip only when a frame, QR code, or text is added</td>
+<td><code>print-imaging-hw</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">9</td>
+<td>Overlay frames are decoded and resized for every slot</td>
+<td>With <code>take_frame=always</code>, <code>src/Image.php:1350-1351</code> calls <code>applyFrame</code>, which loads the PNG each time (<code>:798-803</code>). A 2x4 strip does this 8 times. Off in the kiosk setup.</td>
+<td>Cache the resized frame per size</td>
+<td><code>print-imaging-hw</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">14</td>
+<td>The start page grows with every photo</td>
+<td><code>template/components/gallery.images.php:15</code> prints all photos. Measured at <code>f878341</code>: 19,634 bytes with none, 98,419 with 200, 413,619 with 1,000. Tiles use full-size photos because <code>use_thumb</code> is off by default (<code>src/Configuration/Section/GalleryConfiguration.php:18</code>). Gallery off in the kiosk setup.</td>
+<td>Load the gallery when it opens, and turn on thumbnails for kiosks</td>
+<td><code>ui-theme-screens</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="low">Low</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Bottleneck</th>
+<th>Evidence</th>
+<th>Suggested fix</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">21</td>
+<td>The shutter animation forces layout work</td>
+<td><code>assets/js/core.js:665-677</code> animates <code>width</code> and <code>paddingBottom</code> for 0.5 s, now while the server is processing</td>
+<td>Animate <code>transform: scale()</code></td>
+<td><code>ui-theme-screens</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">22</td>
+<td>Some files have no version in a release</td>
+<td><code>scripts/pack-build.js</code> leaves out <code>package-lock.json</code>, which <code>src/Asset/VersionStrategy/AutoVersionStrategy.php:58-60</code> needs. The nine <code>node_modules</code> files (427,169 bytes) and the logo then have no <code>v=</code>, so <code>sw.js</code> asks the network first. The browser's own cache may still answer.</td>
+<td>Add <code>package-lock.json</code> to the package, and build the logo address with <code>AssetService</code></td>
+<td><code>release-ci</code>, <code>ui-theme-screens</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">16</td>
+<td>Unused files on the booth page</td>
+<td>Two Material Icons stylesheets, 119,380 bytes (<code>template/components/main.head.php:42-43</code>). Socket.IO, 47,295 bytes, loads even with the buzzer off (<code>template/components/main.footer.php:11</code>).</td>
+<td>Load them only where used</td>
+<td><code>ui-theme-screens</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">17</td>
+<td>App scripts and CSS are not minified</td>
+<td><code>gulpfile.mjs</code> has no minify step. The nine app scripts have 263,181 bytes and <code>framework.css</code> 62,633. A test at <code>f878341</code> made the scripts about 30% and the CSS about 15% smaller.</td>
+<td>Add a minify step</td>
+<td><code>release-ci</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">18</td>
+<td>Startup requests run one by one</td>
+<td><code>assets/js/tools.js:284-293</code>, never cached</td>
+<td>Fetch both together, and send only the texts the booth needs</td>
+<td><code>ui-theme-screens</code> (function has no owner yet)</td>
+</tr>
+<tr>
+<td style="text-align: right;">24</td>
+<td>The sleeping camera check reads pictures back</td>
+<td><code>watchSleep</code> (<code>assets/js/preview.js:132-166</code>) draws and reads 160 x 90 px four times per second and allocates 57,600 bytes each time. Small, but it runs during the countdown.</td>
+<td>Measure first. Make sure that the preview stays smooth.</td>
+<td><code>camera-recovery</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">25</td>
+<td>The outbox is called when there is nothing to send</td>
+<td><code>sendOutbox</code> runs after every page load and every result, and every 5 minutes (<code>assets/js/core.js:352-365</code>, <code>:1368</code>), also with FTP and e-mail off</td>
+<td>Skip it when both are off and nothing is waiting</td>
+<td><code>queue-resilience</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">19</td>
+<td>The logo could be smaller</td>
+<td>A lossless WebP is 117,902 bytes instead of 174,184, with identical pixels. The banner drops from 305,202 to 195,438.</td>
+<td>Convert only if approved. <code>assets/sass/components/_logo.scss:37</code> matches the name <code>logo.png</code> and must change with it.</td>
+<td><code>release-ci</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">20</td>
+<td>Blur and blending over moving video</td>
+<td>Filter menu blur (<code>assets/sass/components/_sidenav.scss:52</code>) and logo blending (<code>assets/sass/components/_logo.scss:38</code>). The logo matters only with <code>preview.asBackground</code>.</td>
+<td>Measure first</td>
+<td><code>ui-theme-screens</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="keeping-the-camera-open">Keeping the camera open</h2>
+<p><strong>Built after this audit</strong> as <code>photoboothPreview.pausePreview()</code>. The text below describes the state before.</p>
+<p>This is item 5. How long EOS Webcam Utility needs to open the EOS 2000D is <code>To measure on target Windows Mini PC</code>.</p>
+<p><strong>Why it matters more than the waiting time.</strong> The countdown does not wait for the camera. A strip shot has 4 s from the tap to the picture. With <code>preview.detect_sleep</code>, the camera must also deliver two different samples, which takes at least 0.5 s. A camera that needs more than about 3.5 s (calculated) is not ready, so the booth waits and then <strong>starts the whole countdown again</strong> (<code>assets/js/core.js:851-856</code>). This affects the first shot and every retake. Shots 2 to 4 reopen the camera early (<code>:1068</code>) and have 5 s more.</p>
+<p><strong>What stays slow.</strong> Each reset reloads the page, which closes the camera. The first shot of every session still has to open it.</p>
+<p><strong>What must be true to keep it open safely:</strong></p>
+<ol>
+<li><strong>Hiding and stopping are separate.</strong> <code>stopVideo</code> does both today. Between shots, hide the video and frames but leave the stream, its watchers, and <code>wanted</code> alone. Leaving the page, an error, or a time limit still stops it. One stream at most, as <code>tests/browser/camera-recovery.html</code> checks.</li>
+<li><strong>Sleep checks start fresh when the video is shown again.</strong> A hidden video is not checked (<code>isWatchable</code>, <code>assets/js/preview.js:97</code>), but the last sample is kept (<code>:139</code>, <code>:155</code>). A camera that fell asleep while hidden differs once from that old sample and counts as awake for 2 s. Clear the sample and <code>lastChangeAt</code> whenever the video is hidden. <code>hasPicture()</code> (<code>:300</code>) must then stay false until two new samples differ.</li>
+<li><strong><code>hasPicture()</code> is still asked right before each shot.</strong> An open stream does not prove that the Canon is awake.</li>
+<li><strong>The staff panel does not lose the camera.</strong> It stops the camera on closing only if it was <code>idle</code> on opening (<code>assets/js/staffpanel.js:325</code>, <code>:339</code>). With a kept stream the state is <code>live</code>, so the panel leaves it open and the time limit must close it. The limit must not run out while <code>staffPanel.isOpen()</code> is true. "Restart camera" and the camera list must still open a new stream.</li>
+<li><strong>The size matches.</strong> Photos and collages can use different sizes (<code>getSize</code>, <code>assets/js/preview.js:199</code>). Reopen when they differ. The defaults are the same.</li>
+<li><strong>Other camera setups do not change.</strong> With <code>commands.preview_kill</code>, or without <code>camTakesPic</code>, another program may need the camera, so stop it as today.</li>
+<li><strong>It ends.</strong> Close it when the result screen resets, which the reload already does, or after a fixed time if <code>picture.time_to_live</code> is 0.</li>
+</ol>
+<p><strong>Related gap, fixed since:</strong> the staff panel shows the camera in its own small video while the main one is hidden. The checks for a sleeping or frozen camera do not run then, so the panel reports a sleeping Canon as working. Owner: <code>camera-recovery</code>.</p>
+<h2 id="result-screen-redesign">Result screen redesign</h2>
+<p>The new result screen has a plain cream background instead of the blurred photo (item 11). What that saves, from code:</p>
+<ul>
+<li><strong>One 40px blur.</strong> <code>.stage--result::before</code> stretches the full-size photo over 110% of the screen and blurs it.</li>
+<li><strong>Two of three photo layers.</strong> Only one picture of the strip is left to scale and paint. At 1920 x 1080, one full-screen layer takes 8,294,400 bytes, and the blurred one at least 10,036,224 (calculated).</li>
+<li><strong>Repainting.</strong> Buttons, messages, and the filter menu no longer lie over a blurred layer.</li>
+</ul>
+<p>It does <strong>not</strong> save download time, PHP work, or the first decoding of the photo. A strip of 600 x 1800 px needs 4,320,000 bytes decoded either way. The saved time is <code>To measure on target Windows Mini PC</code>.</p>
+<p>To get the full saving, remove <code>::before</code> <strong>and</strong> the photo on <code>.stage--result</code> itself. It inherits <code>--stage-background-image</code> at <code>_stage.scss:29</code>, so removing only the blur still paints the photo twice. Showing the strip as one <code>&lt;img&gt;</code> does both. Avoid new <code>backdrop-filter</code> effects on this screen.</p>
+<h2 id="image-work">Image work</h2>
+<p>JPEG work on the server for each session, counted from code with default settings, no filter, and no flip:</p>
+<table>
+<thead>
+<tr>
+<th>Session</th>
+<th style="text-align: right;">Decodes</th>
+<th style="text-align: right;">Encodes</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One photo</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td>Plus one frame PNG, because <code>picture.take_frame</code> is on</td>
+</tr>
+<tr>
+<td>Four-shot strip <code>1x4-02</code> (kiosk setup)</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">3</td>
+<td>4 uploads checked, 4 copies, 4 placed, 1 result. Two of the encodes are the same strip at quality 100.</td>
+</tr>
+<tr>
+<td>Four-shot 2x4 strip, eight slots</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">3</td>
+<td>The four photos are placed twice (<code>src/Collage.php:536-538</code>)</td>
+</tr>
+<tr>
+<td>Each retake</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>The check of the new upload</td>
+</tr>
+<tr>
+<td>Each print</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td>Plus two turns by 90 degrees. Several copies use one sheet.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Items 7 and 8 would bring the kiosk strip to 9 or fewer decodes and 2 encodes.</li>
+<li>A preview flip adds one decode and one encode per shot (<code>src/PhotoboothCapture.php:81-104</code>). A filter or picture flip adds one encode per collage shot (<code>src/Collage.php:528-529</code>).</li>
+<li>The bundled 4-shot layouts are 1800 x 1200, 1200 x 1800, or 600 x 1800. One full layer in memory takes 4 bytes per pixel, so the print sheet needs 8,640,000 bytes.</li>
+</ul>
+<h2 id="memory-over-many-sessions">Memory over many sessions</h2>
+<p>From code. The full reload at each reset clears page memory, so a slow leak over many hours is unlikely. <strong>Keep that reload.</strong></p>
+<ul>
+<li>Fine already: one camera stream at a time, result button handlers are replaced and not stacked, one reused capture canvas, and the only object URL is freed (<code>assets/js/selfie.js:30</code>).</li>
+<li>Fine already: the canvas uses the camera size (1280 x 720 by default), not the screen's pixel ratio. Windows display scaling does not make captures larger.</li>
+<li>Fine already, added since: the staff panel removes its listeners, video, and timer on closing. The review screen removes its photos and timer. Only one print frame exists at a time. The service worker keeps only the newest version of each file.</li>
+<li>Watch: the review screen shows all shots in full size, 3,686,400 bytes decoded for each 1280 x 720 photo (calculated).</li>
+<li>Can grow: guests who keep pressing "new photo" never trigger a reset. With the gallery on, each result adds a tile holding the full-size photo (<code>assets/js/core.js:1927-1982</code>).</li>
+</ul>
+<h2 id="target-budgets">Target budgets</h2>
+<p>Proposed targets, not measurements. Current timings are all <code>To measure on target Windows Mini PC</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cold start: browser opens to start button usable</td>
+<td>3 s or less</td>
+</tr>
+<tr>
+<td>Reset: reload to start button usable</td>
+<td>1.5 s or less</td>
+</tr>
+<tr>
+<td>Tap to live preview</td>
+<td>1 s or less</td>
+</tr>
+<tr>
+<td>Preview during the countdown</td>
+<td>30 FPS or the camera's rate, no task over 50 ms</td>
+</tr>
+<tr>
+<td>Shutter to photo result</td>
+<td>2 s or less</td>
+</tr>
+<tr>
+<td>Last collage shot, or tap on the review screen, to finished strip</td>
+<td>4 s or less</td>
+</tr>
+<tr>
+<td>Print tap to sheet sent to the printer</td>
+<td>3 s or less</td>
+</tr>
+<tr>
+<td>Camera open to usable picture (<code>hasPicture</code>)</td>
+<td>3 s or less, so that no countdown starts again</td>
+</tr>
+<tr>
+<td>Shutter to encoded photo in the browser</td>
+<td>100 ms or less</td>
+</tr>
+<tr>
+<td>Any single PHP request without image work</td>
+<td>100 ms or less</td>
+</tr>
+<tr>
+<td>Start page payload</td>
+<td>850 KB raw or less, without guest photos</td>
+</tr>
+<tr>
+<td>Artwork for one strip template</td>
+<td>500 KB or less for frame and background together, no larger than the printed size</td>
+</tr>
+<tr>
+<td>Page memory after 50 sessions</td>
+<td>At most 10% above session 5, and 500 MB or less for the tab</td>
+</tr>
+<tr>
+<td>Service worker pre-cache (now 496,527 bytes)</td>
+<td>1.5 MB or less, no guest photos, ignores <code>r=</code></td>
+</tr>
+<tr>
+<td>Queue write of one photo to IndexedDB (not built yet)</td>
+<td>100 ms or less, stored as a blob and not base64</td>
+</tr>
+</tbody>
+</table>
+<h2 id="profiling-checklist">Profiling checklist</h2>
+<p>Use the real Mini PC, webcam, and screen, in the normal kiosk window. Note the Windows display scaling, camera resolution, PHP version, and booth commit.</p>
+<ol>
+<li><strong>Prepare.</strong> Close other apps. Set <code>dev.loglevel</code> to 1 so the console shows <code>Taking picture took</code> and <code>Processing ... took</code>. Open DevTools with F12.</li>
+<li><strong>Cold start.</strong> Restart Windows, open the booth, then record a reload in the Performance tab. Repeat three times and keep the middle value.</li>
+<li><strong>Network.</strong> Leave "Disable cache" off. Reset the booth twice. Count the files that are downloaded again and note the time of each <code>api/</code> request.</li>
+<li><strong>PHP.</strong> Open <code>api/csrf.php</code> ten times and note the middle time. Check in <code>phpinfo()</code> that OPcache is on. This confirms items 2 and 3.</li>
+<li><strong>Preview.</strong> Record one full countdown in the Performance tab, once with <code>preview.detect_sleep</code> on and once with it off. Turn on "Frame Rendering Stats" in the Rendering tab. Look for repeated Layout blocks and tasks over 50 ms.</li>
+<li><strong>Camera.</strong> Measure the time from the tap to the first video frame with the EOS 2000D, for the first shot, the next shot, and a retake. Repeat ten times each and note the slowest. Note if a countdown starts again. This decides item 5.</li>
+<li><strong>Shutter to result.</strong> Record from the last countdown second to the result. For a strip, start at the tap on the review screen. Then time a print from the tap to the print job.</li>
+<li><strong>Memory.</strong> Take a heap snapshot after session 5 and after session 50. Include some retakes and staff panel visits. Compare detached elements and the total. Do one run with resets, and one using only "new photo". Also note the tab's memory in the browser task manager.</li>
+<li><strong>Large gallery.</strong> Repeat step 2 with about 500 photos.</li>
+<li><strong>Lighthouse.</strong> Run a desktop Performance pass on the start page. Current versions have no PWA score, so check the manifest in the Application tab.</li>
+</ol>
+<p>Save the traces and add the results here in a new table with the date and commit.</p>
+<h2 id="suggested-order">Suggested order</h2>
+<ol>
+<li>Measure the camera (step 6 of the checklist). Then item 5, with the camera recovery tests run again on the real Canon.</li>
+<li>Item 11 with the result screen redesign, and items 12 and 21 while those screens are open.</li>
+<li>Items 8 and 13. Both are small changes on the path of every strip.</li>
+<li>Items 7 and 23, with the print tests run again.</li>
+<li>Items 16, 17, and 22.</li>
+<li>The rest, based on what the measurements show.</li>
+</ol>
+              
+            </div>
+          </div><footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/PhotoboothProject/photobooth" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

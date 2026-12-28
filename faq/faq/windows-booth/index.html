@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="author" content="Photobooth Team" /><link rel="canonical" href="https://photoboothproject.github.io/faq/windows-booth/" />
+      <link rel="shortcut icon" href="../../img/favicon.ico" />
+    <title>Windows booth with Canon and HiTi - Photobooth Project</title>
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../../assets/css/extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Windows booth with Canon and HiTi";
+        var mkdocs_page_input_path = "faq/windows-booth.md";
+        var mkdocs_page_url = "/faq/windows-booth/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/yaml.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/rust.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../.." class="icon icon-home"> Photobooth Project
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../news/">News & Releases</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Install & Setup</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../install/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../install/prerequisites/">Prerequisites</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../install/supported_platformscand_cameras/">Supported Platforms and Cameras</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../install/setup_wizard/">Photobooth Setup Wizard</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../install/install-debian/">Install on Debian</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../install/install-nginx/">Enable PHP in nginx</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../install/install-windows/">Install on Windows</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../install/windows-kiosk-setup/">Set up the Windows booth</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Upgrade & Maintenance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../update/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../update/update-linux/">Update on Linux</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../changelog/">Changelog</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../security/">Security Policy</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Troubleshooting & Tutorials</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="../">FAQ</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../preview/">Preview and live background</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../pi-camera/">Pi Camera setup</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../custom-collage/">Custom collage design</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../kiosk-mode/">Kiosk mode</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Windows booth with Canon and HiTi</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#settings-at-a-glance">Settings at a glance</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#camera">Camera</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#connection">Connection</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#on-the-camera">On the camera</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#what-the-booth-does-when-something-goes-wrong">What the booth does when something goes wrong</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#printer">Printer</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#strip-layouts">Strip layouts</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#windows-driver">Windows driver</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#two-ways-to-print">Two ways to print</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#qr-codes-without-internet">QR codes without internet</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#start-the-booth">Start the booth</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#updates">Updates</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#test-plan">Test plan</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#camera_1">Camera</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#print">Print</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#qr-code">QR code</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#update">Update</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#computer">Computer</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#sources">Sources</a>
+    </li>
+    </ul>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../hide-cursor/">Hide cursor & screen blanking</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../screensaver/">Screensaver</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../tutorials/">Tutorials</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../remote-button/">Remote Buttons</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../usb-sync/">USB Sync & Move2USB</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../printer-troubleshooting/">Printer Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../gphoto2-troubleshooting/">gphoto2 Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../go2rtc-troubleshooting/">GO2RTC Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../ai-themes/">AI Themes</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Customize & Extend</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../customizing/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../customizing/sounds/">Sounds</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../customizing/themes/">Themes</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../customizing/styles/">CSS styles</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../scripts/">Scripts</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Community</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="" href="https://t.me/PhotoboothGroup">Chat on Telegram</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../code_of_conduct/">Contributor Covenant Code of Conduct</a>
+                  </li>
+                  <li class="toctree-l1"><a class="" href="https://crowdin.com/project/photobooth">Translate Photobooth</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../contributing/">Contribute to Photobooth</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../contributing-docs/">Contribute to the docs</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../donation/">Donation</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../..">Photobooth Project</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../.." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Troubleshooting & Tutorials</li>
+      <li class="breadcrumb-item active">Windows booth with Canon and HiTi</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/PhotoboothProject/photobooth/blob/dev/docs/faq/windows-booth.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="windows-booth-canon-eos-2000d-and-hiti-p525l">Windows booth: Canon EOS 2000D and HiTi P525L</h1>
+<p>For a new Mini PC, start with the <a href="../../install/windows-kiosk-setup/">step-by-step setup</a>. This page explains the details.</p>
+<p>Setup and test plan for a booth that runs the browser and the Photobooth server on one Windows Mini PC in landscape.</p>
+<p>Points marked <strong>check</strong> come from product pages or user reports. They still have to be confirmed on the real booth.</p>
+<h2 id="settings-at-a-glance">Settings at a glance</h2>
+<table>
+<thead>
+<tr>
+<th>Admin setting</th>
+<th>Value</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preview mode</td>
+<td><em>from device cam</em></td>
+<td>The camera appears as a webcam</td>
+</tr>
+<tr>
+<td>Capture screenshot</td>
+<td>on</td>
+<td>The photo is taken from the live picture</td>
+</tr>
+<tr>
+<td>Pause while the camera sends a still picture</td>
+<td>on</td>
+<td>Notices a sleeping Canon, see below</td>
+</tr>
+<tr>
+<td>Device cam picture size</td>
+<td>1280 × 720</td>
+<td>Raise it only if the preview test page shows a real improvement</td>
+</tr>
+<tr>
+<td>Print with</td>
+<td><em>This browser</em> or <em>Print command on the server</em></td>
+<td>See <a href="#two-ways-to-print">Two ways to print</a></td>
+</tr>
+<tr>
+<td>Print format</td>
+<td><em>4x6 inch at 300 DPI</em></td>
+<td>Always used when printing in the browser</td>
+</tr>
+<tr>
+<td>Collage orientation and layout</td>
+<td>landscape, <code>1x4-02</code></td>
+<td>One strip of 600 × 1800 px</td>
+</tr>
+</tbody>
+</table>
+<h2 id="camera">Camera</h2>
+<h3 id="connection">Connection</h3>
+<p>Use <strong>EOS Webcam Utility</strong> over USB. Canon lists the EOS 2000D (Rebel T7) as supported [1].</p>
+<p>An HDMI capture card also works as a webcam. Canon's forum moderators say this camera has no clean HDMI output [2], so focus boxes and camera information can end up in the photos. <strong>Check</strong> this before you buy a card.</p>
+<p>Pick the camera once in <code>/test/preview.php</code> in the browser of the booth. The choice is stored in that browser.</p>
+<h3 id="on-the-camera">On the camera</h3>
+<ul>
+<li>Turn <strong>Auto power off</strong> off and use a mains adapter instead of the battery.</li>
+<li>Turn <strong>Wi-Fi</strong> off. It can block USB [3].</li>
+<li>Set the lens to manual focus and focus on the place where guests stand. Autofocus is reported not to work with the webcam software [3].</li>
+<li>Use movie or manual mode with fixed exposure and white balance.</li>
+<li><strong>Check</strong> whether the picture stops after about 30 minutes. That is the limit for recording [2].</li>
+<li>Close EOS Utility, digiCamControl, Teams, and the Windows Camera app. Only one program can use the camera.</li>
+</ul>
+<h3 id="what-the-booth-does-when-something-goes-wrong">What the booth does when something goes wrong</h3>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Reaction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>USB cable unplugged</td>
+<td>Shows a message, frees the camera, and continues by itself once it is back</td>
+</tr>
+<tr>
+<td>Another program uses the camera</td>
+<td>Shows a message and tries again</td>
+</tr>
+<tr>
+<td>Browser gets no more pictures</td>
+<td>Restarts the camera after 6 seconds</td>
+</tr>
+<tr>
+<td>Camera asleep or switched off, but the software still sends a still picture</td>
+<td>Pauses after 2 seconds, takes no photo, and continues when the picture moves again</td>
+</tr>
+<tr>
+<td>Anything else</td>
+<td><strong>Try again</strong> reconnects with one tap</td>
+</tr>
+</tbody>
+</table>
+<p>A collage keeps the photos already taken. See <a href="../webcam/">Webcam recovery</a> for all messages.</p>
+<p>The still picture check compares pictures and looks for a complete standstill. It is off by default, because it was made for this kind of setup. If the booth ever pauses while the camera works, turn it off and report it. A standby picture that moves is not noticed.</p>
+<h2 id="printer">Printer</h2>
+<p>The HiTi P525L prints at 300 DPI on 4x6 inch paper and can cut a sheet into two 2x6 inch strips [4].</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Size</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strip</td>
+<td>600 × 1800 px</td>
+<td>Gallery, download, QR code, and e-mail</td>
+</tr>
+<tr>
+<td>Print sheet</td>
+<td>1200 × 1800 px, marked as 300 DPI</td>
+<td>Two identical strips side by side, or one photo</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Strips</strong> are doubled when they are printed. Frame, text, and QR code from the print settings are placed on each strip.</li>
+<li><strong>Photos</strong> are turned to fill the sheet. Nothing is cropped, so a 16:9 webcam photo has white borders at two sides.</li>
+</ul>
+<h3 id="strip-layouts">Strip layouts</h3>
+<p>Copy one of these files from <code>template/collage/community/</code> to <code>private/collage/layouts/landscape/</code>, then choose the layout in the admin panel:</p>
+<ul>
+<li><code>1x4-02.json</code>: four photos with even margins</li>
+<li><code>1x3-01.json</code>: three photos with free space below for a logo or text</li>
+</ul>
+<p><code>1x4-01.json</code> places the last photo on the edge of the paper, where the printer may cut it.</p>
+<p>Do not use the <code>2x3</code> and <code>2x4</code> layouts for automatic cutting. They draw a dashed line where the sheet is cut, and in some of them the two halves are not in exactly the same place.</p>
+<h3 id="windows-driver">Windows driver</h3>
+<ol>
+<li>Install the HiTi driver and set the paper to 4x6 inch.</li>
+<li>Set the cut for 2x6 inch strips in <strong>Printing preferences</strong>. <strong>Check</strong> the name of the option in your driver version.</li>
+<li>The driver may enlarge the picture a little to print without borders. Print a test strip and keep text away from the edges.</li>
+</ol>
+<p>The cut setting belongs to the printer entry in Windows, so it applies to every print. If you sell strips <strong>and</strong> full 4x6 photos, add the printer to Windows twice: once with the cut and once without.</p>
+<h3 id="two-ways-to-print">Two ways to print</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>This browser</th>
+<th>Print command on the server</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Page size</td>
+<td>Exactly 4 × 6 inch without margins</td>
+<td>Decided by the command</td>
+</tr>
+<tr>
+<td>Copies</td>
+<td>Works</td>
+<td>Not with the default Windows command</td>
+</tr>
+<tr>
+<td>Strips and photos on separate printer entries</td>
+<td>No, always the default printer</td>
+<td>Yes, with <strong>Printer for strips</strong></td>
+</tr>
+<tr>
+<td>Print dialog</td>
+<td>Skipped with <code>--kiosk-printing</code></td>
+<td>None</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Printing in the browser:</strong></p>
+<ol>
+<li>Turn off <strong>Let Windows manage my default printer</strong>, then make the HiTi the default.</li>
+<li>Start the browser of the booth once <strong>without</strong> <code>--kiosk-printing</code>. Print a strip, choose the HiTi and 4x6 inch paper in the dialog, and leave the scale at 100%.</li>
+<li>Start it with <code>--kiosk-printing</code>. Without this option the normal print dialog opens, which is the fallback.</li>
+</ol>
+<p>The browser does not report an empty or switched off printer. The booth counts the print anyway, so check the Windows print queue.</p>
+<h2 id="qr-codes-without-internet">QR codes without internet</h2>
+<p>Guests join a Wi-Fi that needs no internet, then open their photo from the Mini PC.</p>
+<ol>
+<li>Set up a small router with its own guest Wi-Fi and connect the Mini PC with a cable. Windows Mobile hotspot may not start without an internet connection.</li>
+<li>Reserve a fixed address for the Mini PC in the router, for example <code>192.168.8.10</code>. Turn off client isolation if phones cannot reach it.</li>
+<li>
+<p>In the admin panel under <strong>QR Code</strong>, enter:</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Network address of the booth</td>
+<td><code>192.168.8.10</code>. Add the port if it is not 80.</td>
+</tr>
+<tr>
+<td>Wireless network name</td>
+<td>The exact name of the guest Wi-Fi</td>
+</tr>
+<tr>
+<td>Show a QR code to join the Wi-Fi</td>
+<td>on</td>
+</tr>
+<tr>
+<td>Wi-Fi password</td>
+<td>The guest password, or empty for an open network</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p>Save, reload the admin panel, and read <strong>Can phones open the QR code?</strong>. It warns about <code>localhost</code> and about an address that this computer does not have. It cannot check the firewall, so always test with a phone.</p>
+</li>
+<li>
+<p>Let phones reach the web server. In an administrator PowerShell:</p>
+<p><code>powershell
+New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow</code></p>
+</li>
+</ol>
+<p>Keep the booth itself on <code>http://localhost</code>. The camera does not work on the network address without HTTPS.</p>
+<p><strong>Before guests join:</strong> everyone in the Wi-Fi can open the booth address. Turn on the admin login with a strong password, and decide whether guests may see the gallery. The Wi-Fi code contains the password in readable form, so never use a private network.</p>
+<p>The Wi-Fi code appears in the QR window only. A QR code on the print opens the photo, but only while the guest is in the Wi-Fi and the photo is on the Mini PC.</p>
+<h2 id="start-the-booth">Start the booth</h2>
+<p>Chrome, in one line:</p>
+<pre><code>&quot;C:\Program Files\Google\Chrome\Application\chrome.exe&quot; --kiosk http://localhost --kiosk-printing --user-data-dir=&quot;C:\photobooth-profile&quot; --no-first-run --disable-features=Translate
+</code></pre>
+<ul>
+<li>Use the same address as in the browser, for example <code>http://localhost/photobooth</code>. The camera only works on <code>localhost</code> or over HTTPS.</li>
+<li>The own <code>--user-data-dir</code> makes the options work even when another Chrome window is open. It also keeps the camera choice and permission.</li>
+<li>An installed app ignores <code>--kiosk-printing</code> unless its shortcut contains it.</li>
+<li>Edge accepts the same options. Its kiosk mode uses a private session, so the camera choice is lost at every start. Allow the camera with the <code>VideoCaptureAllowedUrls</code> policy.</li>
+<li>Windows display scaling changes the screen only. Photos and prints keep their size.</li>
+</ul>
+<p>In Windows, turn off sleep, notifications, and <strong>USB selective suspend</strong>. Set the update hours outside the event.</p>
+<h2 id="updates">Updates</h2>
+<p>Open the folder <strong>Sulyap Talâ Booth</strong> on the desktop and double-click <strong>Update Booth</strong>. It shows the installed and the new version and asks before it installs anything. Photos and settings stay, and the old version comes back if the new one does not work. The booth never updates by itself, and it needs the internet only for this step.</p>
+<p><code>C:\photobooth\previous-booth.cmd</code> goes back to the version before the last update. The <a href="https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md#update">setup README</a> has all steps.</p>
+<p>The setup and one strip work on a Windows laptop with its own webcam. The Mini PC, the Canon, the HiTi, and the updater are not tested on Windows yet.</p>
+<h2 id="test-plan">Test plan</h2>
+<p>Run it on the real booth with the internet unplugged.</p>
+<h3 id="camera_1">Camera</h3>
+<ul>
+<li>[ ] The preview test page shows the Canon and no camera information in the picture</li>
+<li>[ ] Unplug USB during a countdown, then plug it back in. The booth continues.</li>
+<li>[ ] Unplug USB after the second photo of a strip. The first two photos are kept.</li>
+<li>[ ] Switch the camera off during a countdown. The booth says that it is asleep and takes no photo.</li>
+<li>[ ] Switch it on again. The booth continues, or it does after <strong>Try again</strong>.</li>
+<li>[ ] Open the Windows Camera app first, then the booth. The booth says that the camera is in use.</li>
+<li>[ ] Leave the booth alone for 45 minutes, then take a photo</li>
+<li>[ ] Take 50 photos in a dark room and in bright light. The booth never pauses without a reason.</li>
+</ul>
+<h3 id="print">Print</h3>
+<ul>
+<li>[ ] One strip gives two pieces of 2x6 inch that look the same</li>
+<li>[ ] The cut is in the middle, and no text or face is cut off</li>
+<li>[ ] One photo gives an uncut 4x6 inch print, if you offer photos</li>
+<li>[ ] Two copies give two sheets and no empty page</li>
+<li>[ ] No print dialog appears with <code>--kiosk-printing</code></li>
+<li>[ ] The dialog appears without it</li>
+<li>[ ] Empty the paper and switch the printer off. Note what guests see and what the print queue does afterwards.</li>
+</ul>
+<h3 id="qr-code">QR code</h3>
+<ul>
+<li>[ ] The admin panel shows the network address and no warning</li>
+<li>[ ] An iPhone and an Android phone join the Wi-Fi with the first code</li>
+<li>[ ] Both open and save the photo with the second code, with mobile data on</li>
+<li>[ ] The admin panel asks a phone for a password</li>
+<li>[ ] After a restart of the router and the Mini PC, the code still works</li>
+</ul>
+<h3 id="update">Update</h3>
+<ul>
+<li>[ ] The desktop has the folder <strong>Sulyap Talâ Booth</strong> with four shortcuts and four different icons. The old shortcuts on the desktop are gone, and your own are still there.</li>
+<li>[ ] <strong>Photo Booth</strong> still starts with Windows</li>
+<li>[ ] <strong>Update Booth</strong> installs a new version. Photos, settings, PIN, and the camera choice are still there.</li>
+<li>[ ] <code>previous-booth.cmd</code> goes back, and a second run returns to the newer version</li>
+<li>[ ] Close the window during "Switching the version". The booth works again within two minutes.</li>
+<li>[ ] Do the same with the power switch. The booth works after the restart.</li>
+<li>[ ] Without internet, the updater says so and changes nothing</li>
+</ul>
+<h3 id="computer">Computer</h3>
+<ul>
+<li>[ ] Text and buttons fit at the display scaling you use, for example 100%, 125%, and 150%</li>
+<li>[ ] Pull the power once. The server, the booth page, the camera, and the printer come back.</li>
+<li>[ ] Take 50 strips in a row. The booth stays fast.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<p>Read through search results on 2026-12-27. Canon's and HiTi's own pages could not be opened.</p>
+<ol>
+<li><a href="https://www.usa.canon.com/digital-cameras/eos-webcam-utility/compatibility">Canon: compatible cameras</a></li>
+<li><a href="https://community.usa.canon.com/t5/EOS-DSLR-Mirrorless-Cameras/Canon-Rebel-t7-issues/td-p/319761">Canon forum: Rebel T7 HDMI</a> and <a href="https://community.usa.canon.com/t5/EOS-DSLR-Mirrorless-Cameras/Remove-the-30-minute-tax-limit-on-my-Rebel-T7-How/td-p/406527">30 minute limit</a></li>
+<li><a href="https://community.usa.canon.com/t5/EOS-DSLR-Mirrorless-Cameras/EOS-Rebel-T7-Webcam-Functionality/td-p/416918">Canon forum: Rebel T7 as a webcam</a> and <a href="https://community.usa.canon.com/t5/EOS-Webcam-Utility-Pro/EOS-Webcam-Utility-Pro-Rebel-T7-no-connection/m-p/478360">no connection</a></li>
+<li><a href="https://imagingspectrum.com/products/hiti-p525l-photo-booth-printer-88-d2035-01at">HiTi P525L, Imaging Spectrum</a> and <a href="https://hitiprinters.com/products/hiti-p525l-photo-printer">hitiprinters.com</a></li>
+</ol>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../kiosk-mode/" class="btn btn-neutral float-left" title="Kiosk mode"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../hide-cursor/" class="btn btn-neutral float-right" title="Hide cursor & screen blanking">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/PhotoboothProject/photobooth" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+      <span><a href="../kiosk-mode/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../hide-cursor/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../..";</script>
+    <script src="../../js/theme_extra.js"></script>
+    <script src="../../js/theme.js"></script>
+      <script src="../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

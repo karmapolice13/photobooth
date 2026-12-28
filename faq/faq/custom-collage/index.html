@@ -66,6 +66,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../install/install-windows/">Install on Windows</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../install/windows-kiosk-setup/">Set up the Windows booth</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Upgrade & Maintenance</span></p>
               <ul>
@@ -126,9 +128,13 @@
     </li>
         </ul>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#strip-designs">Strip designs</a>
+    </li>
     </ul>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../kiosk-mode/">Kiosk mode</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../windows-booth/">Windows booth with Canon and HiTi</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../hide-cursor/">Hide cursor & screen blanking</a>
                   </li>
@@ -401,6 +407,49 @@ Possible file names:</p>
 <li>Example: <code>2x3-1_white.png</code> replaces <code>white.png</code> if it exists.</li>
 </ul>
 </li>
+</ul>
+<h2 id="strip-designs">Strip designs</h2>
+<p>A strip design is a 2x6 inch strip with your own artwork, for example from Canva, and its own number of photos. Until the admin panel has a page for this, add each design by hand:</p>
+<ol>
+<li>Create the folder <code>private/strips/&lt;id&gt;/</code>, for example <code>private/strips/classic-4/</code>. Use only <code>a-z</code>, <code>0-9</code>, and <code>-</code>. On the Windows booth, <code>private</code> is in <code>C:\Apache24\htdocs</code>.</li>
+<li>Save the artwork there as <code>overlay.png</code>: 600 x 1800 px and transparent where the photos show.</li>
+<li>Create <code>strip.json</code> in the same folder. The <code>id</code> must be the same as the folder name:</li>
+</ol>
+<pre><code class="language-json">{
+  &quot;schemaVersion&quot;: 1,
+  &quot;id&quot;: &quot;classic-4&quot;,
+  &quot;name&quot;: &quot;Classic&quot;,
+  &quot;shotCount&quot;: 4,
+  &quot;canvas&quot;: { &quot;width&quot;: 600, &quot;height&quot;: 1800 },
+  &quot;overlayPng&quot;: &quot;overlay.png&quot;,
+  &quot;slots&quot;: [
+    { &quot;index&quot;: 1, &quot;x&quot;: 39, &quot;y&quot;: 72, &quot;w&quot;: 522, &quot;h&quot;: 360, &quot;fit&quot;: &quot;cover&quot; },
+    { &quot;index&quot;: 2, &quot;x&quot;: 39, &quot;y&quot;: 504, &quot;w&quot;: 522, &quot;h&quot;: 360, &quot;fit&quot;: &quot;cover&quot; },
+    { &quot;index&quot;: 3, &quot;x&quot;: 39, &quot;y&quot;: 936, &quot;w&quot;: 522, &quot;h&quot;: 360, &quot;fit&quot;: &quot;cover&quot; },
+    { &quot;index&quot;: 4, &quot;x&quot;: 39, &quot;y&quot;: 1368, &quot;w&quot;: 522, &quot;h&quot;: 360, &quot;fit&quot;: &quot;cover&quot; }
+  ]
+}
+</code></pre>
+<p><code>index</code> is the number of the photo, and <code>x</code> and <code>y</code> are the top left corner of its place in pixels. <code>cover</code> fills the place and crops the edges. <code>contain</code> shows the whole photo on white. <a href="../../workflow/#contract-strip-design">Booth workflow</a> lists all fields and limits.</p>
+<p>Then check it:</p>
+<ul>
+<li>Open <strong>Collage test</strong> from the test menu to see the strip with sample photos. With several designs, add <code>?design=classic-4</code> to the address.</li>
+<li>Reload the booth. New strips use the design. A strip that guests have already started keeps the old one.</li>
+</ul>
+<p>With more than one design, <strong>Tap to start</strong> and <strong>Retake</strong> open a menu with one card per design. Each card shows the artwork with numbered sample areas, the name, and the number of photos. The menu goes back to the start with <strong>X</strong>, or by itself after <code>collage.idle_timeout</code>.</p>
+<p>To offer the same look with different numbers of photos, give these designs the same <code>group</code> and another <code>shotCount</code>, for example <code>classic-3</code> and <code>classic-4</code>:</p>
+<pre><code class="language-json">  &quot;group&quot;: &quot;classic&quot;,
+</code></pre>
+<p>They share one card, such as <strong>3 or 4 photos</strong>, and guests then choose the number. The card shows the name and artwork of the design with the fewest photos. If all your designs are in one group, guests only choose the number.</p>
+<p>Good to know:</p>
+<ul>
+<li>Up to 6 cards fit on a landscape screen. With more, guests swipe or tap the arrow.</li>
+<li>Long names are cut after two lines.</li>
+<li>A key or remote button also opens the menu, but guests have to choose on the screen, with a keyboard, or with the rotary encoder. A booth with only a buzzer needs a touchscreen for more than one design.</li>
+<li>With exactly one design, every strip uses it instead of the collage layout. Without a valid design, the booth uses the collage layout from the admin panel.</li>
+<li>A design with a mistake is left out, and the reason is in the log of the debug panel. To turn a design off, add <code>"enabled": false</code>.</li>
+<li>The collage settings for frame, background, placeholder, polaroid effect, and text do not change a design. Filters and flipping still apply. Rotation applies in steps of 90 degrees.</li>
+<li>Updates keep <code>private</code>.</li>
 </ul>
               
             </div>
