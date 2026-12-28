@@ -52,6 +52,19 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
             <p class="qr-note qr-note--error" id="screens-camera" hidden><?= $t('camera_behind') ?></p>
         </section>
 
+        <section class="qr-card qr-status" aria-labelledby="screens-animations-title">
+            <div class="qr-status__head">
+                <div>
+                    <h2 id="screens-animations-title"><?= $t('animations') ?></h2>
+                    <p><?= $t('animations_text') ?></p>
+                </div>
+                <button type="button" class="qr-switch" id="screens-animations" role="switch" aria-checked="false" aria-labelledby="screens-animations-title" disabled>
+                    <span class="qr-switch__track" aria-hidden="true"></span>
+                    <span class="qr-switch__value" aria-hidden="true"></span>
+                </button>
+            </div>
+        </section>
+
 <?php foreach ($groups as $group => $looks): ?>
         <section aria-labelledby="screens-<?= $group ?>" data-group="<?= $group ?>">
             <h2 id="screens-<?= $group ?>"><?= $t($group) ?></h2>

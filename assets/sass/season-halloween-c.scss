@@ -46,6 +46,21 @@ $accent: #d9b36a;
     }
   }
 
+  @include motion {
+    &__move-1 {
+      @include twinkle(3.2s);
+    }
+
+    &__move-2 {
+      @include twinkle(4.1s, -2s);
+    }
+
+    &__motif {
+      transform-origin: 50% 0;
+      @include sway(2deg, 4s);
+    }
+  }
+
   .stage--designs::before {
     inset: auto auto -20vmin -26vmin;
     width: 76vmin;

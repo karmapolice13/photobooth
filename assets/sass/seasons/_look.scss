@@ -80,7 +80,7 @@ $brown: #4c371c;
 // Only the ring, the label, and the current place take the colors.
 @mixin capture($accent, $label: null) {
   .countdown-ring {
-    stroke: $accent;
+    color: $accent;
   }
 
   .filmstrip__slot--current {
@@ -163,6 +163,46 @@ $brown: #4c371c;
       outline-color: $accent;
     }
   }
+}
+
+// Motion of the start page, slow and only while guests see it. _motion.scss has the keyframes and the pauses.
+@mixin motion {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    &[data-animations='on'] .season-art {
+      @content;
+    }
+  }
+}
+
+// Swings like something that hangs or stands. The part needs its fixed point as transform-origin.
+@mixin sway($angle, $seconds, $delay: 0s) {
+  --angle: #{$angle};
+  animation: season-sway $seconds var(--motion-breathe) $delay infinite alternate;
+}
+
+// The pictures are repeated above the page, so the snow never ends. All snow is in one part: a second moving part of
+// the size of the page costs frames.
+@mixin snow($near, $far) {
+  --distance: max(100vh, 56.25vw);
+
+  top: calc(-1 * var(--distance));
+  background:
+    $near 50% 0 / auto var(--distance) repeat-y,
+    $far 50% 0 / auto var(--distance) repeat-y;
+}
+
+@mixin fall($seconds) {
+  animation: season-fall $seconds linear infinite;
+}
+
+// Waves move by one repeat of their picture. $ratio is its width divided by its height.
+@mixin flow($height, $ratio, $seconds, $direction: normal) {
+  --distance: calc(#{$height} * #{$ratio});
+  animation: season-flow $seconds linear infinite $direction;
+}
+
+@mixin twinkle($seconds, $delay: 0s) {
+  animation: season-twinkle $seconds var(--motion-breathe) $delay infinite alternate;
 }
 
 // The review of the photos has no class of its own.

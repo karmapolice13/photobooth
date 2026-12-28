@@ -1,0 +1,241 @@
+/**
+ * Animations and transitions of the guest screens. docs/roadmap-phases.md has the rules.
+ *
+ * - They run only with data-animations="on" at <html>, which is the setting "Animations", and never when the
+ *   system asks for less motion. Without them, every screen looks the same and nothing has to be undone.
+ * - Only transform and opacity change, so the graphics chip does the work.
+ * - Nothing waits for an animation. Everything can be tapped from its first moment.
+ * - Everything ends in the normal style of the element, so an animation that is cut off leaves nothing behind.
+ */
+:root {
+  --motion-short: 150ms;
+  // A change of screens
+  --motion-screen: 250ms;
+  // Something that travels across the screen
+  --motion-travel: 500ms;
+  // Between two cards of the strip menu
+  --motion-step: 40ms;
+  // Arrives quickly and settles slowly, without a bounce
+  --motion-arrive: cubic-bezier(0.22, 0.8, 0.32, 1);
+  --motion-glide: cubic-bezier(0.45, 0.05, 0.2, 1);
+  --motion-breathe: cubic-bezier(0.45, 0, 0.55, 1);
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+@keyframes motion-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes motion-strip {
+  from {
+    transform: translateY(-105vh);
+  }
+}
+
+// core.js knows where the large photo is.
+@keyframes motion-filmstrip {
+  from {
+    transform: translate(var(--from-x), var(--from-y)) scale(var(--from-scale));
+  }
+}
+
+@keyframes motion-glow {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.3;
+    transform: scale(1.05, 1.18);
+  }
+}
+
+@keyframes motion-ring {
+  to {
+    transform: rotate(-180deg);
+  }
+}
+
+// The slow motion of the seasonal looks. Their files choose the parts, times, and distances.
+@keyframes season-fall {
+  to {
+    transform: translateY(var(--distance));
+  }
+}
+
+@keyframes season-flow {
+  to {
+    transform: translateX(calc(-1 * var(--distance)));
+  }
+}
+
+@keyframes season-sway {
+  from {
+    transform: rotate(calc(-1 * var(--angle)));
+  }
+  to {
+    transform: rotate(var(--angle));
+  }
+}
+
+@keyframes season-drift {
+  from {
+    transform: translate(calc(-1 * var(--drift-x, 0vmin)), var(--drift-y));
+  }
+  to {
+    transform: translate(var(--drift-x, 0vmin), calc(-1 * var(--drift-y)));
+  }
+}
+
+@keyframes season-grow {
+  to {
+    transform: scale(1.03);
+  }
+}
+
+@keyframes season-twinkle {
+  to {
+    opacity: 0.25;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-animations='on'] {
+    // The colors of the page are there at once. Only the logo and the buttons fade in.
+    .stage--start.stage--active {
+      > .logo {
+        animation: motion-fade var(--motion-screen) ease-out backwards;
+      }
+
+      > .stage-inner {
+        animation: motion-fade var(--motion-screen) ease-out 100ms backwards;
+      }
+
+      // The button itself keeps its size, so its text stays sharp.
+      .button--start {
+        position: relative;
+        isolation: isolate;
+
+        &::after {
+          content: '';
+          position: absolute;
+          // Also covers the border
+          inset: -2px;
+          z-index: -1;
+          border-radius: inherit;
+          pointer-events: none;
+          background: var(--button-background);
+          animation: motion-glow 3.6s var(--motion-breathe) 1s infinite backwards;
+        }
+      }
+    }
+
+    .screensaver-overlay--active,
+    .stage--designs.stage--active,
+    // Between two photos the filmstrip stays where it is.
+    .stage--loader.stage--active:not(.stage--next-photo),
+    .stage--loader .collage-review,
+    .stage--loader .collage-review ~ .buttonbar,
+    // The spinner while the strip is made. Messages over the camera picture do not move.
+    .stage--loader .stage-message:has(> i),
+    // Not the whole page, because the strip has its own way. The code for the download comes after both.
+    .stage--result.stage--active::before,
+    .stage--result.stage--active .stage-result__picture::before,
+    .stage--result.stage--active .stage-result__panel {
+      animation: motion-fade var(--motion-screen) ease-out backwards;
+    }
+
+    .strip-card {
+      // Grows under the finger. The next screen does not wait for it.
+      transition: scale var(--motion-short) var(--motion-arrive);
+      animation: motion-rise var(--motion-screen) var(--motion-arrive) backwards;
+
+      @for $card from 2 through 5 {
+        &:nth-child(#{$card}) {
+          animation-delay: calc(#{$card - 1} * var(--motion-step));
+        }
+      }
+
+      &:nth-child(n + 6) {
+        animation-delay: calc(5 * var(--motion-step));
+      }
+
+      &:active {
+        scale: 1.03;
+      }
+    }
+
+    // core.js makes a new number and a new ring for every second.
+    .countdown-number span {
+      animation: motion-pop 200ms var(--motion-arrive) backwards;
+    }
+
+    .countdown-half::before {
+      animation: motion-ring 500ms linear forwards;
+    }
+
+    .countdown-half--right::before {
+      animation-delay: 500ms;
+    }
+
+    // It begins as a copy of the large photo, and brings its own round corners.
+    .filmstrip__slot:has(.filmstrip__photo--arriving) {
+      z-index: 1;
+      overflow: visible;
+    }
+
+    .filmstrip__photo--arriving {
+      img {
+        border-radius: 0.4375rem;
+      }
+
+      animation: motion-filmstrip var(--motion-travel) var(--motion-glide) 250ms backwards;
+    }
+
+    .stage--result.stage--active .stage-result__image {
+      animation: motion-strip var(--motion-travel) var(--motion-arrive) backwards;
+    }
+
+    .is-waiting-for-strip {
+      visibility: hidden;
+    }
+
+    // Nobody sees the start page behind these, and at a booth without guests it rests.
+    &[data-motion='rest'] .stage--start,
+    .stage--screensaver,
+    body:has(dialog[open], .gallery--open, .modal:not(.hidden)) .stage--start {
+      .season-art span,
+      .button--start::after {
+        // Also wins over the files of the looks
+        animation-play-state: paused !important;
+      }
+    }
+  }
+}
+
+// These were here before the setting, and follow it.
+[data-animations='off'] {
+  .sidenav,
+  .gallery {
+    &,
+    * {
+      transition: none;
+    }
+  }
+}

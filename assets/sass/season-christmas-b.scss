@@ -16,15 +16,29 @@ $red: #7a221c;
 
   .season-art {
     &__motif {
+      inset: 0 -20vmin auto auto;
+      width: 72vmin;
+      height: calc(72vmin * 290 / 500);
       background-image: b('mistletoe-light');
-      background-position: right -20vmin top;
-      background-size: 72vmin auto;
     }
 
     &__back {
+      inset: 0 auto auto 7vmin;
+      width: 26vmin;
+      height: calc(26vmin * 130 / 170);
       background-image: b('twig-light');
-      background-position: 7vmin 0;
-      background-size: 26vmin auto;
+    }
+  }
+
+  @include motion {
+    &__motif {
+      transform-origin: 50% 0;
+      @include sway(1.2deg, 6s);
+    }
+
+    &__back {
+      transform-origin: 50% 0;
+      @include sway(1.8deg, 4.5s, -2s);
     }
   }
 

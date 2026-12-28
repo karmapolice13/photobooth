@@ -46,6 +46,26 @@ $accent: #df7b3a;
     }
   }
 
+  @include motion {
+    // The threads begin above the page, so the stars can move up and down.
+    &__move-1,
+    &__move-2,
+    &__move-3 {
+      --drift-y: 1.4vmin;
+      animation: season-drift 6s var(--motion-breathe) infinite alternate;
+    }
+
+    &__move-2 {
+      animation-duration: 7.5s;
+      animation-delay: -3s;
+    }
+
+    &__move-3 {
+      animation-duration: 5s;
+      animation-delay: -4s;
+    }
+  }
+
   .stage--designs::before {
     inset: auto auto -16vmin -30vmin;
     width: 74vmin;

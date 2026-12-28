@@ -214,6 +214,17 @@ What stays the same:
 - The seasonal looks are not shown while the camera picture is behind the start page (*Use preview from device cam as background*).
 - Your own logo gets a white card on the dark looks, so it stays readable.
 
+### Animations
+
+The switch **Animations** on the same page is on from the start. It turns all movement of the guest screens on or off, and a booth on the start page follows within half a minute.
+
+- **What moves:** screens fade in, cards rise, the countdown runs down, photos glide into the filmstrip, and the strip slides out. On the start page, the button glows softly, and the seasonal looks have slow snow, stars, or waves.
+- **What does not:** the pages work from the first moment, so guests never wait for a movement. Nothing moves around the QR code while it is shown. The code appears when the strip has arrived, about half a second after the result.
+- **Rest:** the start page stops moving after 3 minutes without a touch, and behind the attract picture. The next touch starts it again.
+- **Off:** the screens look the same without movement. The white flash after a photo is off, too.
+
+Turn it off if the screen stutters. If nothing moves although the switch is on, look in Windows under **Settings > Accessibility > Visual effects > Animation effects**. The booth follows this setting as well.
+
 ## Updates
 
 Open the folder **Sulyap Talâ Booth** on the desktop and double-click **Update Booth**. It shows the installed and the new version and asks before it installs anything. Photos and settings stay, and the old version comes back if the new one does not work. The booth never updates by itself, and it needs the internet only for this step.

@@ -1,4 +1,5 @@
 // Summer A: sun over the sea
+@use 'sass:math';
 @use 'seasons/look' as *;
 
 @function a($file) {
@@ -30,9 +31,10 @@
 
   .season-art {
     &__motif {
+      inset: auto -15vmin 12.5vmin auto;
+      width: calc(40vmin * 820 / 414);
+      height: 40vmin;
       background-image: a('sun');
-      background-position: right -15vmin bottom 12.5vmin;
-      background-size: auto 40vmin;
     }
 
     // Each group of waves is one repeat wider than the page.
@@ -51,6 +53,25 @@
 
     &__move-3 {
       background-image: a('waves-3');
+    }
+  }
+
+  @include motion {
+    &__motif {
+      transform-origin: 50% 100%;
+      animation: season-grow 6s var(--motion-breathe) infinite alternate;
+    }
+
+    &__move-1 {
+      @include flow(12.5vmin, math.div(960, 130), 70s);
+    }
+
+    &__move-2 {
+      @include flow(12.5vmin, math.div(864, 130), 90s, reverse);
+    }
+
+    &__move-3 {
+      @include flow(12.5vmin, math.div(840, 130), 55s);
     }
   }
 
