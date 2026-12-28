@@ -3,6 +3,7 @@
 require_once '../lib/boot.php';
 
 use Photobooth\Service\OutboxService;
+use Photobooth\Service\PhotoCleanupService;
 
 header('Content-Type: application/json');
 
@@ -15,8 +16,15 @@ session_abort();
 ignore_user_abort(true);
 set_time_limit(0);
 
+// First, while "waiting" is still true: the start page waits for the next guest.
+$cleanup = (new PhotoCleanupService())->run(($_POST['waiting'] ?? '') === '1');
+
 $outbox = OutboxService::getInstance();
 $outbox->process();
 
-echo json_encode(['pending' => $outbox->countPending()]);
+$answer = ['pending' => $outbox->countPending()];
+if ($cleanup['more'] || $cleanup['deleted'] !== []) {
+    $answer['cleanup'] = $cleanup;
+}
+echo json_encode($answer);
 exit();

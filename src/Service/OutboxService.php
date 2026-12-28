@@ -142,6 +142,16 @@ class OutboxService
         return $jobs;
     }
 
+    /**
+     * @return list<string> Photos and strips that still have to be uploaded
+     */
+    public function getWaitingFiles(): array
+    {
+        $uploads = array_filter($this->getJobs(), static fn (array $job): bool => in_array($job['type'], [self::TYPE_UPLOAD, self::TYPE_ONLINE_UPLOAD], true));
+
+        return array_map(strval(...), array_column($uploads, 'file'));
+    }
+
     public function countPending(): int
     {
         return count($this->getJobs());

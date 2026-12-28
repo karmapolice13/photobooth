@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Photo cleanup check</title>
+    <link rel="stylesheet" href="../../resources/css/tailwind.admin.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-download.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-cleanup.css" />
+    <style>
+        :root {
+            --brand-1: #3d4a00;
+            --brand-2: #efe8d3;
+        }
+        .qr-setup {
+            position: static;
+        }
+    </style>
+    <pre id="result">Running…</pre>
+    <!-- The page of admin/cleanup/index.php -->
+    <div class="qr-setup cleanup" id="cleanup">
+        <main class="qr-setup__main">
+            <section class="qr-card qr-status" id="cleanup-status" data-state="loading">
+                <div class="qr-status__head">
+                    <span class="qr-status__icon"><i class="fa" aria-hidden="true"></i></span>
+                    <div role="status">
+                        <h2 id="cleanup-status-title">state_loading</h2>
+                        <p id="cleanup-status-text"></p>
+                    </div>
+                    <button
+                        type="button"
+                        class="qr-switch"
+                        id="cleanup-enabled"
+                        role="switch"
+                        aria-checked="false"
+                        disabled
+                    >
+                        <span class="qr-switch__label">enabled</span>
+                        <span class="qr-switch__track" aria-hidden="true"></span>
+                        <span class="qr-switch__value" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <form class="cleanup__days" id="cleanup-form" novalidate>
+                    <div class="qr-field">
+                        <label for="cleanup-days">days</label>
+                        <input type="number" id="cleanup-days" name="days" min="1" max="365" step="1" disabled />
+                        <p class="qr-field__error" id="cleanup-days-error" role="alert" hidden>days_error</p>
+                    </div>
+                    <button type="submit" class="qr-button" id="cleanup-save" hidden>save</button>
+                </form>
+            </section>
+            <section class="qr-card qr-card--warning" id="cleanup-clock" hidden>
+                <p id="cleanup-clock-text"></p>
+                <button type="button" class="qr-button" id="cleanup-clock-right">clock_right</button>
+            </section>
+            <section class="qr-card" id="cleanup-result" hidden>
+                <p class="qr-note qr-note--error" id="cleanup-problem" hidden></p>
+                <dl class="qr-facts">
+                    <div><dd id="cleanup-last"></dd></div>
+                    <div><dd id="cleanup-photos"></dd></div>
+                    <div id="cleanup-due-box"><dd id="cleanup-due"></dd></div>
+                </dl>
+                <div class="cleanup__now">
+                    <button type="button" class="qr-button qr-button--danger" id="cleanup-now" hidden>now</button>
+                    <button type="button" class="qr-button qr-button--plain" id="cleanup-stop" hidden>stop</button>
+                    <p id="cleanup-progress" role="status"></p>
+                </div>
+            </section>
+        </main>
+        <dialog class="qr-dialog" id="cleanup-dialog" aria-labelledby="cleanup-dialog-title"></dialog>
+    </div>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const environment = { publicFolders: { api: 'api' } };
+        const csrf = { key: 'csrf', token: 'old' };
+        const toasts = [];
+        const openToast = (message) => toasts.push(message);
+        const photoboothTools = {
+            console: { log() {} },
+            refreshCsrfToken: async () => {
+                csrf.token = 'new';
+
+                return true;
+            }
+        };
+        const day = (value) => Date.parse(value + 'T04:00:00Z') / 1000;
+        let status = {
+            enabled: false,
+            days: 30,
+            confirmed: false,
+            now: day('2026-12-28'),
+            photos: 1200,
+            oldest: day('2026-06-03'),
+            due: null,
+            waiting: 0,
+            unsure: 0,
+            longer: null,
+            last: null,
+            problem: null
+        };
+        let old = { count: 123, from: day('2026-06-03'), to: day('2026-11-27'), unsure: 0, waiting: 0, ftp: false };
+        let answers = [];
+        const runs = [];
+        const calls = [];
+        // Behaves like api/cleanup.php
+        window.fetch = async (url, { method, body }) => {
+            const query = Object.fromEntries(new URL(url, location.href).searchParams);
+            const fields = Object.fromEntries(body ?? []);
+            const sent = method === 'GET' ? query : fields;
+            calls.push(sent);
+            const reason = answers.shift();
+            if (reason) {
+                return new Response(JSON.stringify({ reason, error: '' }), { status: 409 });
+            }
+            if (sent.action === 'preview') {
+                return new Response(JSON.stringify({ preview: { days: Number(sent.days), now: status.now, ...old } }));
+            }
+            if (sent.action === 'run') {
+                return new Response(JSON.stringify({ run: runs.shift() }));
+            }
+            if (sent.action === 'on') {
+                status = { ...status, enabled: true, confirmed: true, days: Number(sent.days), due: old.count };
+            }
+            if (sent.action === 'off') {
+                status = { ...status, enabled: false, confirmed: false, due: null };
+            }
+
+            return new Response(JSON.stringify({ status }));
+        };
+    </script>
+    <script>
+        (async function () {
+            const result = document.getElementById('result');
+            const byId = (id) => document.getElementById('cleanup-' + id);
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message + ' ' + JSON.stringify(calls.slice(-3)));
+                }
+            };
+            const wait = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
+            const press = async (button) => {
+                button.click();
+                await wait();
+            };
+            const dialog = byId('dialog');
+            const answer = (value) => press(dialog.querySelectorAll('.qr-dialog__buttons button')[value ? 1 : 0]);
+            const on = () => calls.filter(({ action }) => action === 'on');
+
+            try {
+                const { default: texts } = await import('../../resources/lang/en.json', { with: { type: 'json' } });
+                document.getElementById('cleanup').dataset.settings = JSON.stringify({
+                    loginUrl: 'login',
+                    timeZone: 'Asia/Manila',
+                    texts
+                });
+                const script = document.createElement('script');
+                script.src = '../../assets/js/admin/cleanup.js';
+                document.body.append(script);
+                await new Promise((resolve) => (script.onload = resolve));
+                await wait();
+
+                check(byId('status').dataset.state === 'off' && byId('days').value === '30', 'It is off with 30 days');
+                check(byId('now').hidden && byId('save').hidden && byId('due-box').hidden, 'Nothing to delete');
+                check(byId('photos').textContent.startsWith('1,200 photos with all copies'), 'The photos');
+
+                // The number of days
+                for (const wrong of ['', '0', '366', '1.5', '-3']) {
+                    byId('days').value = wrong;
+                    await press(byId('enabled'));
+                    check(!byId('days-error').hidden && !dialog.open && calls.length === 1, 'Not "' + wrong + '"');
+                }
+
+                // The question
+                byId('days').value = '30';
+                await press(byId('enabled'));
+                const question = dialog.textContent;
+                check(byId('days-error').hidden && calls.at(-1).days === '30', 'It asks for this number');
+                check(question.includes('Delete 123 photos?') && question.includes('You cannot undo this'), question);
+                check(/123 photos from .*June.* to .*November.* will be deleted now/.test(question), question);
+                check(/Today is .*December/.test(question), 'With the date of today');
+                check(document.activeElement.textContent === 'Cancel', 'The safe answer has the focus');
+                await answer(false);
+                check(on().length === 0 && byId('enabled').getAttribute('aria-checked') === 'false', 'Still off');
+
+                // More photos in the meantime: ask again
+                await press(byId('enabled'));
+                answers = ['more'];
+                old = { ...old, count: 125 };
+                await answer(true);
+                check(on().length === 1 && on()[0].asked === '123', 'Only what was agreed');
+                check(dialog.open && dialog.textContent.includes('More photos') && dialog.textContent.includes('125'), 'Again');
+                await answer(true);
+                check(on()[1].asked === '125' && byId('status').dataset.state === 'on', 'On');
+                check(byId('due').textContent.startsWith('125 photos') && !byId('now').hidden, 'What is due');
+
+                // More days need no question, fewer do
+                byId('days').value = '60';
+                await press(byId('save'));
+                check(!dialog.open && on().at(-1).days === '60' && !('asked' in on().at(-1)), 'More days');
+                byId('days').value = '7';
+                await press(byId('save'));
+                check(dialog.open && calls.at(-1).days === '7', 'Fewer days');
+                await answer(false);
+                check(status.days === 60, 'Not saved');
+                byId('days').value = '90';
+                answers = ['question'];
+                await press(byId('save'));
+                check(dialog.open && calls.at(-1).action === 'preview', 'Another page changed it');
+                old = { ...old, count: 0, from: null, to: null };
+                await answer(false);
+                await press(byId('save'));
+                check(!dialog.open, 'Saved');
+
+                // Delete now
+                status = { ...status, due: 12 };
+                await press(byId('now'));
+                check(dialog.textContent.includes('Delete 12 photos?'), 'It asks first');
+                await answer(false);
+                check(!calls.some(({ action }) => action === 'run'), 'Nothing is deleted');
+                await press(byId('now'));
+                runs.push({ state: 'more', deleted: 10, left: 2 }, { state: 'done', deleted: 2, left: 0 });
+                answers = ['csrf'];
+                status = { ...status, due: 0, last: { at: status.now, photos: 12 } };
+                await answer(true);
+                const sent = calls.filter(({ action }) => action === 'run');
+                check(sent.map(({ first }) => first).join() === '1,1,0' && sent[1].csrf === 'new', 'One after the other');
+                check(byId('progress').textContent === '12 photos deleted.', byId('progress').textContent);
+                check(byId('last').textContent.includes('12 photos deleted') && byId('stop').hidden, 'The last cleanup');
+
+                // A guest is at the booth
+                status = { ...status, due: 5 };
+                await press(byId('now'));
+                runs.push({ state: 'busy', deleted: 0, left: 5 });
+                await answer(true);
+                check(byId('progress').textContent.includes('A guest is at the booth'), 'It waits');
+                check(!byId('stop').hidden && byId('now').disabled, 'And can be stopped');
+                await press(byId('stop'));
+                await wait(5200);
+                check(byId('progress').textContent === '0 photos deleted.' && !byId('now').disabled, 'Stopped');
+
+                // Problems, the clock, and changes outside the page
+                status = {
+                    ...status,
+                    longer: 21,
+                    waiting: 1,
+                    unsure: 2,
+                    problem: { reason: 'file', file: 'data/images/<b>a</b>.jpg', at: status.now }
+                };
+                byId('days').value = '100';
+                await press(byId('save'));
+                check(byId('problem').textContent.includes('data/images/<b>a</b>.jpg could not be deleted'), 'The problem');
+                check(byId('due').textContent.includes('1 photo stays until its upload is done'), 'The upload');
+                check(byId('due').textContent.includes('2 photos have a date that may be wrong'), 'Wrong dates');
+                check(!byId('clock').hidden && byId('clock-text').textContent.includes('December'), 'The clock');
+                await press(byId('clock-right'));
+                check(dialog.open && dialog.textContent.includes('No photo is old enough'), 'It asks');
+                status = { ...status, longer: null };
+                await answer(true);
+                check(on().at(-1).asked === '0' && byId('clock').hidden, 'The date is right');
+
+                await press(byId('enabled'));
+                check(calls.at(-1).action === 'off' && byId('status').dataset.state === 'off', 'Off without a question');
+                status = { ...status, enabled: true, confirmed: false };
+                await press(byId('enabled'));
+                await answer(false);
+                answers = ['login'];
+                await press(byId('enabled'));
+                check(dialog.querySelector('a')?.getAttribute('href') === 'login', 'A link to the login');
+                await answer(false);
+
+                for (const button of document.querySelectorAll('#cleanup button:not([hidden])')) {
+                    const { height } = button.getBoundingClientRect();
+                    check(height === 0 || height >= 44, 'Large enough for fingers: ' + button.id + ' ' + height);
+                }
+                result.textContent = 'PASS photo cleanup';
+            } catch (error) {
+                result.textContent = 'FAIL ' + error.message;
+            }
+        })();
+    </script>
+</html>

@@ -89,6 +89,19 @@ class ImageMetadataCacheService
     }
 
     /**
+     * @param list<string> $paths
+     */
+    public function removeAll(array $paths): void
+    {
+        $kept = array_diff_key($this->cache, array_flip($paths));
+        if (count($kept) !== count($this->cache)) {
+            $this->cache = $kept;
+            $this->dirty = true;
+            $this->flush();
+        }
+    }
+
+    /**
      * Clear the whole cache file and in-memory cache.
      */
     public function clear(): void

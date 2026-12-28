@@ -222,6 +222,22 @@ class DatabaseManagerService
     }
 
     /**
+     * Delete several entries at once. Names that are not in the list do no harm. The list stays, also when it is empty.
+     *
+     * @param list<string> $names
+     */
+    public function deleteContentsFromDB(array $names): void
+    {
+        $this->withLock(function () use ($names): void {
+            $content = $this->getContentFromDB();
+            $kept = array_values(array_diff($content, $names));
+            if (count($kept) !== count($content)) {
+                $this->writeDatabaseAtomically(json_encode($kept, JSON_THROW_ON_ERROR));
+            }
+        });
+    }
+
+    /**
      * Delete the database file under exclusive lock and remove the lock file afterwards.
      */
     public function clearDB(): bool

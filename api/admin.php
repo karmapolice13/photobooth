@@ -190,6 +190,8 @@ if ($action === 'reset') {
 
     // The QR Download page saves this one.
     $newConfig['download']['gif'] = $config['download']['gif'];
+    // Only the Photo Cleanup page may change these, because it asks before photos are deleted.
+    $newConfig['cleanup'] = $config['cleanup'];
 
     $rootPath = PathUtility::getRootPath();
 
