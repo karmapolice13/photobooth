@@ -90,17 +90,19 @@ $(function () {
     // ---------------------------------------------------------------- server
 
     class RequestError extends Error {
-        constructor(reason, message = '') {
+        constructor(reason, message = '', detail = '') {
             super(message);
             this.reason = reason;
+            // Name of a file in a design file
+            this.detail = detail;
         }
     }
 
     const readError = (status, body) => {
         try {
-            const { reason, error } = JSON.parse(body);
+            const { reason, error, detail } = JSON.parse(body);
 
-            return new RequestError(reason ?? 'server', error);
+            return new RequestError(reason ?? 'server', error, detail);
         } catch {
             // From version 8.6 on, PHP refuses a request that is too large by itself, with a web page.
             return new RequestError(status === 413 ? 'upload_limit' : 'server', 'HTTP ' + status);
@@ -132,9 +134,9 @@ $(function () {
         }
     };
 
-    const request = (action, fields = {}, isPicture = false) =>
+    const request = (action, fields = {}, isFile = false) =>
         withFreshToken(async () => {
-            const isList = action === 'list' || action === 'get';
+            const isList = ['list', 'get', 'download'].includes(action);
             let response;
             let body;
             try {
@@ -145,14 +147,14 @@ $(function () {
                     credentials: 'same-origin',
                     signal: AbortSignal.timeout(90000)
                 });
-                body = response.ok && isPicture ? await response.blob() : await response.text();
+                body = response.ok && isFile ? await response.blob() : await response.text();
             } catch (error) {
                 throw new RequestError('offline', String(error));
             }
             if (!response.ok) {
                 throw readError(response.status, body);
             }
-            if (isPicture) {
+            if (isFile) {
                 return body;
             }
             try {
@@ -163,7 +165,7 @@ $(function () {
         });
 
     // fetch() cannot report the progress of an upload.
-    const upload = (file, onProgress, onStart) =>
+    const upload = (action, file, onProgress, onStart) =>
         withFreshToken(
             () =>
                 new Promise((resolve, reject) => {
@@ -177,7 +179,7 @@ $(function () {
                             return;
                         }
                         try {
-                            resolve(JSON.parse(xhr.responseText).picture);
+                            resolve(JSON.parse(xhr.responseText));
                         } catch {
                             reject(new RequestError('server', 'No JSON'));
                         }
@@ -185,7 +187,7 @@ $(function () {
                     xhr.addEventListener('error', () => reject(new RequestError('offline')));
                     xhr.addEventListener('abort', () => reject(new RequestError('canceled')));
                     onStart(() => xhr.abort());
-                    xhr.send(createBody({ action: 'import', template: file }));
+                    xhr.send(createBody({ action, template: file }));
                 })
         );
 
@@ -607,8 +609,8 @@ $(function () {
         return line;
     };
 
-    const createPreview = ({ data, templateUrl }) => {
-        const scale = 220 / 1800;
+    const createPreview = ({ data, templateUrl }, height = 220) => {
+        const scale = height / 1800;
         const frame = create('span', 'strips-card__frame' + (data.sheetMode === SHEET ? ' is-sheet' : ''));
         const picture = create('span');
         drawPicture(picture, { ...data, url: templateUrl });
@@ -618,6 +620,65 @@ $(function () {
         frame.append(picture);
 
         return frame;
+    };
+
+    // ---------------------------------------------------------------- download
+
+    const download = (id, only) =>
+        run(async () => {
+            const blob = await request('download', { id, only }, true);
+            const link = create('a');
+            link.href = URL.createObjectURL(blob);
+            const extension = blob.type === 'image/jpeg' ? '.jpg' : '.png';
+            link.download = `strip-${id}${only ? extension : '.zip'}`;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+
+            return link.download;
+        });
+
+    /** One design, or the versions of a seasonal one */
+    const askDownload = (name, entries) => {
+        const status = create('p', 'strips-download__status');
+        status.setAttribute('role', 'status');
+        const rows = entries.map((entry) => {
+            const { id, data } = entry;
+            const row = create('div', 'strips-download');
+            const createLink = (label, icon, only) => {
+                const button = createButton(label, icon, async () => {
+                    const file = await download(id, only);
+                    if (file) {
+                        status.replaceChildren(createIcon('fa-circle-check'), ' ' + text('downloaded', file));
+                    }
+                });
+                button.setAttribute('aria-label', `${name}, ${countText(data.shotCount)}: ${label}`);
+
+                return button;
+            };
+            const words = create('div', 'strips-download__words');
+            const buttons = create('div', 'strips-download__buttons');
+            buttons.append(
+                createLink(text('download_file'), 'fa-file-zipper', ''),
+                ...(data.templateImage ? [createLink(text('download_picture'), 'fa-image', 'picture')] : [])
+            );
+            words.append(create('h3', '', countText(data.shotCount)), buttons);
+            row.append(createPreview(entry, 110), words);
+
+            return row;
+        });
+        const help = create('dl', 'strips-download__help');
+        ['file', 'picture'].forEach((kind) =>
+            help.append(
+                create('dt', '', text('download_' + kind)),
+                create('dd', '', text('download_' + kind + '_text'))
+            )
+        );
+
+        return ask({
+            title: text('download_title', name),
+            content: [help, ...rows, status],
+            buttons: [['', text('close'), false]]
+        });
     };
 
     // ---------------------------------------------------------------- seasonal designs
@@ -639,7 +700,7 @@ $(function () {
         const card = create('article', 'strips-card strips-card--seasonal');
         card.dataset.id = entries[0].id;
         const preview = create('div', 'strips-card__preview');
-        preview.append(...entries.filter(({ data }) => data).map(createPreview));
+        preview.append(...entries.filter(({ data }) => data).map((entry) => createPreview(entry)));
         const body = create('div', 'strips-card__body');
         body.append(create('h4', '', name), createDates(entries[0].season), createState(entries));
         const switches = create('div', 'strips-card__switches');
@@ -665,8 +726,15 @@ $(function () {
                         copyName = design.name;
                     }
                 }, 'copied_seasonal')
+            ),
+            createButton(text('download'), 'fa-download', () =>
+                askDownload(
+                    name,
+                    entries.filter(({ data }) => data)
+                )
             )
         );
+        actions.lastChild.disabled = entries.every(({ data }) => !data);
         body.append(switches, actions);
         card.append(preview, body);
 
@@ -794,6 +862,16 @@ $(function () {
                 })
             );
         }
+        if (data) {
+            actions.append(createButton(text('download'), 'fa-download', () => askDownload(name, [design])));
+            if (data.templateImage) {
+                actions.append(
+                    createButton(text('replace_picture'), 'fa-image', () =>
+                        chooseFile((file) => replaceTemplate(design, file))
+                    )
+                );
+            }
+        }
         body.append(actions);
         card.append(preview, body);
 
@@ -848,7 +926,9 @@ $(function () {
 
     // ---------------------------------------------------------------- import
 
-    const getSizeText = () => text('upload_limit', String(Math.floor(settings.maxBytes / 1048576)));
+    const isPackage = ({ name }) => /\.zip$/i.test(name);
+    const getLimit = (file) => (isPackage(file) ? settings.maxPackageBytes : settings.maxBytes);
+    const getSizeText = (limit = settings.maxBytes) => text('upload_limit', String(Math.floor(limit / 1048576)));
 
     const readSize = async (file) => {
         try {
@@ -862,12 +942,14 @@ $(function () {
         }
     };
 
-    const showRefusal = async (file, { reason }) => {
+    const showRefusal = async (file, { reason, detail = '' }) => {
         const size = await readSize(file);
         const content = create('div', 'strips-refusal');
         const words = create('div');
         const key = reason === 'picture_shape' && size && size.width > size.height ? 'picture_lying' : reason;
-        words.append(create('p', '', text('refused_' + key)));
+        words.append(
+            create('p', '', detail === 'screen.json' ? text('refused_screen') : text('refused_' + key, detail))
+        );
         if (size) {
             const picture = create('img');
             picture.alt = '';
@@ -886,29 +968,36 @@ $(function () {
             words.append(create('p', '', text('refused_needed')), sizes, create('p', '', text('refused_canva')));
         }
         content.append(words);
-        await ask({ title: text('refused_title'), content });
+        await ask({ title: text(isPackage(file) ? 'refused_file_title' : 'refused_title'), content });
     };
 
-    /** @returns {Promise<object|undefined>} The picture as the server describes it */
-    const importFile = async (file) => {
+    /**
+     * Sends a file. The question stays open until the next job is done, so staff see that something happens.
+     * @param {string} action import for a picture, or package for a design file
+     * @param {function(object): Promise<object>} next Gets the answer of the server
+     * @returns {Promise<object|undefined>} What the next job returns, or undefined after an error or Cancel
+     */
+    const sendFile = async (file, action, next) => {
         if (!file || isBusy) {
             return undefined;
         }
-        if (!/\.(png|jpe?g)$/i.test(file.name) && !['image/png', 'image/jpeg'].includes(file.type)) {
-            await showRefusal(file, { reason: 'picture_type' });
+        const isPicture = /\.(png|jpe?g)$/i.test(file.name) || ['image/png', 'image/jpeg'].includes(file.type);
+        if (action === 'import' && !isPicture) {
+            await showRefusal(file, { reason: isPackage(file) ? 'package_here' : 'picture_type' });
 
             return undefined;
         }
-        if (file.size > settings.maxBytes) {
-            await ask({ title: text('refused_title'), content: [text('refused_picture_too_large'), getSizeText()] });
+        if (file.size > getLimit(file)) {
+            await showTooLarge(file);
 
             return undefined;
         }
         let refused = null;
-        const picture = await run(async () => {
+        const result = await run(async () => {
             const bar = create('progress');
             bar.max = 1;
             const state = create('p', '', text('uploading'));
+            state.setAttribute('role', 'status');
             let cancel = nothing;
             const waiting = ask({
                 title: file.name,
@@ -916,9 +1005,16 @@ $(function () {
                 buttons: [['cancel', text('cancel'), false]]
             });
             let isDone = false;
-            waiting.then(() => !isDone && cancel());
+            let isCanceled = false;
+            waiting.then(() => {
+                if (!isDone) {
+                    isCanceled = true;
+                    cancel();
+                }
+            });
             try {
-                return await upload(
+                const answer = await upload(
+                    action,
                     file,
                     (share) => {
                         bar.value = share;
@@ -931,8 +1027,11 @@ $(function () {
                         cancel = abort;
                     }
                 );
+                const value = await next(answer);
+
+                return isCanceled ? undefined : value;
             } catch (error) {
-                if (error.reason === 'canceled') {
+                if (isCanceled || error.reason === 'canceled') {
                     return undefined;
                 }
                 if (settings.texts['strips:refused_' + error.reason]) {
@@ -943,24 +1042,230 @@ $(function () {
                 throw error;
             } finally {
                 isDone = true;
-                closeDialog('');
+                if (!isCanceled) {
+                    closeDialog('');
+                }
                 await waiting;
             }
         });
-        if (refused) {
+        if (refused?.reason === 'upload_limit') {
+            await showTooLarge(file);
+        } else if (refused) {
             await showRefusal(file, refused);
         }
 
-        return picture;
+        return result;
     };
+    const showTooLarge = (file) =>
+        ask({
+            title: text(isPackage(file) ? 'refused_file_title' : 'refused_title'),
+            content: [text('refused_upload_limit'), getSizeText(getLimit(file))]
+        });
+    const importFile = (file) => sendFile(file, 'import', async (answer) => answer.picture);
 
-    const chooseFile = () => {
+    // What happens with the next chosen file
+    let onFile = nothing;
+    const chooseFile = (job, isPackageAllowed = false) => {
         const input = find('#strips-file');
+        input.accept = 'image/png,image/jpeg,.png,.jpg,.jpeg' + (isPackageAllowed ? ',.zip' : '');
+        onFile = job;
         input.value = '';
         input.click();
     };
 
-    /** A picture was chosen: a new design on the list, or another picture for the open one */
+    /** A file for the open design, or a new design or a design file on the list */
+    const useFile = (file) => (file && !editor && isPackage(file) ? addPackage(file) : usePicture(file));
+
+    // ---------------------------------------------------------------- design file and another picture
+
+    const loadPreview = async (data) => {
+        const blob = await request('preview', { data }, true);
+        const picture = create('img');
+        picture.alt = '';
+        picture.src = URL.createObjectURL(blob);
+        await picture.decode().catch(nothing);
+        URL.revokeObjectURL(picture.src);
+
+        return picture;
+    };
+    const createFigure = (picture, label) => {
+        const figure = create('figure');
+        picture.alt = label;
+        figure.append(picture, create('figcaption', '', label));
+
+        return figure;
+    };
+    const createCoveredNote = () => {
+        const note = create('div', 'strips-note strips-note--warning');
+        note.append(createIcon('fa-triangle-exclamation'), create('p', '', text('covered')));
+
+        return note;
+    };
+
+    /** Shows what is in a design file, and asks what to do with it. */
+    const askPackage = async (found) => {
+        const { data, existing, newName, isCovered, picture } = found;
+        const isOwn = existing !== null && !existing.isSeasonal;
+        let choice = isOwn ? '' : 'new';
+        const words = create('div');
+        const facts = create('p');
+        const kind = text(data.sheetMode === SHEET ? 'kind_sheet' : 'kind_strip');
+        facts.append(create('strong', '', data.name), create('br'), `${countText(data.shotCount)}, ${kind}`);
+        const dates = createDates(data.season ?? null);
+        words.append(facts, dates);
+        if (data.dates) {
+            words.append(create('p', '', text('package_date')));
+        }
+        if (isCovered) {
+            words.append(createCoveredNote());
+        }
+
+        const name = create('input');
+        Object.assign(name, { type: 'text', maxLength: 40, value: newName, id: 'strips-package-name' });
+        name.autocomplete = 'off';
+        const nameRow = create('div', 'strips-row');
+        const nameLabel = create('label', '', text(existing ? 'package_new_name' : 'name'));
+        nameLabel.htmlFor = name.id;
+        nameRow.append(nameLabel, name);
+        const update = () => {
+            const button = dialog.querySelector('[data-answer="save"]');
+            nameRow.hidden = choice !== 'new';
+            kept.hidden = choice !== 'replace';
+            button.disabled = choice === '' || (choice === 'new' && name.value.trim() === '');
+            button.textContent = text(choice === 'replace' ? 'package_replace' : 'package_add');
+        };
+        name.addEventListener('input', update);
+        if (existing?.isSeasonal) {
+            words.append(create('p', '', text('package_seasonal', existing.name)));
+        } else if (isOwn) {
+            const choices = create('fieldset', 'strips-dates');
+            choices.append(create('legend', '', text('package_exists')));
+            [
+                ['replace', text('package_choice_replace', existing.name)],
+                ['new', text('package_choice_new')]
+            ].forEach(([value, label]) => {
+                const element = create('label', 'strips-dates__choice');
+                const input = create('input');
+                Object.assign(input, { type: 'radio', name: 'strips-package', value });
+                input.addEventListener('change', () => {
+                    choice = value;
+                    update();
+                });
+                element.append(input, create('span', '', label));
+                choices.append(element);
+            });
+            words.append(choices);
+        }
+        const kept = create('p', '', text('old_kept'));
+        words.append(kept, nameRow, create('p', 'strips-hint', text('package_off')));
+        const content = create('div', 'strips-refusal strips-refusal--large');
+        content.append(createFigure(picture, text('preview_title')), words);
+        const answer = ask({
+            title: text('package_title'),
+            content,
+            buttons: [
+                ['', text('cancel'), false],
+                ['save', text('package_add'), true]
+            ]
+        });
+        update();
+        if (isOwn) {
+            dialog.querySelector('[name="strips-package"]').focus();
+        }
+        if ((await answer) !== 'save') {
+            return null;
+        }
+        if (choice === 'replace') {
+            return { data, token: existing.token, keep: '1' };
+        }
+        const next = { ...data, name: name.value.trim() };
+        if (existing) {
+            // The booth makes a new ID from the name. Versions with the same name belong together.
+            delete next.id;
+            if (data.group) {
+                next.group = next.name;
+            }
+        }
+
+        return { data: next, token: null };
+    };
+
+    const showCard = (id) =>
+        find(`#strips-cards [data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+
+    const addPackage = async (file) => {
+        const found = await sendFile(file, 'package', async (answer) => ({
+            ...answer.package,
+            picture: await loadPreview(answer.package.data)
+        }));
+        const fields = found && (await askPackage(found));
+        if (!fields) {
+            return;
+        }
+        const answer = await run(() => request('save', fields));
+        await run(loadList);
+        drawList();
+        if (!answer) {
+            return;
+        }
+        const { id, name, token } = answer.design;
+        showCard(id);
+        const next = await ask({
+            title: text(fields.token ? 'package_replaced' : 'package_added', name),
+            content: text('package_added_text'),
+            buttons: [
+                ['', text('package_later'), false],
+                ['on', text('package_turn_on'), true]
+            ]
+        });
+        if (next === 'on') {
+            await change(() => request('enable', { id, token, enabled: '1' }), 'turned_on');
+            showCard(id);
+        }
+    };
+
+    /** Another picture for a saved design. Until staff agree, only a copy of the new picture waits on the booth. */
+    const replaceTemplate = async (design, file) => {
+        const { id, name, token, data } = design;
+        const found = await sendFile(file, 'import', async ({ picture }) => {
+            const proposal = await request('propose', { id, picture: picture.name });
+
+            return {
+                ...proposal,
+                before: await loadPreview(data).catch(() => null),
+                after: await loadPreview(proposal.data)
+            };
+        });
+        if (!found) {
+            return;
+        }
+        const pictures = create('div', 'strips-compare');
+        if (found.before) {
+            pictures.append(createFigure(found.before, text('picture_before')), createIcon('fa-arrow-right'));
+        }
+        pictures.append(createFigure(found.after, text('picture_after')));
+        const answer = await ask({
+            title: text('replace_title', name),
+            content: [
+                pictures,
+                ...(found.isCovered ? [createCoveredNote()] : []),
+                text('replace_text'),
+                text('old_kept')
+            ],
+            buttons: [
+                ['', text('cancel'), false],
+                ['save', text('replace_picture'), true]
+            ]
+        });
+        if (answer === 'save') {
+            await change(() => request('save', { data: found.data, token, keep: '1' }), 'picture_replaced');
+            showCard(id);
+        }
+    };
+
+    // ---------------------------------------------------------------- a picture for the editor
+
+    /** A new design on the list, or another picture for the open one */
     const usePicture = async (file) => {
         const picture = await importFile(file);
         if (!picture) {
@@ -1840,8 +2145,13 @@ $(function () {
         if (changes.slots) {
             editor.selected = changes.slots.length ? 0 : -1;
         }
+        const isCovered = state.slots.length > 0 && state.renderLayer === OVERLAY && next.renderLayer !== OVERLAY;
         commit(changes);
-        toast(text('replaced'));
+        if (isCovered) {
+            ask({ title: text('replaced'), content: text('covered') });
+        } else {
+            toast(text('replaced'));
+        }
     };
 
     const save = async () => {
@@ -2122,8 +2432,8 @@ $(function () {
                 // Canceled with Escape
             }
         },
-        import: chooseFile,
-        replace: chooseFile,
+        import: () => chooseFile(useFile, true),
+        replace: () => chooseFile(usePicture),
         close,
         save,
         print,
@@ -2329,7 +2639,7 @@ $(function () {
         editor.group = target.value;
         refresh();
     });
-    find('#strips-file').addEventListener('change', ({ target }) => usePicture(target.files[0]));
+    find('#strips-file').addEventListener('change', ({ target }) => onFile(target.files[0]));
 
     // Files can be dropped anywhere. Without this, the browser would open them and leave the page.
     let dragDepth = 0;
@@ -2358,7 +2668,7 @@ $(function () {
         dragDepth = 0;
         showDropping(false);
         if (!dialog.open) {
-            usePicture(event.dataTransfer.files[0]);
+            useFile(event.dataTransfer.files[0]);
         }
     });
     window.addEventListener('beforeunload', (event) => {

@@ -58,6 +58,31 @@
                     entries.push(copy);
                     return { design: copy };
                 }
+                case 'enable':
+                    design.enabled = fields.enabled === '1';
+                    return { design: describe(design) };
+                case 'save': {
+                    const data = JSON.parse(fields.data);
+                    const old = entries.findIndex(({ id }) => id === data.id);
+                    const saved = describe({
+                        id: data.id ?? 'new-design',
+                        name: data.name,
+                        enabled: data.enabled,
+                        isSeasonal: false,
+                        season: data.season ?? null,
+                        reason: null,
+                        token: 'next',
+                        data,
+                        templateUrl: '../../resources/strips/summer-a/template.png'
+                    });
+                    entries.splice(old < 0 ? entries.length : old, old < 0 ? 0 : 1, saved);
+                    return { design: saved };
+                }
+                case 'propose':
+                    return {
+                        data: { ...design.data, renderLayer: 'underlay', templateImage: fields.picture },
+                        isCovered: true
+                    };
                 default:
                     return { designs: entries };
             }
@@ -69,8 +94,26 @@
             }
             const fields = Object.fromEntries(options?.body ?? new URL(url, location).searchParams);
             requests.push(fields);
+            if (['download', 'preview'].includes(fields.action)) {
+                return realFetch('../../resources/strips/summer-a/template.png');
+            }
 
             return new Response(JSON.stringify(answer(fields.action, fields)));
+        };
+        // Uploads
+        let uploadAnswer = [200, {}];
+        window.XMLHttpRequest = class extends EventTarget {
+            upload = new EventTarget();
+            open() {}
+            abort() {
+                this.dispatchEvent(new Event('abort'));
+            }
+            send(body) {
+                requests.push(Object.fromEntries(body));
+                this.status = uploadAnswer[0];
+                this.responseText = JSON.stringify(uploadAnswer[1]);
+                setTimeout(() => this.dispatchEvent(new Event('load')), 20);
+            }
         };
     </script>
     <script>
@@ -113,6 +156,7 @@
                     cameraFlip: 'off',
                     cameraRotation: '0',
                     maxBytes: 1000000,
+                    maxPackageBytes: 2000000,
                     loginUrl: '/login',
                     texts
                 });
@@ -168,8 +212,11 @@
                 check(wordsOf('summer').includes('Not today'), wordsOf('summer'));
                 all('.strips-card--seasonal').forEach((element) => {
                     const names = [...element.querySelectorAll('button')].map(({ textContent }) => textContent.trim());
-                    check(names.join() === 'Dates,Copy', 'No Edit and no Delete: ' + names);
+                    check(names.join() === 'Dates,Copy,Download', 'No Edit and no Delete: ' + names);
                 });
+
+                const frame = card('christmas-a').querySelector('.strips-card__frame');
+                check(frame.style.height === '220px', 'The preview on the card: ' + frame.style.height);
 
                 // One click for a whole season
                 season('christmas').querySelector('.strips-season__header input').click();
@@ -218,7 +265,158 @@
                     'An own design can be changed'
                 );
 
-                result.textContent = 'PASS: Staff turn on seasons, set dates, and copy the seasonal designs';
+                // Download both versions of a seasonal design, as a file or only the picture.
+                const downloads = [];
+                HTMLAnchorElement.prototype.click = function () {
+                    downloads.push(this.download);
+                };
+                button(card('christmas-a'), 'Download').click();
+                await until(() => dialog.open, 'The download opens');
+                const links = [...dialog.querySelectorAll('.strips-download button')];
+                check(
+                    links.map(({ ariaLabel }) => ariaLabel).join('|') ===
+                        ['3 photos: Design file', '3 photos: Picture only', '4 photos: Design file', '4 photos: Picture only']
+                            .map((label) => 'Maligayang Pasko, ' + label)
+                            .join('|'),
+                    'Both versions: ' + links.map(({ ariaLabel }) => ariaLabel)
+                );
+                for (const link of [links[0], links[3]]) {
+                    const count = downloads.length;
+                    link.click();
+                    await until(() => downloads.length > count && !root.matches('.is-busy'), 'Downloaded');
+                }
+                check(downloads.join() === 'strip-christmas-a-3.zip,strip-christmas-a.png', 'Files: ' + downloads);
+                check(dialog.textContent.includes('strip-christmas-a.png was downloaded'), 'It says so');
+                button(dialog, 'Close').click();
+
+                // Upload
+                const choose = (name) => {
+                    const files = new DataTransfer();
+                    files.items.add(new File(['x'], name));
+                    const input = find('#strips-file');
+                    input.files = files.files;
+                    input.dispatchEvent(new Event('change'));
+                };
+                const realClick = HTMLInputElement.prototype.click;
+                HTMLInputElement.prototype.click = function () {
+                    return this.id === 'strips-file' ? undefined : realClick.call(this);
+                };
+                const save = () => dialog.querySelector('[data-answer="save"]');
+                const waitFor = (title) =>
+                    until(() => dialog.open && dialog.querySelector('h2').textContent.includes(title), title);
+                const saves = () => requests.filter(({ action }) => action === 'save');
+                const { data } = entries.find(({ id }) => id === 'summer-b');
+                const seasonal = { id: 'summer-b', name: data.name, token: 't', enabled: false, isSeasonal: true };
+                const upload = (existing, more = {}) => {
+                    uploadAnswer = [
+                        200,
+                        { package: { data: { ...data, enabled: false }, existing, newName: 'Sunny 2', isCovered: false, ...more } }
+                    ];
+                    find('[data-action="import"]').click();
+                    choose('Strip.ZIP');
+                };
+                upload(seasonal);
+                await waitFor('Upload this design?');
+                check(!dialog.querySelector('[type=radio]') && !save().disabled, 'A seasonal one is never replaced');
+                check(dialog.querySelector('figure img').naturalWidth === 600, 'The preview');
+                const input = dialog.querySelector('#strips-package-name');
+                input.value = ' ';
+                input.dispatchEvent(new Event('input'));
+                check(save().disabled, 'It needs a name');
+                input.value = 'Beach';
+                input.dispatchEvent(new Event('input'));
+                save().click();
+                await waitFor('“Beach” is added');
+                const added = JSON.parse(saves()[0].data);
+                check(!('id' in added) && added.group === 'Beach' && !saves()[0].token, 'A new design in its own group');
+                check(added.enabled === false, 'It is off');
+                button(dialog, 'Turn on').click();
+                await until(() => entries.find(({ id }) => id === 'new-design')?.enabled, 'It is on');
+
+                // The ID exists: nothing is chosen for staff
+                upload({ ...seasonal, isSeasonal: false, token: 'abc' }, { isCovered: true });
+                await waitFor('Upload this design?');
+                check(save().disabled && dialog.textContent.includes('no see-through areas'), 'Staff have to choose');
+                dialog.querySelector('[value="replace"]').click();
+                check(save().textContent === 'Replace design' && !save().disabled, 'Replace');
+                const isShown = (words) =>
+                    [...dialog.querySelectorAll('p')].some((item) => !item.hidden && item.textContent.includes(words));
+                check(isShown('kept for 30 days in the folder private/strips/.deleted'), 'What happens to the old one');
+                dialog.querySelector('[value="new"]').click();
+                check(!isShown('kept for 30 days'), 'Nothing is replaced');
+                button(dialog, 'Cancel').click();
+                await until(() => !dialog.open, 'Canceled');
+                check(saves().length === 1, 'Cancel changes nothing');
+                upload({ ...seasonal, isSeasonal: false, token: 'abc' });
+                await waitFor('Upload this design?');
+                dialog.querySelector('[value="replace"]').click();
+                save().click();
+                await waitFor('is replaced');
+                check(saves()[1].keep === '1' && !saves()[0].keep, 'The old version is kept');
+                check(saves()[1].token === 'abc' && JSON.parse(saves()[1].data).id === 'summer-b', 'With its token');
+                button(dialog, 'Later').click();
+
+                // Refused
+                for (const [status, answer, words] of [
+                    [422, { reason: 'package_extra_file', error: 'x', detail: 'evil.php' }, '“evil.php” does not belong'],
+                    [422, { reason: 'package_newer', error: 'x' }, 'newer version'],
+                    [413, { reason: 'upload_limit', error: 'x' }, 'up to 1 MB']
+                ]) {
+                    uploadAnswer = [status, answer];
+                    choose('a.zip');
+                    await waitFor('This file cannot be used');
+                    check(dialog.textContent.includes(words), dialog.textContent);
+                    button(dialog, 'OK').click();
+                }
+                [...Object.keys(texts)]
+                    .filter((key) => key.startsWith('strips:refused_package') && !texts[key].trim())
+                    .forEach((key) => check(false, key));
+
+                // Another picture for an own design
+                uploadAnswer = [200, { picture: { name: 'template-1.png' } }];
+                const beach = () => find('#strips-cards [data-id="new-design"]');
+                button(beach(), 'Replace picture').click();
+                check(!find('#strips-file').accept.includes('zip'), 'Only pictures');
+                choose('new.png');
+                await waitFor('New picture for “Beach”?');
+                check(dialog.querySelectorAll('.strips-compare img').length === 2, 'Before and after');
+                check(dialog.textContent.includes('no see-through areas'), 'The reason for the other layer');
+                check(isShown('kept for 30 days'), 'The old version is kept, too');
+                check(saves().length === 2, 'Not saved yet');
+                save().click();
+                await until(() => saves().length === 3, 'Saved');
+                const replaced = JSON.parse(saves()[2].data);
+                check(saves()[2].keep === '1', 'The old picture is kept');
+                check(replaced.templateImage === 'template-1.png' && saves()[2].token === 'next', 'The new picture');
+
+                // A ZIP is dropped somewhere on the page.
+                uploadAnswer = [
+                    200,
+                    { package: { data: { ...data, enabled: false }, existing: null, newName: data.name, isCovered: false } }
+                ];
+                const drag = (type) => {
+                    const dataTransfer = new DataTransfer();
+                    dataTransfer.items.add(new File(['x'], 'strip-summer-b.zip', { type: 'application/zip' }));
+                    const event = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer });
+                    find('#strips-cards').dispatchEvent(event);
+
+                    return event;
+                };
+                await until(() => !dialog.open && !root.matches('.is-busy'), 'Ready again');
+                const uploads = () => requests.filter(({ action }) => action === 'package');
+                const uploadCount = uploads().length;
+                drag('dragenter');
+                check(!find('#strips-dropping').hidden, 'It shows where to drop');
+                check(drag('dragover').defaultPrevented, 'The page takes the file');
+                check(drag('drop').defaultPrevented, 'The browser does not open it');
+                await waitFor('Upload this design?');
+                check(find('#strips-dropping').hidden, 'The hint is gone');
+                check(uploads().length === uploadCount + 1, 'Sent once');
+                check(uploads().at(-1).template.name === 'strip-summer-b.zip', 'As a design file');
+                button(dialog, 'Cancel').click();
+
+                result.textContent =
+                    'PASS: Staff turn on seasons, set dates, copy, download, upload, and replace pictures';
             } catch (error) {
                 result.textContent = 'FAIL: ' + error.message;
                 throw error;

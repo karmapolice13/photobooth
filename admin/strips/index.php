@@ -12,6 +12,7 @@ use Photobooth\Service\ApplicationService;
 use Photobooth\Service\AssetService;
 use Photobooth\Service\LanguageService;
 use Photobooth\Service\StripDesignService;
+use Photobooth\Utility\DesignPackage;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\StripTemplateUtility;
@@ -32,11 +33,11 @@ try {
 }
 
 // "0" means that PHP has no limit.
-$limits = array_filter([
+$getLimit = static fn (int $limit): int => min(array_filter([
     ini_parse_quantity((string) ini_get('upload_max_filesize')),
     ini_parse_quantity((string) ini_get('post_max_size')),
-    StripTemplateUtility::MAX_FILE_BYTES,
-], static fn (int $limit): bool => $limit > 0);
+    $limit,
+], static fn (int $value): bool => $value > 0));
 $dates = [];
 foreach (array_keys(StripDesignService::DATE_FORMATS) as $format) {
     $dates[$format] = ['text' => StripDesignService::formatDate($format, new DateTimeImmutable()), 'letters' => StripDesignService::getDateLetters($format)];
@@ -48,7 +49,8 @@ $settings = [
     'language' => $config['ui']['language'],
     'cameraFlip' => $collageConfig->pictureFlip,
     'cameraRotation' => $collageConfig->pictureRotation,
-    'maxBytes' => min($limits),
+    'maxBytes' => $getLimit(StripTemplateUtility::MAX_FILE_BYTES),
+    'maxPackageBytes' => $getLimit(DesignPackage::MAX_BYTES),
     'loginUrl' => PathUtility::getPublicPath('login'),
     'texts' => array_filter($languageService->all(), static fn (string $key): bool => str_starts_with($key, 'strips:') || str_starts_with($key, 'strip_design_'), ARRAY_FILTER_USE_KEY),
 ];
@@ -91,6 +93,15 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                     <p class="strips-hint"><?= $t('menu_rule') ?> <?= $t('reload_booth') ?></p>
                 </div>
             </div>
+            <details class="strips-help" id="strips-help">
+                <summary><i class="fa fa-circle-question"></i> <?= $t('help_title') ?></summary>
+                <ol>
+                    <?php foreach (['download', 'change', 'upload'] as $step): ?>
+                        <li><strong><?= $t('help_' . $step) ?></strong> <?= $t('help_' . $step . '_text') ?></li>
+                    <?php endforeach; ?>
+                </ol>
+                <p><strong><?= $t('help_holes') ?></strong> <?= $t('help_holes_text') ?></p>
+            </details>
             <div class="strips-cards" id="strips-cards"></div>
             <section class="strips-seasonal" id="strips-seasonal" hidden>
                 <h2><?= $t('seasonal') ?></h2>
@@ -350,7 +361,7 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
         </main>
     </div>
 
-    <input type="file" id="strips-file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
+    <input type="file" id="strips-file" accept="image/png,image/jpeg,.png,.jpg,.jpeg,.zip" hidden>
     <div class="strips-dropping" id="strips-dropping" hidden><p><i class="fa fa-upload"></i> <?= $t('drop_now') ?></p></div>
     <dialog class="strips-dialog" id="strips-dialog" aria-labelledby="strips-dialog-title"></dialog>
 </div>
