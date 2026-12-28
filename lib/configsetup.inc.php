@@ -1865,6 +1865,13 @@ return [
     ],
     'print' => [
         'view' => 'basic',
+        'daily_summary' => [
+            'view' => 'basic',
+            'type' => 'button',
+            'placeholder' => 'summary:open',
+            'name' => 'DAILYSUMMARY',
+            'value' => 'daily-summary',
+        ],
         'print_method' => [
             'view' => 'basic',
             'type' => 'select',

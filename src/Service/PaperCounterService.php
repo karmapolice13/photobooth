@@ -30,6 +30,18 @@ final class PaperCounterService
     }
 
     /**
+     * For the mark on the lock of the start page, which guests can see. Never throws.
+     */
+    public function needsStaff(): bool
+    {
+        return CountStore::count('paper', static function (): bool {
+            $status = self::toStatus(CountStore::read(self::FILE));
+
+            return $status['damaged'] || in_array($status['state'], ['low', 'empty'], true);
+        }) ?? false;
+    }
+
+    /**
      * @return Status
      */
     public function setSheets(int $sheets): array

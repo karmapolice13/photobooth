@@ -1,0 +1,182 @@
+/* The daily summary in the admin panel (admin/summary), on top of admin-download.scss */
+.summary {
+  [aria-pressed='true'] {
+    color: #fff;
+    background: var(--brand-1);
+
+    &:hover {
+      background: var(--brand-1);
+    }
+  }
+
+  &[aria-busy='true'] &__result {
+    opacity: 0.5;
+  }
+
+  &__periods,
+  &__actions,
+  &__dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  &__dates {
+    gap: 1rem;
+    align-items: end;
+
+    .qr-field {
+      flex: 0 1 14rem;
+
+      input {
+        margin-bottom: 0;
+      }
+    }
+  }
+
+  &__dates-error {
+    flex-basis: 100%;
+    color: var(--bad);
+    font-weight: 700;
+  }
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.75rem;
+  }
+
+  &__damaged {
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+    padding: 0.75rem 1rem;
+    color: #5c1510;
+    background: #fdecea;
+    border-radius: 0.75rem;
+  }
+
+  &__empty {
+    padding: 3rem 1.5rem;
+    text-align: center;
+
+    i {
+      margin-bottom: 0.75rem;
+      color: var(--brand-1);
+      font-size: 2.5rem;
+    }
+  }
+
+  &__help {
+    color: var(--quiet);
+    font-size: 0.875rem;
+  }
+
+  &__totals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+
+    dt {
+      font-weight: 700;
+    }
+
+    dd:not(.summary__help) {
+      color: var(--brand-1);
+      font-size: 2.75rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+  }
+
+  &__columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+    margin-top: 1rem;
+
+    @media (max-width: 899px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &__designs {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+    outline: 0;
+
+    li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.25rem 1rem;
+    }
+
+    + .qr-button {
+      margin-top: 1rem;
+    }
+
+    ~ .summary__help {
+      margin-top: 1rem;
+    }
+  }
+
+  &__name {
+    overflow-wrap: anywhere;
+  }
+
+  &__value {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  &__track {
+    grid-column: 1 / -1;
+
+    span {
+      display: block;
+      min-width: 0.25rem;
+      height: 0.75rem;
+      background: var(--brand-1);
+      border-radius: 0 0.25rem 0.25rem 0;
+    }
+  }
+
+  &__days {
+    width: 100%;
+    margin-top: 0.5rem;
+    border-collapse: collapse;
+
+    th,
+    td {
+      padding: 0.5rem 0 0.5rem 0.75rem;
+      text-align: right;
+      border-bottom: 1px solid var(--line);
+      font-variant-numeric: tabular-nums;
+
+      &:first-child {
+        padding-left: 0;
+        text-align: left;
+      }
+    }
+
+    thead th {
+      color: var(--quiet);
+      font-size: 0.875rem;
+      vertical-align: bottom;
+    }
+
+    tbody th {
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child > * {
+      border-bottom: 0;
+    }
+  }
+}

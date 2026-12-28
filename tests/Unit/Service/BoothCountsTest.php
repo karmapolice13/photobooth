@@ -107,6 +107,23 @@ final class BoothCountsTest extends TestCase
         self::assertSame('', $this->log());
     }
 
+    public function testTheLockGetsAMarkOnlyWhileStaffHaveToDoSomething(): void
+    {
+        self::assertFalse($this->paper->needsStaff(), 'Off');
+        $this->paper->setSheets(21);
+        self::assertFalse($this->paper->needsStaff());
+        $this->print('a', 1);
+        self::assertTrue($this->paper->needsStaff(), 'Low');
+        $this->paper->setSheets(0);
+        self::assertTrue($this->paper->needsStaff(), 'Empty');
+        $this->paper->turnOff();
+        self::assertFalse($this->paper->needsStaff());
+
+        file_put_contents(CountStore::getPath('paper'), 'broken');
+        self::assertTrue($this->paper->needsStaff(), 'The number has to be entered again');
+        self::assertSame('', $this->log());
+    }
+
     public function testATakenBackPrintGivesBackWhatItTookOnce(): void
     {
         $this->paper->setSheets(1);

@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Daily summary check</title>
+    <link rel="stylesheet" href="../../resources/css/admin-download.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-summary.css" />
+    <style>
+        :root {
+            --brand-1: #3d4a00;
+            --brand-2: #efe8d3;
+        }
+        .qr-setup {
+            position: static;
+        }
+    </style>
+    <pre id="result">Running…</pre>
+    <!-- The page of admin/summary/index.php -->
+    <div class="qr-setup summary" id="summary">
+        <header class="qr-setup__bar">
+            <a class="qr-button qr-button--plain" href="../../admin#print"
+                ><i class="fa fa-arrow-left" aria-hidden="true"></i> back_to_settings</a
+            >
+            <h1>title</h1>
+        </header>
+
+        <main class="qr-setup__main">
+            <div class="summary__periods" role="group" aria-label="period">
+                <button type="button" class="qr-button qr-button--plain" data-days="1" aria-pressed="false">
+                    today
+                </button>
+                <button type="button" class="qr-button qr-button--plain" data-days="7" aria-pressed="false">
+                    days_7
+                </button>
+                <button type="button" class="qr-button qr-button--plain" data-days="30" aria-pressed="false">
+                    days_30
+                </button>
+                <button
+                    type="button"
+                    class="qr-button qr-button--plain"
+                    id="summary-own"
+                    aria-pressed="false"
+                    aria-expanded="false"
+                    aria-controls="summary-dates"
+                >
+                    own_dates
+                </button>
+            </div>
+            <form class="qr-card summary__dates" id="summary-dates" novalidate hidden>
+                <div class="qr-field">
+                    <label for="summary-from">from</label>
+                    <input type="date" id="summary-from" name="from" />
+                </div>
+                <div class="qr-field">
+                    <label for="summary-to">to</label>
+                    <input type="date" id="summary-to" name="to" />
+                </div>
+                <button type="submit" class="qr-button">show</button>
+                <p class="summary__dates-error" id="summary-dates-error" role="alert" hidden></p>
+            </form>
+
+            <div class="summary__head">
+                <h2 id="summary-range" role="status">loading</h2>
+                <div class="summary__actions" id="summary-actions" hidden>
+                    <button type="button" class="qr-button" id="summary-export">
+                        <i class="fa fa-file-arrow-down" aria-hidden="true"></i> export
+                    </button>
+                    <button type="button" class="qr-button qr-button--danger" id="summary-delete">
+                        <i class="fa fa-trash" aria-hidden="true"></i> delete
+                    </button>
+                </div>
+            </div>
+
+            <p class="summary__damaged" id="summary-damaged" hidden>
+                <i class="fa fa-triangle-exclamation" aria-hidden="true"></i> <span></span>
+            </p>
+
+            <section class="qr-card summary__empty" id="summary-empty" hidden>
+                <i class="fa fa-camera" aria-hidden="true"></i>
+                <h3>empty</h3>
+                <p>empty_text</p>
+            </section>
+
+            <div class="summary__result" id="summary-result" hidden>
+                <dl class="summary__totals">
+                    <div class="qr-card">
+                        <dt>strips</dt>
+                        <dd id="summary-strips"></dd>
+                        <dd class="summary__help"></dd>
+                    </div>
+                    <div class="qr-card">
+                        <dt>sheets</dt>
+                        <dd id="summary-sheets"></dd>
+                        <dd class="summary__help"></dd>
+                    </div>
+                    <div class="qr-card">
+                        <dt>retakes</dt>
+                        <dd id="summary-retakes"></dd>
+                        <dd class="summary__help"></dd>
+                    </div>
+                </dl>
+                <div class="summary__columns">
+                    <section class="qr-card" aria-labelledby="summary-designs-title">
+                        <h3 id="summary-designs-title">designs</h3>
+                        <ol class="summary__designs" id="summary-designs"></ol>
+                        <button
+                            type="button"
+                            class="qr-button qr-button--plain"
+                            id="summary-all-designs"
+                            hidden
+                        ></button>
+                        <p class="summary__help" id="summary-no-design" hidden></p>
+                    </section>
+                    <section class="qr-card" aria-labelledby="summary-days-title">
+                        <h3 id="summary-days-title">days</h3>
+                        <table class="summary__days">
+                            <thead>
+                                <tr>
+                                    <th scope="col">day</th>
+                                    <th scope="col">strips</th>
+                                    <th scope="col">sheets</th>
+                                    <th scope="col">retakes</th>
+                                </tr>
+                            </thead>
+                            <tbody id="summary-days"></tbody>
+                        </table>
+                    </section>
+                </div>
+            </div>
+        </main>
+        <dialog class="qr-dialog" id="summary-dialog" aria-labelledby="summary-dialog-title"></dialog>
+    </div>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const environment = { publicFolders: { api: 'api' } };
+        const csrf = { key: 'csrf', token: 'old' };
+        const toasts = [];
+        const openToast = (message) => toasts.push(message);
+        const photoboothTools = {
+            console: { log() {} },
+            refreshCsrfToken: async () => {
+                csrf.token = 'new';
+
+                return true;
+            }
+        };
+        const design = (name, strips) => ({ id: name, name, strips });
+        const day = (name, strips, sheets, retakes) => ({ day: name, strips, sheets, retakes, designs: [] });
+        const empty = { days: [], totals: { strips: 0, sheets: 0, retakes: 0, designs: [] }, damagedMonths: [] };
+        const full = {
+            days: [day('2026-12-27', 12, 1500, 2), day('2026-12-28', 1, 1, 0)],
+            totals: {
+                strips: 13,
+                sheets: 1501,
+                retakes: 2,
+                designs: [design('<b>Pasko</b>', 8), design('Classic', 4)]
+            },
+            damagedMonths: []
+        };
+        let today = '2026-12-28';
+        let summary = full;
+        let answers = [];
+        const calls = [];
+        // Behaves like api/summary.php
+        window.fetch = async (url, { method, body }) => {
+            const query = Object.fromEntries(new URL(url, location.href).searchParams);
+            const fields = Object.fromEntries(body ?? []);
+            calls.push(method === 'GET' ? query : fields);
+            const { status = 200, delay = 0, reason } = answers.shift() ?? {};
+            const data = summary;
+            await new Promise((resolve) => setTimeout(resolve, delay));
+            if (status !== 200) {
+                return new Response(JSON.stringify({ reason, error: '' }), { status });
+            }
+            if (query.format === 'csv') {
+                return new Response('Day,Strips');
+            }
+            if (method === 'POST') {
+                summary = empty;
+
+                return new Response(JSON.stringify({ deletedDays: 2 }));
+            }
+            const { from = '2026-11-29', to = today } = query;
+
+            return new Response(JSON.stringify({ today, from, to, ...data }));
+        };
+    </script>
+    <script>
+        (async function () {
+            const result = document.getElementById('result');
+            const byId = (id) => document.getElementById('summary-' + id);
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message + ' ' + JSON.stringify(calls.slice(-3)));
+                }
+            };
+            const wait = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
+            const press = async (button) => {
+                button.click();
+                await wait();
+            };
+            const period = (days) => document.querySelector(`[data-days="${days}"]`);
+            const answer = (value) =>
+                press(byId('dialog').querySelectorAll('.qr-dialog__buttons button')[value ? 1 : 0]);
+            const range = () => calls.at(-1).from + ' ' + calls.at(-1).to;
+
+            try {
+                const { default: texts } = await import('../../resources/lang/en.json', { with: { type: 'json' } });
+                document.getElementById('summary').dataset.settings = JSON.stringify({ loginUrl: 'login', texts });
+                const script = document.createElement('script');
+                script.src = '../../assets/js/admin/summary.js';
+                document.body.append(script);
+                await new Promise((resolve) => (script.onload = resolve));
+                await wait();
+
+                check(range() === '2026-12-22 2026-12-28', 'It starts with 7 days of the booth, not of the browser');
+                check(period(7).getAttribute('aria-pressed') === 'true' && !byId('result').hidden, 'And shows them');
+                check(byId('strips').textContent === '13' && byId('sheets').textContent === '1,501', 'The totals');
+                const bars = [...byId('designs').querySelectorAll('.summary__track span')].map(
+                    (bar) => bar.style.width
+                );
+                check(bars.join() === '100%,50%', 'Bars: ' + bars);
+                check(
+                    byId('designs').textContent.includes('<b>Pasko</b>8 strips'),
+                    'Names are plain text, with a number'
+                );
+                check(byId('no-design').textContent === '1 strip without a design', 'Strips without a design');
+                const rows = [...byId('days').rows].map((row) => row.textContent);
+                check(rows[0] === 'Today110' && rows[1].endsWith('121,5002'), 'The newest day first: ' + rows);
+
+                // Periods, also after midnight and with a slow old answer
+                await press(period(1));
+                check(range() === '2026-12-28 2026-12-28', 'Today is one day');
+                await press(period(30));
+                check(range() === '2026-11-29 2026-12-28', '30 days');
+                today = '2026-12-29';
+                await press(period(1));
+                check(range() === '2026-12-29 2026-12-29', 'The booth has a new day');
+                today = '2026-12-28';
+                answers = [{ delay: 80 }];
+                period(30).click();
+                period(7).click();
+                await wait(150);
+                check(period(7).getAttribute('aria-pressed') === 'true', 'The last button counts');
+                check(byId('from').value === '2026-12-22', 'An old answer does not replace it');
+
+                // Own dates
+                await press(byId('own'));
+                check(!byId('dates').hidden && document.activeElement === byId('from'), 'The dates open');
+                check(byId('from').max === '2026-12-28', 'No days in the future');
+                const show = byId('dates').querySelector('button');
+                const count = calls.length;
+                byId('from').value = '2026-12-05';
+                byId('to').value = '2026-12-01';
+                await press(show);
+                check(byId('dates-error').textContent.includes('must not be after'), 'The wrong order');
+                byId('from').value = '';
+                await press(show);
+                check(byId('dates-error').textContent.includes('both days') && calls.length === count, 'A missing day');
+                byId('from').value = '2026-12-01';
+                byId('to').value = '2026-12-01';
+                await press(show);
+                check(range() === '2026-12-01 2026-12-01' && byId('dates-error').hidden, 'One day of my own');
+                check(byId('own').getAttribute('aria-pressed') === 'true', 'The button is on');
+
+                // Export
+                let saved = null;
+                HTMLAnchorElement.prototype.click = function () {
+                    saved = this.download;
+                };
+                await press(byId('export'));
+                check(
+                    calls.at(-1).format === 'csv' && saved === 'booth-summary-2026-12-01-to-2026-12-01.csv',
+                    'The file'
+                );
+                check(toasts.at(-1).includes(saved), 'Where it is');
+                answers = [{ status: 401, reason: 'login' }];
+                await press(byId('export'));
+                check(byId('dialog').querySelector('a')?.getAttribute('href') === 'login', 'A link to the login');
+                await answer(false);
+
+                // Damaged month
+                summary = { ...full, damagedMonths: ['2026-12'] };
+                await press(period(7));
+                check(byId('damaged').textContent.includes('December 2026'), 'The damaged month has a name');
+
+                // Delete
+                await press(byId('delete'));
+                const question = byId('dialog').textContent;
+                check(question.includes('2 days with 13 strips, 1,501 printed sheets, and 2 retakes'), question);
+                check(question.includes('Photos, strip designs') && question.includes('whole month'), 'What stays');
+                check(document.activeElement.textContent === 'Cancel', 'The safe answer has the focus');
+                await answer(false);
+                check(!calls.some(({ action }) => action), 'Nothing is deleted');
+                await press(byId('delete'));
+                answers = [{ status: 403, reason: 'csrf' }];
+                await answer(true);
+                const sent = calls.filter(({ action }) => action === 'delete');
+                check(
+                    sent.length === 2 && sent[1].csrf === 'new' && sent[1].from === '2026-12-22',
+                    'An old token is renewed'
+                );
+                check(toasts.at(-1) === '2 days deleted', 'It says so');
+                check(!byId('empty').hidden && byId('result').hidden && byId('actions').hidden, 'The empty page');
+                check(document.activeElement === period(1), 'The focus is not lost');
+
+                // Only a damaged file is left
+                summary = { ...empty, damagedMonths: ['2026-12'] };
+                await press(period(30));
+                check(byId('export').hidden && !byId('actions').hidden, 'It can still be deleted');
+                await press(byId('delete'));
+                check(!byId('dialog').textContent.includes('0 days'), 'Without empty numbers');
+                await answer(false);
+
+                // Many designs
+                const many = Array.from({ length: 11 }, (_, i) => design('D' + i, 11 - i));
+                summary = { ...full, totals: { ...full.totals, strips: 66, designs: many } };
+                await press(period(7));
+                check(byId('designs').children.length === 8 && byId('no-design').hidden, 'The first 8 designs');
+                check(byId('all-designs').textContent === 'Show all 11 designs', 'And a button');
+                await press(byId('all-designs'));
+                check(byId('designs').children.length === 11 && byId('all-designs').hidden, 'All designs');
+
+                // Problems of the booth
+                answers = [{ status: 500, reason: 'server' }];
+                await press(period(1));
+                check(byId('dialog').textContent.includes('booth has a problem'), 'A problem in plain words');
+                await answer(false);
+                check(period(7).getAttribute('aria-pressed') === 'true' && !byId('result').hidden, 'The old days stay');
+                window.fetch = async () => {
+                    throw new TypeError('No connection');
+                };
+                await press(period(1));
+                check(byId('dialog').textContent.includes('did not answer'), 'The booth is off');
+                await answer(false);
+
+                document.querySelectorAll('.qr-button, input').forEach((element) => {
+                    const { height } = element.getBoundingClientRect();
+                    check(height === 0 || height >= 44, element.textContent + ' is only ' + height + ' px');
+                });
+                result.textContent = 'PASS: The daily summary shows, exports, and deletes, and explains every problem';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+            }
+        })();
+    </script>
+</html>
