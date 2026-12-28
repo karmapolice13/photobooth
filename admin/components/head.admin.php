@@ -19,9 +19,9 @@ $assetService = AssetService::getInstance();
     <title><?=$pageTitle ?></title>
 
     <!-- Favicon + Android/iPhone Icons -->
-    <link rel="apple-touch-icon" sizes="180x180" href="<?=$assetService->getUrl('resources/img/apple-touch-icon.png')?>">
-    <link rel="icon" type="image/png" sizes="32x32" href="<?=$assetService->getUrl('resources/img/favicon-32x32.png')?>">
-    <link rel="icon" type="image/png" sizes="16x16" href="<?=$assetService->getUrl('resources/img/favicon-16x16.png')?>">
+    <link rel="apple-touch-icon" sizes="180x180" href="<?=$assetService->getUrl('resources/img/brand/icon-180.png')?>">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?=$assetService->getUrl('resources/img/brand/icon-32.png')?>">
+    <link rel="icon" type="image/png" sizes="16x16" href="<?=$assetService->getUrl('resources/img/brand/icon-16.png')?>">
     <link rel="manifest" href="<?=$assetService->getUrl('resources/img/site.webmanifest')?>">
     <link rel="mask-icon" href="<?=$assetService->getUrl('resources/img/safari-pinned-tab.svg')?>" color="#5bbad5">
 

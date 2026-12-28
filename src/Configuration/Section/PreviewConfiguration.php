@@ -17,6 +17,7 @@ final class PreviewConfiguration
                     ->defaultValue('none')
                     ->end()
                 ->booleanNode('camTakesPic')->defaultValue(false)->end()
+                ->booleanNode('detect_sleep')->defaultValue(false)->end()
                 ->enumNode('style')
                     ->values(['none', 'device_cam', 'url'])
                     ->defaultValue('none')

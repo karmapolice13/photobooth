@@ -44,6 +44,38 @@ final class ConfigurationServiceTest extends TestCase
         }
     }
 
+    public function testBrandDefaultsUseBundledFilesAndKeepSavedValues(): void
+    {
+        $oldRoot = PathUtility::$rootPathCache;
+        $root = sys_get_temp_dir() . '/photobooth-config-' . bin2hex(random_bytes(6));
+        mkdir($root . '/config', 0700, true);
+        $file = $root . '/config/my.config.inc.php';
+        PathUtility::$rootPathCache = $root . DIRECTORY_SEPARATOR;
+
+        try {
+            file_put_contents($file, "<?php return ['colors' => ['primary' => '#123456'], 'screensaver' => ['enabled' => false]];");
+            $config = (new ConfigurationService())->getConfiguration();
+
+            self::assertSame('#123456', $config['colors']['primary']);
+            self::assertFalse($config['screensaver']['enabled']);
+            self::assertSame('#3c4c03', $config['colors']['panel']);
+            $brandFiles = [
+                $config['logo']['path'],
+                $config['background']['defaults'],
+                $config['screensaver']['image_source'],
+            ];
+            foreach ($brandFiles as $path) {
+                self::assertStringStartsWith('resources/img/brand/', ltrim($path, '/'));
+                self::assertFileExists(dirname(__DIR__, 3) . '/' . ltrim($path, '/'));
+            }
+        } finally {
+            PathUtility::$rootPathCache = $oldRoot;
+            unlink($file);
+            rmdir($root . '/config');
+            rmdir($root);
+        }
+    }
+
     public function testStaleFormCannotOverwriteAChangeWithTheSameTimestamp(): void
     {
         $oldRoot = PathUtility::$rootPathCache;

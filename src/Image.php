@@ -3,6 +3,7 @@
 namespace Photobooth;
 
 use GdImage;
+use Photobooth\Enum\FolderEnum;
 use Photobooth\Enum\ImageFilterEnum;
 use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Utility\FontUtility;
@@ -314,9 +315,53 @@ class Image
         if ($naming === 'dateformatted') {
             $name = date('Ymd_His') . $ext;
         } else {
-            $name = md5(microtime()) . $ext;
+            $name = bin2hex(random_bytes(16)) . $ext;
         }
         return $name;
+    }
+
+    /**
+     * Creates a filename that no other photo uses, even when several devices
+     * take photos at the same time. Date-based names get a counter on a clash.
+     */
+    public static function createUniqueFilename(string $naming = 'random', string $ext = '.jpg', string $prefix = ''): string
+    {
+        if ($naming !== 'dateformatted') {
+            return $prefix . self::createNewFilename($naming, $ext);
+        }
+
+        $lock = @fopen(PathUtility::getAbsolutePath('var/run/last_filename'), 'c+b');
+        if ($lock === false || !flock($lock, LOCK_EX)) {
+            throw new \Exception('Failed to reserve a filename.');
+        }
+        try {
+            $date = self::createNewFilename($naming, '');
+            $base = $prefix . $date;
+            [$lastDate, $lastNumber] = explode('|', (string) stream_get_contents($lock)) + ['', '0'];
+            $number = $lastDate === $date ? (int) $lastNumber + 1 : 1;
+            while (self::isFilenameTaken($name = $number > 1 ? $base . '_' . $number : $base)) {
+                $number++;
+            }
+            rewind($lock);
+            ftruncate($lock, 0);
+            fwrite($lock, $date . '|' . $number);
+
+            return $name . $ext;
+        } finally {
+            fclose($lock);
+        }
+    }
+
+    private static function isFilenameTaken(string $name): bool
+    {
+        foreach ([FolderEnum::IMAGES, FolderEnum::TEMP, FolderEnum::KEYING] as $folder) {
+            // A collage has only numbered files until it is processed.
+            if (glob($folder->absolute() . DIRECTORY_SEPARATOR . $name . '[.-]*')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

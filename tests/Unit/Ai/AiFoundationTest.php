@@ -88,12 +88,6 @@ class AiFoundationTest extends TestCase
         ], $guard->resolve('https://internal.example.com:8443/v1'));
     }
 
-    public function testSettingsEndpointScrubsAiApiKey(): void
-    {
-        $source = (string) file_get_contents(dirname(__DIR__, 3) . '/api/settings.php');
-        $this->assertStringContainsString("\$config['ai']['api_key'] = 'secret';", $source);
-    }
-
     public function testApiKeyMissingAndSet(): void
     {
         $prev = getenv(ApiKey::ENV_NAME);

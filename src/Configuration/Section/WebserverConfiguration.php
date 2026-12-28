@@ -18,6 +18,8 @@ final class WebserverConfiguration
                 ->scalarNode('ssid')
                     ->defaultValue('Photobooth')
                     ->end()
+                ->booleanNode('wifi_qr')->defaultValue(false)->end()
+                ->scalarNode('wifi_password')->defaultValue('')->end()
                 ->scalarNode('url')
                     ->defaultValue('http://' . trim(Environment::getIp()) . $assetService->getUrl(''))
                     ->end()

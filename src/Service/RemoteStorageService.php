@@ -105,6 +105,53 @@ class RemoteStorageService
         $this->filesystem->write($location, $contents);
     }
 
+    /**
+     * Upload a finished photo. A failure is logged and never thrown, because
+     * the photo is already saved locally.
+     */
+    public function uploadPhoto(string $name, string $imageFile, string $thumbFile): bool
+    {
+        try {
+            $this->upload($name, $imageFile, $thumbFile, $this->getStorageFolder());
+
+            return true;
+        } catch (\Throwable $e) {
+            $this->logger->error('Upload failed, the photo is only stored locally.', [
+                'file' => $name,
+                'error' => $e->getMessage(),
+            ]);
+
+            return false;
+        }
+    }
+
+    /**
+     * @throws \Throwable when the photo could not be uploaded
+     */
+    public function upload(string $name, string $imageFile, string $thumbFile, string $folder): void
+    {
+        foreach (['images' => $imageFile, 'thumbs' => $thumbFile] as $type => $file) {
+            if ($type === 'thumbs' && !is_file($file)) {
+                continue;
+            }
+            $contents = file_get_contents($file);
+            if ($contents === false || $contents === '') {
+                throw new \RuntimeException('Failed to read ' . $name);
+            }
+            $this->write($folder . '/' . $type . '/' . $name, $contents);
+        }
+        // The page is made from the current settings. A photo of an earlier event must not change its page.
+        if ($this->config['create_webpage'] && $folder === $this->getStorageFolder()) {
+            $this->createWebpage();
+        }
+    }
+
+    public function deletePhoto(string $name, string $folder): void
+    {
+        $this->delete($folder . '/images/' . $name);
+        $this->delete($folder . '/thumbs/' . $name);
+    }
+
     public function delete(string $location): void
     {
         $this->logger->debug('Deleting...', [$location]);
@@ -151,6 +198,7 @@ class RemoteStorageService
                 'username' => $config['username'],
                 'password' => $config['password'],
                 'port' => $config['port'],
+                'timeout' => 20,
             ])
         );
     }

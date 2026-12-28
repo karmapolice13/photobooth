@@ -17,6 +17,48 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 **Features**
 
+- Calmer guest screens in one booth font: a large **Tap to start** button under the logo, messages on a dark label at the edge of the live picture, **Looks good** and **Start over** on the photo review, and a result page with a large **Print** button. The result page has a plain background instead of the blurred photo, and buttons that are turned off leave no gap. Other languages show the new labels in English until they are translated.
+- Show the countdown as a ring in the corner, and the photos of a collage as a filmstrip along the lower edge.
+- Set a longer countdown before the first photo of a collage. Until it is set, all photos use the same countdown.
+- **Print automatically** now also works with filters. Each finished picture is printed once, without the filter that guests may choose afterwards.
+- Limit the prints of each guest. A session ends with **Done**, after canceling, or when the booth goes back to the start by itself, but not with a reload or **Retake**. Reprints from the staff panel do not count.
+- The print settings show how many prints were made. A reset sets the counter to 0, unlocks printing, and keeps the print list as `data/printed-<date>.csv`.
+- The server refuses more copies than allowed, and guests are only offered copies that the limits still allow. Parallel prints are counted correctly.
+- A print that fails before it reaches the printer no longer counts, and guests are asked to call the staff.
+- Fixed the print limit on Windows, which locked printing after the first print.
+- `api/print.php` closes the PHP session before it prints, so other requests do not wait. A custom `private/api/print.php` can no longer change `$_SESSION`.
+- Guests can leave the capture screen with the **X** or the Escape key. They are asked first if photos were already taken. In a retake, the old photo is kept.
+- **Done** on the result page goes back to the start. **Retake** starts a new strip and keeps the finished one.
+- Open the staff panel with a small lock on the start page, and end the staff session with **Lock**. The hidden corner still works.
+- Hide the QR code button on the result page when phones cannot open the code.
+- The result picture fills its space by default (100% instead of 60%). A size saved in the admin panel is kept.
+- Send the processing request again when the connection was lost for a moment.
+- **Update booth** on the Windows desktop looks for a new release, compares its checksum, and installs it after a confirmation. Photos and settings stay, and the old version comes back if the new one does not work. `previous-booth.cmd` goes back one version.
+- The version check in the admin panel asks this fork and says so when there is no internet. Releases carry their real version number and a SHA-256 file.
+- Fixed `view.php` and `package-lock.json` missing from release packages. `view.php` is the page behind the QR code.
+- Optional staff panel behind a PIN: tap the hidden corner of the start page six times to restart or choose the camera, print one of the last photos again, send waiting uploads and e-mails, or reload the booth. Turn it on under **Admin → Login**.
+- Recover from a missing, busy, blocked or frozen device cam. Guests see what is wrong, and an unplugged camera continues by itself, also during a collage.
+- Choose the device cam of a booth on the preview test page.
+- Print 4x6 inch sheets at 300 DPI. Single 2x6 inch strips are printed twice per sheet for printers that cut them, and can use their own printer entry. The new layout `1x4-02` has even margins.
+- Print from the browser, without a dialog when it runs with `--kiosk-printing`.
+- Optionally pause while a DSLR used as a webcam is asleep and only sends a still picture.
+- Windows setup script that installs the booth with a double-click, plus launchers, a backup, and an update helper in `resources/windows/`.
+- Offline cache for the booth on `localhost` or over HTTPS. If the web server does not answer, guests see a branded waiting page and the booth continues by itself. Photos, settings, and private files are never stored in the browser.
+- Optionally show all photos of a collage before it is made, so guests can take single photos again. This also works when the collage is taken without interruption. If nobody touches the screen, the collage is made by itself.
+- Fixed **Retake** after the last photo of a collage, which did nothing.
+- Set the network address of the booth, so QR codes open on phones while the booth itself runs on `localhost`. The admin panel says when phones cannot open the code.
+- Optionally show a second QR code that lets guests join the Wi-Fi. The Wi-Fi name moved from **General** to **QR Code**.
+- Uploads and e-mails wait in an outbox and are sent again when the internet is back. Guests no longer wait for them. The debug panel shows what is waiting.
+- Fixed the e-mail security setting, which was ignored. `SSL` now works, and `TLS` now requires an encrypted connection.
+- Process photos while the shutter animation plays, and process a continuous collage right after its last shot.
+- Returning to the start page reuses downloaded files. The reload button and key still download everything again.
+- The browser only receives the settings it needs. Commands, server paths, access rules, mail and FTP details stay on the server. Custom scripts that read them from `config` need to be adjusted.
+- Keep the device cam open between the shots of a collage, retakes, and the next guest, and close it after 3 minutes. A camera that starts slowly no longer repeats a whole countdown without a message.
+- The staff panel notices a camera that is asleep or frozen.
+- The booth stays responsive while a photo is taken or processed. Repeated requests return the same photo or collage, and the single photos are only removed once the collage is saved.
+- Deleting photos and uploading selfies now follow the login protection of the start page. Custom scripts that call these endpoints need the CSRF token.
+- Turn on OPcache in the Windows `php.ini`, and look up the Git version only where it is shown.
+- Use the Sulyap Talâ logo, colours, app icon and idle screen by default. Settings already changed in the admin panel are kept.
 - Add AI theme support, with optional source image uploads for style previews.
 - Add selectable AI style sort order (`manual`, `name`, `most_used`, `last_used`, `random`, `enabled_first`) with style pinning, persistent usage tracking in `var/ai-jobs/usage.json`, and automatic switch to `manual` on drag or arrow reordering.
 - Add an optional AI button in the gallery viewer to apply styles using pre-processed originals from `tmp`.
@@ -45,6 +87,14 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 **Bug fixes**
 
+- Photobooth no longer ends up on a browser error page when it reloads while the server is unreachable. It shows a reconnecting message and continues once the server is back.
+- Restart when guests leave an unfinished collage. The time can be changed under **Admin → Collage** (default 120 seconds, `0` = disabled).
+- Logs can no longer be opened in a browser. They moved from `var/log/*.log` to `var/log/*.log.php`, and existing logs are moved automatically. The debug panel shows them as before. Session tokens are no longer logged.
+- Stored e-mail addresses can no longer be opened in a browser. The list moved from `data/mail-adresses.txt` to `data/mail-adresses.php`, and existing lists are moved automatically. The admin panel now shows the correct number of stored addresses.
+- Retrying a capture after a lost response returns the first photo instead of taking a second one.
+- Photos taken by several devices in the same second no longer overwrite each other. Date-based names get a counter (for example `20260101_120000_2.jpg`) when needed.
+- Reject empty or damaged photos from the device camera instead of saving them.
+- A failed FTP or SFTP upload no longer shows an error for a photo that was saved. The failure is logged in the remote storage log.
 - Windows: normalize path separators and use case-insensitive root matching in `PathUtility`, and resolve symlinked `private/collage/layouts` directories with `realpath()` (@reloxx13).
 - Validate each file separately when an admin upload batch contains duplicate filenames.
 - Collage shot previews now follow the live preview rotation.

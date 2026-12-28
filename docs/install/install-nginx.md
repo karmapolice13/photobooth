@@ -45,6 +45,13 @@ It should look like this:
 ```
 
 
+NGINX ignores the `.htaccess` files that Photobooth uses to block internal folders. Add this inside the same `server { }` block, above `location ~ \.php$`. If Photobooth is installed in a subfolder, put the subfolder in front, for example `^/photobooth/(var|config|vendor)/`:
+```
+location ~ ^/(var|config|vendor)/ {
+        deny all;
+}
+```
+
 Test the config once `/etc/nginx/sites-enabled/default` was changed:
 ```
 sudo /usr/sbin/nginx -t -c /etc/nginx/nginx.conf &>/dev/null && echo 'config test ok' || echo 'config test failed'

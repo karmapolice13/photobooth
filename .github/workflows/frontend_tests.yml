@@ -1,0 +1,56 @@
+name: Frontend tests
+
+on:
+  push:
+    branches:
+      - dev
+      - stable4
+  pull_request:
+    branches:
+      - dev
+      - stable4
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install modules
+        run: npm ci
+
+      - name: ESLint
+        run: npm run eslint
+
+      - name: Node tests
+        run: npm run test:js
+
+      # Some browser tests check the compiled styles.
+      - name: Build styles
+        run: npm run build:sass
+
+      # Uses the Chrome that is already on the runner.
+      - name: Install Playwright
+        run: npm install --no-save --ignore-scripts playwright@1.63.0
+
+      - name: Browser tests
+        run: npm run test:browser
+        env:
+          BROWSER_CHANNEL: chrome

@@ -27,3 +27,7 @@ From the project root run:
 In **Admin → Frontpage**, enable the QR code and enter the full URL that guests should open. The card overlays the start screen. Choose a corner clear of the logo and controls, and optionally enter a short caption. An empty URL hides the QR code.
 
 If you use `private/components/stage.start.php`, include `template/components/start.qr.php` as a direct child of `.stage--start` next to the logo and `.stage-inner` to use the built-in layout.
+
+## Staff lock on the start screen
+
+With the staff panel turned on, a small lock appears in a free corner of the start screen. If you use `private/components/stage.start.php`, include `template/components/start.stafflock.php` as a direct child of `.stage--start` to show it. The hidden corner works without it.

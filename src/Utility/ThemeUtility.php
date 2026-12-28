@@ -14,6 +14,19 @@ class ThemeUtility
         return SlugUtility::create('event ' . $name);
     }
 
+    /**
+     * True for layouts that end up as 2x6 inch photo strips, one or two of them on a sheet.
+     *
+     * @param array<string,mixed> $config
+     */
+    public static function isStripLayout(array $config): bool
+    {
+        $layout = $config['collage']['layout'] ?? '';
+        $layout = $layout instanceof \BackedEnum ? (string) $layout->value : (string) $layout;
+
+        return empty($config['collage']['allow_selection']) && preg_match('/^(1x4|2x4|2x3)/', $layout) === 1;
+    }
+
     public static function renderCustomUserStyle(array $config): string
     {
         $backgroundDefault = $config['background']['defaults'] ?? '';
@@ -39,7 +52,7 @@ class ThemeUtility
             '--background-chroma'  => $backgroundChromaCss,
             '--background-preview' => $config['preview']['url'] ?? '__UNSET__',
             '--preview-rotation' => $config['preview']['rotation'] ?? '__UNSET__',
-            '--ui-scale-result' => $config['ui']['scale_resultImage'] ? 'auto ' . $config['ui']['scale_resultImage'] . '%' : '__UNSET__',
+            '--ui-scale-result' => $config['ui']['scale_resultImage'] ? $config['ui']['scale_resultImage'] . '%' : '__UNSET__',
         ];
 
         $fontCss = '';

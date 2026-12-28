@@ -10,21 +10,27 @@ use Photobooth\Rembg;
 use Photobooth\Enum\FolderEnum;
 use Photobooth\Enum\ImageFilterEnum;
 use Photobooth\Processor\ImageProcessor;
+use Photobooth\Service\CaptureResultService;
 use Photobooth\Service\DatabaseManagerService;
+use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
+use Photobooth\Service\OutboxService;
 use Photobooth\Service\RemoteStorageService;
+use Photobooth\Utility\FileLock;
 use Photobooth\Utility\ImageUtility;
+use Photobooth\Utility\JpegUtility;
 use Photobooth\Utility\PathUtility;
 
 header('Content-Type: application/json');
 
 checkCsrfOrFail($_POST);
+// Other requests of the booth must not wait until the photo is ready.
+session_write_close();
 
 $logger = LoggerService::getInstance()->getLogger('main');
 $logger->debug(basename($_SERVER['PHP_SELF']));
 
 $database = DatabaseManagerService::getInstance();
-$remoteStorage = RemoteStorageService::getInstance();
 
 $processor = null;
 
@@ -59,6 +65,9 @@ try {
     } elseif (!empty($_POST['filter'])) {
         $vars['imageFilter'] = ImageFilterEnum::tryFrom($_POST['filter']);
     }
+
+    // Held until the request ends
+    $photoLock = FileLock::acquireForPhoto($vars['fileName']);
 } catch (\Exception $e) {
     // Handle the exception
     $logger->error($e->getMessage(), $_POST);
@@ -72,6 +81,30 @@ $vars['isChroma'] = $_POST['style'] === 'chroma';
 
 $vars['srcImages'] = [];
 $vars['srcImages'][] = $vars['fileName'];
+
+// A repeated request returns the photo or strip that is already there
+$captureResults = new CaptureResultService();
+$requestedFile = $vars['fileName'];
+$processRequest = [
+    'style' => $vars['style'],
+    'filter' => $_POST['filter'] ?? null,
+    'collageLayout' => $vars['isCollage'] ? $config['collage']['layout'] : null,
+];
+$sources = [FolderEnum::TEMP->absolute() . DIRECTORY_SEPARATOR . $vars['fileName']];
+if ($vars['isCollage']) {
+    [$sources] = Collage::getCollageFiles($config['collage'], $sources[0], $vars['fileName'], []);
+}
+$canProcess = array_filter($sources, is_file(...)) === $sources;
+$repeatedResult = $captureResults->findProcessed($requestedFile, $processRequest, (float) $_SERVER['REQUEST_TIME_FLOAT'], $canProcess);
+if ($repeatedResult !== null) {
+    $folder = $vars['isChroma'] ? FolderEnum::KEYING : FolderEnum::IMAGES;
+    if (is_file($folder->absolute() . DIRECTORY_SEPARATOR . $vars['fileName'])) {
+        $logger->debug('Repeated request, returning the first result.', $repeatedResult);
+        echo json_encode($repeatedResult);
+        exit();
+    }
+}
+$processedFiles = [];
 
 $applyEffectsPath = PathUtility::getAbsolutePath('private/api/applyEffects.php');
 if (is_file($applyEffectsPath)) {
@@ -125,6 +158,7 @@ try {
         if (!$imageResource) {
             throw new \Exception('Error creating image resource.');
         }
+        $loadedResource = $imageResource;
 
         if ($processor !== null && method_exists($processor, 'preImageProcessing')) {
             [$imageHandler, $vars, $config, $imageResource] = $processor->preImageProcessing($imageHandler, $vars, $config, $imageResource);
@@ -213,6 +247,8 @@ try {
             [$imageHandler, $vars, $config, $imageResource] = $processor->postImageProcessing($imageHandler, $vars, $config, $imageResource);
         }
 
+        // Resizing the copies below must not count as a change of the photo.
+        $isModified = $imageHandler->imageModified;
         if ($config['keying']['enabled'] || $vars['isChroma']) {
             $chroma_size = intval(substr($config['keying']['size'], 0, -2));
             $chromaCopyResource = $imageHandler->resizeImage($imageResource, $chroma_size);
@@ -228,6 +264,7 @@ try {
                 unset($chromaCopyResource);
             }
         }
+        $imageHandler->imageModified = $isModified;
 
         if ($config['textonpicture']['enabled'] && (!$vars['isCollage'] && !$vars['isChroma'] || $vars['editSingleCollage'])) {
             $scale = isset($originalWidth) ? imagesx($imageResource) / $originalWidth : 1.0;
@@ -236,6 +273,8 @@ try {
                 throw new \Exception('Error applying text to image resource.');
             }
         }
+
+        $isModified = $imageHandler->imageModified;
 
         // image scale, create thumbnail
         $thumb_size = intval(substr($config['picture']['thumb_size'], 0, -2));
@@ -254,37 +293,43 @@ try {
         }
 
         $imageHandler->jpegQuality = $config['jpeg_quality']['image'];
-        if ($imageHandler->imageModified || ($config['jpeg_quality']['image'] >= 0 && $config['jpeg_quality']['image'] < 100)) {
-            if (!$imageHandler->saveJpeg($imageResource, $vars['resultFile'])) {
-                throw new \Exception('Failed to save image.');
-            }
-            // preserve jpeg meta data
-            if ($config['picture']['preserve_exif_data'] && $config['commands']['exiftool']) {
-                try {
-                    $cmd = sprintf($config['commands']['exiftool'], $vars['tmpFile'], $vars['resultFile']);
-                    $cmd .= ' 2>&1'; //Redirect stderr to stdout, otherwise error messages get lost.
-
-                    exec($cmd, $output, $returnValue);
-
-                    if ($returnValue) {
-                        $errorData = [
-                            'error' => 'exiftool returned with an error code',
-                            'cmd' => $cmd,
-                            'returnValue' => $returnValue,
-                            'output' => $output,
-                        ];
-                        $logger->error('exiftool returned with an error code', $errorData);
-                    }
-                } catch (\Exception $e) {
-                    $logger->error($e->getMessage());
-                }
-            }
-        } else {
+        // Encoding a full-size photo again takes long, so copy it if nothing changed.
+        // A custom processor may change it without saying so.
+        $canCopy = !$isModified
+            && $processor === null
+            && $imageResource === $loadedResource
+            && $config['jpeg_quality']['image'] === 100
+            && JpegUtility::isPlain($vars['tmpFile']);
+        if ($canCopy) {
             if (!copy($vars['tmpFile'], $vars['resultFile'])) {
                 throw new \Exception('Failed to copy photo.');
             }
+            ImageMetadataCacheService::getInstance()->set($vars['resultFile'], imagesx($imageResource), imagesy($imageResource));
+        } elseif (!$imageHandler->saveJpeg($imageResource, $vars['resultFile'])) {
+            throw new \Exception('Failed to save image.');
         }
-        unset($imageResource);
+        // preserve jpeg meta data
+        if ($config['picture']['preserve_exif_data'] && $config['commands']['exiftool']) {
+            try {
+                $cmd = sprintf($config['commands']['exiftool'], $vars['tmpFile'], $vars['resultFile']);
+                $cmd .= ' 2>&1'; //Redirect stderr to stdout, otherwise error messages get lost.
+
+                exec($cmd, $output, $returnValue);
+
+                if ($returnValue) {
+                    $errorData = [
+                        'error' => 'exiftool returned with an error code',
+                        'cmd' => $cmd,
+                        'returnValue' => $returnValue,
+                        'output' => $output,
+                    ];
+                    $logger->error('exiftool returned with an error code', $errorData);
+                }
+            } catch (\Exception $e) {
+                $logger->error($e->getMessage());
+            }
+        }
+        unset($imageResource, $loadedResource);
 
         // insert into database
         if ($config['database']['enabled']) {
@@ -295,10 +340,11 @@ try {
 
         // Store images on remote storage
         if ($config['ftp']['enabled']) {
-            $remoteStorage->write($remoteStorage->getStorageFolder() . '/images/' . $vars['singleImageFile'], (string) file_get_contents($vars['resultFile']));
-            $remoteStorage->write($remoteStorage->getStorageFolder() . '/thumbs/' . $vars['singleImageFile'], (string) file_get_contents($vars['thumbFile']));
-            if ($config['ftp']['create_webpage']) {
-                $remoteStorage->createWebpage();
+            if ($vars['isChroma'] && $config['keying']['show_all'] === false) {
+                // The local copy is removed below, so this one cannot wait in the outbox.
+                RemoteStorageService::getInstance()->uploadPhoto($vars['singleImageFile'], $vars['resultFile'], $vars['thumbFile']);
+            } else {
+                OutboxService::getInstance()->addUpload($vars['singleImageFile']);
             }
         }
 
@@ -313,9 +359,7 @@ try {
             || (!$vars['isCollage'] && !$vars['isChroma'] && (!array_key_exists('enable_picture', $config['ai']) || !empty($config['ai']['enable_picture'])))
         );
         if (!$config['picture']['keep_original'] && !$aiKeepTmp) {
-            if (!unlink($vars['tmpFile'])) {
-                $imageHandler->addErrorData('Warning: Failed to remove temporary photo.');
-            }
+            $processedFiles[] = $vars['tmpFile'];
         }
 
         if ($_POST['style'] === 'chroma' && $config['keying']['show_all'] === false) {
@@ -325,6 +369,13 @@ try {
             if (!unlink($vars['thumbFile'])) {
                 $imageHandler->addErrorData('Warning: Failed to remove thumbnail.');
             }
+        }
+    }
+
+    // Only now, so a collage can be made again if one of its photos could not be saved
+    foreach ($processedFiles as $processedFile) {
+        if (!unlink($processedFile)) {
+            $imageHandler->addErrorData('Warning: Failed to remove temporary photo.');
         }
     }
 } catch (\Exception $e) {
@@ -348,6 +399,7 @@ $data = [
     'file' => $vars['fileName'],
     'images' => $vars['srcImages'],
 ];
+$captureResults->rememberProcessed($requestedFile, $processRequest, $data);
 $logger->debug('effects applied', $data);
 echo json_encode($data);
 exit();

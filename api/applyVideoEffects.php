@@ -8,14 +8,18 @@ use Photobooth\Collage;
 use Photobooth\Enum\FolderEnum;
 use Photobooth\Factory\CollageConfigFactory;
 use Photobooth\Image;
+use Photobooth\Service\CaptureResultService;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\LoggerService;
+use Photobooth\Utility\FileLock;
 
 $logger = LoggerService::getInstance()->getLogger('main');
 $logger->debug(basename($_SERVER['PHP_SELF']));
 header('Content-Type: application/json');
 
 checkCsrfOrFail($_POST);
+// Other requests of the booth must not wait until the video is ready.
+session_write_close();
 
 $database = DatabaseManagerService::getInstance();
 
@@ -35,6 +39,16 @@ try {
     $filenameTmp = $tmpFolder . $file;
     $filenameOutput = $imageFolder . $file;
     $filenameThumb = $thumbsFolder . $file;
+
+    // Held until the request ends
+    $videoLock = FileLock::acquireForPhoto($file);
+    $captureResults = new CaptureResultService();
+    $videoFile = $file;
+    $repeatedResult = $captureResults->findProcessed($videoFile, [], (float) $_SERVER['REQUEST_TIME_FLOAT'], is_file($filenameTmp));
+    if ($repeatedResult !== null && is_file($imageFolder . $repeatedResult['file'])) {
+        echo json_encode($repeatedResult);
+        exit();
+    }
 
     if (!file_exists($filenameTmp)) {
         throw new \Exception('Image doesn\'t exist.');
@@ -253,6 +267,7 @@ $data = [
     'file' => $file,
     'images' => $images,
 ];
+$captureResults->rememberProcessed($videoFile, [], $data);
 if ($config['dev']['loglevel'] > 1) {
     if (!empty($imageHandler->errorLog)) {
         $logger->error('Error: ', $imageHandler->errorLog);

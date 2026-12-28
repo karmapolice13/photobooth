@@ -1,0 +1,522 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Photobooth\Tests\Unit\Service;
+
+use Photobooth\Utility\JpegUtility;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
+
+/**
+ * Sends real requests to the booth, also several at once.
+ */
+final class BoothRequestsTest extends TestCase
+{
+    private string $root;
+    private string $baseUrl;
+    private string $cookie = '';
+    private string $csrf = '';
+    /** @var resource|null */
+    private $server = null;
+
+    protected function setUp(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            self::markTestSkipped('The built-in server answers one request at a time on Windows.');
+        }
+        $repository = dirname(__DIR__, 3);
+        $this->root = sys_get_temp_dir() . '/pb-requests-' . bin2hex(random_bytes(5));
+        foreach (['config', 'data/images', 'data/tmp', 'resources/lang'] as $directory) {
+            mkdir($this->root . '/' . $directory, 0775, true);
+        }
+        copy($repository . '/package.json', $this->root . '/package.json');
+        copy($repository . '/resources/lang/en.json', $this->root . '/resources/lang/en.json');
+        $this->configure();
+
+        $router = $this->root . '/router.php';
+        file_put_contents($router, sprintf(
+            <<<'PHP'
+                <?php
+                require_once %1$s . '/vendor/autoload.php';
+                \Photobooth\Utility\PathUtility::$rootPathCache = %2$s . '/';
+                chdir(%1$s . '/api');
+                require %1$s . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+                PHP,
+            var_export($repository, true),
+            var_export($this->root, true)
+        ));
+
+        $socket = stream_socket_server('tcp://127.0.0.1:0');
+        self::assertIsResource($socket);
+        $address = (string) stream_socket_get_name($socket, false);
+        fclose($socket);
+        $this->baseUrl = 'http://' . $address . '/api/';
+        $server = proc_open(
+            [PHP_BINARY, '-S', $address, $router],
+            [['file', '/dev/null', 'r'], ['file', '/dev/null', 'w'], ['file', '/dev/null', 'w']],
+            $pipes,
+            $repository,
+            ['PHP_CLI_SERVER_WORKERS' => '6'] + getenv()
+        );
+        self::assertIsResource($server);
+        $this->server = $server;
+
+        for ($i = 0; $i < 100 && $this->csrf === ''; $i++) {
+            usleep(50000);
+            $handle = curl_init($this->baseUrl . 'csrf.php');
+            curl_setopt_array($handle, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true]);
+            $response = (string) curl_exec($handle);
+            if (preg_match('/PHPSESSID=[^;]+/', $response, $cookie) === 1 && preg_match('/"token":"(\w+)"/', $response, $token) === 1) {
+                $this->cookie = $cookie[0];
+                $this->csrf = $token[1];
+            }
+        }
+        self::assertNotSame('', $this->csrf, 'The server did not start.');
+    }
+
+    protected function tearDown(): void
+    {
+        if (is_resource($this->server)) {
+            // The workers are children of the server and outlive it.
+            $pid = proc_get_status($this->server)['pid'];
+            exec('pkill -P ' . $pid . ' 2>/dev/null');
+            proc_terminate($this->server);
+            proc_close($this->server);
+        }
+        if (isset($this->root)) {
+            (new Filesystem())->remove($this->root);
+        }
+    }
+
+    private function configure(array $config = []): void
+    {
+        $config = array_replace_recursive([
+            'preview' => ['mode' => 'none', 'camTakesPic' => false],
+            'dev' => ['loglevel' => 0],
+            'picture' => ['keep_original' => false, 'take_frame' => false],
+            'jpeg_quality' => ['image' => 100],
+            'ftp' => ['enabled' => false],
+        ], $config);
+        file_put_contents($this->root . '/config/my.config.inc.php', '<?php $config = ' . var_export($config, true) . ';');
+    }
+
+    /**
+     * @param array<int, array{string, array<string, mixed>}> $requests
+     * @return array<int, array{status: int, time: float, data: array<string, mixed>}>
+     */
+    private function send(array $requests, int $pause = 200000): array
+    {
+        $multi = curl_multi_init();
+        $handles = [];
+        foreach ($requests as $key => [$endpoint, $data]) {
+            $files = array_filter($data, static fn (mixed $value): bool => $value instanceof \CURLFile);
+            $data['csrf'] = $this->csrf;
+            $handles[$key] = curl_init($this->baseUrl . $endpoint);
+            curl_setopt_array($handles[$key], [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_HTTPHEADER => ['Cookie: ' . $this->cookie],
+                CURLOPT_POSTFIELDS => $files === [] ? http_build_query($data) : $data,
+                CURLOPT_TIMEOUT => 30,
+            ]);
+            curl_multi_add_handle($multi, $handles[$key]);
+            curl_multi_exec($multi, $running);
+            // Keep the order in which the requests arrive.
+            usleep($pause);
+        }
+        do {
+            curl_multi_exec($multi, $running);
+            curl_multi_select($multi, 0.05);
+        } while ($running > 0);
+
+        return array_map(static fn (\CurlHandle $handle): array => [
+            'status' => (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE),
+            'time' => (float) curl_getinfo($handle, CURLINFO_STARTTRANSFER_TIME),
+            'data' => (array) json_decode((string) curl_multi_getcontent($handle), true),
+        ], $handles);
+    }
+
+    private function savePhoto(string $name, int $color = 0x3366CC, bool $large = false): string
+    {
+        $file = $this->root . '/data/tmp/' . $name;
+        $image = $large ? imagecreatetruecolor(3000, 2000) : imagecreatetruecolor(600, 400);
+        imagefill($image, 0, 0, $color);
+        imagejpeg($image, $file, 100);
+
+        return $file;
+    }
+
+    public function testOtherRequestsDoNotWaitForTheCamera(): void
+    {
+        $this->savePhoto('source.jpg');
+        $this->configure(['commands' => ['take_picture' => 'sleep 2 && cp ' . $this->root . '/data/tmp/source.jpg %s']]);
+
+        [$capture, $check] = $this->send([
+            ['capture.php', ['style' => 'photo', 'captureId' => '0123456789abcdef']],
+            ['csrf.php', []],
+        ]);
+
+        self::assertSame('image', $capture['data']['success'] ?? null, json_encode($capture['data']) ?: '');
+        self::assertGreaterThanOrEqual(2.0, $capture['time']);
+        self::assertLessThan(1.5, $check['time']);
+        self::assertSame($this->csrf, $check['data']['token'], 'The session is still the same');
+    }
+
+    public function testTheCameraTakesOnePhotoAtATime(): void
+    {
+        $this->savePhoto('source.jpg');
+        // Fails when another command runs at the same time.
+        $this->configure(['commands' => ['take_picture' => 'mkdir ' . $this->root . '/busy && sleep 1 && cp ' . $this->root . '/data/tmp/source.jpg %s; rmdir ' . $this->root . '/busy']]);
+
+        [$first, $retry, $second] = $this->send([
+            ['capture.php', ['style' => 'photo', 'captureId' => '0123456789abcdef']],
+            ['capture.php', ['style' => 'photo', 'captureId' => '0123456789abcdef']],
+            ['capture.php', ['style' => 'photo', 'captureId' => 'fedcba9876543210']],
+        ]);
+
+        self::assertArrayHasKey('file', $first['data'], json_encode($first['data']) ?: '');
+        self::assertSame($first['data'], $retry['data']);
+        self::assertArrayHasKey('file', $second['data'], json_encode($second['data']) ?: '');
+        self::assertNotSame($first['data']['file'], $second['data']['file']);
+        self::assertFileExists($this->root . '/data/tmp/' . $first['data']['file']);
+        self::assertFileExists($this->root . '/data/tmp/' . $second['data']['file']);
+    }
+
+    public function testRepeatedProcessingReturnsOnePhoto(): void
+    {
+        $this->savePhoto('photo.jpg', 0x3366CC, true);
+        $request = ['applyEffects.php', ['file' => 'photo.jpg', 'style' => 'photo', 'filter' => 'plain']];
+
+        $results = $this->send([$request, $request]);
+        $saved = file_get_contents($this->root . '/data/images/photo.jpg');
+        $results[] = $this->send([$request])[0];
+
+        foreach ($results as $result) {
+            self::assertSame(['file' => 'photo.jpg', 'images' => ['photo.jpg']], $result['data']);
+        }
+        self::assertSame($saved, file_get_contents($this->root . '/data/images/photo.jpg'));
+        self::assertSame('["photo.jpg"]', file_get_contents($this->root . '/data/db.txt'));
+
+        // Another look needs the original, which is gone. The old look must not be sold as the new one.
+        $request[1]['filter'] = 'grayscale';
+        self::assertArrayHasKey('error', $this->send([$request])[0]['data']);
+
+        // A deleted photo does not come back.
+        unlink($this->root . '/data/images/photo.jpg');
+        $request[1]['filter'] = 'plain';
+        self::assertArrayHasKey('error', $this->send([$request])[0]['data']);
+    }
+
+    public function testKeptPhotoCanBeProcessedAgain(): void
+    {
+        $this->configure(['picture' => ['keep_original' => true]]);
+        $this->savePhoto('photo.jpg', 0xCC0000);
+        $send = fn (string $filter): array => $this->send([['applyEffects.php', ['file' => 'photo.jpg', 'style' => 'photo', 'filter' => $filter]]])[0]['data'];
+        $image = $this->root . '/data/images/photo.jpg';
+
+        self::assertSame('photo.jpg', $send('plain')['file']);
+        $plain = file_get_contents($image);
+        self::assertSame('photo.jpg', $send('grayscale')['file']);
+        self::assertNotSame($plain, file_get_contents($image));
+        self::assertSame('photo.jpg', $send('plain')['file']);
+        self::assertSame($plain, file_get_contents($image));
+    }
+
+    public function testUnchangedPhotoIsCopiedAndCameraDataIsStillRemoved(): void
+    {
+        $this->configure(['picture' => ['keep_original' => true]]);
+        $plain = $this->savePhoto('plain.jpg');
+        $camera = $this->savePhoto('camera.jpg');
+        $content = (string) file_get_contents($camera);
+        file_put_contents($camera, substr($content, 0, 2) . "\xFF\xE1\x00\x0CExif\0\0GPS!" . substr($content, 2));
+
+        $this->send([['applyEffects.php', ['file' => 'plain.jpg', 'style' => 'photo', 'filter' => 'plain']]]);
+        $this->send([['applyEffects.php', ['file' => 'camera.jpg', 'style' => 'photo', 'filter' => 'plain']]]);
+
+        self::assertFileEquals($plain, $this->root . '/data/images/plain.jpg');
+        self::assertFileExists($this->root . '/data/thumbs/plain.jpg');
+        self::assertStringNotContainsString('GPS!', (string) file_get_contents($this->root . '/data/images/camera.jpg'));
+        self::assertTrue(JpegUtility::isPlain($this->root . '/data/images/camera.jpg'));
+        $sizes = json_decode((string) file_get_contents($this->root . '/data/image_metadata_cache.json'), true);
+        self::assertSame(['width' => 600, 'height' => 400], $sizes[$this->root . '/data/images/plain.jpg']);
+
+        // A chosen quality still applies.
+        $this->configure(['picture' => ['keep_original' => true], 'jpeg_quality' => ['image' => 50]]);
+        $this->send([['applyEffects.php', ['file' => 'plain.jpg', 'style' => 'photo', 'filter' => 'plain']]]);
+        self::assertFileNotEquals($plain, $this->root . '/data/images/plain.jpg');
+    }
+
+    public function testStripCanBeMadeAgainAfterAFailedSave(): void
+    {
+        $this->configure(['collage' => ['layout' => '1x4-02', 'keep_single_images' => true]]);
+        (new Filesystem())->copy(dirname(__DIR__, 3) . '/template/collage/community/1x4-02.json', $this->root . '/private/collage/1x4-02.json');
+        foreach ([0xFF0000, 0x00FF00, 0x0000FF, 0xFFFF00] as $number => $color) {
+            $this->savePhoto('strip-' . $number . '.jpg', $color);
+        }
+        $request = ['applyEffects.php', ['file' => 'strip.jpg', 'style' => 'collage', 'filter' => 'plain', 'collageLayout' => '1x4-02']];
+
+        // The third photo cannot be saved, after the strip and two photos were.
+        mkdir($this->root . '/data/images/strip-2.jpg');
+        self::assertArrayHasKey('error', $this->send([$request])[0]['data']);
+        self::assertFileExists($this->root . '/data/images/strip-1.jpg');
+        rmdir($this->root . '/data/images/strip-2.jpg');
+
+        $results = $this->send([$request, $request]);
+        $expected = ['file' => 'strip.jpg', 'images' => ['strip.jpg', 'strip-0.jpg', 'strip-1.jpg', 'strip-2.jpg', 'strip-3.jpg']];
+        foreach ($results as $result) {
+            self::assertSame($expected, $result['data']);
+        }
+        foreach ($expected['images'] as $image) {
+            self::assertFileExists($this->root . '/data/images/' . $image);
+            self::assertFileDoesNotExist($this->root . '/data/tmp/' . $image);
+        }
+        self::assertSame($expected['images'], json_decode((string) file_get_contents($this->root . '/data/db.txt'), true));
+    }
+
+    public function testSelfiesWithTheSameNameAreKeptApart(): void
+    {
+        $this->configure(['ui' => ['selfie_mode' => true]]);
+        // Another guest is uploading a photo with the same name.
+        $this->savePhoto('image.jpg', 0xFF0000);
+        $selfie = $this->root . '/selfie.jpg';
+        rename($this->savePhoto('mine.jpg', 0x00FF00), $selfie);
+
+        $result = $this->send([['selfie.php', ['images[0]' => new \CURLFile($selfie, 'image/jpeg', 'image.jpg')]]])[0]['data'];
+
+        self::assertTrue($result['success'], json_encode($result) ?: '');
+        self::assertFileExists($this->root . '/data/tmp/image.jpg');
+        $images = glob($this->root . '/data/images/*.jpg') ?: [];
+        self::assertCount(1, $images);
+        $image = imagecreatefromjpeg($images[0]);
+        self::assertNotFalse($image);
+        self::assertGreaterThan(200, imagecolorat($image, 5, 5) >> 8 & 0xFF);
+    }
+
+    public function testStrangersCannotDeletePhotos(): void
+    {
+        $photo = $this->root . '/data/images/photo.jpg';
+        rename($this->savePhoto('photo.jpg'), $photo);
+        $token = $this->csrf;
+
+        $this->csrf = 'wrong';
+        self::assertSame(403, $this->send([['deletePhoto.php', ['file' => 'photo.jpg']]])[0]['status']);
+        self::assertFileExists($photo);
+
+        // The built-in server does not set SERVER_ADDR, so this counts as another device.
+        $this->csrf = $token;
+        $this->configure(['login' => ['enabled' => true], 'protect' => ['index' => true]]);
+        self::assertSame(401, $this->send([['deletePhoto.php', ['file' => 'photo.jpg']]])[0]['status']);
+        self::assertFileExists($photo);
+
+        $this->configure();
+        self::assertTrue($this->send([['deletePhoto.php', ['file' => 'photo.jpg']]])[0]['data']['success']);
+        self::assertFileDoesNotExist($photo);
+    }
+
+    public function testSelfiesNeedTheSelfieMode(): void
+    {
+        $selfie = $this->root . '/selfie.jpg';
+        rename($this->savePhoto('mine.jpg'), $selfie);
+        $request = [['selfie.php', ['images[0]' => new \CURLFile($selfie, 'image/jpeg', 'image.jpg')]]];
+
+        self::assertSame(403, $this->send($request)[0]['status']);
+
+        $this->configure(['ui' => ['selfie_mode' => true]]);
+        $this->csrf = 'wrong';
+        self::assertSame(403, $this->send($request)[0]['status']);
+        self::assertSame([], glob($this->root . '/data/images/*.jpg'));
+    }
+
+    /**
+     * @param array<string, mixed> $query
+     * @return array{string, array<string, mixed>}
+     */
+    private function print(array $query = []): array
+    {
+        return ['print.php?' . http_build_query($query + ['filename' => 'strip.jpg', 'copies' => 1, 'csrf' => $this->csrf]), []];
+    }
+
+    /**
+     * @param array<string, mixed> $query
+     * @return array<string, mixed>
+     */
+    private function printOnce(array $query = []): array
+    {
+        return $this->send([$this->print($query)], 0)[0]['data'];
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function configurePrint(array $config): void
+    {
+        $this->configure([
+            'print' => $config + ['method' => 'browser', 'max_multi' => 2],
+            'login' => ['staff_panel' => true, 'staff_pin' => password_hash('2468', PASSWORD_DEFAULT)],
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function usage(): array
+    {
+        return $this->send([['printDB.php', ['action' => 'getPrintCount']]], 0)[0]['data'];
+    }
+
+    private function saveStrip(): void
+    {
+        $image = imagecreatetruecolor(600, 1800);
+        imagefill($image, 0, 0, 0x884422);
+        imagefilledrectangle($image, 0, 0, 200, 300, 0x2244CC);
+        imagejpeg($image, $this->root . '/data/images/strip.jpg', 95);
+    }
+
+    public function testSessionLimitCountsCopiesUntilTheSessionEnds(): void
+    {
+        $this->saveStrip();
+        $this->configurePrint(['session_limit' => 3]);
+
+        $first = $this->printOnce(['copies' => 2]);
+        self::assertSame(['ok', 2, 1, 'session_limit'], [$first['status'], $first['count'], $first['remaining'], $first['reason']]);
+        $sheet = $this->root . '/data/print/' . basename($first['sheet']['url']);
+        self::assertSame([1200, 1800], array_slice((array) getimagesize($sheet), 0, 2));
+
+        $refused = $this->printOnce(['copies' => 2]);
+        self::assertSame(['error', 1, 'session_limit'], [$refused['status'], $refused['remaining'], $refused['reason']]);
+        self::assertArrayNotHasKey('sheet', $refused);
+        self::assertSame('ok', $this->printOnce()['status']);
+        self::assertSame('error', $this->printOnce()['status']);
+
+        // Loading the page again changes nothing.
+        $this->send([['csrf.php', []]]);
+        self::assertSame(0, $this->usage()['remaining']);
+
+        $token = $this->csrf;
+        $this->csrf = 'wrong';
+        self::assertSame(403, $this->send([['printDB.php', ['action' => 'endSession']]])[0]['status']);
+        $this->csrf = $token;
+        self::assertSame(405, $this->sendGet('printDB.php?action=endSession&csrf=' . $token));
+        self::assertSame(0, $this->usage()['remaining']);
+
+        self::assertTrue($this->send([['printDB.php', ['action' => 'endSession']]])[0]['data']['success']);
+        self::assertSame(3, $this->usage()['remaining']);
+        $next = $this->printOnce();
+        self::assertSame(['ok', 4, 2], [$next['status'], $next['count'], $next['remaining']]);
+    }
+
+    private function sendGet(string $url): int
+    {
+        $handle = curl_init($this->baseUrl . $url);
+        curl_setopt_array($handle, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => ['Cookie: ' . $this->cookie]]);
+        curl_exec($handle);
+
+        return (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
+    }
+
+    public function testParallelPrintsNeverPassALimit(): void
+    {
+        $this->saveStrip();
+        $this->configurePrint(['session_limit' => 3]);
+        $results = $this->send(array_fill(0, 6, $this->print()), 0);
+        $statuses = array_count_values(array_map(static fn (array $result): string => $result['data']['status'], $results));
+        self::assertSame(3, $statuses['ok']);
+        self::assertSame(3, $statuses['error']);
+        self::assertSame(3, $this->usage()['count']);
+
+        $this->configurePrint(['limit' => 5]);
+        $results = $this->send(array_fill(0, 4, $this->print()), 0);
+        $statuses = array_count_values(array_map(static fn (array $result): string => $result['data']['status'], $results));
+        self::assertSame(1, $statuses['ok']);
+        self::assertSame(1, $statuses['locking']);
+        self::assertSame(2, $statuses['error']);
+        self::assertSame(['count' => 5, 'locked' => true, 'remaining' => 0, 'reason' => 'locked', 'action' => 'getPrintCount'], $this->usage());
+        self::assertSame(5, count(file($this->root . '/data/printed.csv') ?: []));
+    }
+
+    public function testStaffReprintsCountOnlyForTheEvent(): void
+    {
+        $this->saveStrip();
+        $this->configurePrint(['session_limit' => 1, 'limit' => 10]);
+        self::assertSame('ok', $this->printOnce()['status']);
+
+        // A guest who only claims to be staff
+        self::assertSame('session_limit', $this->printOnce(['staff' => 1])['reason']);
+
+        self::assertSame(200, $this->send([['staff.php', ['action' => 'unlock', 'pin' => '2468']]])[0]['status']);
+        $staff = $this->printOnce(['staff' => 1, 'copies' => 2]);
+        self::assertSame(['ok', 3, 7, 'event_limit'], [$staff['status'], $staff['count'], $staff['remaining'], $staff['reason']]);
+        // The open staff panel does not help guests.
+        self::assertSame('session_limit', $this->printOnce()['reason']);
+
+        $this->send([['printDB.php', ['action' => 'endSession']]]);
+        $this->printOnce(['staff' => 1]);
+        self::assertSame(1, $this->usage()['remaining']);
+    }
+
+    public function testServerRefusesTooManyCopies(): void
+    {
+        $this->saveStrip();
+        $this->configurePrint([]);
+
+        $refused = $this->printOnce(['copies' => 3]);
+        self::assertSame(['error', 'copies'], [$refused['status'], $refused['reason']]);
+        $allowed = $this->printOnce(['copies' => 2]);
+        self::assertSame(['ok', 2, null], [$allowed['status'], $allowed['count'], $allowed['remaining']]);
+    }
+
+    public function testFailedPrintsDoNotCount(): void
+    {
+        $this->saveStrip();
+        // The sheet cannot be made.
+        file_put_contents($this->root . '/data/images/broken.jpg', 'broken');
+        $this->configurePrint(['session_limit' => 2, 'limit' => 2]);
+        self::assertSame('error', $this->printOnce(['filename' => 'broken.jpg'])['status']);
+        self::assertSame(['error'], array_values(array_intersect_key($this->printOnce(['filename' => 'missing.jpg']), ['status' => 1])));
+        self::assertSame([0, 2], array_values(array_intersect_key($this->usage(), ['count' => 1, 'remaining' => 1])));
+
+        // The print command fails.
+        $this->configurePrint(['session_limit' => 2, 'limit' => 2, 'method' => 'command', 'max_multi' => 1]);
+        $config = (string) file_get_contents($this->root . '/config/my.config.inc.php');
+        file_put_contents($this->root . '/config/my.config.inc.php', $config . "\n\$config['commands'] = ['print' => 'false %s'];");
+        self::assertSame('error', $this->printOnce()['status']);
+        self::assertSame(0, $this->usage()['count']);
+
+        // The browser could not load the sheet.
+        $this->configurePrint(['session_limit' => 2, 'limit' => 2]);
+        $locking = $this->printOnce(['copies' => 2]);
+        self::assertSame('locking', $locking['status']);
+        $undo = ['printDB.php', ['action' => 'printFailed', 'id' => $locking['sheet']['id']]];
+        self::assertFalse($this->send([['printDB.php', ['action' => 'printFailed', 'id' => 'strip']]])[0]['data']['success']);
+        self::assertTrue($this->send([$undo])[0]['data']['success']);
+        self::assertFalse($this->send([$undo])[0]['data']['success'], 'Only once');
+        self::assertSame(['count' => 0, 'locked' => false, 'remaining' => 2, 'reason' => 'event_limit', 'action' => 'getPrintCount'], $this->usage());
+    }
+
+    public function testOnlyTheAdminCanResetTheCounter(): void
+    {
+        $this->saveStrip();
+        $this->configurePrint(['limit' => 2]);
+        self::assertSame('locking', $this->printOnce(['copies' => 2])['status']);
+        self::assertSame(['locked', true], array_values(array_intersect_key($this->printOnce(), ['reason' => 1, 'locked' => 1])));
+        $reset = ['admin.php', ['type' => 'resetPrintCount']];
+
+        $print = ['method' => 'browser', 'max_multi' => 2, 'limit' => 2];
+        $this->configure(['login' => ['enabled' => true], 'print' => $print]);
+        self::assertSame(302, $this->send([$reset])[0]['status']);
+        $this->configure(['login' => ['enabled' => false], 'print' => $print]);
+        $token = $this->csrf;
+        $this->csrf = 'wrong';
+        self::assertSame(403, $this->send([$reset])[0]['status']);
+        $this->csrf = $token;
+        self::assertSame(2, $this->usage()['count']);
+        self::assertTrue($this->usage()['locked']);
+
+        self::assertTrue($this->send([$reset])[0]['data']['success']);
+        self::assertSame(['count' => 0, 'locked' => false, 'remaining' => 2, 'reason' => 'event_limit', 'action' => 'getPrintCount'], $this->usage());
+        $lists = glob($this->root . '/data/printed-*.csv') ?: [];
+        self::assertCount(1, $lists);
+        self::assertCount(2, file($lists[0]) ?: []);
+        self::assertSame('ok', $this->printOnce()['status']);
+    }
+}

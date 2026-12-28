@@ -5,14 +5,19 @@ declare(strict_types=1);
 use Photobooth\Service\LanguageService;
 use Photobooth\Utility\ComponentUtility;
 use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\QrLinkUtility;
+use Photobooth\Utility\ThemeUtility;
 
 echo '<div class="stage stage--result rotarygroup" data-stage="result">';
-echo '<div class="stage-inner">';
+echo '<div class="stage-inner stage-result">';
+echo '<div class="stage-result__picture"><div class="stage-result__image"></div>';
 
 $aiEnablePicture = !array_key_exists('enable_picture', $config['ai'] ?? []) || !empty($config['ai']['enable_picture']);
 $aiEnableCollage = !empty($config['ai']['enable_collage']);
 $aiUiVisible = !empty($config['ai']['enabled']) && ($aiEnablePicture || $aiEnableCollage);
 $languageService = LanguageService::getInstance();
+$isStrip = $config['collage']['enabled'] && ThemeUtility::isStripLayout($config);
+$hasOneMode = count(array_filter(['picture', 'custom', 'collage', 'video'], static fn (string $mode): bool => (bool) $config[$mode]['enabled'])) === 1;
 $esc = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
 if ($aiUiVisible) {
@@ -51,61 +56,81 @@ if ($aiUiVisible) {
     echo '</div>';
 }
 
-echo '<div class="buttonbar buttonbar--bottom">';
+echo '</div>';
 
-if ($config['button']['homescreen']) {
-    echo ComponentUtility::renderButton('home', $config['icons']['home'], 'homebtn');
+$secondary = static fn (string $label, string $icon, string $command): string
+    => ComponentUtility::renderButton($label, $icon, $command, true, ['class' => 'button--secondary']);
+
+// With one mode, "Retake" says enough. The finished picture is kept.
+$again = static fn (string $label, string $icon, string $command): string
+    => $secondary($hasOneMode ? 'retake' : $label, $config['icons'][$hasOneMode ? 'refresh' : $icon], $command);
+
+$printButton = $config['print']['from_result']
+    ? ComponentUtility::renderButton('print', $config['icons']['print'], 'printbtn', true, ['class' => 'button--primary'])
+    : '';
+// The booth cannot notice an empty paper tray.
+$printHelp = $config['print']['from_result'] || $config['print']['auto']
+    ? '<p class="print-help">' . $esc($languageService->translate($isStrip && $hasOneMode ? 'print_help_strip' : 'print_help')) . '</p>'
+    : '';
+if ($config['print']['session_limit'] > 0) {
+    $printHelp .= '<p class="print-limit" role="status" hidden>' . $esc($languageService->translate('print_session_limit')) . '</p>';
 }
 
+$more = '';
 if ($config['ui']['result_buttons']) {
-    if (!$config['button']['force_buzzer']) {
-        if ($config['picture']['enabled']) {
-            echo ComponentUtility::renderButton('newPhoto', $config['icons']['take_picture'], 'newpic');
-        }
-        if ($config['custom']['enabled']) {
-            echo ComponentUtility::renderButton('newCustom', $config['icons']['take_custom'], 'newcustom');
-        }
-        if ($config['collage']['enabled']) {
-            echo ComponentUtility::renderButton('newCollage', $config['icons']['take_collage'], 'newcollage');
-        }
-        if ($config['video']['enabled']) {
-            echo ComponentUtility::renderButton('newVideo', $config['icons']['take_video'], 'newvideo');
-        }
+    // Phones cannot open links to localhost. The admin panel tells the operator what to change.
+    if ($config['qr']['enabled'] && !QrLinkUtility::isLocalOnly(QrLinkUtility::forPhoto($config, 'photo.jpg'))) {
+        $more .= $secondary('qr', $config['icons']['qr'], 'qrbtn');
     }
-
-    if ($config['qr']['enabled']) {
-        echo ComponentUtility::renderButton('qr', $config['icons']['qr'], 'qrbtn');
-    }
-    if ($config['gallery']['enabled']) {
-        echo ComponentUtility::renderButton('gallery', $config['icons']['gallery'], 'gallerybtn');
-    }
-    if ($config['mail']['enabled']) {
-        echo ComponentUtility::renderButton('mail', $config['icons']['mail'], 'mailbtn');
-    }
-}
-
-if ($config['print']['from_result']) {
-    echo ComponentUtility::renderButton('print', $config['icons']['print'], 'printbtn');
 }
 if ($config['filters']['enabled']) {
-    echo ComponentUtility::renderButton('selectFilter', $config['icons']['filter'], 'imageFilter');
+    $more .= $secondary('selectFilter', $config['icons']['filter'], 'imageFilter');
 }
 if ($aiUiVisible) {
-    echo ComponentUtility::renderButton('ai:open_picker', $config['icons']['ai'], 'ai-theme-open-btn', true, [
-        'class' => 'is-hidden',
+    $more .= ComponentUtility::renderButton('ai:open_picker', $config['icons']['ai'], 'ai-theme-open-btn', true, [
+        'class' => 'button--secondary is-hidden',
         'data-ai-open-picker' => 'true',
         'aria-controls' => 'aiThemeModal',
         'aria-expanded' => 'false',
     ]);
-    echo ComponentUtility::renderButton('ai:keep_original', $config['icons']['close'], 'ai-theme-keep-btn', true, [
-        'class' => 'is-hidden',
+    $more .= ComponentUtility::renderButton('ai:keep_original', $config['icons']['close'], 'ai-theme-keep-btn', true, [
+        'class' => 'button--secondary is-hidden',
         'data-ai-keep-original' => 'true',
     ]);
 }
-if ($config['picture']['allow_delete']) {
-    echo ComponentUtility::renderButton('delete', $config['icons']['delete'], 'deletebtn');
+if ($config['ui']['result_buttons']) {
+    if ($config['mail']['enabled']) {
+        $more .= $secondary('mail', $config['icons']['mail'], 'mailbtn');
+    }
+    if ($config['gallery']['enabled']) {
+        $more .= $secondary('gallery', $config['icons']['gallery'], 'gallerybtn');
+    }
+    if (!$config['button']['force_buzzer']) {
+        if ($config['picture']['enabled']) {
+            $more .= $again('newPhoto', 'take_picture', 'newpic');
+        }
+        if ($config['custom']['enabled']) {
+            $more .= $again('newCustom', 'take_custom', 'newcustom');
+        }
+        if ($config['collage']['enabled']) {
+            $more .= $again('newCollage', 'take_collage', 'newcollage');
+        }
+        if ($config['video']['enabled']) {
+            $more .= $again('newVideo', 'take_video', 'newvideo');
+        }
+    }
 }
 
-echo '</div>';
+// Areas without buttons are left out, so they take no space.
+$panel = '';
+foreach ([
+    'top' => $config['button']['homescreen'] ? $secondary('done', 'fa fa-check', 'homebtn') : '',
+    'main' => $printButton . $printHelp . ($more === '' ? '' : '<div class="stage-result__more">' . $more . '</div>'),
+    'end' => $config['picture']['allow_delete'] ? $secondary('delete', $config['icons']['delete'], 'deletebtn') : '',
+] as $area => $content) {
+    $panel .= $content === '' ? '' : '<div class="stage-result__' . $area . '">' . $content . '</div>';
+}
+echo $panel === '' ? '' : '<div class="stage-result__panel">' . $panel . '</div>';
+
 echo '</div>';
 echo '</div>';

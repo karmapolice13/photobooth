@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Screensaver brand artwork check</title>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script>
+        const result = document.getElementById('result');
+        try {
+            const sizeFor = (source) => {
+                const overlay = jQuery('<div>').attr('data-source', source);
+                createScreensaver({
+                    config: { screensaver: { image_source: source }, event: {} },
+                    environment: { publicFolders: { api: '/api' } },
+                    startPage: jQuery('<div class="stage--active">'),
+                    overlay,
+                    videoEl: jQuery('<video>'),
+                    imageEl: jQuery('<img>'),
+                    textTop: jQuery('<div>'),
+                    textCenter: jQuery('<div>'),
+                    textBottom: jQuery('<div>'),
+                    screensaverEnabled: true,
+                    screensaverMode: 'image',
+                    screensaverImageSource: source,
+                    screensaverSwitchMs: 0,
+                    urlSafe: encodeURI,
+                    photoboothTools: { console: { logDev() {} } }
+                }).show();
+                return overlay[0].style.backgroundSize;
+            };
+            for (const [source, expected] of [
+                ['/photobooth/resources/img/brand/banner.png', 'contain'],
+                ['/photobooth/private/images/idle.jpg', 'cover']
+            ]) {
+                const actual = sizeFor(source);
+                if (actual !== expected) {
+                    throw new Error(source + ' uses "' + actual + '" instead of ' + expected);
+                }
+            }
+            result.textContent = 'PASS: brand artwork is shown whole, other images still fill the screen';
+        } catch (error) {
+            result.textContent = 'FAIL: ' + error.message;
+            throw error;
+        }
+    </script>
+</html>

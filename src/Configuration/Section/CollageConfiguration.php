@@ -43,11 +43,46 @@ final class CollageConfiguration
                         })
                         ->end()
                     ->end()
+                // 0 uses the countdown of the other photos.
+                ->integerNode('first_cntdwn_time')
+                    ->defaultValue(0)
+                    ->min(0)
+                    ->max(10)
+                    ->beforeNormalization()
+                        ->ifString()
+                        ->then(function (string $value): int {
+                            return intval($value);
+                        })
+                        ->end()
+                    ->end()
                 ->booleanNode('continuous')->defaultValue(true)->end()
                 ->integerNode('continuous_time')
                     ->defaultValue(5)
                     ->min(0)
                     ->max(20)
+                    ->beforeNormalization()
+                        ->ifString()
+                        ->then(function (string $value): int {
+                            return intval($value);
+                        })
+                        ->end()
+                    ->end()
+                ->booleanNode('review')->defaultValue(false)->end()
+                ->integerNode('review_time')
+                    ->defaultValue(20)
+                    ->min(5)
+                    ->max(60)
+                    ->beforeNormalization()
+                        ->ifString()
+                        ->then(function (string $value): int {
+                            return intval($value);
+                        })
+                        ->end()
+                    ->end()
+                ->integerNode('idle_timeout')
+                    ->defaultValue(120)
+                    ->min(0)
+                    ->max(600)
                     ->beforeNormalization()
                         ->ifString()
                         ->then(function (string $value): int {

@@ -1,5 +1,5 @@
 /* eslint n/no-unsupported-features/node-builtins: "off" */
-/* global photoboothTools */
+/* global photoboothTools csrf */
 
 $(document).ready(function () {
     const notificationTimeout = config.ui.notification_timeout * 1000;
@@ -37,6 +37,7 @@ $(document).ready(function () {
 
     $('#selfieSubmitBtn').on('click', function () {
         const formData = new FormData(document.getElementById('selfieForm'));
+        formData.append(csrf.key, csrf.token);
 
         photoboothTools.overlay.showWaiting(photoboothTools.getTranslation('wait_message'));
         $(this).prop('disabled', true);

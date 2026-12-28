@@ -68,7 +68,7 @@ class ProcessService
             $logger = LoggerService::getInstance()->getLogger($process->name);
             if (!$this->processIsRunning($process)) {
                 if ($logger->getLevel() > 0) {
-                    $logfile = $logger->getFile();
+                    $logfile = $logger->prepareFile();
                 } else {
                     $logfile = '/dev/null';
                 }

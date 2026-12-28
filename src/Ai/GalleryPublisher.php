@@ -12,7 +12,7 @@ use Photobooth\Image;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\LoggerService;
-use Photobooth\Service\RemoteStorageService;
+use Photobooth\Service\OutboxService;
 use Photobooth\Utility\FileUtility;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\PathUtility;
@@ -125,23 +125,7 @@ final class GalleryPublisher
         }
 
         if (!empty($config['ftp']['enabled'])) {
-            try {
-                $remoteStorage = RemoteStorageService::getInstance();
-                $folder = $remoteStorage->getStorageFolder();
-                $remoteStorage->write($folder . '/images/' . $name, (string) file_get_contents($target));
-                if (is_file($thumb)) {
-                    $remoteStorage->write($folder . '/thumbs/' . $name, (string) file_get_contents($thumb));
-                }
-                if (!empty($config['ftp']['create_webpage'])) {
-                    $remoteStorage->createWebpage();
-                }
-            } catch (\Throwable $e) {
-                // Keep local AI result if remote storage upload fails.
-                LoggerService::getInstance()->getLogger('main')->warning('AI remote storage upload failed.', [
-                    'file' => $name,
-                    'error' => $e->getMessage(),
-                ]);
-            }
+            OutboxService::getInstance()->addUpload($name);
         }
 
         return $name;

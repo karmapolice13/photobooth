@@ -93,6 +93,37 @@ class DatabaseManagerService
     }
 
     /**
+     * @return list<array{name: string, time: int}> Newest first
+     */
+    public function getLatestPhotos(int $limit, bool $useDatabase = true): array
+    {
+        if ($useDatabase) {
+            // New photos are added at the end.
+            $names = array_reverse($this->getContentFromDB());
+        } else {
+            $times = [];
+            foreach ($this->getFilesFromDirectory() as $name) {
+                $times[$name] = (int) @filemtime($this->imageDirectory . DIRECTORY_SEPARATOR . $name);
+            }
+            arsort($times);
+            $names = array_keys($times);
+        }
+
+        $photos = [];
+        foreach ($names as $name) {
+            $file = $this->imageDirectory . DIRECTORY_SEPARATOR . $name;
+            if (preg_match('/\.jpe?g$/i', (string) $name) === 1 && is_file($file)) {
+                $photos[] = ['name' => (string) $name, 'time' => (int) filemtime($file)];
+            }
+            if (count($photos) >= $limit) {
+                break;
+            }
+        }
+
+        return $photos;
+    }
+
+    /**
      * Execute a callback while holding an exclusive lock on the database file.
      */
     private function withLock(callable $callback): void

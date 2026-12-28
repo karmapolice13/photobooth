@@ -4,6 +4,7 @@ namespace Photobooth;
 
 use Photobooth\Logger\NamedLogger;
 use Photobooth\Service\LoggerService;
+use Photobooth\Utility\FileLock;
 use Photobooth\Utility\ImageUtility;
 
 /**
@@ -72,11 +73,11 @@ class PhotoboothCapture
     {
         $this->logger->debug('Capture Canvas');
         try {
-            list($type, $data) = explode(';', $data);
-            list(, $data) = explode(',', $data);
-            $data = base64_decode($data);
+            $data = ImageUtility::decodeDataUrl($data);
 
-            file_put_contents($this->tmpFile, $data);
+            if (file_put_contents($this->tmpFile, $data) !== strlen($data)) {
+                throw new \Exception('Failed to save the photo.');
+            }
 
             if ($this->flipImage != 'off') {
                 $imageHandler = new Image();
@@ -99,7 +100,9 @@ class PhotoboothCapture
                     default:
                         break;
                 }
-                $imageHandler->saveJpeg($im, $this->tmpFile);
+                if (!$imageHandler->saveJpeg($im, $this->tmpFile)) {
+                    throw new \Exception('Failed to save the photo.');
+                }
                 unset($im);
             }
         } catch (\Exception $e) {
@@ -114,6 +117,8 @@ class PhotoboothCapture
      */
     public function captureWithCmd(): void
     {
+        // There is one camera, and a request that the browser gave up on may still use it.
+        $cameraLock = FileLock::acquire('camera');
         $this->logger->debug('Capture with CMD', [
             'cmd' => $this->captureCmd,
             'tmpFile' => $this->tmpFile,

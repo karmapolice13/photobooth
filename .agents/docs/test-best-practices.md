@@ -4,7 +4,7 @@ Use `test-audit` for new, changed, or reviewed tests. Pick the smallest check th
 
 - **PHP configuration and compatibility:** Follow [ConfigurationServiceTest](../../tests/Unit/Service/ConfigurationServiceTest.php). Test writes under a temporary project root. Assert values or file contents. Restore globals and caches. Cover defaults for existing configs when relevant.
 - **Paths and external commands:** Use data providers for path variants as in [PathUtilityTest](../../tests/Unit/Utility/PathUtilityTest.php). Use controlled fixtures for command construction or discovery as in [PrintManagerServiceTest](../../tests/Unit/Service/PrintManagerServiceTest.php). Keep expectations portable and report platform skips.
-- **Browser behavior:** Run [theme save](../../tests/browser/theme-save-order.html) and [screensaver folder](../../tests/browser/screensaver-folder.html) separately. Fixtures load production JS and control external responses. PHPUnit discovers only `tests/Unit`. Use the DDEV app in visible Chrome for layout, actual admin save/reload, or PHP requests.
+- **Browser behavior:** Run [theme save](../../tests/browser/theme-save-order.html) and [screensaver folder](../../tests/browser/screensaver-folder.html) separately. Fixtures load production JS and control external responses. `npm run test:browser` runs all of them headless when Playwright and Chromium are available. PHPUnit discovers only `tests/Unit`. Use the DDEV app in visible Chrome for layout, actual admin save/reload, or PHP requests.
 - **Hardware and media:** Use demo inputs or isolated fixtures. Check actual output. Command success alone is insufficient. Report material camera, printer, or platform gaps.
 
 ## Run relevant checks

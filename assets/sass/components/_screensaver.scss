@@ -4,8 +4,9 @@
   display: none;
   align-items: center;
   justify-content: center;
-  background: #000;
+  background: var(--background-countdown-color);
   background-size: contain;
+  background-repeat: no-repeat;
   background-position: center;
   z-index: 20;
   cursor: pointer;
@@ -43,7 +44,7 @@
     width: 100%;
     text-align: center;
     color: var(--screensaver-text-color, #ffffff);
-    font-family: var(--font-family-screensaver-text, --font-family-default), 'Dosis', sans-serif;
+    font-family: var(--font-family-screensaver-text, var(--font-family)), 'Dosis', sans-serif;
     font-weight: var(--screensaver-text-weight, 400);
     font-style: var(--screensaver-text-style, normal);
     text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);

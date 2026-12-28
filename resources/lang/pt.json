@@ -207,7 +207,7 @@
   "general:translate": "Tradução faltando?",
   "general:ui_language": "Escolha o idioma",
   "general:ui_notification_timeout": "Hora de notificação",
-  "general:webserver_ssid": "Nome de rede sem fio (SSID) usado para acessar a photobooth",
+  "qr:webserver_ssid": "Nome de rede sem fio (SSID) usado para acessar a photobooth",
   "get_request": "Solicitação de GET",
   "get_request:get_request_collage": "Pedido de GET para foto personalizada em contagem regressiva",
   "get_request:get_request_countdown": "Enviar solicitação GET para o servidor em contagem regressiva",

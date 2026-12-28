@@ -39,7 +39,7 @@ $imageHandler->debugLevel = $config['dev']['loglevel'];
 $saveCopy = false;
 $applyEffects = false;
 if (!isset($_POST['file']) || empty($_POST['file'])) {
-    $file = $imageHandler->createNewFilename($config['picture']['naming']);
+    $file = Image::createUniqueFilename($config['picture']['naming'], '.jpg', $config['database']['file'] != 'db' ? $config['database']['file'] . '_' : '');
 } else {
     $saveCopy = true;
     $applyEffects = true;
@@ -47,12 +47,8 @@ if (!isset($_POST['file']) || empty($_POST['file'])) {
 }
 
 $database = DatabaseManagerService::getInstance();
-if ($config['database']['file'] != 'db') {
-    $file = $config['database']['file'] . '_' . $file;
-}
-
 if ($saveCopy) {
-    $file = $imageHandler->createNewFilename($config['picture']['naming']);
+    $file = Image::createUniqueFilename($config['picture']['naming']);
     if (!$config['keying']['show_all']) {
         $database->deleteContentFromDB($_POST['file']);
 

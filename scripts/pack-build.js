@@ -6,6 +6,7 @@ require('colors').setTheme({
     error: 'red',
 });
 
+const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 const archiver = require('archiver');
@@ -69,11 +70,17 @@ function createArchive(fileName, archive) {
     archive.file('HEAD');
     archive.file('composer.json');
     archive.file('index.php');
+    archive.file('offline.html');
+    archive.file('sw.js');
     archive.file('LICENSE');
     archive.file('LICENSE_NOTICE');
-    archive.file('package.json');
+    // The booth and its updater read the version from here. The repository only holds a placeholder.
+    archive.append(JSON.stringify({ ...package, version: gitVersion }, null, 2) + '\n', { name: 'package.json' });
+    // Gives the addresses of files in node_modules a version, so browsers can keep them.
+    archive.file('package-lock.json');
     archive.file('private/README.md');
     archive.file('README.md');
+    archive.file('view.php');
     archive.file('welcome/index.php');
     archive.directory('node_modules/@fortawesome/fontawesome-free/');
     archive.directory('node_modules/material-icons');
@@ -136,6 +143,12 @@ function createArchive(fileName, archive) {
 
     output.on('close', function () {
         console.log(`Wrote ${archive.pointer()} bytes to ${fileName}`.verbose);
+        if (fileName.endsWith('.zip')) {
+            // The updater on the booth compares this with its download.
+            const hash = crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
+            fs.writeFileSync(`${filePath}.sha256`, `${hash}  ${fileName}\n`);
+            console.log(`Wrote ${fileName}.sha256`.verbose);
+        }
     });
 
     archive.finalize();

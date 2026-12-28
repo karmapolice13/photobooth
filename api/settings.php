@@ -1,6 +1,8 @@
 <?php
 
+use Photobooth\Configuration\FrontendConfiguration;
 use Photobooth\Environment;
+use Photobooth\Service\ConfigurationService;
 
 require_once '../lib/boot.php';
 
@@ -8,17 +10,7 @@ use Photobooth\Utility\PathUtility;
 
 header('Content-Type: application/javascript');
 
-// Override secret configuration we don't need access from javascript for
-$config['mail']['password'] = 'secret';
-$config['login']['username'] = 'secret';
-$config['login']['password'] = 'secret';
-$config['login']['pin'] = 'secret';
-$config['print']['unlock_requires_pin'] = ($config['login']['rental_pin'] ?? '') !== '';
-unset($config['login']['rental_pin'], $config['ui']['custom_css']);
-$config['ftp']['username'] = 'secret';
-$config['ftp']['password'] = 'secret';
-$config['ai']['api_key'] = 'secret';
-unset($config['ai']['cached_model_details']);
+$config = FrontendConfiguration::create(ConfigurationService::getInstance()->getConfiguration());
 
 if (!empty($config['logo']['path'])) {
     $config['logo']['path'] = PathUtility::getPublicPath($config['logo']['path']);
@@ -70,5 +62,9 @@ if (empty($config['screensaver']['text_position'])) {
 }
 
 echo 'const config = ' . json_encode($config) . ';';
-echo 'const environment = ' . json_encode(new Environment()) . ';';
+// Server paths are only needed by the Node.js services, which read them on the command line.
+$environment = (new Environment())->jsonSerialize();
+unset($environment['absoluteFolders']);
+
+echo 'const environment = ' . json_encode($environment) . ';';
 echo 'const csrf = { key: "csrf", token: "' . $_SESSION['csrf'] . '" };';

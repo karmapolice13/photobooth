@@ -19,17 +19,29 @@ echo $aiShowAutoNotice ? '<div class="buttonbar buttonbar--ai-auto">' : '<div cl
 if ($config['button']['force_buzzer']) {
     echo '<div class="buzzer-message">' . $config['button']['buzzer_message'] . '</div>';
 } else {
-    if ($config['picture']['enabled']) {
-        echo ComponentUtility::renderButton('takePhoto', $config['icons']['take_picture'], 'takePic');
-    }
-    if ($config['custom']['enabled']) {
-        echo ComponentUtility::renderButton($config['custom']['btn_text'], $config['icons']['take_custom'], 'takeCustom');
-    }
-    if ($config['collage']['enabled']) {
-        echo ComponentUtility::renderButton('takeCollage', $config['icons']['take_collage'], 'takeCollage');
-    }
-    if ($config['video']['enabled']) {
-        echo ComponentUtility::renderButton('takeVideo', $config['icons']['take_video'], 'takeVideo');
+    // Command => section, label, and icon
+    $captureButtons = array_filter([
+        'takePic' => ['picture', 'takePhoto', 'take_picture'],
+        'takeCustom' => ['custom', $config['custom']['btn_text'], 'take_custom'],
+        'takeCollage' => ['collage', 'takeCollage', 'take_collage'],
+        'takeVideo' => ['video', 'takeVideo', 'take_video'],
+    ], static fn (array $button): bool => (bool) $config[$button[0]]['enabled']);
+
+    if (count($captureButtons) === 1) {
+        // With one choice, guests only need to know where to tap. The text of the custom button is kept.
+        [$section, $label] = reset($captureButtons);
+        echo ComponentUtility::renderButton(
+            $section === 'custom' ? $label : 'tap_to_start',
+            $config['icons'][$section === 'custom' ? 'take_custom' : 'take_picture'],
+            (string) key($captureButtons),
+            true,
+            ['class' => 'button--primary button--start']
+        );
+        echo '<div class="buttonbar__break"></div>';
+    } else {
+        foreach ($captureButtons as $command => [, $label, $icon]) {
+            echo ComponentUtility::renderButton($label, $config['icons'][$icon], $command);
+        }
     }
 }
 if ($config['button']['reload']) {

@@ -174,6 +174,12 @@ Find `;extension=gd` and remove the `;` in front of the line.
 Find `;extension=mbstring` and remove the `;` in front of the line.
 Find `;extension_dir = "ext"` and remove the `;` in front of the
 line and change it to `extension_dir = "C:/php/ext"`.
+Find `;zend_extension=opcache` and remove the `;` in front of the line.
+Find `;opcache.enable=1` and remove the `;` in front of the line.
+
+The last two keep the compiled PHP code in memory, which makes every page and photo faster.
+Restart Apache after changing the `php.ini`. The `info.php` page below should then list _Zend OPcache_
+as _Up and Running_.
 
 For reference see [ff4259a](https://github.com/PhotoboothProject/photobooth/commit/ff4259aece2094922c1d9b8fc2825fb44a710560)
 

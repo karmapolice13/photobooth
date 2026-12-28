@@ -11,7 +11,7 @@ class ProcessUtility
         $logger = LoggerService::getInstance()->getLogger($processName);
         if (!self::processIsRunning($processName)) {
             if ($logger->getLevel() > 0) {
-                $logfile = $logger->getFile();
+                $logfile = $logger->prepareFile();
             } else {
                 $logfile = '/dev/null';
             }

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Process again after a lost connection check</title>
+    <div class="stage" data-stage="start"></div>
+    <div class="stage" data-stage="loader">
+        <div class="stage-message"></div>
+        <div class="buttonbar"></div>
+    </div>
+    <div class="stage" data-stage="result"></div>
+    <div id="filternav" class="sidenav"></div>
+    <canvas id="video--sensor"></canvas>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script>
+        const config = {
+            preview: { mode: 'none' },
+            commands: {},
+            picture: { time_to_live: 0, retry_on_error: 1, retry_timeout: 0, cntdwn_time: 0 },
+            collage: {
+                idle_timeout: 1,
+                limit: 4,
+                layout: '2+2-2',
+                continuous: true,
+                continuous_time: 0,
+                review: true,
+                review_time: 2
+            },
+            video: {},
+            ui: {},
+            screensaver: {},
+            filters: { defaults: 'plain' },
+            get_request: {},
+            icons: {},
+            print: {},
+            qr: {},
+            gallery: {},
+            sound: {},
+            dev: {}
+        };
+        const environment = { publicFolders: { api: 'api', tmp: '../../resources/img/demo' } };
+        let reloads = 0;
+        const requests = [];
+        const answers = [];
+        const answer = (method, value) => () => $.Deferred()[method](value, 'error').promise();
+        const photoboothTools = {
+            console: { log() {}, logDev() {} },
+            getTranslation: (key) => key,
+            isCsrfErrorResponse: () => false,
+            reloadPage: () => reloads++,
+            ajaxWithCsrf: ({ url, data }) =>
+                url === 'api/applyEffects.php'
+                    ? (requests.push(data), answers.shift()())
+                    : $.Deferred()
+                          .resolve({
+                              success: 'collage',
+                              file: 'a.jpg',
+                              collage_file: 'a-0.jpg',
+                              current: data.collageNumber,
+                              limit: 4
+                          })
+                          .promise()
+        };
+        const photoboothPreview = { startVideo() {}, stopVideo() {}, stopPreview() {}, initializeMedia() {} };
+        const rotaryController = { focusSet() {} };
+        const remoteBuzzerClient = { inProgress() {}, collageWaitForNext() {}, collageWaitForProcessing() {} };
+        function initRemoteBuzzerFromDOM() {}
+        function initPhotoSwipeFromDOM() {}
+    </script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const wait = async (condition) => {
+                for (let i = 0; i < 100 && !condition(); i++) {
+                    await new Promise((resolve) => setTimeout(resolve, 100));
+                }
+            };
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const errors = [];
+            const pictures = [];
+            const lost = answer('reject', { status: 0 });
+            const process = () => photoBooth.processPic({ file: 'a.jpg' });
+            try {
+                photoBooth.photoStyle = 'collage';
+                photoBooth.sendOutbox = () => {};
+                photoBooth.errorPic = ({ error }) => errors.push(error);
+                photoBooth.renderPic = (file) => pictures.push(file);
+
+                answers.push(lost, lost, answer('resolve', { file: 'b.jpg', images: [] }));
+                process();
+                await wait(() => pictures.length > 0 || errors.length > 0);
+                check(pictures[0] === 'b.jpg' && errors.length === 0, 'The picture should still be shown');
+                check(requests.length === 3, 'The request should be sent three times');
+                check(
+                    new Set(requests.map((data) => JSON.stringify(data))).size === 1,
+                    'Every try should send the same request'
+                );
+
+                requests.length = 0;
+                answers.push(answer('reject', { status: 500 }));
+                process();
+                await wait(() => errors.length > 0);
+                check(requests.length === 1 && errors.length === 1, 'An error of the server should not be repeated');
+
+                requests.length = 0;
+                answers.push(lost, lost, lost);
+                process();
+                await wait(() => errors.length > 1);
+                check(requests.length === 3 && errors.length === 2, 'The booth should stop after three tries');
+                result.textContent = 'PASS: A lost connection does not lose the picture';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

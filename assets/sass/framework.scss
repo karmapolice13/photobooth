@@ -7,11 +7,13 @@
 @use 'components/button';
 @use 'components/sidenav';
 @use 'components/stage';
+@use 'components/result';
 @use 'components/screensaver';
 @use 'components/preview';
 @use 'components/logo';
 @use 'components/adminshortcut';
 @use 'components/countdown';
+@use 'components/capture';
 @use 'components/cheese';
 @use 'components/shutter';
 @use 'components/buzzer';
@@ -20,6 +22,7 @@
 @use 'components/form';
 @use 'components/modal';
 @use 'components/dialog';
+@use 'components/staff-panel';
 @use 'components/overlay';
 @use 'components/virtualKeyboard';
 @use 'components/github-corner';

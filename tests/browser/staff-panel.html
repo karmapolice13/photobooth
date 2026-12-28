@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Staff panel check</title>
+    <div class="stage stage--active" data-stage="start"></div>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const config = {
+            dev: { loglevel: 0 },
+            icons: { refresh: 'fa' },
+            preview: { mode: 'device_cam' },
+            print: { max_multi: 1, time: 50 },
+            remotebuzzer: {},
+            ui: {},
+            staff_panel: true
+        };
+        const environment = { publicFolders: { api: 'api' } };
+        const csrf = { key: 'csrf', token: 'token' };
+        const calls = [];
+        const photoBooth = {
+            takingPic: false,
+            sendOutbox: () => {
+                calls.push('outbox');
+                waiting = 0;
+                return $.Deferred().reject({}).promise();
+            }
+        };
+        const photoboothPreview = {
+            state: { status: 'idle', error: null },
+            stream: null,
+            getPreferredCamera: () => ({ id: 'b', label: '' }),
+            listCameras: async () => [
+                { deviceId: 'a', label: '' },
+                { deviceId: 'b', label: '<b>EOS</b>' }
+            ],
+            selectCamera: (id, label) => calls.push('camera ' + id + ' ' + label),
+            initializeMedia: () => setCamera('live'),
+            retry: () => calls.push('restart'),
+            stopVideo: () => calls.push('stop')
+        };
+        const setCamera = (status, error = null) => {
+            photoboothPreview.state = { status, error };
+            document.dispatchEvent(new CustomEvent('photobooth:camera'));
+        };
+        const rotaryController = { focusSet() {} };
+
+        let waiting = 2;
+        let locked = false;
+        $.ajax = ({ url, data }) => {
+            const answer = $.Deferred();
+            const fail = (status, error) => answer.reject({ status, responseJSON: { error } }, 'error', '');
+            if (url === 'api/print.php') {
+                return calls.push('print ' + data.filename + ' ' + data.copies);
+            }
+            calls.push(data.action);
+            if (data.action === 'unlock' && data.pin !== '2468') {
+                fail(403, 'print_unlock_pin_invalid');
+            } else if (locked && data.action !== 'unlock') {
+                fail(403, 'staff_panel_locked');
+            } else {
+                answer.resolve({
+                    success: true,
+                    outbox: { enabled: true, pending: waiting, failed: 0 },
+                    photos: [{ name: 'new.jpg', thumb: 'data:,', time: 1767225600 }]
+                });
+            }
+            return answer.promise();
+        };
+    </script>
+    <script src="../../assets/js/virtualKeyboard.js"></script>
+    <script src="../../assets/js/tools.js"></script>
+    <script>
+        // There is no server that could deliver translations.
+        photoboothTools.initialize = async () => {};
+    </script>
+    <script src="../../assets/js/staffpanel.js"></script>
+    <script src="../../assets/js/adminshortcut.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message + ' ' + JSON.stringify(calls));
+                }
+            };
+            const wait = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
+            const panel = () => document.querySelector('.staff-panel');
+            const pinDialog = () => document.querySelector('.print-pin-dialog');
+            const button = (label, root = panel()) =>
+                [...root.querySelectorAll('button')].find((element) => element.textContent.includes(label));
+            const enterPin = async (pin) => {
+                for (let i = 0; i < 6; i++) {
+                    adminsettings();
+                }
+                await wait();
+                pinDialog().querySelector('input').value = pin;
+                pinDialog().querySelector('button[value=unlock]').click();
+                await wait();
+            };
+
+            try {
+                photoboothTools.getTranslation = (key) => key;
+                const visited = [];
+                photoboothTools.navigate = (url) => visited.push(url);
+
+                for (let i = 0; i < 5; i++) {
+                    adminsettings();
+                }
+                check(!pinDialog(), 'Five taps are not enough');
+                countreset();
+                await enterPin('0000');
+                check(!panel() && !staffPanel.isOpen(), 'A wrong PIN must not open the panel');
+                check(document.body.textContent.includes('print_unlock_pin_invalid'), 'The wrong PIN needs a message');
+
+                await enterPin('2468');
+                check(panel().open && staffPanel.isOpen(), 'The staff PIN opens the panel');
+                check(visited.length === 0, 'The login page must stay closed');
+                const select = panel().querySelector('select');
+                check(select.value === 'b' && select.options.length === 3, 'The chosen camera is selected');
+                check(select.options[2].text === '<b>EOS</b>', 'Camera names are plain text');
+                setCamera('failed', 'busy');
+                check(panel().textContent.includes('camera_error_busy'), 'The camera problem is shown');
+                button('staff_camera_restart').click();
+                select.value = 'a';
+                select.dispatchEvent(new Event('change'));
+                check(calls.includes('restart') && calls.some((call) => call.startsWith('camera a')), 'Camera buttons work');
+
+                button('staff_outbox_retry').click();
+                await wait();
+                check(calls.indexOf('retry') < calls.indexOf('outbox'), 'Items are made due, then sent');
+                check(calls.at(-1) === 'status', 'The new state is loaded after sending');
+                check(button('staff_outbox_retry').disabled, 'There is nothing left to send');
+
+                // Printing: a question first, then the panel makes room for the print messages.
+                panel().querySelector('.staff-panel__photo').click();
+                await wait();
+                button('cancel', document.querySelector('dialog:not(.staff-panel)')).click();
+                await wait();
+                check(!calls.some((call) => call.startsWith('print')), 'A cancelled question prints nothing');
+                let printed = null;
+                photoboothTools.printImage = (name, copies, done) => (printed = { name, copies, done });
+                panel().querySelector('.staff-panel__photo').click();
+                await wait();
+                button('confirm', document.querySelector('dialog:not(.staff-panel)')).click();
+                await wait();
+                check(printed?.name === 'new.jpg' && printed.copies === 1, 'The photo is printed once');
+                check(!panel() && staffPanel.isOpen(), 'Guests cannot start while it prints');
+                printed.done();
+                check(panel().open, 'The panel returns after printing');
+
+                button('staff_lock').click();
+                await wait();
+                check(!panel() && !staffPanel.isOpen(), 'The panel closes');
+                check(calls.at(-1) === 'lock' && calls.includes('stop'), 'Closing ends the access and frees the camera');
+
+                await enterPin('2468');
+                calls.length = 0;
+                photoBooth.takingPic = true;
+                panel().dispatchEvent(new Event('cancel'));
+                check(!panel() && !calls.includes('stop'), 'A camera used by guests stays on');
+                photoBooth.takingPic = false;
+
+                await enterPin('2468');
+                waiting = 1;
+                locked = true;
+                button('staff_outbox_retry').disabled = false;
+                button('staff_outbox_retry').click();
+                await wait();
+                check(!panel(), 'Expired access closes the panel');
+                locked = false;
+
+                await enterPin('2468');
+                button('staff_settings').click();
+                await wait();
+                check(visited.at(-1) === 'login', 'Settings open the login page');
+                result.textContent = 'PASS';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+            }
+        });
+    </script>
+</html>

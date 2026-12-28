@@ -10,17 +10,25 @@ header('Content-Type: application/json');
 $logger = LoggerService::getInstance()->getLogger('main');
 $logger->debug(basename($_SERVER['PHP_SELF']));
 
+// The answer can take some seconds. Other admin requests must not wait for it.
+session_write_close();
+
+$applicationService = ApplicationService::getInstance();
+$data = [
+    'updateAvailable' => false,
+    'currentVersion' => $applicationService->getVersion(),
+    'availableVersion' => '',
+    // false: GitHub gave no answer, for example without internet
+    'checked' => false,
+    // The updater only exists for Windows.
+    'canUpdate' => PHP_OS_FAMILY === 'Windows',
+];
 try {
-    $applicationService = ApplicationService::getInstance();
-    $data = [
-        'updateAvailable' => $applicationService->checkUpdate(),
-        'currentVersion' => $applicationService->getVersion(),
-        'availableVersion' => $applicationService->getLatestRelease(),
-    ];
-    $logger->info('Info', $data);
-} catch (\Exception $e) {
-    $data = ['error' => $e->getMessage()];
-    $logger->error($e->getMessage());
+    $data['availableVersion'] = $applicationService->getLatestRelease();
+    $data['updateAvailable'] = $applicationService->checkUpdate();
+    $data['checked'] = true;
+} catch (\RuntimeException $e) {
+    $logger->debug('Update check: ' . $e->getMessage());
 }
 
 echo json_encode($data);

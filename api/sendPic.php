@@ -4,11 +4,11 @@
 
 require_once '../lib/boot.php';
 
-use Photobooth\Enum\FolderEnum;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\LanguageService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\MailService;
+use Photobooth\Service\OutboxService;
 use PHPMailer\PHPMailer\PHPMailer;
 
 header('Content-Type: application/json');
@@ -35,6 +35,11 @@ if (($_SESSION['sendpic']['count'] ?? 0) >= $maxPerWindow) {
     ];
     $logger->info('message', $data);
     echo json_encode($data);
+    exit();
+}
+
+if (!$config['mail']['enabled']) {
+    echo json_encode(['success' => false, 'error' => LanguageService::getInstance()->translate('mailError')]);
     exit();
 }
 
@@ -67,7 +72,8 @@ if (!empty($invalidEmails)) {
         'success' => false,
         'error' => 'Invalid email addresses: ' . implode(', ', $invalidEmails),
     ];
-    $logger->info('message', $data);
+    // Keep guest addresses out of the log
+    $logger->info('Invalid email addresses entered.', ['count' => count($invalidEmails)]);
     echo json_encode($data);
     exit();
 }
@@ -113,74 +119,18 @@ if (!$database->isInDB($postImage)) {
     exit();
 }
 
-// Prepare the email subject and body content
-$mailSubject = trim($config['mail']['subject']) !== ''
-    ? $config['mail']['subject']
-    : LanguageService::getInstance()->translate('mail:sendPicture:subject');
-
-$mailText = trim($config['mail']['text']) !== ''
-    ? $config['mail']['text']
-    : LanguageService::getInstance()->translate('mail:sendPicture:text');
-
-$path = FolderEnum::IMAGES->absolute() . DIRECTORY_SEPARATOR;
-
-foreach ($recipients as $recipient) {
-    // Create a new PHPMailer object for each recipient
-    $mail = new PHPMailer();
-    $mail->setLanguage($config['ui']['language'], '../vendor/PHPMailer/language/');
-    $mail->isSMTP();
-    $mail->Host = $config['mail']['host'];
-    $mail->SMTPAuth = true;
-    $mail->SMTPDebug = 0;
-    $mail->Username = $config['mail']['username'];
-    $mail->Password = $config['mail']['password'];
-    $mail->SMTPSecure = $config['mail']['secure'];
-    $mail->Port = $config['mail']['port'];
-    $mail->setFrom($config['mail']['fromAddress'], $config['mail']['fromName']);
-
-    // Add the recipient to this email
-    $mail->addAddress($recipient);
-
-    // Email subject
-    $mail->Subject = $mailSubject;
-
-    // Email body content
-    $mail->isHTML($config['mail']['is_html']);
-    if ($config['mail']['is_html']) {
-        if (isset($config['mail']['alt_text']) && empty($config['mail']['alt_text'])) {
-            $mail->msgHTML($mailText);
-        } else {
-            $mail->Body = $mailText;
-            $mail->AltBody = $config['mail']['alt_text'];
-        }
-    } else {
-        $mail->Body = $mailText;
-    }
-
-    // Add attachment
-    if (!$mail->addAttachment($path . $postImage)) {
-        $data = [
+// The outbox sends the e-mails in the background and tries again while the internet is down
+$outbox = OutboxService::getInstance();
+foreach (array_unique($recipients) as $recipient) {
+    if (!$outbox->addMail($recipient, $postImage)) {
+        echo json_encode([
             'success' => false,
-            'error' => 'File error: ' . $path . $postImage,
-        ];
-        $logger->debug('message', $data);
-        echo json_encode($data);
-        exit();
-    }
-
-    // Send the email
-    if (!$mail->send()) {
-        $data = [
-            'success' => false,
-            'error' => 'Failed to send email to ' . $recipient . '. Error: ' . $mail->ErrorInfo,
-        ];
-        $logger->debug('message', $data);
-        echo json_encode($data);
+            'error' => LanguageService::getInstance()->translate('mailError'),
+        ]);
         exit();
     }
 }
 
-// If all emails are sent successfully
 $_SESSION['sendpic']['count']++;
-echo json_encode(['success' => true]);
+echo json_encode(['success' => true, 'queued' => true]);
 exit();

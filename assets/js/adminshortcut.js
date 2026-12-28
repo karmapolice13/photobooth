@@ -1,4 +1,4 @@
-/* globals photoboothTools */
+/* globals photoboothTools staffPanel */
 /* exported adminsettings */
 let admincount = 0;
 
@@ -9,7 +9,13 @@ function countreset() {
 // eslint-disable-next-line no-unused-vars
 function adminsettings(rootPath = '') {
     if (admincount == 5) {
-        window.location.href = rootPath + 'login';
+        if (config.staff_panel) {
+            countreset();
+            staffPanel.open();
+
+            return;
+        }
+        photoboothTools.navigate(rootPath + 'login');
     }
     photoboothTools.console.log(admincount);
     admincount++;

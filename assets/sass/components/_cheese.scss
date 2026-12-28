@@ -9,11 +9,34 @@
   height: 100%;
   width: 100%;
   overflow: hidden;
-  color: var(--cheese-color);
+  pointer-events: none;
+  color: var(--label-color);
+  color: oklch(from var(--cheese-color) max(l, 0.96) min(c, 0.02) h);
   display: flex;
   justify-content: center;
   align-items: center;
   backface-visibility: hidden;
-  font-size: 3em;
+  font-size: clamp(1.75rem, 6vmin, 3rem);
   user-select: none;
+
+  &-label {
+    align-self: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 1.25rem;
+    // Leaves room for the cancel button
+    max-width: calc(100% - 13rem);
+    margin-top: max(1.25rem, env(safe-area-inset-top, 0px));
+    padding: 0.35em 1em;
+    border-radius: 1em;
+    background: var(--label-background);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  &-count {
+    font-weight: 400;
+  }
 }

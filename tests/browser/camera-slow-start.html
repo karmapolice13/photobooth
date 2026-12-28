@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Slow camera countdown check</title>
+    <div class="stage" data-stage="start"></div>
+    <div class="stage" data-stage="loader">
+        <div class="stage-message"></div>
+        <div class="buttonbar"></div>
+    </div>
+    <div class="stage" data-stage="result"></div>
+    <div id="filternav" class="sidenav"></div>
+    <video id="preview--video" autoplay muted playsinline style="width: 160px; height: 120px"></video>
+    <div id="preview--ipcam"></div>
+    <canvas id="video--sensor" style="display: none"></canvas>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script src="camera-setup.js"></script>
+    <script src="../../assets/js/preview.js"></script>
+    <script src="../../assets/js/core.js"></script>
+    <script src="camera-helpers.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+
+            try {
+                localStorage.removeItem('photobooth.camera');
+                main.style.display = 'none';
+
+                // A slow camera: the countdown stays at its first number, and never starts from the beginning.
+                openingTime = 1300;
+                await shoot('collage');
+                check(numbers.join() === '2,1' && !waits.length, 'The countdown waits for the camera');
+                photoboothPreview.stopVideo();
+
+                // Even slower: only the first number was shown before the waiting message.
+                openingTime = 3000;
+                await shoot('collage');
+                check(waits[0] === '2' && numbers.at(-1) === '1', 'A very slow camera shows the message ' + waits);
+                openingTime = 30;
+
+                // Asleep from the start: the message is there, and waking it up continues the shot.
+                const createAwake = createStream;
+                let camera = null;
+                photoboothPreview.stopVideo();
+                devices.getUserMedia = async () => {
+                    camera = createAwake();
+                    camera.sleep();
+                    return camera;
+                };
+                setTimeout(() => camera.wake(), 3200);
+                await shoot('collage');
+                check(numbers.join() === '2,1', 'The countdown should not run for a sleeping camera ' + numbers);
+
+                result.textContent = 'PASS: The countdown runs once, after a slow camera is ready';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+            }
+        });
+    </script>
+</html>

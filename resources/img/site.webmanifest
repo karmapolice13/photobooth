@@ -1,20 +1,22 @@
 {
-    "name": "Photobooth",
-    "short_name": "Photobooth",
+    "name": "Sulyap Talâ",
+    "short_name": "Sulyap Talâ",
     "icons": [
         {
-            "src": "android-chrome-192x192.png",
+            "src": "brand/icon-192.png",
             "sizes": "192x192",
             "type": "image/png"
         },
         {
-            "src": "android-chrome-512x512.png",
+            "src": "brand/icon-512.png",
             "sizes": "512x512",
             "type": "image/png"
         }
     ],
-    "theme_color": "#000000",
-    "background_color": "#000000",
+    "theme_color": "#4c371c",
+    "background_color": "#efe8d3",
+    "start_url": "../../",
+    "scope": "../../",
     "display": "fullscreen",
     "orientation": "landscape"
 }

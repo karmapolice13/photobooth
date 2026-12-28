@@ -13,6 +13,7 @@ use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\MailService;
+use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Service\ThemeService;
 use Photobooth\Service\ProcessService;
@@ -43,6 +44,13 @@ $action = $data['type'] ?? null;
 
 if ($action === 'unlockPrint') {
     echo json_encode(['success' => PrintManagerService::getInstance()->unlockPrint()]);
+    exit();
+}
+
+if ($action === 'resetPrintCount') {
+    $success = PrintManagerService::getInstance()->resetCounter();
+    $logger->info($success ? 'Print counter reset.' : 'Print counter could not be reset.');
+    echo json_encode(['success' => $success]);
     exit();
 }
 
@@ -109,19 +117,15 @@ if ($action === 'reset') {
         });
     }
 
+    // Without the photos there is nothing left to send
+    if ($resetOptions['remove_media']) {
+        OutboxService::getInstance()->clear([OutboxService::TYPE_UPLOAD, OutboxService::TYPE_MAIL]);
+    }
+
     // Remove print database
     if ($resetOptions['remove_print_db']) {
         $logger->info('Remove print database.');
-        $printManager = PrintManagerService::getInstance();
-        if ($printManager->removePrintDb()) {
-            $logger->info('printed.csv deleted.');
-        }
-        if ($printManager->unlockPrint()) {
-            $logger->info('print.lock deleted.');
-        }
-        if ($printManager->removePrintCounter()) {
-            $logger->info('print.count deleted.');
-        }
+        PrintManagerService::getInstance()->resetPrint();
     }
 
     // Reset AI usage counters (preserves per-theme sort statistics)
@@ -141,6 +145,7 @@ if ($action === 'reset') {
         $logger->info('Remove mail database.');
         $mailService = MailService::getInstance();
         $mailService->resetDatabase();
+        OutboxService::getInstance()->clear([OutboxService::TYPE_MAIL]);
     }
 
     // Remove personal config
@@ -220,6 +225,7 @@ if ($action === 'reset') {
     $newConfig['login']['password']   = $keepExistingSecret('password', $newConfig['login']['password'] ?? null, $config);
     $newConfig['login']['pin']        = $keepExistingSecret('pin', $newConfig['login']['pin'] ?? null, $config);
     $newConfig['login']['rental_pin'] = $keepExistingSecret('rental_pin', $newConfig['login']['rental_pin'] ?? null, $config);
+    $newConfig['login']['staff_pin']  = $keepExistingSecret('staff_pin', $newConfig['login']['staff_pin'] ?? null, $config);
 
     // Hash password early when a new value is provided
     if (!empty($newConfig['login']['password']) && $newConfig['login']['password'] !== ($config['login']['password'] ?? null)) {
@@ -262,6 +268,15 @@ if ($action === 'reset') {
             $newConfig['login']['rental_keypad'] = false;
             $newConfig['login']['rental_pin'] = '';
         }
+    }
+
+    $staffPin = (string)($newConfig['login']['staff_pin'] ?? '');
+    if (!AdminKeypad::isHashedPin($staffPin) && preg_match('/\A[0-9]{4}\z/', $staffPin) !== 1) {
+        if (!empty($newConfig['login']['staff_panel'])) {
+            $logger->debug('Staff pin invalid; disabling staff panel.');
+        }
+        $newConfig['login']['staff_panel'] = false;
+        $newConfig['login']['staff_pin'] = '';
     }
 
     if (isset($newConfig['filters']['enabled']) && $newConfig['filters']['enabled'] == true) {
@@ -367,7 +382,7 @@ if ($action === 'reset') {
     }
 
     // Hash PINs just before save to ensure storage never keeps plain values
-    foreach (['pin', 'rental_pin'] as $pinField) {
+    foreach (['pin', 'rental_pin', 'staff_pin'] as $pinField) {
         if (!empty($newConfig['login'][$pinField]) && !AdminKeypad::isHashedPin($newConfig['login'][$pinField])) {
             $newConfig['login'][$pinField] = password_hash($newConfig['login'][$pinField], PASSWORD_DEFAULT);
         }

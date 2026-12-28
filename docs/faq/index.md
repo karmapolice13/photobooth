@@ -40,6 +40,24 @@ Changed options are stored inside `config/my.config.inc.php` to prevent sharing 
 
 ---
 
+## What happens when the webcam is unplugged or blocked?
+
+See [Webcam recovery](webcam.md) for the messages, the camera picker, and how to allow the camera permanently on a Windows kiosk.
+
+---
+
+## How can staff fix the booth without the admin password?
+
+Turn on **Staff panel** under **Admin → Login** and set a **Staff PIN** with 4 digits. Then tap the hidden corner of the start page six times within five seconds and enter the PIN.
+
+Staff can restart or choose the device camera, print one of the last eight photos again, send waiting uploads and e-mails at once, and reload the booth. The PIN does not open the admin panel, but **Settings** leads to the login page, so also turn on **Login enabled** with a password.
+
+- The corner is set with **Admin Shortcut position** under **Admin → Frontpage**. **Show Admin Shortcut** must be on.
+- The panel closes after two minutes without a touch. The PIN prompt closes after 30 seconds.
+- After ten wrong PINs, a device has to wait up to five minutes. To reset this at once, delete `var/run/staff_attempts.php`.
+
+---
+
 ## How do I set up the screensaver?
 
 Use the Admin Panel → General → Screensaver and follow [Screensaver function](screensaver.md) for modes, file locations, and timing tips.
@@ -216,6 +234,8 @@ If connection fails some help can be found inside the official [PHPMailer Wiki](
 -   Should be obvious but the photobooth must be connected to WIFI/internet to send photos live.
 
     Otherwise, tell them to check the box to send them the photo later and it will add everyone's email to a list for you.
+
+    The list is stored in `data/mail-adresses.php` (the name can be changed in the admin panel). Open it with a text editor on the Photobooth server. It cannot be opened in a browser, so guests cannot read it.
 
 -   For gmail you need to generate an app password if you have 2-factor authentication on.
 
@@ -399,6 +419,20 @@ In the end you can enable the `delete` functionality that will delete photos (an
 
 ---
 
+## What happens to uploads and e-mails when the internet is down?
+
+They wait in the outbox on the Photobooth server. Guests can keep taking photos, and the result screen does not wait for the upload. This also works after a restart.
+
+-   The booth sends new photos and e-mails right away. After a failure it tries again after 30 seconds, then less often, and at least about every 5 minutes.
+-   The start page has to stay open on the booth, because it starts the sending. Keep the Photobooth server running until the outbox is empty, for example after an event at a place without internet.
+-   `Debug panel` > `Outbox` in the admin panel shows what is waiting and the last error. For example, a wrong FTP or e-mail password shows up here. Correct the setting and the outbox continues by itself. A guest sees that the e-mail will be sent, even if the settings are wrong, so send yourself a photo before an event.
+-   When the mail server keeps rejecting an address, the booth stops after 10 tries, which takes about 40 minutes.
+-   A photo that is deleted before it was sent is not sent. An admin reset with `Remove media` or `Delete e-mail addresses database` also removes the matching jobs. The reset page shows how many are waiting.
+-   When a connection breaks at the wrong moment, a guest can receive the same e-mail twice.
+-   A QR code that points to your website works only after the photo was uploaded.
+
+---
+
 ## I get the error message "Something went wrong." while taking a picure, what can i do?
 
 There's different reasons if you get the error "Something went wrong. Please try it again. Photobooth reloads automatically." while taking an image.
@@ -491,6 +525,8 @@ You can now use the URL with which you can access your remote server from the in
 - Touch-friendly viewer page: `view.php?image=<filename>` shows the photo/video with a large download button.
 - Direct file download (no UI): `api/download.php?image=<filename>`.
 - Set the QR target in the admin config under `qr[url]`; a good default is `view.php?image=` so guests open the viewer after scanning.
+- If the booth runs on `localhost`, enter its **Network address** in the QR settings. It is used for every QR URL that does not start with `http`.
+- **Show a QR code to join the Wi-Fi** adds a second code to the QR window. See [Windows booth](windows-booth.md#qr-codes-without-internet) for a setup without internet.
 - Network reminder: guests must reach the URL in the QR. Either put them on the same Wi-Fi/LAN as the Photobooth (no internet needed) or point the QR to a public endpoint that serves the image.
 
 ## How to use the image randomizer

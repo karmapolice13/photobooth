@@ -1,0 +1,208 @@
+# Windows booth: Canon EOS 2000D and HiTi P525L
+
+For a new Mini PC, start with the [step-by-step setup](../install/windows-kiosk-setup.md). This page explains the details.
+
+Setup and test plan for a booth that runs the browser and the Photobooth server on one Windows Mini PC in landscape.
+
+Points marked **check** come from product pages or user reports. They still have to be confirmed on the real booth.
+
+## Settings at a glance
+
+| Admin setting | Value | Why |
+|---|---|---|
+| Preview mode | *from device cam* | The camera appears as a webcam |
+| Capture screenshot | on | The photo is taken from the live picture |
+| Pause while the camera sends a still picture | on | Notices a sleeping Canon, see below |
+| Device cam picture size | 1280 × 720 | Raise it only if the preview test page shows a real improvement |
+| Print with | *This browser* or *Print command on the server* | See [Two ways to print](#two-ways-to-print) |
+| Print format | *4x6 inch at 300 DPI* | Always used when printing in the browser |
+| Collage orientation and layout | landscape, `1x4-02` | One strip of 600 × 1800 px |
+
+## Camera
+
+### Connection
+
+Use **EOS Webcam Utility** over USB. Canon lists the EOS 2000D (Rebel T7) as supported [1].
+
+An HDMI capture card also works as a webcam. Canon's forum moderators say this camera has no clean HDMI output [2], so focus boxes and camera information can end up in the photos. **Check** this before you buy a card.
+
+Pick the camera once in `/test/preview.php` in the browser of the booth. The choice is stored in that browser.
+
+### On the camera
+
+- Turn **Auto power off** off and use a mains adapter instead of the battery.
+- Turn **Wi-Fi** off. It can block USB [3].
+- Set the lens to manual focus and focus on the place where guests stand. Autofocus is reported not to work with the webcam software [3].
+- Use movie or manual mode with fixed exposure and white balance.
+- **Check** whether the picture stops after about 30 minutes. That is the limit for recording [2].
+- Close EOS Utility, digiCamControl, Teams, and the Windows Camera app. Only one program can use the camera.
+
+### What the booth does when something goes wrong
+
+| Situation | Reaction |
+|---|---|
+| USB cable unplugged | Shows a message, frees the camera, and continues by itself once it is back |
+| Another program uses the camera | Shows a message and tries again |
+| Browser gets no more pictures | Restarts the camera after 6 seconds |
+| Camera asleep or switched off, but the software still sends a still picture | Pauses after 2 seconds, takes no photo, and continues when the picture moves again |
+| Anything else | **Try again** reconnects with one tap |
+
+A collage keeps the photos already taken. See [Webcam recovery](webcam.md) for all messages.
+
+The still picture check compares pictures and looks for a complete standstill. It is off by default, because it was made for this kind of setup. If the booth ever pauses while the camera works, turn it off and report it. A standby picture that moves is not noticed.
+
+## Printer
+
+The HiTi P525L prints at 300 DPI on 4x6 inch paper and can cut a sheet into two 2x6 inch strips [4].
+
+| File | Size | Used for |
+|---|---|---|
+| Strip | 600 × 1800 px | Gallery, download, QR code, and e-mail |
+| Print sheet | 1200 × 1800 px, marked as 300 DPI | Two identical strips side by side, or one photo |
+
+- **Strips** are doubled when they are printed. Frame, text, and QR code from the print settings are placed on each strip.
+- **Photos** are turned to fill the sheet. Nothing is cropped, so a 16:9 webcam photo has white borders at two sides.
+
+### Strip layouts
+
+Copy one of these files from `template/collage/community/` to `private/collage/layouts/landscape/`, then choose the layout in the admin panel:
+
+- `1x4-02.json`: four photos with even margins
+- `1x3-01.json`: three photos with free space below for a logo or text
+
+`1x4-01.json` places the last photo on the edge of the paper, where the printer may cut it.
+
+Do not use the `2x3` and `2x4` layouts for automatic cutting. They draw a dashed line where the sheet is cut, and in some of them the two halves are not in exactly the same place.
+
+### Windows driver
+
+1. Install the HiTi driver and set the paper to 4x6 inch.
+2. Set the cut for 2x6 inch strips in **Printing preferences**. **Check** the name of the option in your driver version.
+3. The driver may enlarge the picture a little to print without borders. Print a test strip and keep text away from the edges.
+
+The cut setting belongs to the printer entry in Windows, so it applies to every print. If you sell strips **and** full 4x6 photos, add the printer to Windows twice: once with the cut and once without.
+
+### Two ways to print
+
+| | This browser | Print command on the server |
+|---|---|---|
+| Page size | Exactly 4 × 6 inch without margins | Decided by the command |
+| Copies | Works | Not with the default Windows command |
+| Strips and photos on separate printer entries | No, always the default printer | Yes, with **Printer for strips** |
+| Print dialog | Skipped with `--kiosk-printing` | None |
+
+**Printing in the browser:**
+
+1. Turn off **Let Windows manage my default printer**, then make the HiTi the default.
+2. Start the browser of the booth once **without** `--kiosk-printing`. Print a strip, choose the HiTi and 4x6 inch paper in the dialog, and leave the scale at 100%.
+3. Start it with `--kiosk-printing`. Without this option the normal print dialog opens, which is the fallback.
+
+The browser does not report an empty or switched off printer. The booth counts the print anyway, so check the Windows print queue.
+
+## QR codes without internet
+
+Guests join a Wi-Fi that needs no internet, then open their photo from the Mini PC.
+
+1. Set up a small router with its own guest Wi-Fi and connect the Mini PC with a cable. Windows Mobile hotspot may not start without an internet connection.
+2. Reserve a fixed address for the Mini PC in the router, for example `192.168.8.10`. Turn off client isolation if phones cannot reach it.
+3. In the admin panel under **QR Code**, enter:
+
+    | Setting | Value |
+    |---|---|
+    | Network address of the booth | `192.168.8.10`. Add the port if it is not 80. |
+    | Wireless network name | The exact name of the guest Wi-Fi |
+    | Show a QR code to join the Wi-Fi | on |
+    | Wi-Fi password | The guest password, or empty for an open network |
+
+4. Save, reload the admin panel, and read **Can phones open the QR code?**. It warns about `localhost` and about an address that this computer does not have. It cannot check the firewall, so always test with a phone.
+5. Let phones reach the web server. In an administrator PowerShell:
+
+    ```powershell
+    New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow
+    ```
+
+Keep the booth itself on `http://localhost`. The camera does not work on the network address without HTTPS.
+
+**Before guests join:** everyone in the Wi-Fi can open the booth address. Turn on the admin login with a strong password, and decide whether guests may see the gallery. The Wi-Fi code contains the password in readable form, so never use a private network.
+
+The Wi-Fi code appears in the QR window only. A QR code on the print opens the photo, but only while the guest is in the Wi-Fi and the photo is on the Mini PC.
+
+## Start the booth
+
+Chrome, in one line:
+
+```
+"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk http://localhost --kiosk-printing --user-data-dir="C:\photobooth-profile" --no-first-run --disable-features=Translate
+```
+
+- Use the same address as in the browser, for example `http://localhost/photobooth`. The camera only works on `localhost` or over HTTPS.
+- The own `--user-data-dir` makes the options work even when another Chrome window is open. It also keeps the camera choice and permission.
+- An installed app ignores `--kiosk-printing` unless its shortcut contains it.
+- Edge accepts the same options. Its kiosk mode uses a private session, so the camera choice is lost at every start. Allow the camera with the `VideoCaptureAllowedUrls` policy.
+- Windows display scaling changes the screen only. Photos and prints keep their size.
+
+In Windows, turn off sleep, notifications, and **USB selective suspend**. Set the update hours outside the event.
+
+## Updates
+
+Double-click **Update booth** on the desktop. It shows the installed and the new version and asks before it installs anything. Photos and settings stay, and the old version comes back if the new one does not work. The booth never updates by itself, and it needs the internet only for this step.
+
+`C:\photobooth\previous-booth.cmd` goes back to the version before the last update. The [setup README](https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md#update) has all steps.
+
+The setup and one strip work on a Windows laptop with its own webcam. The Mini PC, the Canon, the HiTi, and the updater are not tested on Windows yet.
+
+## Test plan
+
+Run it on the real booth with the internet unplugged.
+
+### Camera
+
+- [ ] The preview test page shows the Canon and no camera information in the picture
+- [ ] Unplug USB during a countdown, then plug it back in. The booth continues.
+- [ ] Unplug USB after the second photo of a strip. The first two photos are kept.
+- [ ] Switch the camera off during a countdown. The booth says that it is asleep and takes no photo.
+- [ ] Switch it on again. The booth continues, or it does after **Try again**.
+- [ ] Open the Windows Camera app first, then the booth. The booth says that the camera is in use.
+- [ ] Leave the booth alone for 45 minutes, then take a photo
+- [ ] Take 50 photos in a dark room and in bright light. The booth never pauses without a reason.
+
+### Print
+
+- [ ] One strip gives two pieces of 2x6 inch that look the same
+- [ ] The cut is in the middle, and no text or face is cut off
+- [ ] One photo gives an uncut 4x6 inch print, if you offer photos
+- [ ] Two copies give two sheets and no empty page
+- [ ] No print dialog appears with `--kiosk-printing`
+- [ ] The dialog appears without it
+- [ ] Empty the paper and switch the printer off. Note what guests see and what the print queue does afterwards.
+
+### QR code
+
+- [ ] The admin panel shows the network address and no warning
+- [ ] An iPhone and an Android phone join the Wi-Fi with the first code
+- [ ] Both open and save the photo with the second code, with mobile data on
+- [ ] The admin panel asks a phone for a password
+- [ ] After a restart of the router and the Mini PC, the code still works
+
+### Update
+
+- [ ] **Update booth** installs a new version. Photos, settings, PIN, and the camera choice are still there.
+- [ ] `previous-booth.cmd` goes back, and a second run returns to the newer version
+- [ ] Close the window during "Switching the version". The booth works again within two minutes.
+- [ ] Do the same with the power switch. The booth works after the restart.
+- [ ] Without internet, the updater says so and changes nothing
+
+### Computer
+
+- [ ] Text and buttons fit at the display scaling you use, for example 100%, 125%, and 150%
+- [ ] Pull the power once. The server, the booth page, the camera, and the printer come back.
+- [ ] Take 50 strips in a row. The booth stays fast.
+
+## Sources
+
+Read through search results on 2026-12-27. Canon's and HiTi's own pages could not be opened.
+
+1. [Canon: compatible cameras](https://www.usa.canon.com/digital-cameras/eos-webcam-utility/compatibility)
+2. [Canon forum: Rebel T7 HDMI](https://community.usa.canon.com/t5/EOS-DSLR-Mirrorless-Cameras/Canon-Rebel-t7-issues/td-p/319761) and [30 minute limit](https://community.usa.canon.com/t5/EOS-DSLR-Mirrorless-Cameras/Remove-the-30-minute-tax-limit-on-my-Rebel-T7-How/td-p/406527)
+3. [Canon forum: Rebel T7 as a webcam](https://community.usa.canon.com/t5/EOS-DSLR-Mirrorless-Cameras/EOS-Rebel-T7-Webcam-Functionality/td-p/416918) and [no connection](https://community.usa.canon.com/t5/EOS-Webcam-Utility-Pro/EOS-Webcam-Utility-Pro-Rebel-T7-no-connection/m-p/478360)
+4. [HiTi P525L, Imaging Spectrum](https://imagingspectrum.com/products/hiti-p525l-photo-booth-printer-88-d2035-01at) and [hitiprinters.com](https://hitiprinters.com/products/hiti-p525l-photo-printer)

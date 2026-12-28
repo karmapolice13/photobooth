@@ -119,6 +119,14 @@ if ($config['ui']['selfie_mode']) {
 <?php include PathUtility::getAbsolutePath('template/components/start.adminshortcut.php'); ?>
 <?php ProcessService::getInstance()->boot(); ?>
 
+<script>
+    // Only available on localhost or over HTTPS
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker
+            .register(<?= json_encode(PathUtility::getPublicPath('sw.js'), JSON_THROW_ON_ERROR) ?>, { updateViaCache: 'none' })
+            .catch((error) => console.log('Offline cache is not available:', String(error)));
+    }
+</script>
 <?php if ($noCacheFlag): ?>
 <script>
     (function () {

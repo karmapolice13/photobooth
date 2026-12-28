@@ -3,27 +3,28 @@
  */
 :root {
   --modal-backdrop: rgba(0, 0, 0, 0.8);
-  --modal-color: #313131;
-  --modal-background: #ffffff;
-  --modal-font-size: 1rem;
-  --modal-line-height: 1.2;
+  --modal-color: var(--secondary-font-color);
+  --modal-background: var(--box-color);
+  --modal-font-size: clamp(1.25rem, 3.4vmin, 1.5rem);
+  --modal-border-radius: 1.5rem;
+  --modal-line-height: 1.3;
   --modal-padding: 2rem;
   --modal-spacing: 1.5rem;
   --modal-max-width: 960px;
 
   --modal-button-color: var(--button-font-color);
   --modal-button-background: var(--primary-color);
-  --modal-button-font-size: 1rem;
-  --modal-button-font-weight: 400;
-  --modal-button-icon-size: 1rem;
+  --modal-button-font-size: 1.25rem;
+  --modal-button-font-weight: 600;
+  --modal-button-icon-size: 1.25rem;
   --modal-button-padding-y: 1rem;
   --modal-button-padding-x: 1rem;
-  --modal-button-border-width: 0;
-  --modal-button-border-color: var(--border-color);
-  --modal-button-border-radius: 0;
+  --modal-button-border-width: 2px;
+  --modal-button-border-color: transparent;
+  --modal-button-border-radius: var(--action-border-radius);
   --modal-button-height: auto;
   --modal-button-width: auto;
-  --modal-button-gap: 0.25rem;
+  --modal-button-gap: 0.625rem;
   --modal-button-direction: row;
   --modal-button-focus-background: color-mix(in srgb, var(--modal-button-background), var(--modal-button-color) 20%);
 }
@@ -46,6 +47,8 @@
     position: relative;
     color: var(--modal-color);
     background: var(--modal-background);
+    border-radius: var(--modal-border-radius);
+    overflow: hidden;
     width: min(var(--modal-max-width), calc(100dvw - var(--modal-spacing) * 2));
     max-width: min(var(--modal-max-width), calc(100dvw - var(--modal-spacing) * 2));
     min-width: min(640px, calc(100dvw - var(--modal-spacing) * 2));
@@ -55,7 +58,8 @@
   &-body {
     width: 100%;
     text-align: center;
-    overflow-y: scroll;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
     font-size: var(--modal-font-size);
     line-height: var(--modal-line-height);
     padding: var(--modal-padding);
@@ -63,8 +67,11 @@
     img {
       display: block;
       margin: 0 auto;
+      width: auto;
       height: auto;
       max-width: 100%;
+      // Leaves room for the text and the button on small screens
+      max-height: max(12rem, 45dvh);
     }
 
     > *:first-child {
@@ -77,10 +84,32 @@
   }
 }
 
+.qr-codes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2rem;
+
+  figure {
+    margin: 0;
+  }
+
+  figcaption {
+    margin-bottom: 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+}
+
+.qr-warning {
+  font-weight: 700;
+}
+
 .modal-buttonbar {
   display: flex;
-  background: color-mix(in srgb, var(--modal-button-background), var(--modal-button-color) 40%);
-  gap: 1px;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0 1.5rem 1.5rem;
 }
 
 .modal-button {
@@ -104,13 +133,29 @@
   background: var(--modal-button-background);
   justify-content: center;
   align-items: center;
-  white-space: nowrap;
-  line-height: 1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+  min-width: 3.5rem;
+  min-height: 3.5rem;
+
+  // Cancel and close stay behind the main step.
+  &[data-severity='secondary'] {
+    --modal-button-color: var(--modal-color);
+    --modal-button-background: transparent;
+    --modal-button-border-color: color-mix(in srgb, transparent, var(--modal-color) 35%);
+    --modal-button-focus-background: color-mix(in srgb, transparent, var(--modal-color) 12%);
+  }
 
   &.focused,
-  &:hover,
-  &:focus {
+  &:focus-visible {
     --modal-button-background: var(--modal-button-focus-background);
+  }
+
+  &.focused,
+  &:focus-visible {
+    outline: 3px solid var(--highlight-color);
+    outline-offset: 2px;
   }
 
   &[disabled] {
@@ -122,5 +167,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+}
+
+// A touch would leave the hover color behind.
+@media (hover: hover) and (pointer: fine) {
+  .modal-button:hover {
+    --modal-button-background: var(--modal-button-focus-background);
   }
 }

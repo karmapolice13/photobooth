@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Countdown before photo 1, automatic printing, and print limits check</title>
+    <div class="stage" data-stage="start"></div>
+    <div class="stage" data-stage="loader">
+        <div class="stage-message"></div>
+        <div class="buttonbar"></div>
+    </div>
+    <div class="stage" data-stage="result">
+        <button type="button" data-command="printbtn">Print</button>
+        <p class="print-limit" hidden>limit</p>
+        <button type="button" class="deletebtn" data-command="deletebtn">Delete</button>
+        <button type="button" class="homebtn">Done</button>
+        <button type="button" class="newcollage">Retake</button>
+    </div>
+    <div id="filternav" class="sidenav">
+        <button type="button" class="sidenav-list-item" data-filter="sepia">Sepia</button>
+    </div>
+    <div id="gallery"></div>
+    <div id="galimages"></div>
+    <canvas id="video--sensor"></canvas>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script>
+        const config = {
+            preview: { mode: 'none' },
+            commands: {},
+            picture: { time_to_live: 0, retry_on_error: 0, retry_timeout: 0, cntdwn_time: 0 },
+            collage: { cntdwn_time: 3, first_cntdwn_time: 8, limit: 4, layout: '1x4-02' },
+            video: {},
+            custom: {},
+            ui: { notification_timeout: 0.05 },
+            screensaver: {},
+            filters: { defaults: 'plain', enabled: true },
+            get_request: {},
+            icons: {},
+            print: { auto: true, auto_delay: 50, time: 100, max_multi: 5, limit: 0, session_limit: 3 },
+            delete: { no_request: true },
+            qr: {},
+            gallery: {},
+            remotebuzzer: {},
+            reload: {},
+            sound: {},
+            dev: { loglevel: 0 }
+        };
+        const environment = {
+            publicFolders: { api: 'api', images: '../../resources/img/demo', tmp: '../../resources/img/demo' }
+        };
+        const csrf = { key: 'csrf', token: 'token' };
+        const photoboothPreview = { startVideo() {}, stopVideo() {}, stopPreview() {}, initializeMedia() {}, pausePreview() {} };
+        const rotaryController = { focusSet() {} };
+        const remoteBuzzerClient = { inProgress() {}, collageWaitForNext() {}, collageWaitForProcessing() {} };
+        function initRemoteBuzzerFromDOM() {}
+        function initPhotoSwipeFromDOM() {}
+
+        // Prints answer with the next answer, or work.
+        const prints = [];
+        const answers = [];
+        const actions = [];
+        let usage = { remaining: 3, reason: 'session_limit', locked: false };
+        let isDeleted = false;
+        $.ajax = (request) => {
+            const answer = $.Deferred();
+            const url = request.url.split('/').pop();
+            const finish = (data) =>
+                setTimeout(() => {
+                    request.success?.(data);
+                    answer.resolve(data);
+                }, 5);
+            if (url === 'print.php') {
+                prints.push(request.data);
+                const next = answers.shift() ?? { status: 'ok', count: 1, ...usage };
+                if (next === 'lost') {
+                    setTimeout(() => answer.reject({ status: 0, statusText: 'error' }), 5);
+                } else {
+                    finish(next);
+                }
+            } else if (url === 'printDB.php') {
+                actions.push(request.data.action + (request.data.id ? ' ' + request.data.id : ''));
+                finish(usage);
+            } else if (url === 'deletePhoto.php') {
+                isDeleted = true;
+                finish({ success: true, file: request.data.file });
+            } else if (url === 'applyEffects.php') {
+                finish({ file: request.data.file, images: [request.data.file] });
+            }
+
+            return answer.promise();
+        };
+    </script>
+    <script src="../../assets/js/tools.js"></script>
+    <script>
+        photoboothTools.initialize = async () => {};
+        photoboothTools.getTranslation = (key) => key;
+    </script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message + ' ' + JSON.stringify({ prints, actions, usage }));
+                }
+            };
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const until = async (condition, message) => {
+                for (let i = 0; i < 100 && !condition(); i++) {
+                    await wait(20);
+                }
+                check(condition(), message);
+            };
+            const click = (selector) => document.querySelector(selector).click();
+            const stage = document.querySelector('[data-stage="result"]');
+            const printButton = document.querySelector('[data-command="printbtn"]');
+            const overlay = () => photoboothTools.overlay.element?.textContent ?? '';
+            const strip = 'seal-station-norddeich-01.jpg';
+            const idle = () => until(() => !photoboothTools.isPrinting, 'Printing should end');
+
+            const seconds = [];
+            const visited = [];
+            const start = photoBooth.countdown.start;
+            photoBooth.countdown.start = async (time) => {
+                seconds.push(time);
+                return true;
+            };
+            photoBooth.cheese.start = async () => {};
+            photoBooth.callTakePicApi = (data) => (photoBooth.sent = data);
+            photoboothTools.navigate = (url, options) => visited.push(options?.endPrintSession ?? false);
+
+            const shoot = async () => {
+                const before = seconds.length;
+                photoBooth.takingPic = false;
+                photoBooth.thrill('collage');
+                await until(() => seconds.length > before && photoBooth.sent, 'The shot should be taken');
+                photoBooth.sent = null;
+            };
+            // A finished strip, as after the last shot
+            const finishStrip = async () => {
+                await shoot();
+                photoBooth.photoStyle = 'collage';
+                photoBooth.processPic({ file: strip });
+                await until(() => stage.classList.contains('stage--active'), 'The strip should be shown');
+            };
+
+            try {
+                // Later photos and retakes are part of capture-cancel.html.
+                await shoot();
+                check(seconds.at(-1) === 8, 'Photo 1 has its own countdown ' + seconds);
+                config.collage.first_cntdwn_time = 0;
+                await shoot();
+                check(seconds.at(-1) === 3, 'Without the setting all photos are the same ' + seconds);
+                config.collage.first_cntdwn_time = 8;
+
+                // Automatic printing with filters on
+                await finishStrip();
+                await until(() => prints.length === 1, 'The strip should be printed by itself');
+                check(prints[0].filename === strip && prints[0].copies === 1, 'One copy of the strip');
+                await idle();
+                click('[data-filter="sepia"]');
+                await until(() => stage.classList.contains('stage--active'), 'The filtered strip should be shown');
+                photoBooth.renderPic(strip, [strip]);
+                photoBooth.renderPic('seal-station-norddeich-02.jpg', [strip], { skipAutoPrint: true, fromAi: true });
+                photoBooth.renderPic('seal-station-norddeich-02.jpg', [strip]);
+                photoBooth.renderPic(strip, [strip]);
+                await wait(200);
+                check(prints.length === 1, 'A filter, an AI style, or showing it again never prints');
+
+                // Copies: only as many as the limit still allows
+                usage = { remaining: 2, reason: 'session_limit', locked: false };
+                printButton.click();
+                printButton.click();
+                await until(() => document.querySelector('dialog[open]'), 'The copies should be asked');
+                check(document.querySelectorAll('dialog').length === 1, 'Two taps ask once');
+                const input = document.querySelector('.form-input-copies');
+                for (let i = 0; i < 4; i++) {
+                    document.querySelector('.fa-plus').closest('button').click();
+                }
+                check(input.value === '2', 'Not more than the limit allows ' + input.value);
+                input.value = '9';
+                usage = { remaining: 0, reason: 'session_limit', locked: false };
+                document.querySelector('dialog .fa-check').closest('button').click();
+                await until(() => prints.length === 2, 'Guests can print by hand too');
+                check(prints[1].copies === 2, 'A typed number is limited too');
+                await idle();
+                check(printButton.disabled, 'The print button is turned off at the limit');
+                check(!stage.querySelector('.print-limit').hidden, 'Guests see why');
+                $(printButton).trigger('click');
+                await wait(100);
+                check(prints.length === 2, 'A key or buzzer cannot print either');
+
+                // Retake keeps the session, and the server refuses the automatic print.
+                answers.push({ status: 'error', error: 'Unable to print', reason: 'session_limit', remaining: 0 });
+                await finishStrip();
+                await until(() => prints.length === 3 && overlay(), 'The new strip is tried once');
+                await until(() => overlay() === 'print_session_limit', 'The limit is explained ' + overlay());
+                check(!actions.includes('endSession'), 'Retake does not end the session');
+                await idle();
+                usage = { remaining: 3, reason: 'session_limit', locked: false };
+                await photoBooth.printLimit.update();
+                check(!printButton.disabled, 'The button works again');
+
+                // Failures
+                const fail = async (answer, message) => {
+                    answers.push(answer);
+                    photoboothTools.printImage(strip, 1, () => {});
+                    await until(() => overlay() === message, message + ' should be shown, not ' + overlay());
+                    await idle();
+                };
+                const { log } = photoboothTools.console;
+                photoboothTools.console.log = () => {};
+                const before = prints.length;
+                await fail({ status: 'error', error: 'lp: secret detail' }, 'print_failed');
+                await fail('lost', 'print_failed');
+                await fail({ status: 'error', error: 'Print locked.', locked: true }, 'Print locked.');
+                await fail(
+                    { status: 'ok', sheet: { url: 'missing.jpg', copies: 1, id: 'sheet-1.jpg' } },
+                    'print_failed'
+                );
+                await until(() => actions.includes('printFailed sheet-1.jpg'), 'The server takes the print back');
+                check(prints.length === before + 4, 'A failed print is never repeated');
+                photoboothTools.console.log = log;
+
+                // Deleted before the print started
+                await finishStrip();
+                const count = prints.length;
+                click('.deletebtn');
+                await until(() => isDeleted, 'The strip should be deleted');
+                await wait(250);
+                check(prints.length === count, 'A deleted strip is not printed');
+                await until(() => visited.length === 1, 'The page is loaded again');
+
+                click('.homebtn');
+                check(visited.at(-1) === true, 'Done ends the session');
+                photoboothTools.reloadPage();
+                check(visited.at(-1) === false, 'A reload does not');
+                photoBooth.countdown.start = start;
+                result.textContent = 'PASS';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+            }
+        });
+    </script>
+</html>

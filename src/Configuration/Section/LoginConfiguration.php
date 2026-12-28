@@ -43,6 +43,16 @@ final class LoginConfiguration
                         })
                         ->end()
                     ->end()
+                ->booleanNode('staff_panel')->defaultValue(false)->end()
+                ->scalarNode('staff_pin')
+                    ->defaultNull()
+                    ->beforeNormalization()
+                        ->ifString()
+                        ->then(function (string $value): ?string {
+                            return strlen(trim($value)) === 0 ? null : $value;
+                        })
+                        ->end()
+                    ->end()
             ->end();
     }
 }

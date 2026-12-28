@@ -355,7 +355,7 @@ $(function () {
         $('[data-command="close-btn"]').on('click', (event) => {
             event.preventDefault();
             if (document.referrer) {
-                window.location = document.referrer;
+                photoboothTools.navigate(document.referrer);
             } else {
                 window.history.back();
             }

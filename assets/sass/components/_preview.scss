@@ -21,6 +21,33 @@
   height: 100%;
 }
 
+.cameraPicker {
+  position: absolute;
+  top: 2rem;
+  right: 2rem;
+  z-index: 1;
+  max-width: 24rem;
+  padding: 1rem;
+  color: var(--secondary-font-color);
+  background: var(--box-color);
+
+  select {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 0.5rem;
+    font: inherit;
+  }
+
+  p {
+    margin: 0.5rem 0 0;
+
+    &:empty {
+      display: none;
+    }
+  }
+}
+
 #preview--none,
 #preview--ipcam,
 #preview--video,

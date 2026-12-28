@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Camera recovery check</title>
+    <div class="stage" data-stage="loader"></div>
+    <video id="preview--video" autoplay muted playsinline style="width: 160px; height: 120px"></video>
+    <div id="preview--ipcam"></div>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const config = {
+            preview: { mode: 'device_cam', videoWidth: 160, videoHeight: 120, camera_mode: 'user' },
+            commands: {}
+        };
+        const photoboothTools = { console: { log() {}, logDev() {} } };
+
+        // Drawn cameras behave like real streams, and each test decides what the browser answers.
+        const opened = [];
+        const requests = [];
+        const devices = new EventTarget();
+        let answer = null;
+        const createStream = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 160;
+            canvas.height = 120;
+            const context = canvas.getContext('2d');
+            const stream = canvas.captureStream(20);
+            const draw = () => {
+                context.fillStyle = 'hsl(' + (Date.now() % 360) + ' 80% 50%)';
+                context.fillRect(0, 0, 160, 120);
+            };
+            stream.wake = () => (stream.draw = setInterval(draw, 50));
+            stream.repeat = () => context.fillRect(0, 0, 160, 120);
+            stream.wake();
+            opened.push(stream);
+            return stream;
+        };
+        devices.getUserMedia = async (constraints) => {
+            requests.push(constraints.video);
+            await new Promise((resolve) => setTimeout(resolve, 30));
+            const error = answer?.(constraints.video);
+            if (error) {
+                throw new DOMException('test', error);
+            }
+            return createStream();
+        };
+        devices.enumerateDevices = async () => [];
+        Object.defineProperty(navigator, 'mediaDevices', { value: devices, configurable: true });
+    </script>
+    <script src="../../assets/js/preview.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const COUNTDOWN = 3;
+            const live = () => opened.filter((stream) => stream.getTracks()[0].readyState === 'live').length;
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message + ' ' + JSON.stringify(photoboothPreview.state));
+                }
+            };
+            const until = async (condition, message, ms = 3000) => {
+                const end = performance.now() + ms;
+                while (!condition()) {
+                    check(performance.now() < end, message);
+                    await new Promise((resolve) => setTimeout(resolve, 20));
+                }
+            };
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+            try {
+                localStorage.removeItem('photobooth.camera');
+
+                // A collage asks for the camera twice at the same time.
+                photoboothPreview.initializeMedia();
+                photoboothPreview.startVideo(COUNTDOWN);
+                await until(photoboothPreview.hasPicture, 'The camera should start');
+                check(opened.length === 1, 'Overlapping calls should open one stream');
+
+                photoboothPreview.stopVideo();
+                photoboothPreview.startVideo(COUNTDOWN);
+                photoboothPreview.stopVideo();
+                await wait(150);
+                check(live() === 0, 'Stopping should also discard a camera that is still starting');
+
+                // Unplugged: the browser ends the track, later the device is back.
+                photoboothPreview.startVideo(COUNTDOWN);
+                await until(photoboothPreview.hasPicture, 'The camera should start again');
+                answer = () => 'NotFoundError';
+                const unplugged = photoboothPreview.stream.getTracks()[0];
+                unplugged.stop();
+                unplugged.dispatchEvent(new Event('ended'));
+                check(!photoboothPreview.hasPicture(), 'A dead camera should have no picture');
+                check(photoboothPreview.state.error === 'missing', 'An unplugged camera should be reported');
+                answer = null;
+                devices.dispatchEvent(new Event('devicechange'));
+                await until(photoboothPreview.hasPicture, 'The camera should recover by itself');
+                check(live() === 1, 'Recovery should leave one stream open');
+                check(photoboothPreview.state.error === null, 'Recovery should clear the error');
+
+                // The camera stays open but sends no more pictures.
+                clearInterval(photoboothPreview.stream.draw);
+                await wait(2300);
+                check(!photoboothPreview.hasPicture(), 'A frozen camera should have no current picture');
+                await until(
+                    () => photoboothPreview.state.error === 'frozen',
+                    'A frozen camera should be reported',
+                    6000
+                );
+                await until(photoboothPreview.hasPicture, 'A frozen camera should be restarted');
+                photoboothPreview.stopVideo();
+
+                // A sleeping DSLR keeps sending the same picture. Real frames arrive, but nothing changes.
+                config.preview.detect_sleep = true;
+                photoboothPreview.startVideo(COUNTDOWN);
+                await until(photoboothPreview.hasPicture, 'A moving picture should be accepted');
+                const camera = photoboothPreview.stream;
+                clearInterval(camera.draw);
+                const still = camera.getVideoTracks()[0];
+                const repeat = setInterval(() => camera.repeat(), 50);
+                await until(
+                    () => photoboothPreview.state.error === 'asleep',
+                    'A still picture should be reported',
+                    4000
+                );
+                check(!photoboothPreview.hasPicture(), 'A sleeping camera should have no picture');
+                check(still.readyState === 'live', 'The stream of a sleeping camera should stay open');
+                clearInterval(repeat);
+                camera.wake();
+                await until(photoboothPreview.hasPicture, 'A camera that wakes up should be used again');
+                check(photoboothPreview.state.error === null && live() === 1, 'Waking up should clear the error');
+                photoboothPreview.stopVideo();
+
+                config.preview.detect_sleep = false;
+
+                for (const [name, error] of [
+                    ['NotReadableError', 'busy'],
+                    ['AbortError', 'unknown'],
+                    ['NotAllowedError', 'denied']
+                ]) {
+                    answer = () => name;
+                    photoboothPreview.startVideo(COUNTDOWN);
+                    await until(() => photoboothPreview.state.error === error, name + ' should be ' + error);
+                    if (error !== 'denied') {
+                        photoboothPreview.stopVideo();
+                    }
+                }
+                const asked = requests.length;
+                await wait(1300);
+                check(requests.length === asked, 'A blocked camera should not be asked again and again');
+                answer = null;
+                photoboothPreview.retry();
+                await until(photoboothPreview.hasPicture, 'The retry button should start an allowed camera');
+                photoboothPreview.stopVideo();
+
+                // The chosen camera is gone, so another one is used.
+                requests.length = 0;
+                answer = (video) => (video.deviceId ? 'OverconstrainedError' : null);
+                photoboothPreview.selectCamera('usb-1');
+                photoboothPreview.startVideo(COUNTDOWN);
+                await until(photoboothPreview.hasPicture, 'Another camera should replace a missing one');
+                check(requests[0].deviceId.exact === 'usb-1', 'The chosen camera should be tried first');
+                photoboothPreview.stopVideo();
+
+                // The browser gave the chosen camera a new ID.
+                devices.enumerateDevices = async () => [{ kind: 'videoinput', deviceId: 'usb-2', label: 'Booth' }];
+                answer = (video) => (video.deviceId?.exact === 'usb-1' ? 'OverconstrainedError' : null);
+                photoboothPreview.selectCamera('usb-1', 'Booth');
+                photoboothPreview.startVideo(COUNTDOWN);
+                await until(photoboothPreview.hasPicture, 'The renamed camera should start');
+                check(requests.at(-1).deviceId?.exact === 'usb-2', 'The chosen camera should be found by its name');
+                check(live() === 1, 'Switching cameras should leave one stream open');
+                photoboothPreview.stopVideo();
+
+                Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true });
+                photoboothPreview.startVideo(COUNTDOWN);
+                check(photoboothPreview.state.error === 'insecure', 'An insecure page should be reported');
+
+                result.textContent = 'PASS: Camera errors are named, recovered, and leave no stream open';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+            } finally {
+                localStorage.removeItem('photobooth.camera');
+            }
+        });
+    </script>
+</html>

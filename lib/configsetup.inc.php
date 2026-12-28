@@ -8,9 +8,12 @@ use Photobooth\Enum\TimezoneEnum;
 use Photobooth\Service\ApplicationService;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\LanguageService;
+use Photobooth\Service\MailService;
+use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\StartpageTextPosition;
+use Photobooth\Utility\QrLinkUtility;
 
 /*
  ** This file defines the admin panel of photobooth. The admin panel definition is done in a JSON variable and structured as follows
@@ -92,19 +95,10 @@ $mediaCounts = [
     'printed' => PathUtility::countFilesInDirectory(PathUtility::getAbsolutePath('data/print')),
     'videos' => PathUtility::countFilesInDirectory(PathUtility::getAbsolutePath('private/videos')),
 ];
-$mailAddressesCount = 0;
-$mailDb = PathUtility::getAbsolutePath('data/mail_addresses.json');
-if (is_file($mailDb)) {
-    $mailRaw = file_get_contents($mailDb);
-    if ($mailRaw !== false) {
-        $mailDecoded = json_decode($mailRaw, true);
-        if (is_array($mailDecoded)) {
-            $mailAddressesCount = count($mailDecoded);
-        }
-    }
-}
+$mailAddressesCount = MailService::getInstance()->countRecipients();
 $printManager = PrintManagerService::getInstance();
-$printDbCount = $printManager->getPrintCountFromDB() ?? 0;
+$printUsage = $printManager->getUsage($config['print'], null);
+$printDbCount = $printUsage['count'];
 $aiUsage = \Photobooth\Ai\AiRuntime::usage();
 $aiThemeUsage = \Photobooth\Ai\AiRuntime::themeUsage();
 $aiThemeUsageTotal = 0;
@@ -123,6 +117,9 @@ $languageService = LanguageService::getInstance();
 $printers = PrintManagerService::getPrinters();
 if ($config['print']['printer'] !== '') {
     $printers[$config['print']['printer']] = $config['print']['printer'];
+}
+if ($config['print']['printer_strips'] !== '') {
+    $printers[$config['print']['printer_strips']] = $config['print']['printer_strips'];
 }
 
 $normalizeLayoutValue = static function ($value): string {
@@ -145,6 +142,8 @@ foreach ($layoutsEnabledValues as $layoutValue) {
     }
     $layoutsEnabledOptions[$layoutValue] = $layoutValue;
 }
+
+$networkAddresses = QrLinkUtility::getNetworkAddresses();
 
 $startpageTextPosition = StartpageTextPosition::resolve(
     $config['ui']['startpage_text_position'] ?? null,
@@ -299,13 +298,6 @@ return [
             'type' => 'hidden',
             'name' => 'webserver[url]',
             'value' => $defaultConfig['webserver']['url'],
-        ],
-        'webserver_ssid' => [
-            'view' => 'expert',
-            'type' => 'input',
-            'name' => 'webserver[ssid]',
-            'placeholder' => 'Photobooth',
-            'value' => htmlentities($config['webserver']['ssid'] ?? ''),
         ],
         'download_enabled' => [
             'view' => 'advanced',
@@ -1064,6 +1056,29 @@ return [
             'name' => 'collage[enabled]',
             'value' => $config['collage']['enabled'],
         ],
+        'collage_continuous' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'collage[continuous]',
+            'value' => $config['collage']['continuous'],
+        ],
+        'collage_review' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'collage[review]',
+            'value' => $config['collage']['review'],
+        ],
+        'collage_first_cntdwn_time' => [
+            'view' => 'basic',
+            'type' => 'range',
+            'name' => 'collage[first_cntdwn_time]',
+            'placeholder' => $defaultConfig['collage']['first_cntdwn_time'],
+            'value' => $config['collage']['first_cntdwn_time'],
+            'range_min' => 0,
+            'range_max' => 10,
+            'range_step' => 1,
+            'unit' => 'seconds',
+        ],
         'collage_cntdwn_time' => [
             'view' => 'basic',
             'type' => 'range',
@@ -1075,12 +1090,6 @@ return [
             'range_step' => 1,
             'unit' => 'seconds',
         ],
-        'collage_continuous' => [
-            'view' => 'basic',
-            'type' => 'checkbox',
-            'name' => 'collage[continuous]',
-            'value' => $config['collage']['continuous'],
-        ],
         'collage_continuous_time' => [
             'view' => 'basic',
             'type' => 'range',
@@ -1090,6 +1099,28 @@ return [
             'range_min' => 0,
             'range_max' => 20,
             'range_step' => 1,
+            'unit' => 'seconds',
+        ],
+        'collage_review_time' => [
+            'view' => 'basic',
+            'type' => 'range',
+            'name' => 'collage[review_time]',
+            'placeholder' => $defaultConfig['collage']['review_time'],
+            'value' => $config['collage']['review_time'],
+            'range_min' => 5,
+            'range_max' => 60,
+            'range_step' => 5,
+            'unit' => 'seconds',
+        ],
+        'collage_idle_timeout' => [
+            'view' => 'basic',
+            'type' => 'range',
+            'name' => 'collage[idle_timeout]',
+            'placeholder' => $defaultConfig['collage']['idle_timeout'],
+            'value' => $config['collage']['idle_timeout'],
+            'range_min' => 0,
+            'range_max' => 600,
+            'range_step' => 10,
             'unit' => 'seconds',
         ],
         'collage_layout' => [
@@ -1988,6 +2019,12 @@ return [
             'name' => 'preview[camTakesPic]',
             'value' => $config['preview']['camTakesPic'],
         ],
+        'preview_detect_sleep' => [
+            'view' => 'advanced',
+            'type' => 'checkbox',
+            'name' => 'preview[detect_sleep]',
+            'value' => $config['preview']['detect_sleep'],
+        ],
         'preview_style' => [
             'view' => 'basic',
             'type' => 'select',
@@ -2159,12 +2196,41 @@ return [
     ],
     'print' => [
         'view' => 'basic',
+        'print_method' => [
+            'view' => 'basic',
+            'type' => 'select',
+            'name' => 'print[method]',
+            'placeholder' => $defaultConfig['print']['method'],
+            'options' => [
+                'command' => $languageService->translate('print:method_command'),
+                'browser' => $languageService->translate('print:method_browser'),
+            ],
+            'value' => $config['print']['method'],
+        ],
+        'print_format' => [
+            'view' => 'basic',
+            'type' => 'select',
+            'name' => 'print[format]',
+            'placeholder' => $defaultConfig['print']['format'],
+            'options' => [
+                'original' => $languageService->translate('print:format_original'),
+                '4x6' => $languageService->translate('print:format_4x6'),
+            ],
+            'value' => $config['print']['format'],
+        ],
         'printer' => [
             'view' => 'basic',
             'type' => 'select',
             'name' => 'print[printer]',
             'value' => $config['print']['printer'],
             'options' => ['' => $languageService->translate('print_printer_custom')] + $printers,
+        ],
+        'printer_strips' => [
+            'view' => 'advanced',
+            'type' => 'select',
+            'name' => 'print[printer_strips]',
+            'value' => $config['print']['printer_strips'],
+            'options' => ['' => $languageService->translate('print:printer_strips_same')] + $printers,
         ],
         'button_show_cups' => [
             'view' => 'advanced',
@@ -2191,7 +2257,7 @@ return [
             'value' => $config['print']['from_chromakeying'],
         ],
         'print_auto' => [
-            'view' => 'advanced',
+            'view' => 'basic',
             'type' => 'checkbox',
             'name' => 'print[auto]',
             'value' => $config['print']['auto'],
@@ -2219,7 +2285,7 @@ return [
             'unit' => 'milliseconds',
         ],
         'max_multiple_prints' => [
-            'view' => 'advanced',
+            'view' => 'basic',
             'type' => 'range',
             'placeholder' => $defaultConfig['print']['max_multi'],
             'name' => 'print[max_multi]',
@@ -2229,12 +2295,41 @@ return [
             'range_step' => 1,
             'unit' => 'empty',
         ],
+        'print_session_limit' => [
+            'view' => 'basic',
+            'type' => 'number',
+            'placeholder' => $defaultConfig['print']['session_limit'],
+            'name' => 'print[session_limit]',
+            'value' => $config['print']['session_limit'],
+        ],
         'print_limit' => [
-            'view' => 'expert',
+            'view' => 'basic',
             'type' => 'number',
             'placeholder' => $defaultConfig['print']['limit'],
             'name' => 'print[limit]',
             'value' => $config['print']['limit'],
+        ],
+        'print_count' => [
+            'view' => 'basic',
+            'type' => 'info',
+            'name' => 'PRINTCOUNT',
+            'value' => $printUsage['count'] . ($printUsage['locked']
+                ? ' (' . $languageService->translate('print:locked') . ')'
+                : ($printUsage['remaining'] === null ? '' : ' (' . sprintf($languageService->translate('print:left_until_lock'), $printUsage['remaining']) . ')')),
+        ],
+        'print_reset_count' => [
+            'view' => 'basic',
+            'type' => 'button',
+            'placeholder' => 'reset',
+            'name' => 'RESETPRINTCOUNT',
+            'value' => 'reset-print-count-btn',
+        ],
+        'print_reset_lock' => [
+            'view' => 'basic',
+            'type' => 'button',
+            'placeholder' => 'reset_lock',
+            'name' => 'RESETPRINTLOCK',
+            'value' => 'reset-print-lock-btn',
         ],
         'button_show_printUnlock' => [
             'view' => 'expert',
@@ -2262,13 +2357,6 @@ return [
             'name' => 'print[limit_msg]',
             'placeholder' => $defaultConfig['print']['limit_msg'],
             'value' => $config['print']['limit_msg'],
-        ],
-        'print_reset_lock' => [
-            'view' => 'expert',
-            'type' => 'button',
-            'placeholder' => 'reset_lock',
-            'name' => 'RESETPRINTLOCK',
-            'value' => 'reset-print-lock-btn',
         ],
         'print_no_rotate' => [
             'view' => 'expert',
@@ -2537,6 +2625,44 @@ return [
             'name' => 'qr[enabled]',
             'data-theme-field' => 'true',
             'value' => $config['qr']['enabled'],
+        ],
+        'qr_status' => [
+            'view' => 'basic',
+            'type' => 'info',
+            'name' => 'qr_status',
+            'value' => sprintf(
+                $languageService->translate(QrLinkUtility::getStatus($config, $networkAddresses)),
+                QrLinkUtility::forPhoto($config, '')
+            ),
+        ],
+        'qr_address' => [
+            'view' => 'basic',
+            'type' => 'input',
+            'name' => 'qr[address]',
+            'placeholder' => $networkAddresses[0] ?? '192.168.8.10',
+            'value' => htmlentities($config['qr']['address'] ?? ''),
+        ],
+        'webserver_ssid' => [
+            'view' => 'basic',
+            'type' => 'input',
+            'name' => 'webserver[ssid]',
+            'placeholder' => 'Photobooth',
+            'value' => htmlentities($config['webserver']['ssid'] ?? ''),
+        ],
+        'webserver_wifi_qr' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'webserver[wifi_qr]',
+            'value' => $config['webserver']['wifi_qr'],
+        ],
+        'webserver_wifi_password' => [
+            'view' => 'basic',
+            'type' => 'input',
+            'name' => 'webserver[wifi_password]',
+            'value' => htmlentities($config['webserver']['wifi_password'] ?? ''),
+            'attributes' => [
+                'autocomplete' => 'off',
+            ],
         ],
         'qr_url' => [
             'view' => 'expert',
@@ -3089,6 +3215,23 @@ return [
             'type'       => 'input',
             'placeholder' => '0815',
             'name' => 'login[rental_pin]',
+            'value'      => '',
+            'attributes' => [
+                'inputmode' => 'numeric',
+                'pattern'   => '[0-9]*',
+            ],
+        ],
+        'login_staff_panel' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'login[staff_panel]',
+            'value' => $config['login']['staff_panel'],
+        ],
+        'login_staff_pin' => [
+            'view' => 'basic',
+            'type'       => 'input',
+            'placeholder' => '2468',
+            'name' => 'login[staff_pin]',
             'value'      => '',
             'attributes' => [
                 'inputmode' => 'numeric',
@@ -4149,7 +4292,7 @@ return [
                 $mediaCounts['framed'],
                 $mediaCounts['printed'],
                 $mediaCounts['videos']
-            ),
+            ) . ' | ' . $languageService->translate('outbox:waiting') . ': ' . OutboxService::getInstance()->countPending(),
         ],
         'reset_remove_mailtxt' => [
             'view' => 'advanced',

@@ -87,13 +87,31 @@ if (!function_exists('checkCsrfOrFail')) {
         if (!hash_equals((string)$sessionToken, (string)$incomingToken)) {
             $logger = Photobooth\Service\LoggerService::getInstance()->getLogger('main');
             $logger->debug('CSRF validation failed', [
-                'expected' => $sessionToken,
-                'provided' => $incomingToken,
                 'path'     => $_SERVER['REQUEST_URI'] ?? '',
                 'method'   => $_SERVER['REQUEST_METHOD'] ?? '',
             ]);
             http_response_code(403);
             echo json_encode(['error' => 'Invalid CSRF token']);
+            exit();
+        }
+    }
+}
+
+if (!function_exists('checkBoothAccessOrFail')) {
+    /**
+     * Exit with 401 unless the visitor may open the booth page. Uses the same rules as index.php.
+     */
+    function checkBoothAccessOrFail(array $config): void
+    {
+        $address = $_SERVER['REMOTE_ADDR'] ?? '';
+        $isAllowed = !$config['login']['enabled']
+            || !$config['protect']['index']
+            || in_array($address, $config['protect']['ip_whitelist'] ?? [], true)
+            || (!$config['protect']['localhost_index'] && isset($_SERVER['SERVER_ADDR']) && $address === $_SERVER['SERVER_ADDR'])
+            || ($_SESSION['auth'] ?? false) === true;
+        if (!$isAllowed) {
+            http_response_code(401);
+            echo json_encode(['error' => 'Login required']);
             exit();
         }
     }
@@ -133,6 +151,10 @@ FileUtility::createDirectory(PathUtility::getAbsolutePath('private/images/cheese
 FileUtility::createDirectory(PathUtility::getAbsolutePath('private/images/demo'));
 FileUtility::createDirectory(PathUtility::getAbsolutePath('private/videos/background'));
 FileUtility::createDirectory(FolderEnum::VAR->absolute());
+// Second layer for Apache setups that read .htaccess. Private files in var/ protect themselves.
+if (!is_file(PathUtility::getAbsolutePath('var/.htaccess'))) {
+    @file_put_contents(PathUtility::getAbsolutePath('var/.htaccess'), "Require all denied\n");
+}
 FileUtility::createDirectory(PathUtility::getAbsolutePath('var/log'));
 FileUtility::createDirectory(PathUtility::getAbsolutePath('var/run'));
 

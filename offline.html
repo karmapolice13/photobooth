@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Sulyap Talâ</title>
+        <style>
+            body {
+                display: grid;
+                place-content: center;
+                justify-items: center;
+                gap: 1.5rem;
+                min-height: 100vh;
+                margin: 0;
+                padding: 2rem;
+                box-sizing: border-box;
+                color: #4c371c;
+                background: #efe8d3;
+                font-family: Dosis, 'Segoe UI', system-ui, sans-serif;
+                font-size: 1.75rem;
+                text-align: center;
+            }
+
+            img {
+                width: min(24rem, 60vw);
+                /* Blends the white background of the picture into the page, as on the start page */
+                mix-blend-mode: multiply;
+            }
+
+            p {
+                margin: 0;
+            }
+
+            #staff {
+                font-size: 1.1rem;
+            }
+
+            .spinner {
+                width: 3rem;
+                height: 3rem;
+                border: 0.35rem solid #d8ccab;
+                border-top-color: #3c4c03;
+                border-radius: 50%;
+                animation: spin 1.2s linear infinite;
+            }
+
+            @keyframes spin {
+                to {
+                    rotate: 360deg;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <img id="logo" alt="Sulyap Talâ" hidden />
+        <div class="spinner"></div>
+        <p role="status">One moment, please. The booth continues by itself.</p>
+        <p id="staff" hidden>Staff: the web server does not answer. Check that the service Apache2.4 is running.</p>
+        <script>
+            // This page appears under the address of the page that failed, so paths start at the service worker.
+            const worker = navigator.serviceWorker?.controller?.scriptURL;
+            const base = new URL('./', worker ?? location.href);
+
+            const logo = document.getElementById('logo');
+            logo.addEventListener('load', () => (logo.hidden = false));
+            logo.src = new URL('resources/img/brand/logo.png', base).href;
+
+            new FontFace('Dosis', `url(${new URL('resources/fonts/dosis/dosis-v32-latin-regular.woff2', base).href})`)
+                .load()
+                .then((font) => document.fonts.add(font))
+                .catch(() => null);
+
+            const check = async () => {
+                try {
+                    const response = await fetch(new URL('api/csrf.php', base), {
+                        cache: 'no-store',
+                        signal: AbortSignal.timeout(5000)
+                    });
+                    if (response.ok && (await response.text()).includes('"token":')) {
+                        location.reload();
+
+                        return;
+                    }
+                } catch {
+                    // Still unreachable
+                }
+                setTimeout(check, 2000);
+            };
+            setTimeout(check, 2000);
+            setTimeout(() => (document.getElementById('staff').hidden = false), 30000);
+        </script>
+    </body>
+</html>

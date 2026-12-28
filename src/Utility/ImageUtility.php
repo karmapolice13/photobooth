@@ -43,6 +43,29 @@ class ImageUtility
     ];
 
     /**
+     * Decode a photo sent by the browser and make sure it is complete.
+     *
+     * @throws Exception
+     */
+    public static function decodeDataUrl(string $dataUrl): string
+    {
+        if (preg_match('#^data:image/(jpeg|png|webp);base64,#', $dataUrl, $match) !== 1) {
+            throw new Exception('The camera did not deliver an image.');
+        }
+        $data = base64_decode(substr($dataUrl, strlen($match[0])), true);
+        // GD accepts JPEGs that were cut off, so check for the end marker.
+        if (
+            $data === false
+            || ($match[1] === 'jpeg' && !str_ends_with($data, "\xFF\xD9"))
+            || !@imagecreatefromstring($data) instanceof GdImage
+        ) {
+            throw new Exception('The camera delivered a damaged image.');
+        }
+
+        return $data;
+    }
+
+    /**
      * @throws Exception
      */
     public static function getImagesFromPath(string $path, bool $processing = true): array

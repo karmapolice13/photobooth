@@ -22,7 +22,7 @@ if (empty($imagelist)) {
                 } else {
                     $name = $image;
                 }
-                $dateObject = DateTime::createFromFormat('Ymd_His', substr($name, 0, strlen($name) - 4));
+                $dateObject = DateTime::createFromFormat('Ymd_His', (string) preg_replace('/_\d{1,3}$/', '', substr($name, 0, strlen($name) - 4)));
                 if ($dateObject) {
                     $date = '<i class="' . $config['icons']['date'] . '"></i> ' . $dateObject->format($config['gallery']['date_format']);
                 }

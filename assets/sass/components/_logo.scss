@@ -33,6 +33,11 @@
     right: 4rem;
   }
 
+  // The supplied brand logo has a white background. Multiplying hides it without changing the file.
+  &:has(img[src*='/brand/logo.png']) {
+    mix-blend-mode: multiply;
+  }
+
   img {
     display: block;
     height: 100%;

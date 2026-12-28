@@ -13,6 +13,9 @@
 *.ts text eol=lf
 *.xlf text eol=lf
 *.sh text eol=lf
+# Windows only finds labels in .cmd files reliably with its own line endings
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
 *.sql text eol=lf
 *.svg text eol=lf
 *.txt text eol=lf

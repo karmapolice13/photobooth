@@ -1,0 +1,111 @@
+/**
+ * Staff Panel
+ */
+.staff-panel {
+  --dialog-spacing: 1rem;
+
+  width: 64rem;
+  overflow: hidden;
+
+  &__title {
+    margin: 0;
+    padding: 1rem 1.5rem 0;
+    font-size: 1.75rem;
+    font-weight: 600;
+  }
+
+  &__content {
+    display: flex;
+    gap: 1.5rem;
+    padding: 1rem 1.5rem 1.5rem;
+    overflow-y: auto;
+
+    @media (orientation: portrait) {
+      flex-direction: column;
+    }
+
+    h3 {
+      margin: 0 0 0.5rem;
+      font-size: 1.375rem;
+      font-weight: 600;
+    }
+
+    p {
+      margin: 0.5rem 0;
+      font-size: 1.125rem;
+      line-height: 1.3;
+    }
+  }
+
+  &__camera {
+    flex: 0 0 20rem;
+
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
+      border-radius: 0.75rem;
+      background: #000;
+    }
+
+    select {
+      min-height: 2.75rem;
+      font: inherit;
+    }
+  }
+
+  &__prints {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  &__photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    gap: 0.75rem;
+  }
+
+  &__photo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    align-items: center;
+    padding: 0.5rem;
+    border: 2px solid color-mix(in srgb, transparent, var(--dialog-color) 30%);
+    border-radius: 0.75rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    img {
+      width: 100%;
+      height: 7rem;
+      object-fit: contain;
+    }
+
+    &.focused,
+    &:hover,
+    &:focus-visible {
+      border-color: var(--primary-color);
+    }
+  }
+
+  &__outbox {
+    margin-top: 1rem;
+  }
+
+  &__error {
+    font-weight: 700;
+  }
+
+  // Buttons outside the bottom bar
+  section > .dialog-button {
+    width: 100%;
+  }
+
+  > .dialog-buttonbar {
+    flex: none;
+  }
+}
