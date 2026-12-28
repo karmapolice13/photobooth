@@ -503,7 +503,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 ### Start and end
 
 - Only with the admin login, and only by hand. The staff panel shows the running event but cannot start or end it.
-- Not possible during a visit, a print, or an update. Staff see why, and can try again.
+- Not possible until 2 minutes after the last photo or print, or during an update. Staff see why, and can try again.
 - An unfinished strip is ended first. The booth reloads its start page by itself.
 - Before the start, the page shows what guests will see, and names every problem: a design that is missing or broken, a screen that is missing, or another date. A missing design blocks the start if no other is left. Another date only asks.
 - An event can be started again, for example after it was ended by mistake. Its photos and counts go on.
@@ -530,7 +530,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 **Next, for 1.5.0.** For Windows, without extra programs or internet, and only with the admin login.
 
 - Staff choose the event, the stick, and **Strips**, **Single photos**, or both. The page names each stick with its letter, name, and free space. Only USB drives are offered, never the disk of the booth or a network drive. The server checks that again for every step.
-- **Folder:** `<date> <name>` with `Strips` and `Photos` in it. Characters that Windows does not allow are replaced. Print sheets, thumbnails, and temporary files are not copied.
+- **Folder:** `<date> <name>` with `Strips` and `Photos` in it. Characters that Windows does not allow are replaced. Print sheets and thumbnails are not copied. Single photos of a strip are the originals without a filter, unless `collage.keep_single_images` is on.
 - **It only adds.** Nothing on the stick is changed or deleted. A file with the same name and content is skipped. With other content, the new file gets a number.
 - The free space is checked first. FAT32, exFAT, and NTFS work.
 - Each file is copied under a temporary name, read back and compared, and then renamed. A file with its final name is always complete.
