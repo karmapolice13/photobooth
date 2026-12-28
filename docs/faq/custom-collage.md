@@ -202,3 +202,55 @@ The following prefixes can be used when naming layout-specific frame or backgrou
 
 - Backgrounds follow the **same naming convention**.
     - Example: `2x3-1_white.png` replaces `white.png` if it exists.
+
+## Strip designs
+
+A strip design is a 2x6 inch strip with your own artwork, for example from Canva, and its own number of photos. Until the admin panel has a page for this, add each design by hand:
+
+1. Create the folder `private/strips/<id>/`, for example `private/strips/classic-4/`. Use only `a-z`, `0-9`, and `-`. On the Windows booth, `private` is in `C:\Apache24\htdocs`.
+2. Save the artwork there as `overlay.png`: 600 x 1800 px and transparent where the photos show.
+3. Create `strip.json` in the same folder. The `id` must be the same as the folder name:
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "classic-4",
+  "name": "Classic",
+  "shotCount": 4,
+  "canvas": { "width": 600, "height": 1800 },
+  "overlayPng": "overlay.png",
+  "slots": [
+    { "index": 1, "x": 39, "y": 72, "w": 522, "h": 360, "fit": "cover" },
+    { "index": 2, "x": 39, "y": 504, "w": 522, "h": 360, "fit": "cover" },
+    { "index": 3, "x": 39, "y": 936, "w": 522, "h": 360, "fit": "cover" },
+    { "index": 4, "x": 39, "y": 1368, "w": 522, "h": 360, "fit": "cover" }
+  ]
+}
+```
+
+`index` is the number of the photo, and `x` and `y` are the top left corner of its place in pixels. `cover` fills the place and crops the edges. `contain` shows the whole photo on white. [Booth workflow](../workflow.md#contract-strip-design) lists all fields and limits.
+
+Then check it:
+
+- Open **Collage test** from the test menu to see the strip with sample photos. With several designs, add `?design=classic-4` to the address.
+- Reload the booth. New strips use the design. A strip that guests have already started keeps the old one.
+
+With more than one design, **Tap to start** and **Retake** open a menu with one card per design. Each card shows the artwork with numbered sample areas, the name, and the number of photos. The menu goes back to the start with **X**, or by itself after `collage.idle_timeout`.
+
+To offer the same look with different numbers of photos, give these designs the same `group` and another `shotCount`, for example `classic-3` and `classic-4`:
+
+```json
+  "group": "classic",
+```
+
+They share one card, such as **3 or 4 photos**, and guests then choose the number. The card shows the name and artwork of the design with the fewest photos. If all your designs are in one group, guests only choose the number.
+
+Good to know:
+
+- Up to 6 cards fit on a landscape screen. With more, guests swipe or tap the arrow.
+- Long names are cut after two lines.
+- A key or remote button also opens the menu, but guests have to choose on the screen, with a keyboard, or with the rotary encoder. A booth with only a buzzer needs a touchscreen for more than one design.
+- With exactly one design, every strip uses it instead of the collage layout. Without a valid design, the booth uses the collage layout from the admin panel.
+- A design with a mistake is left out, and the reason is in the log of the debug panel. To turn a design off, add `"enabled": false`.
+- The collage settings for frame, background, placeholder, polaroid effect, and text do not change a design. Filters and flipping still apply. Rotation applies in steps of 90 degrees.
+- Updates keep `private`.

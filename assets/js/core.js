@@ -42,6 +42,7 @@ const photoBooth = (function () {
         loaderMessage = loader.find('.stage-message'),
         loaderImage = loader.find('.stage-image'),
         resultPage = $('.stage[data-stage="result"]'),
+        designsPage = $('.stage[data-stage="designs"]'),
         screensaverOverlay = $('#screensaver-overlay'),
         screensaverVideo = $('#screensaver-video'),
         screensaverImage = $('#screensaver-image'),
@@ -109,6 +110,25 @@ const photoBooth = (function () {
     api.photoStyle = '';
     api.collageLayout = config.collage.layout;
     api.collageLimit = config.collage.limit;
+    // Strip designs from the server. The ID goes with every photo, and the server decides what it means.
+    api.stripDesigns = config.strip_designs ?? [];
+    api.stripDesign = '';
+    // True from the choice in the menu until the photos of this strip are complete
+    api.isStripDesignChosen = false;
+
+    /*
+     * Use a design for the next strip. An empty ID leaves the choice to the server: the only
+     * design, or collage.layout. Call it before the first photo.
+     */
+    api.selectStripDesign = function (id = '') {
+        const design =
+            api.stripDesigns.find((item) => item.id === id) ??
+            (api.stripDesigns.length === 1 ? api.stripDesigns[0] : null);
+        api.stripDesign = design?.id ?? '';
+        api.collageLimit = design?.shotCount ?? config.collage.limit;
+        api.isStripDesignChosen = Boolean(design);
+    };
+    api.selectStripDesign();
 
     const collagePhotoUrl = (file) =>
         environment.publicFolders.tmp + '/' + file + '?v=' + (collagePhotoVersions[file] ?? 0);
@@ -166,7 +186,11 @@ const photoBooth = (function () {
                     this.stop();
                     photoboothTools.reloadPage(false, { endPrintSession: true });
                 } else if (remaining <= warningSeconds) {
-                    this.message = this.message ?? $('<p class="collageIdleWarning">').appendTo(loaderMessage);
+                    this.message =
+                        this.message ??
+                        $('<p class="collageIdleWarning">').appendTo(
+                            api.stripMenu.isOpen ? api.stripMenu.message : loaderMessage
+                        );
                     this.message.text(photoboothTools.getTranslation('collage_idle_warning') + ' ' + remaining);
                 }
             }, 1000);
@@ -454,6 +478,249 @@ const photoBooth = (function () {
         }
     };
 
+    /*
+     * The menu of the strip designs, shown before the first photo when there is more than one.
+     * Designs of the same group share a card, which then asks for the number of photos.
+     */
+    api.stripMenu = {
+        isOpen: false,
+        // Goes back to the cards while guests choose the number of photos
+        back: null,
+        shownAt: 0,
+        sizeObserver: null,
+        title: designsPage.find('.strip-menu__title'),
+        view: designsPage.find('.strip-menu__view'),
+        message: designsPage.find('.strip-menu__message'),
+        // The pictures stay in memory, so the menu opens complete.
+        pictures: [],
+        preload: function () {
+            if (api.stripDesigns.length > 1 && designsPage.length) {
+                this.pictures = api.stripDesigns
+                    .filter(({ overlayUrl }) => overlayUrl)
+                    .map(({ overlayUrl }) => Object.assign(new Image(), { src: overlayUrl }));
+            }
+        },
+        /*
+         * Every start of a photo or strip asks here first, also keys and remote buzzers. While the
+         * menu is open, nothing else starts, because only guests can choose their design.
+         */
+        intercept: function (photoStyle) {
+            if (!this.isOpen) {
+                const isNewStrip =
+                    photoStyle === PhotoStyle.COLLAGE && !currentCollageFile && !api.nextCollageNumber && !chromaFile;
+                if (!isNewStrip || api.isStripDesignChosen || api.stripDesigns.length < 2 || designsPage.length === 0) {
+                    return false;
+                }
+                this.open();
+            }
+            // The remote buzzer server waits for the end of what it has started.
+            remoteBuzzerClient.inProgress(false);
+
+            return true;
+        },
+        open: function () {
+            api.navbar.close();
+            api.reset();
+            api.closeGallery();
+            api.clearLoaderImage();
+            // The last result must not end the next strip.
+            clearTimeout(timeOut);
+            timeOut = undefined;
+            api.selectStripDesign();
+            this.isOpen = true;
+            startPage.removeClass('stage--active');
+            designsPage.addClass('stage--active');
+            api.screensaver.hide();
+            this.showDesigns();
+            api.collageIdle.start();
+        },
+        close: function () {
+            this.isOpen = false;
+            this.back = null;
+            api.collageIdle.stop();
+            designsPage.removeClass('stage--active');
+            this.view.empty();
+        },
+        leave: function () {
+            api.collageIdle.stop();
+            api.leave();
+        },
+        // A second tap of a double tap would hit what has just appeared.
+        isTooEarly: function () {
+            return !this.isOpen || photoboothTools.isNavigating || performance.now() - this.shownAt < 400;
+        },
+        choose: function (id) {
+            if (this.isTooEarly()) {
+                return;
+            }
+            this.close();
+            api.selectStripDesign(id);
+            api.thrill(PhotoStyle.COLLAGE);
+        },
+        // One entry per card: a list of designs with different numbers of photos
+        getCards: () => {
+            const groups = new Map();
+            api.stripDesigns.forEach((design) => {
+                const key = design.group ?? design;
+                groups.set(key, [...(groups.get(key) ?? []), design]);
+            });
+
+            return [...groups.values()].map((designs) => designs.sort((a, b) => a.shotCount - b.shotCount));
+        },
+        // "3 photos" or "3 or 4 photos"
+        getCountText: (designs) => {
+            const counts = designs.map(({ shotCount }) => shotCount);
+            const last = counts.pop();
+            if (counts.length === 0 && last === 1) {
+                return photoboothTools.getTranslation('strip_design_photo');
+            }
+            const or = ' ' + photoboothTools.getTranslation('strip_design_or') + ' ';
+
+            return photoboothTools
+                .getTranslation('strip_design_photos')
+                .replace('%s', counts.length ? counts.join(', ') + or + last : last);
+        },
+        showDesigns: function () {
+            const cards = this.getCards();
+            this.back = null;
+            if (cards.length === 1) {
+                // Only the number of photos is open.
+                this.showCounts(cards[0], false);
+
+                return;
+            }
+            this.show(
+                'strip_design_title',
+                cards.map((designs) =>
+                    this.createCard(designs[0], designs[0].name, this.getCountText(designs), () => {
+                        if (designs.length === 1) {
+                            this.choose(designs[0].id);
+                        } else if (!this.isTooEarly()) {
+                            this.showCounts(designs);
+                        }
+                    })
+                )
+            );
+        },
+        showCounts: function (designs, hasBack = true) {
+            const hasOneName = designs.every(({ name }) => name === designs[0].name);
+            this.show(
+                'strip_design_count_title',
+                designs.map((design) =>
+                    this.createCard(design, hasOneName ? '' : design.name, this.getCountText([design]), () =>
+                        this.choose(design.id)
+                    ).addClass('strip-card--count')
+                )
+            );
+            if (!hasBack) {
+                return;
+            }
+            this.back = () => this.showDesigns();
+            const backButton = photoboothTools.button.create('back', 'fa fa-arrow-left');
+            backButton.className = 'button button--secondary strip-menu__back rotaryfocus';
+            backButton.addEventListener('click', () => this.back?.());
+            this.view.append(backButton);
+        },
+        show: function (title, cards) {
+            const scroller = $('<div class="strip-menu__cards">').append(cards);
+            const buttons = [-1, 1].map((direction) =>
+                // Keys and the rotary encoder move from card to card instead.
+                $('<button type="button" class="strip-menu__scroll" tabindex="-1" aria-hidden="true">')
+                    .addClass(direction < 0 ? 'strip-menu__scroll--back' : 'strip-menu__scroll--next')
+                    .append($('<i class="fa">').addClass(direction < 0 ? 'fa-chevron-left' : 'fa-chevron-right'))
+                    .on('click', () =>
+                        scroller.get(0).scrollBy({
+                            left: direction * scroller.get(0).clientWidth * 0.8,
+                            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+                        })
+                    )
+            );
+            const update = () => {
+                const { scrollLeft, scrollWidth, clientWidth } = scroller.get(0);
+                buttons[0].toggleClass('strip-menu__scroll--visible', scrollLeft > 4);
+                buttons[1].toggleClass('strip-menu__scroll--visible', scrollLeft + clientWidth < scrollWidth - 4);
+            };
+            scroller.css('--strip-menu-cards', cards.length).toggleClass('strip-menu__cards--more', cards.length > 6);
+            this.title.text(photoboothTools.getTranslation(title));
+            this.view.empty().append($('<div class="strip-menu__row">').append(scroller, buttons));
+            this.shownAt = performance.now();
+            // Not on a card, because a key that is still held down would choose it.
+            this.title.trigger('focus');
+            rotaryController.focusSet(this.view);
+            this.sizeObserver?.disconnect();
+            this.sizeObserver = new ResizeObserver(update);
+            this.sizeObserver.observe(scroller.get(0));
+            scroller.on('scroll', update);
+        },
+        createCard: function (design, name, count, onClick) {
+            const text = $('<span class="strip-card__text">');
+            if (name) {
+                text.append($('<span class="strip-card__name">').text(name), ' ');
+            }
+            text.append($('<span class="strip-card__count">').text(count));
+
+            return $('<button type="button" class="strip-card rotaryfocus">')
+                .attr('data-design', design.id)
+                .append(this.createPreview(design), text)
+                .on('focus', ({ currentTarget }) => {
+                    // Keys and the rotary encoder show the whole card. It must not move under a finger.
+                    if (currentTarget.matches(':focus-visible, .focused')) {
+                        currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                    }
+                })
+                .on('click', onClick);
+        },
+        // Sample areas in the places of the photos, and the unchanged artwork on top
+        createPreview: ({ canvas, slots, overlayUrl }) => {
+            const create = (name, attributes) => {
+                const element = document.createElementNS('http://www.w3.org/2000/svg', name);
+                Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+
+                return element;
+            };
+            const svg = create('svg', {
+                class: 'strip-card__preview',
+                viewBox: `0 0 ${canvas.width} ${canvas.height}`,
+                preserveAspectRatio: 'xMidYMin',
+                'aria-hidden': 'true'
+            });
+            svg.append(create('rect', { class: 'strip-card__paper', width: canvas.width, height: canvas.height }));
+            slots.forEach(({ index, x, y, w, h }) => {
+                const number = create('text', { x: x + w / 2, y: y + h / 2 });
+                number.textContent = index;
+                svg.append(create('rect', { class: 'strip-card__photo', x, y, width: w, height: h }), number);
+            });
+            if (overlayUrl) {
+                const picture = create('image', { href: overlayUrl, width: canvas.width, height: canvas.height });
+                picture.addEventListener('error', () => {
+                    photoboothTools.console.log('Picture of a strip design is missing: ' + overlayUrl);
+                    picture.remove();
+                });
+                svg.append(picture);
+            }
+
+            return svg;
+        }
+    };
+
+    $('#btnStripMenuCancel').on('click', () => api.stripMenu.leave());
+
+    $(document).on('keydown', (event) => {
+        if (
+            event.key === 'Escape' &&
+            !event.repeat &&
+            api.stripMenu.isOpen &&
+            !document.querySelector('dialog[open]')
+        ) {
+            event.preventDefault();
+            if (api.stripMenu.back) {
+                api.stripMenu.back();
+            } else {
+                api.stripMenu.leave();
+            }
+        }
+    });
+
     $(document).on('keydown', (event) => {
         if (
             event.key === 'Escape' &&
@@ -566,6 +833,7 @@ const photoBooth = (function () {
         api.reset();
         api.sendOutbox();
         startPage.addClass('stage--active');
+        api.stripMenu.preload();
         if (usesBackgroundPreview) {
             photoboothPreview.startVideo(CameraDisplayMode.BACKGROUND);
             photoboothTools.console.logDev('Preview: core: start video (BACKGROUND) from api.init.');
@@ -972,6 +1240,10 @@ const photoBooth = (function () {
             return;
         }
 
+        if (api.stripMenu.intercept(photoStyle)) {
+            return;
+        }
+
         api.collageIdle.stop();
         api.shot.number += 1;
         const shotNumber = api.shot.number;
@@ -1048,7 +1320,8 @@ const photoBooth = (function () {
                     previewFramePicture.show();
                 } else if (
                     api.photoStyle === PhotoStyle.COLLAGE &&
-                    config.collage.take_frame === CollageFrameMode.ALWAYS.valueOf()
+                    config.collage.take_frame === CollageFrameMode.ALWAYS.valueOf() &&
+                    !api.stripDesign
                 ) {
                     previewFrameCollage.show();
                 }
@@ -1230,6 +1503,7 @@ const photoBooth = (function () {
                 data.file = currentCollageFile;
                 data.collageNumber = api.nextCollageNumber;
                 data.collageLimit = api.collageLimit;
+                data.stripDesign = api.stripDesign;
             }
 
             if (api.photoStyle === PhotoStyle.CHROMA) {
@@ -1278,6 +1552,10 @@ const photoBooth = (function () {
             .done(async (result) => {
                 try {
                     api.cheese.destroy();
+                    if (result.success === PhotoStyle.COLLAGE && result.stripDesign !== undefined) {
+                        // The design may have changed since this page was loaded.
+                        api.collageLimit = parseInt(result.limit, 10);
+                    }
                     const needsReview =
                         config.collage.review &&
                         result.success === PhotoStyle.COLLAGE &&
@@ -1557,6 +1835,10 @@ const photoBooth = (function () {
     api.errorPic = function (data) {
         api.shot.hideCancel();
         api.filmstrip.hide();
+        if (!currentCollageFile) {
+            // Nothing of this strip is left, and the next guest chooses again.
+            api.selectStripDesign();
+        }
         setTimeout(function () {
             try {
                 api.cheese.destroy();
@@ -1614,6 +1896,8 @@ const photoBooth = (function () {
         api.shot.hideCancel();
         api.filmstrip.hide();
         const collageLayout = api.collageLayout;
+        // The ID is still needed for filters, but the next strip starts with a new choice.
+        api.isStripDesignChosen = false;
         startTime = new Date().getTime();
         loader.addClass('stage--active');
         startPage.removeClass('stage--active');
@@ -1649,7 +1933,8 @@ const photoBooth = (function () {
                 filter: imgFilter,
                 style: api.photoStyle,
                 collageLayout,
-                collageLimit: api.collageLimit
+                collageLimit: api.collageLimit,
+                stripDesign: api.stripDesign
             }
         };
         const retries = 2;
@@ -2449,7 +2734,12 @@ const photoBooth = (function () {
 
     $('.takeCollage, .newcollage').on('click', function (e) {
         e.preventDefault();
-        if (config.collage.enabled && config.collage.allow_selection && $('#collageSelectorModal').length) {
+        if (
+            config.collage.enabled &&
+            config.collage.allow_selection &&
+            api.stripDesigns.length === 0 &&
+            $('#collageSelectorModal').length
+        ) {
             $('#collageSelectorModal').data('pending-start', true);
             $('#collageSelectorModal').removeClass('hidden').attr('aria-hidden', 'false');
             $(this).trigger('blur');
@@ -2602,7 +2892,7 @@ const photoBooth = (function () {
             }
         }
 
-        if (config.selfie_mode) {
+        if (config.selfie_mode || api.stripMenu.isOpen) {
             return;
         }
 

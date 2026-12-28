@@ -13,6 +13,7 @@ use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\OutboxService;
+use Photobooth\Service\StripDesignService;
 use Photobooth\Utility\FileUtility;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\PathUtility;
@@ -269,9 +270,14 @@ final class GalleryPublisher
     }
 
     /** @return array<string, mixed>|null */
-    public static function collageSettings(?string $collageLayout): ?array
+    public static function collageSettings(?string $collageLayout, string $sourceFile = ''): ?array
     {
         $collage = ConfigurationService::getInstance()->getConfiguration()['collage'];
+        // A strip keeps the design it was made with.
+        $design = $sourceFile === '' ? null : StripDesignService::getInstance()->recall(basename($sourceFile));
+        if ($design !== null) {
+            return StripDesignService::applyTo($collage, $design);
+        }
         $collage['layout'] = $collageLayout ?? $collage['layout'];
         if (Collage::readLayout($collage['layout'], $collage['orientation'])[1] === null) {
             return null;
@@ -288,10 +294,10 @@ final class GalleryPublisher
      *
      * @param list<string> $rawImages
      */
-    public static function assembleCollageFromBytes(array $rawImages, bool $applyFrame, ?string $collageLayout = null): ?GdImage
+    public static function assembleCollageFromBytes(array $rawImages, bool $applyFrame, ?string $collageLayout = null, string $sourceFile = ''): ?GdImage
     {
         $config = ConfigurationService::getInstance()->getConfiguration();
-        $config['collage'] = self::collageSettings($collageLayout);
+        $config['collage'] = self::collageSettings($collageLayout, $sourceFile);
         if ($config['collage'] === null || count($rawImages) !== $config['collage']['limit']) {
             return null;
         }

@@ -79,6 +79,9 @@ $stageStart = PathUtility::getAbsolutePath('template/components/stage.start.php'
 
 include file_exists($privateStageStart) ? $privateStageStart : $stageStart;
 if (!$config['ui']['selfie_mode']) {
+    if ($config['collage']['enabled']) {
+        include PathUtility::getAbsolutePath('template/components/stage.designs.php');
+    }
     include PathUtility::getAbsolutePath('template/components/stage.loader.php');
     include PathUtility::getAbsolutePath('template/components/stage.results.php');
 }

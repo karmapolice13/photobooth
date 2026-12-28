@@ -17,6 +17,8 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 **Features**
 
+- Add your own strip designs as folders in `private/strips/`, each with its own artwork and 1 to 6 photos. The booth checks them, counts the photos, and leaves out broken designs. See [Strip designs](faq/custom-collage.md#strip-designs).
+- With more than one strip design, **Tap to start** and **Retake** ask guests for a design and, for designs of the same group, for the number of photos.
 - Calmer guest screens in one booth font: a large **Tap to start** button under the logo, messages on a dark label at the edge of the live picture, **Looks good** and **Start over** on the photo review, and a result page with a large **Print** button. The result page has a plain background instead of the blurred photo, and buttons that are turned off leave no gap. Other languages show the new labels in English until they are translated.
 - Show the countdown as a ring in the corner, and the photos of a collage as a filmstrip along the lower edge.
 - Set a longer countdown before the first photo of a collage. Until it is set, all photos use the same countdown.
@@ -33,7 +35,8 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - Hide the QR code button on the result page when phones cannot open the code.
 - The result picture fills its space by default (100% instead of 60%). A size saved in the admin panel is kept.
 - Send the processing request again when the connection was lost for a moment.
-- **Update booth** on the Windows desktop looks for a new release, compares its checksum, and installs it after a confirmation. Photos and settings stay, and the old version comes back if the new one does not work. `previous-booth.cmd` goes back one version.
+- The Windows shortcuts are now in one desktop folder, **Sulyap Talâ Booth**, and each has its own icon. **Backup Booth** is new. The next update moves the old shortcuts and keeps your own.
+- **Update Booth** in this folder looks for a new release, compares its checksum, and installs it after a confirmation. Photos and settings stay, and the old version comes back if the new one does not work. `previous-booth.cmd` goes back one version.
 - The version check in the admin panel asks this fork and says so when there is no internet. Releases carry their real version number and a SHA-256 file.
 - Fixed `view.php` and `package-lock.json` missing from release packages. `view.php` is the page behind the QR code.
 - Optional staff panel behind a PIN: tap the hidden corner of the start page six times to restart or choose the camera, print one of the last photos again, send waiting uploads and e-mails, or reload the booth. Turn it on under **Admin → Login**.

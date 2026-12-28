@@ -43,6 +43,34 @@ class CollageConfigFactory
         $collageConfig->textOnCollageLinespace = (int) $config['textoncollage']['linespace'];
         $collageConfig->collageAllowSelection = $config['collage']['allow_selection'] === true;
 
+        if (isset($config['collage']['strip'])) {
+            self::applyStripDesign($collageConfig, $config['collage']['strip']);
+        }
+
         return $collageConfig;
+    }
+
+    /**
+     * A strip design is complete, so settings made for the collage layouts must not change it.
+     * Filters, flipping, and turning the photo by quarters still apply, because they belong to the camera.
+     *
+     * @param array<string, mixed> $stripLayout
+     */
+    private static function applyStripDesign(CollageConfig $collageConfig, array $stripLayout): void
+    {
+        $collageConfig->stripLayout = $stripLayout;
+        $collageConfig->collageFrame = '';
+        $collageConfig->collageTakeFrame = 'off';
+        $collageConfig->collageBackground = '';
+        $collageConfig->collagePlaceholder = '';
+        $collageConfig->collageLimit = count($stripLayout['layout']);
+        $collageConfig->collagePolaroidEffect = 'disabled';
+        $collageConfig->textOnCollageEnabled = 'disabled';
+        // Image::rotateResizeImage() shrinks the photo for every other angle, also for 270.
+        $collageConfig->pictureRotation = match ($collageConfig->pictureRotation) {
+            90, 180 => $collageConfig->pictureRotation,
+            270 => -90,
+            default => 0,
+        };
     }
 }

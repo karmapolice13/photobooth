@@ -24,7 +24,7 @@ IDLE ──tap──> SELECT ──design chosen──> CAPTURE ──last photo
 | State | Status | Leaves with | Automatic exit |
 | --- | --- | --- | --- |
 | Idle | Built | Tap to start | Attract picture after `screensaver.timeout_minutes` (3) |
-| Select | Next | A design, or X | `collage.idle_timeout` (120 s) |
+| Select | Built | A design, or X | `collage.idle_timeout` (120 s) |
 | Capture | Built | Last photo, or X | `collage.idle_timeout` while the camera is missing or a question is open |
 | Review | Built | Looks good, Start over, or one photo | Continues after `collage.review_time` (20 s) |
 | Process | Built | Strip is ready, or an error | None, the server always answers or the request fails |
@@ -43,14 +43,15 @@ Values in brackets are the defaults.
 
 ## 2. Strip design and number of photos
 
-**Next**
+**Built**
 
 - **Tap to start** opens cards. Each has a preview, a name, and the number of photos.
-- Designs with the same `group` share one card. After the tap, guests choose the number of photos, for example 3 or 4.
+- Designs with the same `group` share one card. After the tap, guests choose the number of photos, for example 3 or 4. If all designs are in one group, this question comes first.
 - **Only one design is on:** this state is skipped, and capture starts at once.
 - **No design is on, or none is valid:** the booth uses `collage.layout`, today `1x4-02` with 4 photos. A broken design is left out and logged. It never stops the booth.
 - **X** and `collage.idle_timeout` return to the start.
 - **Retake** on the result page opens this state again.
+- **Keys and remote buttons** open the cards too, but cannot choose. While the cards are open, only a tap, the Enter key on a card, or the rotary encoder chooses a design.
 - The choice belongs to this strip only. The next guest starts without it.
 - The server decides which designs exist and how many photos they need. It never trusts a layout or a number from the page.
 
@@ -126,7 +127,7 @@ A photo that is being sent at the moment of a power cut is lost. An IndexedDB co
 
 ## Contract: strip design
 
-**Next.** Each design has its own folder, `private/strips/<id>/`, with `strip.json` and its picture. Updates keep `private/`, and the updater backs it up.
+**Built.** Each design has its own folder, `private/strips/<id>/`, with `strip.json` and its picture. Updates keep `private/`, and the updater backs it up.
 
 ```json
 {
@@ -161,6 +162,11 @@ A photo that is being sent at the moment of a power cut is lost. An IndexedDB co
 | `slots[].x`, `y`, `w`, `h` | Whole pixels, inside the canvas, at least 50 px wide and high |
 | `slots[].fit` | `cover` fills the slot and crops the edges. `contain` shows the whole photo with a white border. |
 
+- Unknown fields are refused, so typing mistakes are noticed. `strip.json` may have 64 KB and the picture 10 MB.
+- At least a tenth of each slot must be see-through in the overlay.
+- If two designs share `group` and `shotCount`, only the first one by `id` is used.
+- The first photo decides. The booth copies the design to `var/strips`, so changing or deleting it does not affect a strip that is being taken.
+- The settings for frame, background, placeholder, polaroid effect, and text do not change a design. Filters, flipping, and turning by 90 degrees do.
 - Drawing order: white canvas, photos, then the overlay on top.
 - The filmstrip, the review, and the print all use this file. No size or count is repeated in code.
 - `src/Collage.php` draws the strip as it does today. A design is translated into its layout format. There is no second renderer.

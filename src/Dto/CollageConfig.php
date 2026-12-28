@@ -33,6 +33,9 @@ class CollageConfig
     public int $textOnCollageLinespace;
     public bool $collageAllowSelection;
 
+    /** @var array<string, mixed>|null Translated strip design, used instead of a layout file */
+    public ?array $stripLayout = null;
+
     // Zone-based text alignment properties (when template uses text_alignment.mode = "zone")
     public bool $textZoneMode = false;
     public float $textZoneX = 0;

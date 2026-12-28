@@ -16,6 +16,7 @@ param(
     [long]$Free = 100GB,
     [int]$KillAt = 0,
     [int]$FailAt = 0,
+    [switch]$NoIcons,
     [switch]$Trace,
     [switch]$Force
 )
@@ -68,11 +69,16 @@ function New-Program([string]$Path, [string]$Number) {
         Write-Text "$Path/resources/windows/$name" "rem $name $Number"
     }
     Write-Text "$Path/resources/windows/setup-sulyaptala.ps1" (Get-LinuxScript $Number)
+    if (-not $NoIcons) {
+        foreach ($name in 'kiosk', 'setup', 'update', 'backup') { Write-Text "$Path/resources/windows/icons/booth-$name.ico" "$name $Number" }
+    }
     Write-Text "$Path/HEAD" "commit of $Number"
 }
 
 switch ($Action) {
     'create' {
+        # Like the versions before the icons
+        $NoIcons = $true
         New-Program "$Root/Apache24/htdocs" $Version
         Write-Text "$Root/Apache24/htdocs/config/my.config.inc.php" 'my settings'
         Write-Text "$Root/Apache24/htdocs/private/logo.png" 'my logo'
@@ -121,7 +127,12 @@ switch ($Action) {
             start    = & $read "$Root/windows/start"
             task     = Test-Path -LiteralPath "$Root/windows/task"
             state    = & $read "$Root/photobooth/update/state.txt"
-            icons    = @(Get-ChildItem -LiteralPath "$Root/windows" -Filter '*.lnk' | ForEach-Object Name)
+            links    = @(Get-ChildItem -LiteralPath "$Root/windows" -Filter '*.lnk*' -Recurse | ForEach-Object {
+                    $link = [IO.File]::ReadAllText($_.FullName) | ConvertFrom-Json
+                    "$([IO.Path]::GetRelativePath("$Root/windows", $_.FullName)) > $($link.TargetPath.Replace("$Root/photobooth/", '')) > $($link.IconLocation.Replace("$Root/photobooth/", ''))"
+                } | Sort-Object)
+            icons    = @(Get-ChildItem -LiteralPath "$Root/photobooth/icons" -File -ErrorAction SilentlyContinue | ForEach-Object { [IO.File]::ReadAllText($_.FullName) } | Sort-Object)
+            shell    = & $read "$Root/windows/icon-view"
             backups  = @(Get-ChildItem -LiteralPath "$Root/photobooth/backup" -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name)=$([IO.File]::ReadAllText($_.FullName))" })
             files    = @(Get-ChildItem -LiteralPath "$Root/photobooth/update" -File -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object)
         } | ConvertTo-Json
@@ -133,7 +144,8 @@ switch ($Action) {
 
 $script = "$Root/photobooth/setup-sulyaptala.ps1"
 if ($Action -eq 'launchers') { $script = "$Root/Apache24/htdocs/resources/windows/setup-sulyaptala.ps1" }
-if ($Action -eq 'install') { $script = "$Root/kit/resources/windows/setup-sulyaptala.ps1" }
+# Without a kit, the owner starts the setup in C:\photobooth again.
+if ($Action -eq 'install' -and (Test-Path -LiteralPath "$Root/kit")) { $script = "$Root/kit/resources/windows/setup-sulyaptala.ps1" }
 if ($Action -eq 'compare') { Write-Text "$Root/setup.ps1" (Get-LinuxScript 'x'); $script = "$Root/setup.ps1" }
 . $script -Task 'Update' -NoPause -Force:$Force -Downloads "$Root/Downloads" -Desktop "$Root/windows" -Startup "$Root/windows/startup"
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
@@ -161,6 +173,7 @@ function Set-Windows([string]$Name, [string]$Value) { [IO.File]::WriteAllText("$
 function Start-Sleep { }
 function Unblock-File { }
 function Write-VolumeCache { }
+function Update-IconView { Set-Windows 'icon-view' 'refreshed' }
 function Get-FreeSpace { return $World.Free }
 function Test-ApacheService { return $true }
 function Install-ApacheService { }
@@ -181,10 +194,15 @@ function New-Object {
         $shell = [pscustomobject]@{}
         $shell | Add-Member -MemberType ScriptMethod -Name CreateShortcut -Value {
             param($path)
-            $link = [pscustomobject]@{ Path = $path; TargetPath = ''; WorkingDirectory = '' }
+            # The real one works with the code page of the PC.
+            if ($path -match '[^\x20-\x7e]') { throw "Unable to save shortcut $path" }
+            $link = [pscustomobject]@{ FullName = $path; TargetPath = ''; WorkingDirectory = ''; IconLocation = ',0' }
+            if (Test-Path -LiteralPath $path) {
+                $saved = [IO.File]::ReadAllText($path) | ConvertFrom-Json
+                foreach ($name in 'TargetPath', 'WorkingDirectory', 'IconLocation') { $link.$name = $saved.$name }
+            }
             $link | Add-Member -MemberType ScriptMethod -Name Save -Value {
-                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($this.Path))
-                [IO.File]::WriteAllText($this.Path.Replace('\', '/'), $this.TargetPath)
+                [IO.File]::WriteAllText($this.FullName, ($this | Select-Object TargetPath, WorkingDirectory, IconLocation | ConvertTo-Json))
             } -PassThru
         }
         return $shell

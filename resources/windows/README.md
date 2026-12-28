@@ -27,13 +27,14 @@ If a file is missing, the script shows its link and stops before it changes anyt
 | `setup-sulyaptala.ps1` | The setup and the updater |
 | `start-booth.cmd` | Starts the booth for guests (shortcut **Photo Booth**) |
 | `setup-booth.cmd` | Opens the admin panel and the camera test (shortcut **Booth Setup**) |
-| `backup-booth.cmd` | Copies photos, settings, and private files to a USB drive |
-| `update-booth.cmd` | Looks for a new version and installs it (shortcut **Update booth**) |
+| `backup-booth.cmd` | Copies photos, settings, and private files to a USB drive (shortcut **Backup Booth**) |
+| `update-booth.cmd` | Looks for a new version and installs it (shortcut **Update Booth**) |
 | `previous-booth.cmd` | Goes back to the version before the last update |
 | `php.ini` | PHP settings of the booth |
+| `icons/` | Pictures of the shortcuts. The drawings and the script that builds them are in `icons/source`. |
 | `bundle/` | Downloads for an installation without internet |
 
-The setup copies all `.cmd` files and `setup-sulyaptala.ps1` to `C:\photobooth`. Use them there.
+The setup copies all `.cmd` files and `setup-sulyaptala.ps1` to `C:\photobooth`, and the icons to `C:\photobooth\icons`. Use them there.
 
 ## What the setup changes
 
@@ -43,17 +44,49 @@ The setup copies all `.cmd` files and `setup-sulyaptala.ps1` to `C:\photobooth`.
 | `C:\Apache24\htdocs` | The booth |
 | `C:\Apache24\htdocs-previous` | The version before the last update. The next update deletes it. |
 | `C:\Apache24\conf\httpd.conf` | One `# Photobooth` block. The old file is kept as `httpd.conf.before-photobooth`. |
-| `C:\photobooth` | Launchers, Chrome profile, `setup.log`, `backup`, and `update` |
-| Windows | Service `Apache2.4`, four shortcuts, and power settings. During an update, also a task that repairs an interrupted update. |
+| `C:\photobooth` | Launchers, icons, Chrome profile, `setup.log`, `backup`, and `update` |
+| Windows | Service `Apache2.4`, shortcuts, and power settings. During an update, also a task that repairs an interrupted update. |
 
 Your settings in `config`, photos in `data`, and files in `private` are never replaced. Before every update, `config` and `private` are copied to `C:\photobooth\backup`. Photos are not copied, because they stay on the PC. These copies hold passwords, and they are never deleted by themselves. Remove old ones to free space.
 
 If you changed `php.ini` or a launcher, for example to use Edge, the setup replaces it and puts your version in the same backup folder.
 
+## Shortcuts
+
+The folder **Sulyap Talâ Booth** on the desktop holds four shortcuts:
+
+| Shortcut | Icon | Use |
+|---|---|---|
+| **Photo Booth** | Camera | For guests |
+| **Booth Setup** | Gear | Admin panel and camera test |
+| **Update Booth** | Two arrows | Installs a new version |
+| **Backup Booth** | Drive with an arrow | Copies photos and settings to a USB drive |
+
+**Photo Booth** also starts with Windows. That shortcut is in the folder that opens with **Win+R** and `shell:startup`.
+
+The next update or setup moves the shortcuts of older versions from the desktop into the folder. It only removes those that open the files in `C:\photobooth`. Your own shortcuts stay.
+
+### Check the icons
+
+Right-click a shortcut and choose **Properties**, then **Change Icon** on the tab **Shortcut**. The path must start with `C:\photobooth\icons`.
+
+Or paste this into **Windows PowerShell** to see all of them:
+
+```powershell
+$shell = New-Object -ComObject WScript.Shell
+Get-ChildItem "$([Environment]::GetFolderPath('Desktop'))\Sulyap*Booth\*.lnk" | ForEach-Object {
+    "$($_.Name): $($shell.CreateShortcut($_.FullName).IconLocation)"
+}
+```
+
+Each line must end with a file from `C:\photobooth\icons` and `,0`, for example `Photo Booth.lnk: C:\photobooth\icons\booth-kiosk.ico,0`. Only `,0` means that the icon was missing. Double-click `C:\photobooth\setup-sulyaptala.cmd` to add it. If the command itself fails, use **Properties** instead.
+
+If the path is right but Windows still shows an old picture, click the desktop and press **F5**. If that does not help, sign out of Windows and in again.
+
 ## Update
 
 1. Close the booth. No guests should be waiting.
-2. Double-click **Update booth** on the desktop, and click **Yes** when Windows asks.
+2. Open the folder **Sulyap Talâ Booth** on the desktop, double-click **Update Booth**, and click **Yes** when Windows asks.
 3. The window shows the installed and the new version. Press **Y** and Enter.
 4. Wait until it says that the update is finished. Do not switch off the PC.
 5. Open **Photo Booth** and take a test strip.
@@ -62,7 +95,7 @@ The booth never updates by itself. Your photos and settings stay.
 
 **If something is wrong afterwards:** double-click `C:\photobooth\previous-booth.cmd`. It brings back the version before the update. Do it again to return to the newer one.
 
-**Without internet:** on another PC, download `photobooth-….zip` from the [newest release](https://github.com/karmapolice13/photobooth/releases/latest) and copy it to **Downloads** on the booth PC. Then start **Update booth**. Such a file has no checksum to compare, so the window asks you first.
+**Without internet:** on another PC, download `photobooth-….zip` from the [newest release](https://github.com/karmapolice13/photobooth/releases/latest) and copy it to **Downloads** on the booth PC. Then start **Update Booth**. Such a file has no checksum to compare, so the window asks you first.
 
 ### What protects the booth
 
@@ -70,7 +103,7 @@ The booth never updates by itself. Your photos and settings stay.
 - The new version is built in its own folder and must load your settings before the old one stops.
 - If the new version does not answer, the old one comes back by itself.
 - If you close the window or the power fails, Windows puts the old version back within about two minutes, or at the next start.
-- `Update booth` also renews itself, the files in `C:\photobooth`, and `php.ini`. If you changed one of them, your version stays. If the new version changed the same file, yours goes to `C:\photobooth\backup`, and the window says so.
+- **Update Booth** also renews itself, the files in `C:\photobooth`, and `php.ini`. If you changed one of them, your version stays. If the new version changed the same file, yours goes to `C:\photobooth\backup`, and the window says so.
 
 ### Once only: get the updater on a booth that was set up before
 
@@ -78,11 +111,11 @@ The booth never updates by itself. Your photos and settings stay.
 2. Right-click it, choose **Extract All**, and click **Extract**.
 3. In the new folder, open `resources`, then `windows`, and double-click **`setup-sulyaptala.cmd`**. Click **Yes**.
 
-Photos and settings stay. The desktop now has **Update booth**, and you do not need the setup again.
+Photos and settings stay. The folder on the desktop now has **Update Booth**, and you do not need the setup again.
 
 ## Backup
 
-Double-click `C:\photobooth\backup-booth.cmd` and enter the drive, for example `E:\`. It copies photos, settings, and private files.
+Double-click **Backup Booth** in the folder on the desktop and enter the drive, for example `E:\`. It copies photos, settings, and private files.
 
 ## Windows warnings
 
@@ -92,7 +125,7 @@ The scripts, Apache, and PHP are not signed by a publisher that Windows knows, s
 |---|---|
 | "Windows protected your PC" (SmartScreen) | Click **More info**, then **Run anyway**. To avoid it, right-click the downloaded ZIP before you unpack it, choose **Properties**, tick **Unblock**, and click **OK**. |
 | The window says that `setup-sulyaptala.ps1` is missing | The ZIP was only opened. Right-click it and choose **Extract All** first. |
-| SmartScreen appears for **Update booth** | It should not, because the setup marks these files as safe. If it does, click **More info**, then **Run anyway**. |
+| SmartScreen appears for **Update Booth** | It should not, because the setup marks these files as safe. If it does, click **More info**, then **Run anyway**. |
 | Smart App Control blocks a file | It has no exception for single programs. Look at **Windows Security → App & browser control → Smart App Control**. The booth can only run with it turned off. On some Windows versions you cannot turn it on again without resetting Windows, so decide this before you start. |
 | Defender reports or removes a file | Do not turn off Defender. Delete the file, download it again from the link above, and look at **Windows Security → Protection history**. |
 | "Running scripts is disabled" | A company policy manages this PC. Ask its administrator. |
@@ -107,6 +140,8 @@ The scripts, Apache, and PHP are not signed by a publisher that Windows knows, s
 | "Windows cannot rename" | Close all Explorer windows that show `C:\Apache24`, then start the update again. |
 | Port 80 is already used | The message names the program. Close or uninstall it. |
 | `vc_redist.x64.exe` is too old | Download it again. Apache files named `VS18` need version 14.51 or newer. |
-| The shortcuts are missing | The setup was started with **Run as administrator** from another account. Sign in as the booth user and double-click `setup-sulyaptala.cmd` normally. |
+| A shortcut that you deleted is missing | Updates do not bring it back. Double-click `C:\photobooth\setup-sulyaptala.cmd`. |
+| An icon is missing or old | See [Check the icons](#check-the-icons). |
+| All shortcuts are missing | The setup was started with **Run as administrator** from another account. Sign in as the booth user and double-click `setup-sulyaptala.cmd` normally. |
 
 The [step-by-step guide](../../docs/install/windows-kiosk-setup.md) explains every step, the camera, the printer, and troubleshooting.

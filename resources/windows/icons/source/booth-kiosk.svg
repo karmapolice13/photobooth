@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+    <style>@media (max-width: 24px) { .detail { display: none; } }</style>
+    <rect width="256" height="256" rx="48" fill="#4c371c"/>
+    <path d="M96 80l12-24a16 16 0 0 1 14-8h12a16 16 0 0 1 14 8l12 24h32a16 16 0 0 1 16 16v96a16 16 0 0 1-16 16H64a16 16 0 0 1-16-16V96a16 16 0 0 1 16-16z" fill="#efe8d3"/>
+    <circle cx="128" cy="144" r="40" fill="#4c371c"/>
+    <circle class="detail" cx="128" cy="144" r="22" fill="#efe8d3"/>
+    <circle class="detail" cx="184" cy="104" r="9" fill="#4c371c"/>
+</svg>

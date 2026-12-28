@@ -50,6 +50,48 @@ function download(root, version, folder = releases) {
     return file;
 }
 
+const inFolder = 'Sulyap Tal\u00e2 Booth';
+const icon = (name) => `icons/booth-${name}.ico,0`;
+const allLinks = [
+    `startup/Photo Booth.lnk > start-booth.cmd > ${icon('kiosk')}`,
+    `${inFolder}/Backup Booth.lnk > backup-booth.cmd > ${icon('backup')}`,
+    `${inFolder}/Booth Setup.lnk > setup-booth.cmd > ${icon('setup')}`,
+    `${inFolder}/Photo Booth.lnk > start-booth.cmd > ${icon('kiosk')}`,
+    `${inFolder}/Update Booth.lnk > update-booth.cmd > ${icon('update')}`
+];
+function addLink(root, name, target, picture = ',0') {
+    const file = path.join(root, 'windows', name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const link = {
+        TargetPath: target.startsWith('/') ? target : `${root}/photobooth/${target}`,
+        WorkingDirectory: `${root}/photobooth`,
+        IconLocation: picture
+    };
+    fs.writeFileSync(file, JSON.stringify(link));
+}
+// The shortcuts of the versions before the folder
+function addOldLinks(root, { list = true } = {}) {
+    addLink(root, 'Photo Booth.lnk', 'start-booth.cmd');
+    addLink(root, 'Booth Setup.lnk', 'setup-booth.cmd');
+    addLink(root, 'Update booth.lnk', 'update-booth.cmd');
+    addLink(root, 'startup/Photo Booth.lnk', 'start-booth.cmd');
+    if (list) {
+        const names = ['desktop: Photo Booth', 'desktop: Booth Setup', 'desktop: Update booth', 'startup: Photo Booth'];
+        fs.mkdirSync(path.join(root, 'photobooth/update'), { recursive: true });
+        fs.writeFileSync(
+            path.join(root, 'photobooth/update/shipped.json'),
+            JSON.stringify(Object.fromEntries(names.map((name) => [name, 'created'])))
+        );
+    }
+}
+async function kit(root, version, folder = releases) {
+    const target = path.join(root, 'kit');
+    fs.rmSync(target, { recursive: true, force: true });
+    const zip = path.join(folder, `photobooth-${version}.zip`);
+    assert.equal(spawnSync('unzip', ['-q', zip, '-d', target]).status, 0);
+    return run(root, 'install');
+}
+
 // True after every update, failed or not
 function assertWorks(state, context) {
     const files = {
@@ -103,6 +145,7 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
                 { Version: '1.1.0' },
                 { Version: '1.2.0' },
                 { Version: '4.99.0' },
+                { Version: '1.1.0', NoIcons: true, Target: path.join(base, 'no-icons') },
                 { Version: '1.1.0', Broken: 'shows-an-error', Target: path.join(base, 'page') },
                 { Version: '1.1.0', Broken: 'cannot-read-settings', Target: path.join(base, 'settings') }
             ],
@@ -170,7 +213,9 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         assert.equal(state.previous, '1.0.0');
         assert.equal(state.launcher, 'rem start-booth.cmd 1.1.0');
         assert.equal(state.updater, '# build 1.1.0');
-        assert.deepEqual(state.icons, ['Booth Setup.lnk', 'Photo Booth.lnk', 'Update booth.lnk']);
+        assert.deepEqual(state.links, allLinks);
+        assert.deepEqual(state.icons, ['backup 1.1.0', 'kiosk 1.1.0', 'setup 1.1.0', 'update 1.1.0']);
+        assert.equal(state.shell, 'refreshed');
         assert.deepEqual(state.files, ['php.ini.previous', 'shipped.json']);
         assert.ok(state.backups.includes('my.config.inc.php=my settings'));
 
@@ -310,7 +355,7 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         const launcher = path.join(root, 'photobooth/start-booth.cmd');
         fs.writeFileSync(launcher, 'rem start-booth.cmd with Edge');
         fs.writeFileSync(path.join(root, 'php/php.ini'), '; my own php.ini');
-        fs.rmSync(path.join(root, 'windows/Booth Setup.lnk'));
+        fs.rmSync(path.join(root, 'windows', inFolder, 'Booth Setup.lnk'));
         download(root, '1.2.0');
         const result = await run(root, 'update', { Answers: 'y' });
         assert.equal(result.code, 0, result.output);
@@ -320,7 +365,11 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         assert.ok(state.backups.includes('php.ini=; my own php.ini'));
         assert.ok(state.backups.includes('start-booth.cmd=rem start-booth.cmd with Edge'));
         assert.match(result.output, /php\.ini was different\. Your old one is in/);
-        assert.ok(!state.icons.includes('Booth Setup.lnk'));
+        assert.deepEqual(
+            state.links,
+            allLinks.filter((link) => !link.includes('Booth Setup'))
+        );
+        assert.deepEqual(state.icons, ['backup 1.2.0', 'kiosk 1.2.0', 'setup 1.2.0', 'update 1.2.0']);
 
         // The booth did not change them this time, so the own ones stay.
         fs.writeFileSync(launcher, 'rem my launcher');
@@ -329,6 +378,125 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         assert.equal(forced.code, 0, forced.output);
         assert.equal(text(launcher), 'rem my launcher');
         assert.equal(text(path.join(root, 'php/php.ini')), '; mine again');
+    });
+
+    test('the setup puts all shortcuts into one folder, also when it runs again', async () => {
+        const root = await booth();
+        download(root, '1.1.0');
+        for (const time of ['first', 'second']) {
+            const result = await kit(root, '1.1.0');
+            assert.equal(result.code, 0, result.output);
+            const state = await show(root);
+            assert.deepEqual(state.links, allLinks, time);
+            assert.deepEqual(
+                state.backups.filter((name) => name.startsWith('booth-')),
+                [],
+                time
+            );
+        }
+        // The setup repairs what is missing.
+        for (const folder of [`windows/${inFolder}`, 'photobooth/icons', 'kit']) {
+            fs.rmSync(path.join(root, folder), { recursive: true });
+        }
+        const result = await run(root, 'install');
+        assert.equal(result.code, 0, result.output);
+        const state = await show(root);
+        assert.deepEqual(state.links, allLinks);
+        assert.equal(state.icons.length, 4);
+    });
+
+    test('the setup and the updater move the old shortcuts once', async () => {
+        const own = 'own.lnk > /own/program.exe > ,0';
+        await parallel(['setup', 'setup without a list', 'update'], async (way) => {
+            const root = await booth();
+            addOldLinks(root, { list: way !== 'setup without a list' });
+            addLink(root, 'own.lnk', '/own/program.exe');
+            download(root, '1.1.0');
+            const first = way === 'update' ? await run(root, 'update', { Answers: 'y' }) : await kit(root, '1.1.0');
+            assert.equal(first.code, 0, way + first.output);
+            assert.deepEqual((await show(root)).links, [own, ...allLinks], way);
+
+            // Later the owner copies one back to the desktop. It is not removed again.
+            addLink(root, 'Photo Booth.lnk', 'start-booth.cmd');
+            download(root, '1.2.0');
+            const second = await run(root, 'update', { Answers: 'y' });
+            assert.equal(second.code, 0, way + second.output);
+            const { links } = await show(root);
+            assert.deepEqual(links, [own, 'Photo Booth.lnk > start-booth.cmd > ,0', ...allLinks], way);
+        });
+    });
+
+    test('shortcuts of the owner stay', async () => {
+        const root = await booth();
+        addOldLinks(root);
+        // Same name, other program
+        addLink(root, 'Photo Booth.lnk', '/own/edge.exe');
+        // The owner deleted this one before the folder existed.
+        fs.rmSync(path.join(root, 'windows/Booth Setup.lnk'));
+        addLink(root, `${inFolder}/Backup Booth.lnk`, '/own/backup.exe');
+        addLink(root, 'startup/Photo Booth.lnk', 'start-booth.cmd', '/own/picture.ico,0');
+        const expected = [
+            'Photo Booth.lnk > /own/edge.exe > ,0',
+            'startup/Photo Booth.lnk > start-booth.cmd > /own/picture.ico,0',
+            `${inFolder}/Backup Booth.lnk > /own/backup.exe > ,0`,
+            allLinks[3],
+            allLinks[4]
+        ];
+        for (const version of ['1.1.0', '1.2.0']) {
+            download(root, version);
+            const result = await run(root, 'update', { Answers: 'y' });
+            assert.equal(result.code, 0, result.output);
+            assert.deepEqual((await show(root)).links, expected, version);
+        }
+    });
+
+    test('works without icons, and adds them later', async () => {
+        const root = await booth();
+        addOldLinks(root);
+        download(root, '1.1.0', path.join(base, 'no-icons'));
+        const result = await run(root, 'update', { Answers: 'y' });
+        assert.equal(result.code, 0, result.output);
+        assert.match(result.output, /NOTE {2}The icon booth-kiosk\.ico is missing/);
+        let state = await show(root);
+        assertWorks(state, 'without icons');
+        assert.deepEqual(
+            state.links,
+            allLinks.map((link) => link.replace(/icons.*$/, ',0'))
+        );
+        download(root, '1.2.0');
+        assert.equal((await run(root, 'update', { Answers: 'y' })).code, 0);
+        state = await show(root);
+        assert.deepEqual(state.links, allLinks);
+    });
+
+    test('an interrupted move never loses a shortcut', async () => {
+        const prepare = async () => {
+            const root = await booth('1.1.0');
+            addOldLinks(root);
+            for (const name of ['kiosk', 'setup', 'update', 'backup']) {
+                const file = path.join(root, `Apache24/htdocs/resources/windows/icons/booth-${name}.ico`);
+                fs.mkdirSync(path.dirname(file), { recursive: true });
+                fs.writeFileSync(file, name);
+            }
+            return root;
+        };
+        const [, points] = (await run(await prepare(), 'launchers')).output.match(/POINTS (\d+)\s*$/);
+        const step = process.env.UPDATER_ALL ? 1 : 4;
+        const chosen = Array.from({ length: Math.floor(points / step) }, (_, index) => (index + 1) * step);
+        await parallel(chosen, async (point) => {
+            const root = await prepare();
+            const option = point % (2 * step) ? 'KillAt' : 'FailAt';
+            const stopped = await run(root, 'launchers', { [option]: point });
+            const { links } = await show(root);
+            for (const file of ['start-booth.cmd', 'setup-booth.cmd', 'update-booth.cmd']) {
+                const isThere = links.some((link) => !link.startsWith('startup') && link.includes(`.lnk > ${file}`));
+                assert.ok(isThere, `${option} ${point} ${file}\n${stopped.output}`);
+            }
+            const again = await run(root, 'launchers');
+            assert.equal(again.code, 0, again.output);
+            assert.deepEqual((await show(root)).links, allLinks, `${option} ${point}\n${stopped.output}`);
+            fs.rmSync(root, { recursive: true, force: true });
+        });
     });
 
     test('deletes only its own folders', async () => {
@@ -367,7 +535,7 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         assertWorks(state, 'after the setup');
         assert.equal(state.version, '1.1.0');
         assert.equal(state.updater, '# build 1.1.0');
-        assert.ok(state.icons.includes('Update booth.lnk'));
+        assert.deepEqual(state.links, allLinks);
         // From now on the icon is enough.
         latest = release('1.2.0');
         assert.equal((await run(root, 'update', { ...online(), Answers: 'y' })).code, 0);

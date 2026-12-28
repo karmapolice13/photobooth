@@ -298,7 +298,7 @@ final class AiQueueService
             }
         }
 
-        $collageImage = GalleryPublisher::assembleCollageFromBytes($transformedBytes, (bool) $state['applyFrameToResult'], $state['collageLayout'] ?? null);
+        $collageImage = GalleryPublisher::assembleCollageFromBytes($transformedBytes, (bool) $state['applyFrameToResult'], $state['collageLayout'] ?? null, (string) $state['sourceFile']);
         if ($collageImage === null) {
             return $this->finish($state, 'failed', 'PUBLISH_FAILED');
         }
@@ -420,7 +420,7 @@ final class AiQueueService
      */
     private function resolveCollageSources(string $sourceFile, ?string $collageLayout): array
     {
-        $settings = GalleryPublisher::collageSettings($collageLayout);
+        $settings = GalleryPublisher::collageSettings($collageLayout, $sourceFile);
         if ($settings === null) {
             return [];
         }

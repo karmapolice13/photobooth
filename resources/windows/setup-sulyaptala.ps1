@@ -615,6 +615,98 @@ function Test-Booth {
     }
 }
 
+# They stay in one place, because the shortcuts keep the path and an update renames the folder of the booth.
+function Install-Icons([switch]$KeepOwn) {
+    foreach ($name in 'booth-kiosk.ico', 'booth-setup.ico', 'booth-update.ico', 'booth-backup.ico') {
+        $source = "$PSScriptRoot\icons\$name"
+        $target = "$ToolsDir\icons\$name"
+        if ($PSScriptRoot -eq $ToolsDir -and -not (Test-Path -LiteralPath $target)) {
+            # The setup in C:\photobooth runs again to repair something.
+            $source = "$BoothDir\resources\windows\icons\$name"
+        }
+        try {
+            if ($source -ne $target -and (Test-Path -LiteralPath $source)) {
+                New-Item -ItemType Directory -Force "$ToolsDir\icons" | Out-Null
+                Copy-WithBackup $source $target -KeepOwn:$KeepOwn
+            }
+            if (Test-Path -LiteralPath $target) {
+                Unblock-File -LiteralPath $target
+            } else {
+                Write-Note "The icon $name is missing. The shortcut works, but Windows shows its normal icon."
+            }
+        } catch {
+            Write-Note "The icon $name could not be copied: $($_.Exception.Message)"
+        }
+    }
+}
+
+# WScript.Shell can fail if a path has characters that this Windows does not use, such as the last letter of the
+# brand or one in a user name. So it only sees a copy with a plain name.
+function Open-Shortcut($Shell, [string]$Path) {
+    $copy = "$ToolsDir\temp\shortcut.lnk"
+    New-Item -ItemType Directory -Force "$ToolsDir\temp" | Out-Null
+    Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $Path) {
+        Copy-Item -LiteralPath $Path $copy -Force
+    }
+
+    return $Shell.CreateShortcut($copy)
+}
+
+# Creates or repairs a shortcut. Says no if one with this name opens something else, because the setup did not make it.
+function Save-Shortcut($Shell, [string]$Path, [string]$Target, [string]$Icon) {
+    $shortcut = Open-Shortcut $Shell $Path
+    if ($shortcut.TargetPath -and $shortcut.TargetPath -ne $Target) {
+        return $false
+    }
+    $shortcut.TargetPath = $Target
+    $shortcut.WorkingDirectory = $ToolsDir
+    # An icon that the owner chose stays. ",0" means none.
+    if ((Test-Path -LiteralPath $Icon) -and "$($shortcut.IconLocation)" -in '', ',0') {
+        $shortcut.IconLocation = "$Icon,0"
+    }
+    $shortcut.Save()
+    New-Item -ItemType Directory -Force (Split-Path $Path) | Out-Null
+    # Copied, not moved, so that it gets the permissions of its new folder.
+    # The rename makes sure that a power cut never leaves half a file.
+    Copy-Item -LiteralPath $shortcut.FullName "$Path.new" -Force
+    Move-Item -LiteralPath "$Path.new" $Path -Force
+    Remove-Item -LiteralPath $shortcut.FullName -Force
+
+    return $true
+}
+
+# Older versions put the shortcuts directly on the desktop. Only call this when the new one exists.
+function Remove-OldShortcut($Shell, [string]$Path, [string]$Target, [string]$Key) {
+    try {
+        if (Test-Path -LiteralPath $Path) {
+            $shortcut = Open-Shortcut $Shell $Path
+            Remove-Item -LiteralPath "$ToolsDir\temp\shortcut.lnk" -Force
+            if ($shortcut.TargetPath -eq $Target) {
+                Remove-Item -LiteralPath $Path -Force
+                Write-Done "$Path moved to the new folder"
+            } else {
+                Write-Skip "$Path, because it is your own"
+            }
+        }
+        # From now on, everything with this name on the desktop belongs to the owner.
+        Set-Shipped $Key 'moved'
+    } catch {
+        Write-Note "The old shortcut $Path could not be removed. You can delete it yourself."
+    }
+}
+
+# Otherwise the desktop can show the old pictures until the next sign-in.
+function Update-IconView {
+    try {
+        $type = Add-Type -Namespace Booth -Name Shell -PassThru -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int id, uint flags, IntPtr first, IntPtr second);'
+        # SHCNE_ASSOCCHANGED
+        $type::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
+    } catch {
+        Write-Note 'Windows may show the old icons until you sign in again.'
+    }
+}
+
 # With -KeepOwn, files that only the owner changed stay, and deleted shortcuts do not come back.
 function Install-Launchers([switch]$KeepOwn) {
     New-Item -ItemType Directory -Force $ToolsDir | Out-Null
@@ -630,25 +722,42 @@ function Install-Launchers([switch]$KeepOwn) {
         Unblock-File -LiteralPath "$ToolsDir\$name"
     }
 
+    Install-Icons -KeepOwn:$KeepOwn
+
     $shell = New-Object -ComObject WScript.Shell
+    $folder = "$Desktop\$Brand Booth"
+    # Path, file to open, icon, name in the list of shipped files, and name of the old shortcut on the desktop
     $shortcuts = @(
-        @($Desktop, 'Photo Booth.lnk', 'start-booth.cmd', 'desktop: Photo Booth'),
-        @($Desktop, 'Booth Setup.lnk', 'setup-booth.cmd', 'desktop: Booth Setup'),
-        @($Desktop, 'Update booth.lnk', 'update-booth.cmd', 'desktop: Update booth'),
-        @($Startup, 'Photo Booth.lnk', 'start-booth.cmd', 'startup: Photo Booth')
+        @("$folder\Photo Booth.lnk", 'start-booth.cmd', 'booth-kiosk.ico', 'folder: Photo Booth', 'Photo Booth'),
+        @("$folder\Booth Setup.lnk", 'setup-booth.cmd', 'booth-setup.ico', 'folder: Booth Setup', 'Booth Setup'),
+        @("$folder\Update Booth.lnk", 'update-booth.cmd', 'booth-update.ico', 'folder: Update Booth', 'Update booth'),
+        @("$folder\Backup Booth.lnk", 'backup-booth.cmd', 'booth-backup.ico', 'folder: Backup Booth', ''),
+        @("$Startup\Photo Booth.lnk", 'start-booth.cmd', 'booth-kiosk.ico', 'startup: Photo Booth', '')
     )
     $known = Get-Shipped
     foreach ($item in $shortcuts) {
-        if ($KeepOwn -and $known[$item[3]]) {
+        $path, $file, $icon, $key, $oldName = $item
+        $target = "$ToolsDir\$file"
+        $oldPath = "$Desktop\$oldName.lnk"
+        $oldKey = "desktop: $oldName"
+        $isMoving = $oldName -and $known[$oldKey] -ne 'moved'
+        if ($KeepOwn -and -not (Test-Path -LiteralPath $path)) {
+            $hasOld = $isMoving -and (Test-Path -LiteralPath $oldPath)
+            if (-not $hasOld -and ($known[$key] -or $known[$oldKey])) {
+                continue
+            }
+        }
+        if (-not (Save-Shortcut $shell $path $target "$ToolsDir\icons\$icon")) {
+            Write-Skip "$path, because it is your own"
             continue
         }
-        $shortcut = $shell.CreateShortcut("$($item[0])\$($item[1])")
-        $shortcut.TargetPath = "$ToolsDir\$($item[2])"
-        $shortcut.WorkingDirectory = $ToolsDir
-        $shortcut.Save()
-        Set-Shipped $item[3] 'created'
-        Write-Done "$($item[0])\$($item[1])"
+        Set-Shipped $key 'created'
+        Write-Done $path
+        if ($isMoving) {
+            Remove-OldShortcut $shell $oldPath $target $oldKey
+        }
     }
+    Update-IconView
     Set-Shipped 'launchers' (Get-InstalledBuild)
 }
 
@@ -696,7 +805,7 @@ function Show-Checklist {
         'Install Canon EOS Webcam Utility, then restart Windows: https://www.usa.canon.com/cameras/eos-webcam-utility'
         'Windows camera permission: press Win+R, enter  ms-settings:privacy-webcam  and turn on "Camera access" and "Let desktop apps access your camera".'
         'Install the HiTi P525L driver (https://www.hiti.com) and make it the default printer. Set the paper to  4x6-2 split (2x6*2, cut)  in Printing preferences AND in Printer properties > Advanced > Printing Defaults. The name can differ in your driver.'
-        'Open "Booth Setup" on the desktop. In the tab /test/preview.php, click Allow and choose EOS Webcam Utility.'
+        'Open the folder "' + $Brand + ' Booth" on the desktop, then "Booth Setup". In the tab /test/preview.php, click Allow and choose EOS Webcam Utility.'
         'In the start page tab of "Booth Setup", take a strip and print it once with the dialog: HiTi, split paper, Margins None, Scale 100.'
         'In the tab /admin, open Login, turn on "Login enabled", and set your own username and a strong password. Also turn on "Staff panel" and set a 4-digit "Staff PIN". Do this before guests join the Wi-Fi.'
         'Close all Chrome windows, open "Photo Booth", and print again. No dialog may appear, and both strips must look the same.'
@@ -1345,7 +1454,7 @@ function Update-Launchers {
     $result = Invoke-Program "$PSHOME\powershell.exe" @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script, '-Task', 'Launchers', '-NoPause', '-Downloads', $Downloads, '-Desktop', $Desktop, '-Startup', $Startup)
     Write-Host $result.Text
     if ($result.ExitCode -ne 0) {
-        Write-Note 'The booth is updated, but some files in C:\photobooth are still old. Start "Update booth" again.'
+        Write-Note 'The booth is updated, but some files in C:\photobooth are still old. Start "Update Booth" again.'
     }
 }
 
@@ -1587,7 +1696,7 @@ try {
     }
     Write-Host "`nIt is safe to start this again after the problem is solved. Log: $ToolsDir\setup.log"
 } finally {
-    # Only holds the ZIP that was inside photobooth.zip
+    # Only holds the ZIP that was inside photobooth.zip and a copy of a shortcut
     if ($lock) { Remove-Item -LiteralPath "$ToolsDir\temp" -Recurse -Force -ErrorAction SilentlyContinue }
     if ($hasLog) { Stop-Transcript | Out-Null }
     if ($lock) { $lock.Dispose() }

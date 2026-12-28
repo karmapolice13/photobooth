@@ -18,6 +18,7 @@ class PhotoboothCapture
     public string $collageSubFile;
     public int $collageNumber;
     public int $collageLimit;
+    public ?string $stripDesign = null;
     public string $flipImage = 'off';
     public string $captureCmd;
     public NamedLogger $logger;
@@ -188,6 +189,7 @@ class PhotoboothCapture
                 'collage_file' => $this->collageSubFile,
                 'current' => $this->collageNumber,
                 'limit' => $this->collageLimit,
+                'stripDesign' => $this->stripDesign,
             ];
         } else {
             $data = [

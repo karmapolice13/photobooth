@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Strip design check</title>
+    <div class="stage" data-stage="start"><button type="button" class="takeCollage"></button></div>
+    <div class="stage" data-stage="loader">
+        <div class="stage-message"></div>
+        <div class="buttonbar"></div>
+    </div>
+    <div class="stage" data-stage="result"></div>
+    <div id="collageSelectorModal" class="hidden"></div>
+    <div id="filternav" class="sidenav"></div>
+    <canvas id="video--sensor"></canvas>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script>
+        const design = (id, shotCount) => ({ id, name: id, group: 'test', shotCount, slots: [], overlayUrl: null });
+        const config = {
+            strip_designs: [design('test-3', 3)],
+            preview: { mode: 'none' },
+            commands: {},
+            picture: { time_to_live: 0, retry_on_error: 0, cntdwn_time: 0 },
+            collage: {
+                enabled: true,
+                allow_selection: true,
+                limit: 4,
+                layout: '1x4-02',
+                continuous: true,
+                continuous_time: 0,
+                review: true,
+                review_time: 60
+            },
+            video: {},
+            ui: {},
+            screensaver: {},
+            filters: { defaults: 'plain' },
+            get_request: {},
+            icons: {},
+            print: {},
+            qr: {},
+            gallery: {},
+            sound: {},
+            dev: {}
+        };
+        const environment = { publicFolders: { api: 'api', tmp: '../../resources/img/demo' } };
+        const captures = [];
+        const processed = [];
+        let answer = { limit: 3, stripDesign: 'test-3' };
+        const photoboothTools = {
+            console: { log() {}, logDev() {} },
+            getTranslation: (key) => key,
+            isCsrfErrorResponse: () => false,
+            ajaxWithCsrf: ({ url, data }) => {
+                if (url === 'api/applyEffects.php') {
+                    processed.push(data);
+                    return $.Deferred().promise();
+                }
+                captures.push(data);
+                const current = data.collageNumber;
+                return $.Deferred()
+                    .resolve({
+                        success: 'collage',
+                        file: 'a.jpg',
+                        collage_file: `a-${current}.jpg`,
+                        current,
+                        ...answer
+                    })
+                    .promise();
+            }
+        };
+        const photoboothPreview = { startVideo() {}, stopVideo() {}, stopPreview() {}, initializeMedia() {} };
+        const rotaryController = { focusSet() {} };
+        const remoteBuzzerClient = { inProgress() {}, collageWaitForNext() {}, collageWaitForProcessing() {} };
+        function initRemoteBuzzerFromDOM() {}
+        function initPhotoSwipeFromDOM() {}
+    </script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const photos = () => document.querySelectorAll('.collage-review__photo').length;
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const takeShot = async (number) => {
+                photoBooth.photoStyle = 'collage';
+                photoBooth.nextCollageNumber = number;
+                photoBooth.takePic(0);
+                await wait(100);
+            };
+            try {
+                photoBooth.cheese.destroy = () => {};
+                photoBooth.stopPreviewAndCaptureFromVideo = () => {};
+                let shots = 0;
+                photoBooth.thrill = () => shots++;
+
+                check(photoBooth.stripDesign === 'test-3' && photoBooth.collageLimit === 3, 'The only design is used');
+                document.querySelector('.takeCollage').click();
+                check(shots === 1, 'A design replaces the selection of layouts');
+
+                await takeShot(0);
+                check(captures[0].stripDesign === 'test-3', 'The photo should name the design');
+                await takeShot(1);
+                check(photos() === 0, 'Two of three photos');
+                await takeShot(2);
+                check(photos() === 3, 'The review comes after three photos');
+                document.getElementById('btnCollageProcess').click();
+                check(processed[0].stripDesign === 'test-3', 'The strip should name the design');
+
+                // The design was replaced on the server since the page was loaded.
+                answer = { limit: 2, stripDesign: 'other' };
+                await takeShot(0);
+                check(photos() === 0 && photoBooth.collageLimit === 2, 'The server decides how many photos');
+                await takeShot(1);
+                check(photos() === 2, 'The review follows the server');
+
+                photoBooth.stripDesigns.push(design('test-4', 4));
+                photoBooth.selectStripDesign('test-4');
+                check(photoBooth.stripDesign === 'test-4' && photoBooth.collageLimit === 4, 'A design can be chosen');
+                photoBooth.selectStripDesign();
+                check(photoBooth.stripDesign === '' && photoBooth.collageLimit === 4, 'No design, no choice');
+                result.textContent = 'PASS: Photos and strips name their design, and the server counts the photos';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

@@ -82,6 +82,26 @@ final class GuestScreensTest extends TestCase
         self::assertStringNotContainsString('Tap to start', $html);
     }
 
+    public function testStripMenuIsHiddenAndCanBeLeft(): void
+    {
+        $html = $this->render('stage.designs.php', ['collage' => self::STRIP]);
+
+        self::assertStringContainsString('data-stage="designs"', $html);
+        self::assertStringNotContainsString('stage--active', $html);
+        self::assertMatchesRegularExpression('/<button[^>]*class="capture-cancel rotaryfocus" id="btnStripMenuCancel" aria-label="Cancel"/', $html);
+        self::assertMatchesRegularExpression('/aria-labelledby="stripMenuTitle"/', $html);
+    }
+
+    public function testStripMenuTextsExist(): void
+    {
+        $texts = json_decode((string) file_get_contents(dirname(__DIR__, 3) . '/resources/lang/en.json'), true, 512, JSON_THROW_ON_ERROR);
+
+        foreach (['strip_design_title', 'strip_design_count_title', 'strip_design_photo', 'strip_design_photos', 'strip_design_or', 'back', 'cancel'] as $key) {
+            self::assertNotEmpty($texts[$key] ?? '', $key);
+        }
+        self::assertStringContainsString('%s', $texts['strip_design_photos']);
+    }
+
     /**
      * @return list<string>
      */
