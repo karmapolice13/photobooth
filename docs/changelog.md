@@ -9,7 +9,7 @@ An updated FAQ can always be found at [localhost/faq](http://localhost/faq) (or 
 Please read the license notice [here](https://github.com/PhotoboothProject/photobooth/blob/dev/LICENSE_NOTICE).
 <hr>
 
-## 1.4.0 (not released yet)
+## 1.4.0 (28.12.2026)
 
 **Features**
 
