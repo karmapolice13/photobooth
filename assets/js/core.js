@@ -557,10 +557,10 @@ const photoBooth = (function () {
             photo.style.setProperty('--from-scale', width / place.width);
             photo.classList.add('filmstrip__photo--arriving');
         },
-        // The places have the shape of the camera picture.
+        // The places have the shape of the camera picture. A very tall picture must not cover the guests.
         setRatio: function (width, height) {
             if (width > 0 && height > 0) {
-                this.element?.css('--filmstrip-ratio', width + ' / ' + height);
+                this.element?.css('--filmstrip-ratio', String(Math.max(width / height, 2 / 3)));
             }
         },
         hide: function () {

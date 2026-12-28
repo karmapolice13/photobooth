@@ -319,7 +319,7 @@ class StripDesignEditorService
         $config['collage'] = StripDesignService::applyTo($config['collage'], $design);
         $rendered = Collage::renderCollagePreview(
             $config,
-            $photos ?? ImageUtility::getDemoImages($design['shotCount'], random: false, includeGuestPhotos: false),
+            $photos ?? ImageUtility::getDemoImages($design['shotCount'], random: false),
             $filter,
             CollageConfigFactory::fromConfig($config)
         );

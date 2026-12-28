@@ -113,16 +113,18 @@ class ImageUtility
         return $files[array_rand($files)];
     }
 
-    public static function getDemoImages(int $filecount = 0, bool $random = true, bool $includeGuestPhotos = true): array
+    /**
+     * Sample pictures never come from data/, because that folder has photos and finished strips of guests.
+     *
+     * @return string[]
+     * @throws Exception
+     */
+    public static function getDemoImages(int $filecount = 0, bool $random = true): array
     {
         $folders = [
             'private/images/demo',
-            'data/tmp',
             'resources/img/demo',
         ];
-        if (!$includeGuestPhotos) {
-            $folders = array_values(array_diff($folders, ['data/tmp']));
-        }
         $demoImages = [];
 
         foreach ($folders as $folder) {

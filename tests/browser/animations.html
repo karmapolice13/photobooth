@@ -294,6 +294,12 @@
                 document.getElementById('review')?.remove();
                 photoBooth.filmstrip.show(1);
                 const slot = get('.filmstrip__slot');
+                photoBooth.filmstrip.setRatio(600, 1800);
+                check(
+                    slot.offsetHeight <= slot.offsetWidth * 1.6,
+                    'A tall picture should not cover the guests: ' + slot.offsetHeight
+                );
+                photoBooth.filmstrip.setRatio(1500, 1000);
                 const photo = document.createElement('span');
                 photo.className = 'filmstrip__photo';
                 photo.append(picture);

@@ -22,7 +22,7 @@ $t = static fn (string $key): string => htmlspecialchars($languageService->trans
 
 $samples = [];
 try {
-    foreach (ImageUtility::getDemoImages(6, random: false, includeGuestPhotos: false) as $file) {
+    foreach (ImageUtility::getDemoImages(6, random: false) as $file) {
         $size = getimagesize($file);
         if ($size !== false) {
             $samples[] = ['url' => PathUtility::getPublicPath($file), 'w' => $size[0], 'h' => $size[1]];
