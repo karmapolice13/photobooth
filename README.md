@@ -19,6 +19,14 @@ _Latest development version:_
 [![gulp-sass](https://github.com/PhotoboothProject/photobooth/actions/workflows/gulp_sass.yml/badge.svg)](https://github.com/PhotoboothProject/photobooth/actions/workflows/gulp_sass.yml)
 [![Build](https://github.com/PhotoboothProject/photobooth/actions/workflows/build.yml/badge.svg)](https://github.com/PhotoboothProject/photobooth/actions/workflows/build.yml)
 
+## :film_strip: Photo strip booth on Windows
+
+This version is made for the photo strip booth of Sulyap Talâ: a Windows Mini PC with a Canon camera as a webcam and a HiTi printer for 2x6 inch strips.
+
+-   [Install and update the booth](resources/windows/README.md) with a double-click
+-   [Step-by-step setup](docs/install/windows-kiosk-setup.md) with camera, printer, and daily work
+-   [Camera, printer, QR codes, and test plan](docs/faq/windows-booth.md)
+
 ## :camera: Screenshots
 
 ![](https://raw.githubusercontent.com/PhotoboothProject/PhotoboothProject.github.io/master/resources/img/start.png)
@@ -51,7 +59,7 @@ _*1 Capture from webcam is possible using third party software e.g. [fswebcam](h
 -   Standalone Slideshow based on PhotoSwipe v5 ([localhost/slideshow](http://localhost/slideshow)).
 -   Access login via [localhost/login](http://localhost/login).
 -   Offline manual with settings explained at [localhost/manual](http://localhost/manual).
--   Offline FAQ at [localhost/manual/faq](http://localhost/manual/faq).
+-   Offline FAQ at [localhost/faq](http://localhost/faq).
 - Disk usage page, access via admin panel or directly at [localhost/admin/diskusage](http://localhost/admin/diskusage) (
   or [localhost/photobooth/admin/diskusage](http://localhost/photobooth/admin/diskusage)).
 - Settings can be changed via Admin Panel at ([localhost/admin](http://localhost/admin)) (or [localhost/photobooth/admin](http://localhost/photobooth/admin)):

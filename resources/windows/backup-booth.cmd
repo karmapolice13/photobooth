@@ -44,6 +44,7 @@ for %%f in (data config private) do (
 )
 echo.
 echo The backup is finished: %FOLDER%
+echo If you use QR Download: its keys are not in this backup. Keep them in a safe place.
 echo Use "Safely remove hardware" before you unplug the drive.
 pause
 exit /b 0
