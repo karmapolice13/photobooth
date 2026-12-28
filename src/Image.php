@@ -704,6 +704,28 @@ class Image
     }
 
     /**
+     * Fit the whole image into the given size, centered on white.
+     */
+    public function resizeContainImage(GdImage $image, int $width, int $height): GdImage
+    {
+        if ($width < 1 || $height < 1) {
+            throw new \InvalidArgumentException('Invalid image dimensions.');
+        }
+        $scale = min($width / imagesx($image), $height / imagesy($image));
+        $newWidth = max(1, (int) round(imagesx($image) * $scale));
+        $newHeight = max(1, (int) round(imagesy($image) * $scale));
+        $new = imagecreatetruecolor($width, $height);
+        if (!$new instanceof GdImage) {
+            throw new \Exception('Cannot create new image.');
+        }
+        imagefill($new, 0, 0, 0xFFFFFF);
+        imagecopyresampled($new, $image, intdiv($width - $newWidth, 2), intdiv($height - $newHeight, 2), 0, 0, $newWidth, $newHeight, imagesx($image), imagesy($image));
+        $this->imageModified = true;
+
+        return $new;
+    }
+
+    /**
      * Resize and crop an image by center.
      */
     public function resizeCropImage(GdImage $source_file, int $maxWidth, ?int $maxHeight = null): GdImage

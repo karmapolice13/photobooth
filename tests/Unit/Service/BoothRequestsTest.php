@@ -273,6 +273,93 @@ final class BoothRequestsTest extends TestCase
         self::assertSame($expected['images'], json_decode((string) file_get_contents($this->root . '/data/db.txt'), true));
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function takeStripPhoto(int $number, string $file = '', ?string $design = null, int $limit = 4): array
+    {
+        $data = ['style' => 'collage', 'file' => $file, 'collageNumber' => $number, 'collageLimit' => $limit];
+
+        return $this->send([['capture.php', $data + ($design === null ? [] : ['stripDesign' => $design])]], 0)[0]['data'];
+    }
+
+    private function useStripDesigns(string ...$ids): void
+    {
+        $this->savePhoto('source.jpg');
+        $layout = '/private/collage/1x4-02.json';
+        (new Filesystem())->copy(dirname(__DIR__, 3) . '/template/collage/community/1x4-02.json', $this->root . $layout);
+        foreach ($ids as $id) {
+            (new Filesystem())->mirror(dirname(__DIR__, 2) . '/fixtures/strips/' . $id, $this->root . '/private/strips/' . $id);
+        }
+        $this->configure([
+            'collage' => ['layout' => '1x4-02', 'keep_single_images' => true, 'take_frame' => 'always', 'frame' => 'none.png'],
+            'commands' => ['take_picture' => 'cp ' . $this->root . '/data/tmp/source.jpg %s'],
+        ]);
+    }
+
+    public function testTheServerCountsThePhotosOfADesign(): void
+    {
+        $this->useStripDesigns('test-3', 'test-4');
+
+        // The page says 4, but the design has 3.
+        $first = $this->takeStripPhoto(0, '', 'test-3');
+        self::assertSame([3, 'test-3'], [$first['limit'] ?? null, $first['stripDesign'] ?? null], json_encode($first) ?: '');
+        $file = $first['file'];
+        self::assertSame(3, $this->takeStripPhoto(1, $file, 'test-3')['limit']);
+        // The design is changed and another one is asked for, but this strip has begun.
+        (new Filesystem())->remove($this->root . '/private/strips/test-3');
+        self::assertSame(3, $this->takeStripPhoto(2, $file, 'test-4')['limit']);
+        self::assertArrayHasKey('error', $this->takeStripPhoto(3, $file, 'test-4'));
+        self::assertSame(3, $this->takeStripPhoto(0, $file, 'test-3')['limit'], 'Retake');
+
+        $request = ['applyEffects.php', ['file' => $file, 'style' => 'collage', 'filter' => 'plain', 'collageLayout' => '1x4-02', 'stripDesign' => 'test-4']];
+        $results = $this->send([$request, $request]);
+        $base = substr($file, 0, -4);
+        foreach ($results as $result) {
+            self::assertSame(['file' => $file, 'images' => [$file, $base . '-0.jpg', $base . '-1.jpg', $base . '-2.jpg']], $result['data']);
+        }
+        $strip = imagecreatefromjpeg($this->root . '/data/images/' . $file);
+        self::assertNotFalse($strip);
+        self::assertSame([600, 1800], [imagesx($strip), imagesy($strip)]);
+        self::assertEqualsWithDelta(0x73, imagecolorat($strip, 10, 1000) & 0xFF, 3, 'The artwork of test-3');
+        self::assertEqualsWithDelta(0xCC, imagecolorat($strip, 300, 1290) & 0xFF, 3, 'The photo');
+        self::assertSame([600, 400], array_slice((array) getimagesize($this->root . '/data/images/' . $base . '-0.jpg'), 0, 2));
+    }
+
+    public function testWithoutAnIdOneDesignIsUsedAndSeveralAreNot(): void
+    {
+        $this->useStripDesigns('test-3');
+        self::assertSame(3, $this->takeStripPhoto(0)['limit']);
+        self::assertSame(3, $this->takeStripPhoto(0, '', 'gone')['limit']);
+
+        $this->useStripDesigns('test-3', 'test-4');
+        $first = $this->takeStripPhoto(0, '', 'gone', 3);
+        self::assertSame([4, null], [$first['limit'], $first['stripDesign']], 'The number of photos of collage.layout');
+
+        // Only one design is left now, but this strip has begun without one.
+        (new Filesystem())->remove($this->root . '/private/strips/test-4');
+        foreach ([1, 2, 3] as $number) {
+            self::assertSame(4, $this->takeStripPhoto($number, $first['file'], 'gone')['limit']);
+        }
+        $result = $this->send([['applyEffects.php', ['file' => $first['file'], 'style' => 'collage', 'collageLayout' => '2x4-1', 'stripDesign' => 'gone']]])[0]['data'];
+        self::assertCount(5, $result['images'] ?? [], json_encode($result) ?: '');
+    }
+
+    public function testThePageGetsTheDesignsButNoServerPaths(): void
+    {
+        $this->useStripDesigns('test-3', 'test-4');
+        mkdir($this->root . '/private/strips/broken');
+
+        $handle = curl_init($this->baseUrl . 'settings.php');
+        curl_setopt_array($handle, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => ['Cookie: ' . $this->cookie]]);
+        $script = (string) curl_exec($handle);
+
+        self::assertSame(1, preg_match('/^const config = (.*?);const environment = /s', $script, $match));
+        $config = json_decode($match[1] ?? '', true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(['test-3', 'test-4'], array_column($config['strip_designs'], 'id'));
+        self::assertStringNotContainsString($this->root . '/private', json_encode(array_diff_key($config['strip_designs'][0], ['overlayUrl' => 0]), JSON_THROW_ON_ERROR));
+    }
+
     public function testSelfiesWithTheSameNameAreKeptApart(): void
     {
         $this->configure(['ui' => ['selfie_mode' => true]]);

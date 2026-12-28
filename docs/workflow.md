@@ -43,7 +43,7 @@ Values in brackets are the defaults.
 
 ## 2. Strip design and number of photos
 
-**Next**
+**The server part is built, the menu is next**
 
 - **Tap to start** opens cards. Each has a preview, a name, and the number of photos.
 - Designs with the same `group` share one card. After the tap, guests choose the number of photos, for example 3 or 4.
@@ -126,7 +126,7 @@ A photo that is being sent at the moment of a power cut is lost. An IndexedDB co
 
 ## Contract: strip design
 
-**Next.** Each design has its own folder, `private/strips/<id>/`, with `strip.json` and its picture. Updates keep `private/`, and the updater backs it up.
+**Built.** Each design has its own folder, `private/strips/<id>/`, with `strip.json` and its picture. Updates keep `private/`, and the updater backs it up.
 
 ```json
 {
@@ -161,6 +161,11 @@ A photo that is being sent at the moment of a power cut is lost. An IndexedDB co
 | `slots[].x`, `y`, `w`, `h` | Whole pixels, inside the canvas, at least 50 px wide and high |
 | `slots[].fit` | `cover` fills the slot and crops the edges. `contain` shows the whole photo with a white border. |
 
+- Unknown fields are refused, so typing mistakes are noticed. `strip.json` may have 64 KB and the picture 10 MB.
+- At least a tenth of each slot must be see-through in the overlay.
+- If two designs share `group` and `shotCount`, only the first one by `id` is used.
+- The first photo decides. The booth copies the design to `var/strips`, so changing or deleting it does not affect a strip that is being taken.
+- The settings for frame, background, placeholder, polaroid effect, and text do not change a design. Filters, flipping, and turning by 90 degrees do.
 - Drawing order: white canvas, photos, then the overlay on top.
 - The filmstrip, the review, and the print all use this file. No size or count is repeated in code.
 - `src/Collage.php` draws the strip as it does today. A design is translated into its layout format. There is no second renderer.

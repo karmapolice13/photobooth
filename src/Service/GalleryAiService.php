@@ -112,7 +112,10 @@ final class GalleryAiService
                 ];
             }
 
-            if (isset($config['collage']) && is_array($config['collage'])) {
+            $design = StripDesignService::getInstance()->recall($matchedCandidate);
+            if ($design !== null) {
+                $limit = $design['shotCount'];
+            } elseif (isset($config['collage']) && is_array($config['collage'])) {
                 $layout = $config['collage']['layout'] ?? '';
                 $layout = $layout instanceof \BackedEnum ? (string) $layout->value : (string) $layout;
                 $orientation = (string) ($config['collage']['orientation'] ?? 'landscape');

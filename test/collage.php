@@ -14,9 +14,14 @@ use Photobooth\Service\ApplicationService;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\LanguageService;
 use Photobooth\Service\LoggerService;
+use Photobooth\Service\StripDesignService;
 use Symfony\Component\Filesystem\Filesystem;
 
-if (Collage::usesEditorLayout($config['collage']['layout'], $config['collage']['orientation'])) {
+// The strip that guests get. ?design=<id> shows one of several designs.
+$stripDesign = StripDesignService::getInstance()->resolve($_GET['design'] ?? null);
+if ($stripDesign !== null) {
+    $config['collage'] = StripDesignService::applyTo($config['collage'], $stripDesign);
+} elseif (Collage::usesEditorLayout($config['collage']['layout'], $config['collage']['orientation'])) {
     header('Location: ' . PathUtility::getPublicPath('admin/generator/'), true, 303);
     exit;
 }
@@ -80,7 +85,9 @@ try {
     }
 
     $collageConfig = CollageConfigFactory::fromConfig($config);
-    $collageConfig->textOnCollageEnabled = 'enabled';
+    if ($stripDesign === null) {
+        $collageConfig->textOnCollageEnabled = 'enabled';
+    }
     $previewConfig = $config;
     if ($submittedText !== null) {
         $previewConfig['textoncollage']['layout_text_positions'][$positionTarget] = $submittedText;

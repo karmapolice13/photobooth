@@ -109,6 +109,22 @@ const photoBooth = (function () {
     api.photoStyle = '';
     api.collageLayout = config.collage.layout;
     api.collageLimit = config.collage.limit;
+    // Strip designs from the server. The ID goes with every photo, and the server decides what it means.
+    api.stripDesigns = config.strip_designs ?? [];
+    api.stripDesign = '';
+
+    /*
+     * Use a design for the next strip. An empty ID leaves the choice to the server: the only
+     * design, or collage.layout. Call it before the first photo.
+     */
+    api.selectStripDesign = function (id = '') {
+        const design =
+            api.stripDesigns.find((item) => item.id === id) ??
+            (api.stripDesigns.length === 1 ? api.stripDesigns[0] : null);
+        api.stripDesign = design?.id ?? '';
+        api.collageLimit = design?.shotCount ?? config.collage.limit;
+    };
+    api.selectStripDesign();
 
     const collagePhotoUrl = (file) =>
         environment.publicFolders.tmp + '/' + file + '?v=' + (collagePhotoVersions[file] ?? 0);
@@ -1048,7 +1064,8 @@ const photoBooth = (function () {
                     previewFramePicture.show();
                 } else if (
                     api.photoStyle === PhotoStyle.COLLAGE &&
-                    config.collage.take_frame === CollageFrameMode.ALWAYS.valueOf()
+                    config.collage.take_frame === CollageFrameMode.ALWAYS.valueOf() &&
+                    !api.stripDesign
                 ) {
                     previewFrameCollage.show();
                 }
@@ -1230,6 +1247,7 @@ const photoBooth = (function () {
                 data.file = currentCollageFile;
                 data.collageNumber = api.nextCollageNumber;
                 data.collageLimit = api.collageLimit;
+                data.stripDesign = api.stripDesign;
             }
 
             if (api.photoStyle === PhotoStyle.CHROMA) {
@@ -1278,6 +1296,10 @@ const photoBooth = (function () {
             .done(async (result) => {
                 try {
                     api.cheese.destroy();
+                    if (result.success === PhotoStyle.COLLAGE && result.stripDesign !== undefined) {
+                        // The design may have changed since this page was loaded.
+                        api.collageLimit = parseInt(result.limit, 10);
+                    }
                     const needsReview =
                         config.collage.review &&
                         result.success === PhotoStyle.COLLAGE &&
@@ -1649,7 +1671,8 @@ const photoBooth = (function () {
                 filter: imgFilter,
                 style: api.photoStyle,
                 collageLayout,
-                collageLimit: api.collageLimit
+                collageLimit: api.collageLimit,
+                stripDesign: api.stripDesign
             }
         };
         const retries = 2;
@@ -2449,7 +2472,12 @@ const photoBooth = (function () {
 
     $('.takeCollage, .newcollage').on('click', function (e) {
         e.preventDefault();
-        if (config.collage.enabled && config.collage.allow_selection && $('#collageSelectorModal').length) {
+        if (
+            config.collage.enabled &&
+            config.collage.allow_selection &&
+            api.stripDesigns.length === 0 &&
+            $('#collageSelectorModal').length
+        ) {
             $('#collageSelectorModal').data('pending-start', true);
             $('#collageSelectorModal').removeClass('hidden').attr('aria-hidden', 'false');
             $(this).trigger('blur');

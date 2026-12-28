@@ -202,3 +202,42 @@ The following prefixes can be used when naming layout-specific frame or backgrou
 
 - Backgrounds follow the **same naming convention**.
     - Example: `2x3-1_white.png` replaces `white.png` if it exists.
+
+## Strip designs
+
+A strip design is a 2x6 inch strip with your own artwork, for example from Canva, and its own number of photos. Until the admin panel has a page for this, add each design by hand:
+
+1. Create the folder `private/strips/<id>/`, for example `private/strips/classic-4/`. Use only `a-z`, `0-9`, and `-`. On the Windows booth, `private` is in `C:\Apache24\htdocs`.
+2. Save the artwork there as `overlay.png`: 600 x 1800 px and transparent where the photos show.
+3. Create `strip.json` in the same folder. The `id` must be the same as the folder name:
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "classic-4",
+  "name": "Classic",
+  "shotCount": 4,
+  "canvas": { "width": 600, "height": 1800 },
+  "overlayPng": "overlay.png",
+  "slots": [
+    { "index": 1, "x": 39, "y": 72, "w": 522, "h": 360, "fit": "cover" },
+    { "index": 2, "x": 39, "y": 504, "w": 522, "h": 360, "fit": "cover" },
+    { "index": 3, "x": 39, "y": 936, "w": 522, "h": 360, "fit": "cover" },
+    { "index": 4, "x": 39, "y": 1368, "w": 522, "h": 360, "fit": "cover" }
+  ]
+}
+```
+
+`index` is the number of the photo, and `x` and `y` are the top left corner of its place in pixels. `cover` fills the place and crops the edges. `contain` shows the whole photo on white. [Booth workflow](../workflow.md#contract-strip-design) lists all fields and limits.
+
+Then check it:
+
+- Open **Collage test** from the test menu to see the strip with sample photos. With several designs, add `?design=classic-4` to the address.
+- Reload the booth. New strips use the design. A strip that guests have already started keeps the old one.
+
+Good to know:
+
+- With exactly one design, every strip uses it instead of the collage layout. Without a valid design, the booth uses the collage layout from the admin panel.
+- A design with a mistake is left out, and the reason is in the log of the debug panel. To turn a design off, add `"enabled": false`.
+- The collage settings for frame, background, placeholder, polaroid effect, and text do not change a design. Filters and flipping still apply. Rotation applies in steps of 90 degrees.
+- Updates keep `private`.

@@ -3,6 +3,7 @@
 use Photobooth\Configuration\FrontendConfiguration;
 use Photobooth\Environment;
 use Photobooth\Service\ConfigurationService;
+use Photobooth\Service\StripDesignService;
 
 require_once '../lib/boot.php';
 
@@ -60,6 +61,8 @@ if (!empty($config['fonts']['gallery_title'])) {
 if (empty($config['screensaver']['text_position'])) {
     $config['screensaver']['text_position'] = 'center';
 }
+
+$config['strip_designs'] = empty($config['collage']['enabled']) ? [] : StripDesignService::getInstance()->getMenu();
 
 echo 'const config = ' . json_encode($config) . ';';
 // Server paths are only needed by the Node.js services, which read them on the command line.

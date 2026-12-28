@@ -16,6 +16,7 @@ use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\RemoteStorageService;
+use Photobooth\Service\StripDesignService;
 use Photobooth\Utility\FileLock;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\JpegUtility;
@@ -48,9 +49,9 @@ try {
         throw new \Exception('Invalid or missing style parameter');
     }
 
-    if (isset($_POST['collageLayout'])) {
+    // A page that asked for a strip design did not choose a layout.
+    if (isset($_POST['collageLayout']) && ($_POST['stripDesign'] ?? '') === '') {
         $config['collage']['layout'] = $_POST['collageLayout'];
-
     }
 
     $limitData = Collage::calculateLimit($config['collage'], $logger);
@@ -68,6 +69,15 @@ try {
 
     // Held until the request ends
     $photoLock = FileLock::acquireForPhoto($vars['fileName']);
+
+    $stripDesign = null;
+    if ($vars['style'] === 'collage') {
+        // The design that the photos were taken for, also if it was changed since.
+        $stripDesign = StripDesignService::getInstance()->forStrip($vars['fileName'], $_POST['stripDesign'] ?? null);
+        if ($stripDesign !== null) {
+            $config['collage'] = StripDesignService::applyTo($config['collage'], $stripDesign);
+        }
+    }
 } catch (\Exception $e) {
     // Handle the exception
     $logger->error($e->getMessage(), $_POST);
@@ -89,6 +99,7 @@ $processRequest = [
     'style' => $vars['style'],
     'filter' => $_POST['filter'] ?? null,
     'collageLayout' => $vars['isCollage'] ? $config['collage']['layout'] : null,
+    'stripDesign' => $stripDesign['version'] ?? null,
 ];
 $sources = [FolderEnum::TEMP->absolute() . DIRECTORY_SEPARATOR . $vars['fileName']];
 if ($vars['isCollage']) {

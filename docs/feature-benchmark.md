@@ -10,7 +10,7 @@ What this fork needs to replace LumaBooth / dslrBooth on a Windows Mini PC, and 
 - **The real booth is not tested yet.** The owner confirmed that the setup and one strip work on a Windows laptop with its own webcam. The Mini PC, the Canon EOS 2000D, and the HiTi P525L are still open.
 - **Guest screens come next.** They mix fonts, use small buttons, and give every result button the same weight.
 - **A failed print can go unnoticed.** When the browser prints, the booth cannot see empty paper or a switched off printer.
-- **Updates take one double click.** **Update booth** downloads, checks, and installs a release, and the old version comes back if the new one fails. It is not tested on Windows yet and needs a first release.
+- **Updates take one double click.** **Update Booth** downloads, checks, and installs a release, and the old version comes back if the new one fails. It is not tested on Windows yet and needs a first release.
 - **QR on the guest's phone needs a real test.** The network address and the Wi-Fi code are built. A router and real phones are still needed.
 - **Cloud features are optional.** Online galleries, SMS, and remote dashboards are not needed to run an event.
 - **Cost:** LumaBooth for Windows is listed at $17 a month billed yearly (about $204 a year) or $49.99 month to month [1]. This fork has no licence fee. Printing, a router, and optional AI services still cost money.

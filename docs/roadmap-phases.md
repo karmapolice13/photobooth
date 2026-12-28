@@ -4,7 +4,7 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 
 | Phase | Content | Status |
 | --- | --- | --- |
-| 1 | Guest flow, timing, and print controls | Built on the feature branch, not merged |
+| 1 | Guest flow, timing, and print controls | Merged into `dev` |
 | 1b | Desktop folder with icons, and strip designs for guests to choose | Requested by the owner, being built |
 | 2 | Strip designs page for Canva PNGs, GIF, start screen options, screen customizer, local event gallery and dashboard | Planned, needs approval before building |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |

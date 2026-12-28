@@ -6,6 +6,7 @@ require_once __DIR__ . '/common.inc.php';
 
 use Photobooth\Ai\AiQueueService;
 use Photobooth\Ai\AiRuntime;
+use Photobooth\Service\StripDesignService;
 
 $input = aiReadPost();
 
@@ -26,6 +27,10 @@ if ($sourceStyle === 'collage' ? !$enableCollage : !$enablePicture) {
 }
 
 $collageLayout = $sourceStyle === 'collage' ? ($input['collageLayout'] ?? null) : null;
+// A strip keeps the design it was made with, whatever the page sends.
+if ($collageLayout !== null && StripDesignService::getInstance()->recall(basename($sourceFile)) !== null) {
+    $collageLayout = null;
+}
 if ($collageLayout !== null) {
     $collage = $config['collage'];
     $allowedLayouts = !empty($collage['allow_selection']) ? $collage['layouts_enabled'] : [];

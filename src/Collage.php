@@ -291,7 +291,9 @@ class Collage
 
         self::$pictureOrientation = $c->collageOrientation;
 
-        [$collageConfigFilePath, $collageJson] = self::readLayout($c->collageLayout, self::$pictureOrientation);
+        [$collageConfigFilePath, $collageJson] = $c->stripLayout !== null
+            ? ['', $c->stripLayout]
+            : self::readLayout($c->collageLayout, self::$pictureOrientation);
 
         // Save the original admin setting for text on collage
         $adminTextOnCollageEnabled = $c->textOnCollageEnabled;
@@ -595,6 +597,9 @@ class Collage
                 : ($editImages[$i] instanceof GdImage ? $editImages[$i] : $imageHandler->createFromImage($editImages[$i]));
             if (!$tmpImg instanceof GdImage) {
                 throw new \Exception('Failed to create tmp image resource.');
+            }
+            if (($c->stripLayout['fit'][$i] ?? 'cover') === 'contain') {
+                $tmpImg = $imageHandler->resizeContainImage($tmpImg, (int) $singlePictureOptions[2], (int) $singlePictureOptions[3]);
             }
             $imageHandler->setAddPictureOptions(
                 (int)$singlePictureOptions[0],

@@ -4,11 +4,13 @@
 
 require_once '../lib/boot.php';
 
+use Photobooth\Collage;
 use Photobooth\Enum\FolderEnum;
 use Photobooth\Image;
 use Photobooth\PhotoboothCapture;
 use Photobooth\Service\CaptureResultService;
 use Photobooth\Service\LoggerService;
+use Photobooth\Service\StripDesignService;
 use Photobooth\Utility\FileLock;
 
 header('Content-Type: application/json');
@@ -29,10 +31,12 @@ try {
         $config['collage']['limit'] = $_POST['collageLimit'];
     }
 
-    $capture = static function () use ($config): array {
+    $capture = static function () use ($config, $logger): array {
+        $isNew = false;
         if (!empty($_POST['file']) && (preg_match('/^[a-z0-9_]+\.jpg$/', $_POST['file']) || preg_match('/^[a-z0-9_]+\.(mp4)$/', $_POST['file']))) {
             $file = $_POST['file'];
         } else {
+            $isNew = true;
             $file = Image::createUniqueFilename(
                 $config['picture']['naming'],
                 $_POST['style'] === 'video' ? '.mp4' : '.jpg',
@@ -64,9 +68,19 @@ try {
                     throw new \Exception('No or invalid collage number provided.');
                 }
 
+                // The first photo decides on the design. The page only names it, and the number of photos comes from here.
+                $design = StripDesignService::getInstance()->forStrip($file, $_POST['stripDesign'] ?? null, $isNew);
+                if ($design !== null) {
+                    $config['collage'] = StripDesignService::applyTo($config['collage'], $design);
+                    $captureHandler->stripDesign = $design['id'];
+                } elseif (($_POST['stripDesign'] ?? '') !== '') {
+                    // The page expected a design that is gone, so its number of photos does not count either.
+                    $config['collage']['limit'] = Collage::calculateLimit($config['collage'], $logger)['limit'];
+                }
+
                 $number = $_POST['collageNumber'] + 0;
 
-                if ($number > $config['collage']['limit']) {
+                if ($number < 0 || $number >= $config['collage']['limit']) {
                     throw new \Exception('Collage consists only of ' . $config['collage']['limit'] . ' pictures');
                 }
 

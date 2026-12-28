@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "test-4",
+  "name": "Test 4",
+  "group": "test",
+  "shotCount": 4,
+  "canvas": { "width": 600, "height": 1800 },
+  "overlayPng": "overlay.png",
+  "slots": [
+    { "index": 1, "x": 40, "y": 40, "w": 520, "h": 360, "fit": "cover" },
+    { "index": 2, "x": 40, "y": 440, "w": 520, "h": 360, "fit": "cover" },
+    { "index": 3, "x": 40, "y": 840, "w": 520, "h": 360, "fit": "cover" },
+    { "index": 4, "x": 40, "y": 1240, "w": 520, "h": 360, "fit": "cover" }
+  ]
+}
