@@ -1914,6 +1914,13 @@ return [
             ],
             'value' => $config['print']['format'],
         ],
+        'print_alignment' => [
+            'view' => 'basic',
+            'type' => 'button',
+            'placeholder' => 'print_alignment:open',
+            'name' => 'PRINTALIGNMENT',
+            'value' => 'print-alignment',
+        ],
         'print_offset_x' => [
             'view' => 'advanced',
             'type' => 'range',

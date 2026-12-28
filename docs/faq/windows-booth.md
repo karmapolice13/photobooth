@@ -101,26 +101,37 @@ The cut setting belongs to the printer entry in Windows, so it applies to every 
 
 ### Print alignment
 
-Every printer cuts off a bit of the picture or does not hit the middle exactly. The booth can move the print and change its size, so that the strip in your hand looks like the design. You only do this once for each printer, and again after a new driver.
+**Do your prints look good? Then you do not have to change anything.** Every printer cuts off a tiny bit. This is only for prints that lose too much at an edge, or that are not cut in the middle. You do it once for each printer, and again after a new driver.
 
-First check the paper: **a white line at an edge** nearly always comes from the driver. Choose the paper for printing without borders, turn margins off, and leave the scale at 100%. **Page size in the browser** should be *Fill the paper*. No correction can reach a part of the paper that the printer leaves empty.
+On the booth, open the admin panel and choose **Print Alignment** in the menu:
 
-Then use the settings under **Print** in the admin panel. You see them if **General → Admin Options** is *Advanced* or *Expert*. 12 px are about 1 mm:
+1. Tap **Print test sheet**. It uses one sheet of paper and is always printed without a correction.
+2. Look at the edges of the paper. If one is white, choose **White border** and read the next part first.
+3. At each edge, find the first line that you can still see, and type its number. If the sheet was cut, choose the line at the cut, too.
+4. Tap **Show the result**. The page shows the sheet before and after. Nothing is saved yet.
+5. Tap **Save**. **Print it with these values** prints a sheet with the correction, to check it.
 
-| What you see on the strip | Setting |
-|---|---|
-| Too much is cut off on the left | **Move the print left or right**: a higher number |
-| Too much is cut off on the right | The same setting: a lower number |
-| Too much is cut off at the top, or at the bottom | **Move the print up or down**: higher for the top, lower for the bottom |
-| The same amount is missing at all edges | **Size of the print**: a lower number, for example 97 |
+**A white border comes from the printer driver.** The printer leaves this part empty, and no correction of the booth can print there. In the **Printing preferences** of Windows, choose the 4x6 inch paper without borders that is cut into two strips (4x6-2 or Split). Turn margins off and leave the scale at 100%. Then print the test sheet again.
 
-**Fill the edges with color** stays on: the color at the edge of the design goes on to the edge of the paper. Photos on the screen, the QR download, and the gallery never change. An older strip that is printed again gets the correction, too.
+You can also type the values yourself: 12 px are about 1 mm. **Fill the edges with color** should stay on. **No correction** goes back to the normal print.
 
-With **Print with** set to the command, the correction needs the format *4x6 inch*.
+The correction counts for all prints, also when an older strip is printed again. Photos on the screen, the QR download, and the gallery never change. If only one design is printed wrong, open it on the page **Strip Designs** and choose **Template**, then **Advanced**.
 
-If prints are wrong since version 1.4.0, set **Page size in the browser** to *Exactly 4x6 inch*. This is how earlier versions printed.
+If your guests print with the command instead of the browser, the correction needs the format *4x6 inch*. If prints are wrong since version 1.4.0, set **Page size in the browser** to *Exactly 4x6 inch* and reload the booth. This is how earlier versions printed.
 
 The browser does not report an empty or switched off printer. The booth counts the print anyway, so check the Windows print queue.
+
+## Strip designs from Canva
+
+1. In Canva, make a design with a custom size of 1200 x 1800 px: two strips side by side, each 600 px wide. Put an empty photo frame on each place for a photo, 1 to 6 on each strip.
+2. Do not draw a line where the paper is cut. The printer cuts there, and a line that is not exact stays on the strips.
+3. Download it as **PNG**. A JPG is not exact enough. You do not need a see-through background.
+4. In the admin panel, open **Strip Designs** and choose **Upload picture or design**.
+5. The boxes are already on the photo areas. Tap **Make them see-through**, look at the finished picture, and tap **Save**. Then reload the booth.
+
+Keep text, logos, and faces inside the **Safe zone**, the dashed frame in the editor. A sticker in front of a photo area stays in front of the photo, if at least three photo areas have the same size. The page says so if it was lost.
+
+If no photo areas are found, the page says why. Your picture is never changed: under **Template**, **Back to the original** brings it back. More is under [Strip designs](custom-collage.md#strip-designs).
 
 ## Paper counter
 
@@ -369,6 +380,7 @@ Run it on the real booth with the internet unplugged.
 - [ ] The cut is in the middle, and no text or face is cut off
 - [ ] One photo gives an uncut 4x6 inch print, if you offer photos
 - [ ] Two copies give two sheets and no empty page
+- [ ] Upload a design from Canva as PNG, tap **Make them see-through**, and save. Print it: the photos fill their places on both strips.
 - [ ] No edge of the paper is white, and nothing of the design is missing at the edges. If not, see [Print alignment](#print-alignment).
 - [ ] No print dialog appears with `--kiosk-printing`
 - [ ] The dialog appears without it

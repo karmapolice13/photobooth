@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Sheet from Canva in the strip editor</title>
+    <link rel="stylesheet" href="../../resources/css/admin-strips.css" />
+    <div id="page"></div>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/admin/stripsMath.js"></script>
+    <script>
+        // The server finds three frames on each strip. The right strip is 590 px from the left one, not 600.
+        const environment = { publicFolders: { api: '/mock' } };
+        const csrf = { key: 'csrf', token: 'test' };
+        const photoboothTools = { console: { log() {}, logDev() {} } };
+        const openToast = () => {};
+        const PICTURE = '../../resources/strips/summer-a/template.png';
+        const requests = [];
+        const entries = [];
+        const getBoxes = (margin) =>
+            ['left', 'right'].flatMap((side) =>
+                [1, 2, 3].map((index) => ({
+                    index,
+                    x: (side === 'left' ? 65 : 655) - margin,
+                    y: 120 + 476 * (index - 1) - margin,
+                    w: 505 + 2 * margin,
+                    h: 415 + 2 * margin,
+                    fit: 'cover',
+                    id: `${side}-${index}`,
+                    linkedSlotId: `${side === 'left' ? 'right' : 'left'}-${index}`
+                }))
+            );
+        const describe = (name, changes) => ({
+            name,
+            url: PICTURE,
+            original: null,
+            originalUrl: null,
+            sheetMode: 'two-up-sheet',
+            canvas: { width: 1200, height: 1800 },
+            shotCount: 3,
+            problem: null,
+            front: 'kept',
+            ...changes
+        });
+        // The answer for the next upload
+        let found = {};
+        const answers = {
+            import: () =>
+                describe('template-a.png', {
+                    renderLayer: 'underlay',
+                    slots: getBoxes(0),
+                    source: 'frames',
+                    cutLine: { top: 604, bottom: 596, isStraight: false, isCentered: true },
+                    ...found
+                }),
+            cut: () =>
+                describe('cut-a.png', {
+                    renderLayer: 'overlay',
+                    slots: getBoxes(2),
+                    source: 'holes',
+                    cutLine: null,
+                    original: 'template-a.png',
+                    originalUrl: PICTURE
+                }),
+            save: (fields) => {
+                const data = JSON.parse(fields.data);
+                const design = {
+                    id: 'sheet',
+                    name: data.name,
+                    enabled: data.enabled,
+                    isSeasonal: false,
+                    isToday: true,
+                    used: data.enabled,
+                    season: null,
+                    reason: null,
+                    token: 'next',
+                    data: { ...data, id: 'sheet' },
+                    templateUrl: PICTURE,
+                    original: null,
+                    originalUrl: null
+                };
+                entries.splice(0, 1, design);
+
+                return { design };
+            }
+        };
+        const respond = (fields) =>
+            fields.action === 'cut' ? { picture: answers.cut() } : answers[fields.action]?.(fields);
+        const realFetch = window.fetch.bind(window);
+        window.fetch = async (url, options) => {
+            if (!String(url).startsWith('/mock/')) {
+                return realFetch(url, options);
+            }
+            const fields = Object.fromEntries(options?.body ?? new URL(url, location).searchParams);
+            requests.push(fields);
+            if (fields.action === 'preview') {
+                return realFetch(PICTURE);
+            }
+
+            return new Response(JSON.stringify(respond(fields) ?? { designs: entries }));
+        };
+        window.XMLHttpRequest = class extends EventTarget {
+            upload = new EventTarget();
+            open() {}
+            send(body) {
+                const fields = Object.fromEntries(body);
+                requests.push(fields);
+                this.status = 200;
+                this.responseText = JSON.stringify({ picture: answers.import() });
+                setTimeout(() => this.dispatchEvent(new Event('load')), 20);
+            }
+        };
+    </script>
+    <script>
+        (async () => {
+            const result = document.getElementById('result');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const until = async (condition, message) => {
+                for (let i = 0; i < 100; i++) {
+                    if (condition()) {
+                        return;
+                    }
+                    await new Promise((resolve) => setTimeout(resolve, 30));
+                }
+                throw new Error(message);
+            };
+            try {
+                localStorage.clear();
+                const texts = await (await fetch('../../resources/lang/en.json')).json();
+                const source = await (await fetch('../../admin/strips/index.php')).text();
+                document.getElementById('page').innerHTML = source
+                    .slice(source.indexOf('<div class="strips" id="strips"'), source.lastIndexOf('<?php'))
+                    .replace(/<\?= \$t\('(\w+)'\) \?>/g, (match, key) => texts['strips:' + key])
+                    .replace(
+                        /<\?= \$slider\('(\w+)'.*?\?>/g,
+                        '<label for="strips-$1"></label><input type="range" id="strips-$1" data-photo="$1" min="-180" max="180" /><output for="strips-$1"></output>'
+                    )
+                    .replace(
+                        /<\?php foreach \(\['x' => [\s\S]*?<\?php endforeach; \?>/,
+                        ['x', 'y', 'w', 'h'].map((field) => `<input type="number" data-box="${field}" />`).join('')
+                    )
+                    .replace(/<\?= \w+::MAX_OFFSET \?>/g, '60')
+                    .replace(/<\?= \w+::MIN_SCALE \?>/g, '94')
+                    .replace(/<\?= \w+::(MAX_SCALE|MAX_SAFE_ZONE) \?>/g, '110')
+                    .replace(/<\?(=|php)[\s\S]*?\?>/g, '');
+                const root = document.getElementById('strips');
+                root.dataset.settings = JSON.stringify({
+                    samples: [],
+                    dates: { long: { text: 'December 28, 2026', letters: 'Dy1,' } },
+                    language: 'en',
+                    print: { offsetX: 12, offsetY: 0, bleedScale: 100 },
+                    printLimits: { offset: 60, minScale: 94, maxScale: 110 },
+                    cameraFlip: 'off',
+                    cameraRotation: '0',
+                    maxBytes: 1000000,
+                    maxPackageBytes: 2000000,
+                    loginUrl: '/login',
+                    texts
+                });
+                await new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = '../../assets/js/admin/strips.js';
+                    script.onload = resolve;
+                    script.onerror = reject;
+                    document.body.append(script);
+                });
+                const find = (selector) => root.querySelector(selector);
+                const all = (selector) => [...root.querySelectorAll(selector)];
+                const tap = (selector) => find(selector).click();
+                const isIdle = () => !root.classList.contains('is-busy');
+                const words = () => find('#strips-found').textContent;
+                const type = (selector, value) => {
+                    find(selector).value = value;
+                    find(selector).dispatchEvent(new Event('input', { bubbles: true }));
+                    find(selector).dispatchEvent(new Event('change', { bubbles: true }));
+                };
+                const save = async () => {
+                    const { length } = requests;
+                    tap('.strips-bar [data-action="save"]');
+                    await until(() => requests.slice(length).some(({ action }) => action === 'save'), 'Saved');
+                    await until(isIdle, 'Ready after saving');
+                    find('#strips-dialog').close();
+
+                    return JSON.parse(requests.findLast(({ action }) => action === 'save').data);
+                };
+                const upload = async (changes) => {
+                    found = changes;
+                    await until(() => !find('[data-page="list"]').hidden, 'The list');
+                    const dataTransfer = new DataTransfer();
+                    dataTransfer.items.add(new File(['x'], 'My sheet.png', { type: 'image/png' }));
+                    find('#strips-cards').dispatchEvent(new DragEvent('drop', { bubbles: true, dataTransfer }));
+                    await until(() => !find('[data-page="editor"]').hidden && isIdle(), 'The editor');
+                };
+                const leave = async () => {
+                    tap('[data-action="close"]');
+                    await until(() => find('#strips-dialog').open, 'It asks before leaving');
+                    tap('#strips-dialog [data-answer="leave"]');
+                };
+
+                // Nothing was found: say why, and what to do
+                for (const [problem, word] of Object.entries({
+                    none: 'no see-through areas',
+                    jpg: 'PNG',
+                    crosses_cut: 'over the middle'
+                })) {
+                    await upload({ slots: [], source: null, problem, cutLine: null });
+                    check(!find('#strips-found').hidden && words().includes(word), problem + ': ' + words());
+                    check(find('#strips-cut-frames').hidden, 'There is nothing to clear');
+                    await leave();
+                }
+
+                // Frames
+                await upload({});
+                check(all('.strips-box').length === 6 && all('.strips-box.is-linked').length === 6, 'Six linked boxes');
+                check(find('#strips-found-title').textContent === '6 photo areas found', words());
+                check(words().includes('604') && words().includes('596'), 'The line is not straight');
+                check(
+                    all('.strips-guides .strips-guide--lost').length === 1,
+                    'The correction of the printer moves it over one edge'
+                );
+                tap('[data-action="guides"]');
+                await until(() => !find('.strips-guides .strips-guide') && find('.strips-cutline').hidden, 'No guides');
+                tap('[data-action="guides"]');
+
+                // Saving without the step asks first
+                tap('.strips-bar [data-action="save"]');
+                await until(() => find('#strips-dialog').open, 'It asks about the frames');
+                find('#strips-dialog').close();
+                await until(isIdle, 'Ready');
+                tap('#strips-found [data-action="cut-frames"]');
+                await until(() => requests.some(({ action }) => action === 'cut') && isIdle(), 'Cut');
+                const cut = requests.find(({ action }) => action === 'cut');
+                check(cut.mode === 'frames' && cut.picture === 'template-a.png', JSON.stringify(cut));
+                check(find('#strips-found-title').textContent === texts['strips:frames_done_title'], words());
+
+                // A new picture has its places from the server
+                let data = await save();
+                check(data.schemaVersion === 3 && data.renderLayer === 'overlay', 'Version 3, in front');
+                check(JSON.stringify(data.slots.map(({ x }) => x)) === '[63,63,63,653,653,653]', 'Places');
+                check(data.slots[0].linkedSlotId === 'right-1' && data.slots[3].linkedSlotId === 'left-1', 'Links');
+                check(find('#strips-found').hidden, 'Done');
+
+                // Both strips change, but each keeps its place from the left
+                all('.strips-box')[0].focus();
+                type('[data-box="y"]', 200);
+                type('[data-photo="zoom"]', 2);
+                data = await save();
+                check(data.slots[3].y === 200 && data.slots[3].x === 653, JSON.stringify(data.slots[3]));
+                check(data.slots[0].zoom === data.slots[3].zoom && data.slots[3].zoom > 1, 'The zoom follows');
+                tap('[data-action="undo"]');
+                tap('[data-action="undo"]');
+                data = await save();
+                check(data.slots[0].y === 118 && data.slots[3].y === 118, 'One step back for both');
+
+                // One pair on its own
+                tap('[data-action="link"]');
+                await until(
+                    () => all('.strips-box.is-linked').length === 4 && find('#strips-links').indeterminate,
+                    'One pair'
+                );
+                type('[data-box="y"]', 300);
+                data = await save();
+                check(data.slots[0].y === 300 && data.slots[3].y === 118, 'The other one stays');
+                check(data.slots[0].linkedSlotId === null && data.slots[1].linkedSlotId === 'right-2', 'Saved links');
+
+                // Correction only for this design
+                type('[data-advanced="offsetX"]', -12);
+                type('[data-advanced="bleedScale"]', 98);
+                type('[data-advanced="safeZone"]', 30);
+                data = await save();
+                check(
+                    JSON.stringify(data.printCalibration) === '{"offsetX":-12,"offsetY":0,"bleedScale":98}' &&
+                        data.cutGuide.safeZone === 30,
+                    JSON.stringify([data.printCalibration, data.cutGuide])
+                );
+                await until(
+                    () => all('.strips-guides .strips-guide--lost').length === 0,
+                    'Both corrections together lose nothing'
+                );
+                tap('[data-action="show-sheet"]');
+                await until(() => requests.at(-1).action === 'preview' && requests.at(-1).sheet === '1', 'The sheet');
+
+                result.textContent =
+                    'PASS: A sheet from Canva is cleared, both strips change together, and all is saved';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+            }
+        })();
+    </script>
+</html>

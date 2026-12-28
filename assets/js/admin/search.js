@@ -25,8 +25,16 @@ const ADMIN_SEARCH_WORDS = [
     ],
     ['paper size 4x6 2x6 format sheet', ['print:print_format', 'print:printer', 'print:printer_strips']],
     [
-        'white border edge cut off crop align alignment calibration shift bleed margin',
-        ['print:print_offset_x', 'print:print_offset_y', 'print:print_bleed_scale', 'print:print_edge_fill', 'print:print_page_size']
+        'white border edge cut off crop align alignment calibration shift bleed margin test sheet',
+        [
+            'page/print',
+            'print:print_alignment',
+            'print:print_offset_x',
+            'print:print_offset_y',
+            'print:print_bleed_scale',
+            'print:print_edge_fill',
+            'print:print_page_size'
+        ]
     ],
     ['printer cups dnp canon epson', ['print:printer', 'print:print_method', 'print:printer_strips']],
     [
