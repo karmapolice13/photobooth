@@ -198,3 +198,39 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 - **Save:** checked by the same server code that reads the file. The admin login and CSRF token are required.
 - **Manage:** turn on or off, rename, duplicate, and delete after a question. A deleted design stays in `private/strips/.deleted` for 30 days. The built-in strip stays as the fallback and cannot be deleted.
 - **Artwork:** an imported picture is never redrawn or recolored.
+
+## Contract: QR download with mobile data
+
+**Planned for 1.3.0.** The [plan](roadmap-phases.md#qr-download-with-mobile-data) has the reasons.
+
+### Order
+
+1. The strip is finished. The result page shows it at once, and guests can print.
+2. The server gives the strip a random folder name with at least 128 bits, builds the signed link on the booth PC, and puts the upload into the outbox. No request that a guest waits for contacts the internet.
+3. The code can be shown at once, because the same link works as soon as the upload is done. Until then, the page says that the download is on its way.
+4. The outbox uploads the picture first and the small page last. So a page that opens is always complete.
+
+### States
+
+| State | Meaning | Result page |
+| --- | --- | --- |
+| `off` | Not set up, or no test succeeded | As today: local code if `qr.address` is set, or no button |
+| `queued`, `uploading` | Waiting or on its way | Code with "Ready in a moment" |
+| `delayed` | A try failed, for example without internet | Code with "Your photos will be online later. Take a picture of this code." |
+| `synced` | Online | Code with the last day of the download |
+| `canceled` | Deleted by the guest | No code |
+
+A failure never stops the strip, the print, or the next guest. Waiting uploads survive a restart. An upload that can no longer be done before its link ends is dropped and counted for the staff.
+
+### Files online
+
+- `<random>/strip.jpg` and `<random>/index.html`, later also `<random>/strip.gif`. Nothing else, and no list of files.
+- The page has the logo, the strip, a **Download** button, and the last day. It uses no outside files, no tracking, and asks search engines to stay away. Its links to the picture are signed, too, and end at the same time.
+- The link is an S3 signature version 4 for `<account>.r2.cloudflarestorage.com`. The number of days is 1 to 7, and 7 by default. The bucket deletes the files by its own rule. The setup page explains it and checks the rule where the key allows it.
+
+### Safety
+
+- Account ID, bucket, access key, and secret key are stored outside of the web folder. The secret is never sent to a browser, also not to the admin panel, and never appears in logs, themes, or exports. The setup page only says that a key is stored.
+- Only the host of R2 over checked HTTPS. No other address can be entered.
+- The signed link is a key to one guest's photos. It is not written to logs.
+- Only staff with the admin login can change, test, or turn off the storage.

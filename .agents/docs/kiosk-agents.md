@@ -64,6 +64,7 @@ One owner per file. Send changes for another agent's file to its owner.
 - Delete a queued blob only after the server confirms it is stored.
 - Never retry prints automatically.
 - Strip designs are `private/strips/<id>/strip.json`, as defined in the booth workflow. `StripDesignService` is the only code that reads, checks, and translates them. The page sends a design ID, never a layout or a number of photos that the server trusts.
+- The QR download with mobile data follows its contract in the booth workflow. The server owns state and link, and pages only show them.
 - FTP uploads and remote deletions go through `OutboxService`. Do not contact that server in a request that a guest waits for.
 - `photoboothPreview.pausePreview()` hides the camera and keeps it open for 3 minutes. `stopPreview()` closes it. Ask `hasPicture()` right before each shot, because an open camera can still be asleep.
 - `photobooth:camera` reports `status` (`idle`, `starting`, `live`, `failed`) and `error`. `api.camera` in `core.js` shows the messages.
