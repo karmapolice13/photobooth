@@ -59,6 +59,7 @@ final class UiConfiguration
                     ->values(['classic', 'classic_rounded', 'modern', 'modern_squared'])
                     ->defaultValue('modern_squared')
                     ->end()
+                ->booleanNode('animations')->defaultValue(true)->end()
                 ->append(self::getSeasonNode('season'))
                 ->append(self::getSeasonNode('season_christmas'))
                 ->append(self::getSeasonNode('season_halloween'))

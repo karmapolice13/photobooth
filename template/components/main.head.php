@@ -17,6 +17,7 @@ include PathUtility::getAbsolutePath('template/components/main.defaults.php');
 <html
     data-ui-theme="<?php echo $config['ui']['style'] ?? 'default'; ?>"
     data-ui-button="<?php echo $config['ui']['button'] ?? 'default'; ?>"
+    data-animations="<?= ($config['ui']['animations'] ?? true) ? 'on' : 'off' ?>"
     <?= $season === null ? '' : 'data-season="' . $season['look'] . '"' ?>
 
 >

@@ -47,14 +47,15 @@ const remoteBuzzerClient = { inProgress() {} };
 function initRemoteBuzzerFromDOM() {}
 function initPhotoSwipeFromDOM() {}
 
-// The time limit is run by hand. Everything else keeps its real time.
+// The time limit is run by hand. Everything else keeps its real time, also the rest of the animations, which has
+// the same length.
 const KEEP_OPEN_MS = 180000;
 const limits = new Map();
 const setRealTimeout = window.setTimeout.bind(window);
 const clearRealTimeout = window.clearTimeout.bind(window);
 window.setTimeout = (callback, ms) => {
     const id = setRealTimeout(callback, ms);
-    if (ms === KEEP_OPEN_MS) {
+    if (ms === KEEP_OPEN_MS && !String(callback).includes('dataset.motion')) {
         limits.set(id, callback);
     }
     return id;

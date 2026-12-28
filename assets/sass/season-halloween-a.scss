@@ -50,6 +50,22 @@ $accent: #d9b36a;
     }
   }
 
+  @include motion {
+    // The star hangs from the top edge.
+    &__motif {
+      transform-origin: 50% 0;
+      @include sway(0.9deg, 5s);
+    }
+
+    &__move-1 {
+      @include twinkle(3.2s);
+    }
+
+    &__move-2 {
+      @include twinkle(4.1s, -2s);
+    }
+  }
+
   .stage--designs::before,
   .stage--result::before {
     bottom: auto;

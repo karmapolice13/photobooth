@@ -125,7 +125,7 @@ final class BoothScreensEndpointTest extends TestCase
         self::assertSame(401, $this->choose('season', 'summer-c')[0]);
         $this->send('test-login');
         self::assertSame([403, 'csrf'], [$this->choose('season', 'summer-c', 'wrong')[0], $this->choose('season', 'summer-c', 'wrong')[1]['reason']]);
-        foreach ([['season', 'easter-a'], ['season_christmas', 'summer-a'], ['season_christmas', 'off'], ['season_easter', 'christmas-a'], ['style', 'classic']] as [$name, $value]) {
+        foreach ([['season', 'easter-a'], ['season_christmas', 'summer-a'], ['season_christmas', 'off'], ['season_easter', 'christmas-a'], ['animations', 'true'], ['style', 'classic']] as [$name, $value]) {
             self::assertSame(400, $this->choose($name, $value)[0], $name . ' ' . $value);
         }
         self::assertSame($before, $this->readConfig());
@@ -142,10 +142,15 @@ final class BoothScreensEndpointTest extends TestCase
         self::assertSame([$before['login'], $before['dev'], true], [$after['login'], $after['dev'], $after['ui']['skip_welcome']]);
         self::assertSame(['summer-c', 'christmas-b'], [$after['ui']['season'], $after['ui']['season_christmas']]);
 
+        self::assertTrue($state['animations']);
+        [$status, $state] = $this->choose('animations', 'off');
+        self::assertSame([200, false, 'summer-c'], [$status, $state['animations'], $state['season']]);
+        self::assertFalse($this->readConfig()['ui']['animations']);
+
         // The booth asks for it, without a login.
         $this->cookie = '';
         [$status, $menu] = $this->send('stripMenu.php');
-        self::assertSame([200, 'summer-c'], [$status, $menu['season']['look']]);
+        self::assertSame([200, 'summer-c', false], [$status, $menu['season']['look'], $menu['animations']]);
         self::assertStringContainsString('season-summer-c.css', $menu['season']['stylesheet']);
     }
 
@@ -154,6 +159,7 @@ final class BoothScreensEndpointTest extends TestCase
         $this->send('test-login');
         $this->choose('season', 'summer-c');
         $this->choose('season_halloween', 'halloween-c');
+        $this->choose('animations', 'off');
         $revision = (string) hash_file('sha256', $this->root . '/config/my.config.inc.php');
         [$status, $answer] = $this->send('admin.php', [
             'type' => 'config',
@@ -165,6 +171,6 @@ final class BoothScreensEndpointTest extends TestCase
         ]);
         self::assertSame([200, 'success'], [$status, $answer['status'] ?? null], (string) json_encode($answer));
         $ui = $this->readConfig()['ui'];
-        self::assertSame(['modern', 'summer-c', 'halloween-c'], [$ui['style'], $ui['season'], $ui['season_halloween']]);
+        self::assertSame(['modern', 'summer-c', 'halloween-c', false], [$ui['style'], $ui['season'], $ui['season_halloween'], $ui['animations']]);
     }
 }

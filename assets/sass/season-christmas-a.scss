@@ -34,14 +34,20 @@ $red: #8c2a21;
       background-size: min(62%, 36vmin) auto;
     }
 
-    &__move-1 {
-      background-image: a('snow-far');
-      background-size: cover;
+    &__move-2 {
+      @include snow(a('snow-near'), a('snow-far'));
+    }
+  }
+
+  @include motion {
+    // The parol hangs from the top edge.
+    &__motif {
+      transform-origin: 50% 0;
+      @include sway(1.4deg, 5s);
     }
 
     &__move-2 {
-      background-image: a('snow-near');
-      background-size: cover;
+      @include fall(60s);
     }
   }
 

@@ -45,6 +45,26 @@
                 </div>
                 <p class="qr-note qr-note--error" id="screens-camera" hidden>camera_behind</p>
             </section>
+            <section class="qr-card qr-status" aria-labelledby="screens-animations-title">
+                <div class="qr-status__head">
+                    <div>
+                        <h2 id="screens-animations-title">animations</h2>
+                        <p>animations_text</p>
+                    </div>
+                    <button
+                        type="button"
+                        class="qr-switch"
+                        id="screens-animations"
+                        role="switch"
+                        aria-checked="false"
+                        aria-labelledby="screens-animations-title"
+                        disabled
+                    >
+                        <span class="qr-switch__track" aria-hidden="true"></span>
+                        <span class="qr-switch__value" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </section>
             <section aria-labelledby="screens-normal" data-group="normal">
                 <h2 id="screens-normal">normal</h2>
                 <ul class="screens__cards">
@@ -265,7 +285,8 @@
                     { from: '10-20', to: '11-02' }
                 ]
             },
-            isCameraBehind: false
+            isCameraBehind: false,
+            animations: true
         };
         const posts = [];
         let failure = null;
@@ -283,7 +304,9 @@
                     return answer(failure === 'login' ? 401 : 409, { reason: failure });
                 }
                 posts.push(fields.name + '=' + fields.value);
-                if (fields.name === 'season') {
+                if (fields.name === 'animations') {
+                    server.animations = fields.value === 'on';
+                } else if (fields.name === 'season') {
                     server.season = fields.value;
                 } else {
                     server.looks[fields.name.replace('season_', '')] = fields.value;
@@ -384,6 +407,22 @@
                     'The season should get its look'
                 );
                 check(byId('today').textContent === 'now_title name_christmas-a', 'Today should stay the same');
+
+                // Animations have their own switch, and the look stays.
+                const animations = byId('animations');
+                check(animations.getAttribute('aria-checked') === 'true', 'The animations should be on');
+                animations.click();
+                await wait();
+                check(
+                    posts.at(-1) === 'animations=off' &&
+                        animations.getAttribute('aria-checked') === 'false' &&
+                        animations.textContent.trim() === 'off' &&
+                        chosen() === 'christmas-a,halloween-a,summer-c',
+                    'The switch should turn the animations off'
+                );
+                animations.click();
+                await wait();
+                check(posts.at(-1) === 'animations=on', 'The switch should turn the animations on again');
 
                 // Large
                 card('christmas-c').querySelector('.screens-card__large').click();

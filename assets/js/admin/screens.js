@@ -1,7 +1,7 @@
 /* eslint n/no-unsupported-features/node-builtins: "off" */
 /* globals photoboothTools csrf openToast */
 /*
- * The Booth Screens page (admin/screens). Staff choose the look of the guest screens. api/screens.php saves it and
+ * The Booth Screens page (admin/screens). Staff choose the look of the guest screens and turn animations on or off. api/screens.php saves it and
  * says which look is shown today.
  */
 $(function () {
@@ -42,6 +42,12 @@ $(function () {
         });
 
     const byDate = byId('by-date');
+    const animations = byId('animations');
+    const showSwitch = (element, isOn) => {
+        element.disabled = false;
+        element.setAttribute('aria-checked', String(isOn));
+        element.querySelector('.qr-switch__value').textContent = text(isOn ? 'on' : 'off');
+    };
     const dialog = byId('dialog');
     const cards = [...root.querySelectorAll('[data-look]')].map((card) => ({
         card,
@@ -136,9 +142,8 @@ $(function () {
         byId('today').textContent = text('now_title', text('name_' + state.today));
         byId('mode').textContent = text(isAuto ? 'by_date_on' : 'by_date_off');
         byId('camera').hidden = !state.isCameraBehind || state.season === NORMAL;
-        byDate.disabled = false;
-        byDate.setAttribute('aria-checked', String(isAuto));
-        byDate.querySelector('.qr-switch__value').textContent = text(isAuto ? 'on' : 'off');
+        showSwitch(byDate, isAuto);
+        showSwitch(animations, state.animations);
         root.classList.toggle('screens--by-date', isAuto);
         root.querySelectorAll('[data-dates]').forEach((element) => {
             const dates = state.dates[element.dataset.dates] ?? [];
@@ -216,6 +221,10 @@ $(function () {
 
     byDate.addEventListener('click', () =>
         save({ name: 'season', value: state.season === 'auto' ? NORMAL : 'auto' }, text('saved'))
+    );
+
+    animations.addEventListener('click', () =>
+        save({ name: 'animations', value: state.animations ? 'off' : 'on' }, text('saved'))
     );
 
     load();

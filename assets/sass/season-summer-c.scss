@@ -29,6 +29,12 @@ $sea: #86aa9e;
     }
   }
 
+  @include motion {
+    &__motif {
+      @include sway(3deg, 7s);
+    }
+  }
+
   .stage--designs::before {
     background-image: c('ball'), linear-gradient($sea, $sea);
     background-position:

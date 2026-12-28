@@ -19,10 +19,21 @@ $red: #641b16;
     color: $red;
   }
 
+  // The white of the logo file is on the white moon. Without multiplying, the falling snow needs much less work.
+  @media (min-aspect-ratio: 1 / 1) and (max-aspect-ratio: 19 / 10) {
+    .logo:has(img[src*='/brand/logo.png']) {
+      mix-blend-mode: normal;
+    }
+  }
+
   .season-art {
     // The original logo needs white behind it.
     &__motif {
-      background: radial-gradient(circle, #ffffff 56vmin, transparent calc(56vmin + 1px));
+      inset: calc(50% - 56vmin) auto auto calc(50% - 56vmin);
+      width: 112vmin;
+      height: 112vmin;
+      border-radius: 50%;
+      background: #ffffff;
     }
 
     &__words {
@@ -33,14 +44,8 @@ $red: #641b16;
       background-size: 100% auto;
     }
 
-    &__move-1 {
-      background-image: c('snow-far');
-      background-size: cover;
-    }
-
     &__move-2 {
-      background-image: c('snow-near');
-      background-size: cover;
+      @include snow(c('snow-near'), c('snow-far'));
     }
 
     &__move-3 {
@@ -48,6 +53,18 @@ $red: #641b16;
       width: 33vmin;
       height: 13vmin;
       background-image: c('sleigh-light');
+    }
+  }
+
+  @include motion {
+    &__move-2 {
+      @include fall(60s);
+    }
+
+    &__move-3 {
+      --drift-x: 1.6vmin;
+      --drift-y: 0.8vmin;
+      animation: season-drift 8s var(--motion-breathe) infinite alternate;
     }
   }
 

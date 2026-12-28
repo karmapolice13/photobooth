@@ -29,7 +29,7 @@ class SeasonLookService
     ];
 
     /** The names in the section ui of the configuration. Only api/screens.php changes them. */
-    public const SETTINGS = ['season', 'season_christmas', 'season_halloween', 'season_summer'];
+    public const SETTINGS = ['season', 'season_christmas', 'season_halloween', 'season_summer', 'animations'];
 
     /** @var \Closure(): \DateTimeImmutable */
     private readonly \Closure $clock;
@@ -59,9 +59,12 @@ class SeasonLookService
      */
     public static function getValues(string $setting): array
     {
-        return $setting === 'season'
-            ? [self::OFF, self::AUTO, ...array_merge(...array_values(self::LOOKS))]
-            : self::LOOKS[str_replace('season_', '', $setting)] ?? [];
+        return match ($setting) {
+            'season' => [self::OFF, self::AUTO, ...array_merge(...array_values(self::LOOKS))],
+            // Stored as true or false
+            'animations' => ['on', 'off'],
+            default => self::LOOKS[str_replace('season_', '', $setting)] ?? [],
+        };
     }
 
     /**
@@ -111,7 +114,7 @@ class SeasonLookService
      * Everything the Booth Screens page shows. api/screens.php describes it.
      *
      * @param array<string, mixed> $config
-     * @return array{season: string, looks: array<string, string>, today: string, dates: \ArrayObject<string, non-empty-list<Season>>, isCameraBehind: bool}
+     * @return array{season: string, looks: array<string, string>, today: string, dates: \ArrayObject<string, non-empty-list<Season>>, isCameraBehind: bool, animations: bool}
      */
     public function getOverview(array $config): array
     {
@@ -127,6 +130,7 @@ class SeasonLookService
             // An object in JSON, also without a season
             'dates' => new \ArrayObject($this->getSeasons()),
             'isCameraBehind' => self::isCameraBehind($config),
+            'animations' => $config['ui']['animations'] ?? true,
         ];
     }
 

@@ -1,4 +1,5 @@
 // Summer B: surfboard, sun, and waves
+@use 'sass:math';
 @use 'seasons/look' as *;
 
 $sand: #e4d0a6;
@@ -30,9 +31,10 @@ $sea: #4f7f76;
     }
 
     &__motif {
+      inset: auto 3vmin 0 auto;
+      width: calc(86vmin * 420 / 1000);
+      height: 86vmin;
       background-image: b('board');
-      background-position: right 3vmin bottom;
-      background-size: auto 86vmin;
     }
 
     // Each wave is one repeat wider than the page.
@@ -54,6 +56,26 @@ $sea: #4f7f76;
     &__move-3 {
       bottom: -9.5vmin;
       background-image: b('wave-3');
+    }
+  }
+
+  @include motion {
+    // The foot of the board is behind the waves.
+    &__motif {
+      transform-origin: 50% 100%;
+      @include sway(0.8deg, 5s);
+    }
+
+    &__move-1 {
+      @include flow(16.7vmin, math.div(990, 200), 60s);
+    }
+
+    &__move-2 {
+      @include flow(16.7vmin, math.div(840, 200), 75s, reverse);
+    }
+
+    &__move-3 {
+      @include flow(16.7vmin, math.div(960, 200), 48s);
     }
   }
 

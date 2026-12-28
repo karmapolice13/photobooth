@@ -312,7 +312,8 @@ const photoBooth = (function () {
     // The photos of the running collage. A retake replaces only its own place.
     api.filmstrip = {
         element: null,
-        show: function (current) {
+        // arriving is the number of a photo that was just taken and is still shown large.
+        show: function (current, arriving = null) {
             this.hide();
             this.element = $('<ol class="filmstrip" aria-hidden="true">');
             this.setRatio(previewVideo.get(0)?.videoWidth, previewVideo.get(0)?.videoHeight);
@@ -323,15 +324,35 @@ const photoBooth = (function () {
                     .appendTo(this.element);
                 slot.toggleClass('filmstrip__slot--current', number === current);
                 if (file) {
-                    slot.addClass('filmstrip__slot--done').prepend(
+                    const photo = $('<span class="filmstrip__photo">').append(
                         $('<img alt="">')
                             .addClass(config.picture.flip)
-                            .on('load', ({ target }) => this.setRatio(target.naturalWidth, target.naturalHeight))
+                            .on('load', ({ target }) => {
+                                this.setRatio(target.naturalWidth, target.naturalHeight);
+                                if (number === arriving) {
+                                    this.glide(photo.get(0), target);
+                                }
+                            })
                             .attr('src', collagePhotoUrl(file))
                     );
+                    slot.addClass('filmstrip__slot--done').prepend(photo);
                 }
             }
             loaderButtonBar.after(this.element);
+        },
+        // The photo starts with the size and place of the large one, see _motion.scss.
+        glide: (photo, { naturalWidth, naturalHeight }) => {
+            const page = loader.get(0).getBoundingClientRect();
+            const place = photo.getBoundingClientRect();
+            if (!place.width || !naturalHeight) {
+                return;
+            }
+            const width = Math.min(page.width, (page.height * naturalWidth) / naturalHeight);
+            const move = (start, size, placeStart, placeSize) => start + size / 2 - placeStart - placeSize / 2 + 'px';
+            photo.style.setProperty('--from-x', move(page.left, page.width, place.left, place.width));
+            photo.style.setProperty('--from-y', move(page.top, page.height, place.top, place.height));
+            photo.style.setProperty('--from-scale', width / place.width);
+            photo.classList.add('filmstrip__photo--arriving');
         },
         // The places have the shape of the camera picture.
         setRatio: function (width, height) {
@@ -486,6 +507,57 @@ const photoBooth = (function () {
     };
 
     /*
+     * Animations and transitions, see _motion.scss. The server writes the setting as data-animations at <html>.
+     */
+    api.motion = {
+        // Without guests, the start page stops moving after this time. The screensaver comes at about the same time.
+        REST_MS: 3 * 60 * 1000,
+        timer: null,
+        isReduced: () =>
+            document.documentElement.dataset.animations === 'off' ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        // Staff changed the setting while the start page is open.
+        use: (isOn) => {
+            if (typeof isOn === 'boolean' && startPage.hasClass('stage--active')) {
+                document.documentElement.dataset.animations = isOn ? 'on' : 'off';
+            }
+        },
+        wake: function () {
+            clearTimeout(this.timer);
+            if (document.documentElement.dataset.motion) {
+                delete document.documentElement.dataset.motion;
+            }
+            this.timer = setTimeout(() => {
+                document.documentElement.dataset.motion = 'rest';
+            }, this.REST_MS);
+        },
+        // The strip makes room for the code. distance is where it was before, in pixels to the right.
+        moveStrip: function (distance) {
+            if (document.documentElement.dataset.animations !== 'on' || this.isReduced()) {
+                return;
+            }
+            const style = getComputedStyle(document.documentElement);
+            resultPage
+                .find('.stage-result__image')
+                .get(0)
+                ?.animate([{ translate: distance + 'px' }, { translate: '0px' }], {
+                    duration: parseFloat(style.getPropertyValue('--motion-screen')) || 0,
+                    easing: style.getPropertyValue('--motion-glide').trim() || 'ease'
+                });
+        },
+        // Shows a code once the strip has arrived, so nothing moves around a code that can be scanned.
+        showAfterStrip: (code) => {
+            const animations = resultPage.find('.stage-result__image').get(0)?.getAnimations() ?? [];
+            if (animations.length) {
+                code.classList.add('is-waiting-for-strip');
+                Promise.allSettled(animations.map(({ finished }) => finished)).then(() =>
+                    code.classList.remove('is-waiting-for-strip')
+                );
+            }
+        }
+    };
+
+    /*
      * The seasonal look of the screens. The page comes with the look of its day. It only changes while guests see
      * the start page: after midnight, and when staff choose another one on the Booth Screens page.
      */
@@ -503,7 +575,12 @@ const photoBooth = (function () {
                 signal: AbortSignal.timeout(3000)
             })
                 .then((response) => (response.ok ? response.json() : {}))
-                .then(({ season }) => season !== undefined && this.use(season))
+                .then(({ season, animations }) => {
+                    api.motion.use(animations);
+                    if (season !== undefined) {
+                        this.use(season);
+                    }
+                })
                 .catch((error) => photoboothTools.console.log('ERROR: The look of the screens is missing: ' + error));
         },
         use: function (next) {
@@ -591,8 +668,9 @@ const photoBooth = (function () {
 
                     return response.json();
                 })
-                .then(({ designs, seconds, season = null }) => {
+                .then(({ designs, seconds, season = null, animations }) => {
                     this.validUntil = Date.now() + seconds * 1000;
+                    api.motion.use(animations);
                     api.season.use(season);
                     api.stripDesigns = designs;
                     api.selectStripDesign();
@@ -759,7 +837,7 @@ const photoBooth = (function () {
                     .on('click', () =>
                         scroller.get(0).scrollBy({
                             left: direction * scroller.get(0).clientWidth * 0.8,
-                            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+                            behavior: api.motion.isReduced() ? 'auto' : 'smooth'
                         })
                     )
             );
@@ -892,6 +970,10 @@ const photoBooth = (function () {
         }
     };
 
+    ['pointerdown', 'pointermove', 'touchstart', 'keydown'].forEach((name) => {
+        document.addEventListener(name, () => api.motion.wake(), { capture: true, passive: true });
+    });
+
     $('#btnStripMenuCancel').on('click', () => api.stripMenu.leave());
 
     $(document).on('keydown', (event) => {
@@ -1021,6 +1103,7 @@ const photoBooth = (function () {
         api.reset();
         api.sendOutbox();
         startPage.addClass('stage--active');
+        api.motion.wake();
         api.stripMenu.preload();
         // Normally this is done long before the next guest comes.
         setInterval(() => {
@@ -1112,11 +1195,7 @@ const photoBooth = (function () {
             if (api.countdown.element === null) {
                 const element = document.createElement('div');
                 element.classList.add('countdown');
-                element.innerHTML =
-                    '<div class="countdown-dial"><svg viewBox="0 0 100 100" aria-hidden="true">' +
-                    '<circle class="countdown-track" cx="50" cy="50" r="45" />' +
-                    '<circle class="countdown-ring" cx="50" cy="50" r="45" pathLength="1" />' +
-                    '</svg><div class="countdown-number"></div></div>';
+                element.innerHTML = '<div class="countdown-dial"></div>';
                 document.body.append(element);
                 api.countdown.element = element;
             }
@@ -1137,15 +1216,20 @@ const photoBooth = (function () {
                 api.countdown.audioElement = null;
             }
         },
+        // New elements for every second, so the ring is full again and runs down in CSS, see _motion.scss.
+        showNumber: (number) => {
+            api.countdown.element.querySelector('.countdown-dial').innerHTML =
+                '<div class="countdown-track"></div><div class="countdown-ring">' +
+                '<span class="countdown-half countdown-half--left"></span>' +
+                '<span class="countdown-half countdown-half--right"></span></div>' +
+                `<div class="countdown-number"><span>${Number(number)}</span></div>`;
+        },
         // Ends a running countdown, which then resolves with false.
         cancel: null,
         // Resolves with false if the camera is not ready soon. Then only the first number was shown.
         start: (seconds, isCameraReady = () => true) => {
             photoboothTools.console.log('Countdown started. Set to ' + seconds + ' seconds.');
             api.countdown.create();
-            const numberElement = api.countdown.element.querySelector('.countdown-number');
-            const ring = api.countdown.element.querySelector('.countdown-ring');
-            const isRingMoving = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
             return new Promise((resolve) => {
                 let isCancelled = false;
@@ -1182,10 +1266,6 @@ const photoBooth = (function () {
                         targetTime = Math.max(targetTime, now + (seconds - 1) * 1000 + 1);
                     }
                     const remainingSeconds = Math.ceil((targetTime - now) / 1000);
-                    if (isRingMoving) {
-                        // Full at the start of each second, empty at its end
-                        ring.style.strokeDashoffset = remainingSeconds - (targetTime - now) / 1000;
-                    }
 
                     // Only update when we moved to the next integer second
                     if (remainingSeconds !== lastSecondShown) {
@@ -1194,7 +1274,7 @@ const photoBooth = (function () {
                         // dont show the 0 as countdown number
                         api.countdown.element.hidden = remainingSeconds <= 0;
                         if (remainingSeconds > 0) {
-                            numberElement.textContent = Number(remainingSeconds).toString();
+                            api.countdown.showNumber(remainingSeconds);
                         }
                         if (config.sound.enabled && config.sound.countdown_enabled) {
                             const soundfile = photoboothTools.getSound(
@@ -1372,7 +1452,7 @@ const photoBooth = (function () {
     };
 
     api.shutter.play = async () => {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (api.motion.isReduced()) {
             return;
         }
         await api.shutter.start();
@@ -1521,6 +1601,7 @@ const photoBooth = (function () {
 
             videoBackground.hide();
             startPage.removeClass('stage--active');
+            loader.toggleClass('stage--next-photo', Boolean(currentCollageFile) && !api.collageReview.retaking);
             loader.addClass('stage--active');
             if (api.photoStyle === PhotoStyle.COLLAGE) {
                 if (!currentCollageFile) {
@@ -1804,7 +1885,7 @@ const photoBooth = (function () {
                             'Taken collage photo number: ' + (result.current + 1) + ' / ' + api.collageLimit
                         );
 
-                        api.filmstrip.show(api.nextCollageNumber);
+                        api.filmstrip.show(api.nextCollageNumber, result.current);
 
                         if (result.current + 1 < api.collageLimit) {
                             photoboothTools.console.logDev('core: initialize Media.');
@@ -2419,6 +2500,9 @@ const photoBooth = (function () {
                 const width = inner.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
                 const height = inner.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
                 const isWide = window.innerWidth > window.innerHeight;
+                const getStripX = () => pictureArea.offsetLeft + pictureArea.offsetWidth / 2;
+                const isNew = !element.isConnected;
+                const stripX = getStripX();
                 resultPage.attr('data-download', 'code');
                 pictureArea.after(element);
                 image.style.width = (image.naturalWidth / this.PICTURE_MODULE) * this.MIN_MODULE + 'px';
@@ -2435,6 +2519,10 @@ const photoBooth = (function () {
                 if (isWide && this.resize(image, space)) {
                     button?.remove();
                     button = null;
+                    if (isNew) {
+                        api.motion.moveStrip(stripX - getStripX());
+                        api.motion.showAfterStrip(element);
+                    }
 
                     return;
                 }
@@ -2775,6 +2863,7 @@ const photoBooth = (function () {
 
                 const qrResultImage = document.createElement('img');
                 qrResultImage.addEventListener('load', () => {
+                    api.motion.showAfterStrip(qrWrapper);
                     resultPage.find('.stage-result__picture').append(qrWrapper);
                 });
 

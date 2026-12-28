@@ -11,13 +11,16 @@ use Photobooth\Service\LoggerService;
 use Photobooth\Service\SeasonLookService;
 
 /*
- * The look of the guest screens, for the Booth Screens page (admin/screens).
+ * The look of the guest screens and their animations, for the Booth Screens page (admin/screens).
  *
  * GET
  * POST with csrf, name (one of SeasonLookService::SETTINGS), and value: saves one setting
  *
+ * Animations have the values "on" and "off".
+ *
  * {"season": "auto", "looks": {"christmas": "christmas-b", ...}, "today": "christmas-b" | "off",
- *  "dates": {"christmas": [{"from": "11-16", "to": "01-06"}], ...}, "isCameraBehind": false}
+ *  "dates": {"christmas": [{"from": "11-16", "to": "01-06"}], ...}, "isCameraBehind": false,
+ *  "animations": true}
  *
  * Errors have "error" for the log and "reason" for the page: login, csrf, method, value, changed, or server.
  */
@@ -55,6 +58,7 @@ try {
         if (!is_string($name) || !is_string($value) || !in_array($value, SeasonLookService::getValues($name), true)) {
             $fail(400, 'value', 'Unknown look.');
         }
+        $value = $name === 'animations' ? $value === 'on' : $value;
         $configuration = ConfigurationService::getInstance();
         $data = $configuration->getProcessedConfiguration();
         $data['ui'][$name] = $value;

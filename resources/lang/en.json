@@ -1196,6 +1196,8 @@
   "save": "Save",
   "saveerror": "Error!",
   "saving": "Saving ...",
+  "screens:animations": "Animations",
+  "screens:animations_text": "Screens fade in softly, photos glide into the filmstrip, and the strip slides out. The start page moves slowly, for example with falling snow. Guests never wait for it. If the screen stutters, turn it off. The booth is then the same without movement.",
   "screens:apply_note": "The booth shows a new look within half a minute, when it is on the start page. It never changes while guests take a strip. A reload of the booth shows it at once.",
   "screens:back_to_settings": "Settings",
   "screens:by_date": "Change by date",
