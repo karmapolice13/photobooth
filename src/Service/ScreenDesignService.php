@@ -386,18 +386,37 @@ class ScreenDesignService
                 }
             }
             $this->write($temporary, $json);
+            // Open pages may still ask for the pictures that are replaced now, so they stay for a day from now on.
+            foreach (array_diff($this->getUsedPictures($folder, $id), $pictures) as $name) {
+                if (preg_match(self::OWN_PICTURE, $name) === 1) {
+                    @touch($folder . DIRECTORY_SEPARATOR . $name);
+                }
+            }
             self::move($temporary, $folder . DIRECTORY_SEPARATOR . self::FILE);
         } finally {
             @unlink($temporary);
             $this->files->remove($copy);
         }
 
-        // Open pages may still ask for the old pictures, so they stay for a day after the last change.
         foreach (array_diff($before, $pictures) as $name) {
             $file = $folder . DIRECTORY_SEPARATOR . $name;
             if ((preg_match(self::OWN_PICTURE, $name) === 1 || str_ends_with($name, '.tmp')) && (int) @filemtime($file) < time() - self::DAY) {
                 @unlink($file);
             }
+        }
+    }
+
+    /**
+     * The pictures that pages show now, none for a broken screen.
+     *
+     * @return list<string>
+     */
+    private function getUsedPictures(string $folder, string $id): array
+    {
+        try {
+            return array_map(strval(...), array_keys(self::getExportNames($this->read($folder, $id)['screen'])));
+        } catch (ScreenDesignException) {
+            return [];
         }
     }
 

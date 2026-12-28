@@ -79,8 +79,26 @@ if ($action === 'reset') {
     ];
     $logger->info('Resetting Photobooth.', $resetOptions);
 
+    // Waiting uploads end, and strips that are online are deleted there by the outbox, also later without internet.
+    $clearUploads = static function () use ($logger): bool {
+        try {
+            OutboxService::getInstance()->clearUploads();
+
+            return true;
+        } catch (\RuntimeException $e) {
+            $logger->error('Not all uploads could be cleared.', ['error' => $e->getMessage()]);
+
+            return false;
+        }
+    };
+    $isComplete = true;
+
     // Remove images, videos and database
     if ($resetOptions['remove_media']) {
+        // Many photos take longer than the usual limit.
+        set_time_limit(0);
+        // Before the photos, so a power cut never leaves strips online that the booth does not show any more.
+        $clearUploads();
         $logger->info('Remove media.');
         $imageFolders = [
             FolderEnum::IMAGES->absolute(),
@@ -116,9 +134,9 @@ if ($action === 'reset') {
         $logger->debug('Image metadata cache cleared.');
     }
 
-    // Without the photos there is nothing left to send
+    // Again for strips that were finished in the meantime, and if the disk was full before
     if ($resetOptions['remove_media']) {
-        OutboxService::getInstance()->clearUploads();
+        $isComplete = $clearUploads();
     }
 
     // Remove print database
@@ -135,10 +153,10 @@ if ($action === 'reset') {
         }
     }
 
-    echo json_encode([
-        'status' => 'success',
-        'message' => 'Photobooth resetted.'
-    ]);
+    http_response_code($isComplete ? 200 : 500);
+    echo json_encode($isComplete
+        ? ['status' => 'success', 'message' => 'Photobooth resetted.']
+        : ['status' => 'error', 'message' => 'Some strips may still be online. Try the reset again.']);
 } elseif ($action === 'config') {
     $logger->debug('Saving Photobooth configuration...');
     $expectedRevision = is_scalar($data['configuration_revision'] ?? null) ? (string) $data['configuration_revision'] : '';

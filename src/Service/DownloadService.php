@@ -109,6 +109,36 @@ class DownloadService
     }
 
     /**
+     * The owner deletes all photos. Tries every strip before it reports a problem.
+     *
+     * @throws \RuntimeException When a strip is left. Its record stays, so it can be tried again.
+     */
+    public function cancelAll(): void
+    {
+        $failed = 0;
+        foreach (glob($this->directory . DIRECTORY_SEPARATOR . 'strip-*.php') ?: [] as $path) {
+            try {
+                $file = PrivateJsonFile::read($path)['file'] ?? null;
+            } catch (\RuntimeException $e) {
+                // Nobody knows its folder any more, so trying again would not help.
+                $this->logger->error('A damaged record of an online strip was skipped.', ['record' => basename($path), 'error' => $e->getMessage()]);
+                continue;
+            }
+            try {
+                if (is_string($file)) {
+                    $this->cancel($file);
+                }
+            } catch (\RuntimeException $e) {
+                $failed++;
+                $this->logger->error('An online strip could not be canceled.', ['file' => $file, 'error' => $e->getMessage()]);
+            }
+        }
+        if ($failed > 0) {
+            throw new \RuntimeException($failed . ' online strips could not be canceled.');
+        }
+    }
+
+    /**
      * @return array{state: string, ends: ?int} State as in the contract, and the time when the link ends
      */
     public function getStatus(string $file): array
@@ -147,13 +177,18 @@ class DownloadService
      */
     public function process(array $job): void
     {
+        $isDeletion = $job['type'] === OutboxService::TYPE_ONLINE_DELETE;
+        // After some days, the rule of the bucket has deleted the files. Without keys, the job would wait forever.
+        if ($isDeletion && $this->now() > $job['created'] + 10 * self::DAY) {
+            return;
+        }
         if (!$this->settings()->isComplete()) {
             throw new DownloadStorageException(DownloadStorageException::NOT_SET_UP);
         }
-        if ($job['type'] === OutboxService::TYPE_ONLINE_DELETE) {
+        if ($isDeletion) {
             $settings = $this->settings()->get();
-            // The keys do not fit to another bucket, and after some days the rule of the bucket has deleted the files.
-            if ($job['storage'] !== $settings['account'] . '/' . $settings['bucket'] || $this->now() > $job['created'] + 10 * self::DAY) {
+            // The keys do not fit to another bucket.
+            if ($job['storage'] !== $settings['account'] . '/' . $settings['bucket']) {
                 return;
             }
             $this->client()->delete($job['folder'] . '/index.html');
@@ -179,10 +214,21 @@ class DownloadService
 
             return;
         }
+        $client = $this->client();
         $end = self::getEnd($record);
+        // The clock was ahead when the strip was made, and was corrected since.
+        if ($this->now() < $record['signed_at']) {
+            // Nobody waits for a link that starts later than any link may last.
+            if ($record['signed_at'] - $client->getServerTime() > S3Signature::MAX_SECONDS) {
+                $this->drop($job);
+
+                return;
+            }
+            self::checkStart($client, $record);
+        }
         if ($this->now() >= $end) {
             // Only the storage knows if the clock of the booth is right. Until it answers, the upload waits.
-            if ($this->client()->getServerTime() < $end) {
+            if ($client->getServerTime() < $end) {
                 throw new DownloadStorageException(DownloadStorageException::CLOCK);
             }
             $this->drop($job);
@@ -205,9 +251,10 @@ class DownloadService
             return;
         }
 
-        $client = $this->client();
         $client->put($record['folder'] . '/strip.jpg', $picture, $this->getPictureHeaders($record['signed_at']));
         $this->count(strlen($picture));
+        // The clock may still be some minutes ahead. The storage told its time with the picture.
+        self::checkStart($client, $record);
         if ($this->change($job, static fn (array $record): array => $record) === null) {
             return;
         }
@@ -215,6 +262,18 @@ class DownloadService
         $client->put($record['folder'] . '/index.html', $page, self::getPageHeaders());
         $this->count(strlen($page));
         $this->change($job, static fn (array $record): array => ['state' => 'synced'] + $record);
+    }
+
+    /**
+     * The code of the strip is never changed, because a guest may have it already. So the upload waits until the link works.
+     *
+     * @param array<string, mixed> $record
+     */
+    private static function checkStart(DownloadClient $client, array $record): void
+    {
+        if ($client->getServerTime() < $record['signed_at']) {
+            throw new DownloadStorageException(DownloadStorageException::CLOCK, 'the link does not work yet', true);
+        }
     }
 
     /**

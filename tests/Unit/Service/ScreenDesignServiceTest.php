@@ -287,6 +287,30 @@ final class ScreenDesignServiceTest extends TestCase
         self::assertSame('fiesta-2', $this->service->save(['name' => 'Fiesta 2'] + $upload['data'], null)['id']);
     }
 
+    public function testReplacedPicturesStayForADayHoweverOldTheyAre(): void
+    {
+        $entry = $this->add();
+        $folder = $this->root . '/private/screens/fiesta/';
+        $data = $entry['data'];
+        self::assertNotNull($data);
+        $old = [$data['pictures']['start'] ?? '', $data['layers'][0]['picture'] ?? ''];
+        foreach ([...$old, 'mine.png'] as $name) {
+            touch($folder . $name, time() - 5 * 86400);
+        }
+        $entry = $this->service->save(array_replace($data, ['pictures' => [], 'layers' => []]), $entry['token']);
+        foreach ($old as $name) {
+            self::assertFileExists($folder . $name, 'Open pages may still show it');
+        }
+
+        // Saved again a day later
+        touch($folder . $old[0], time() - 2 * 86400);
+        self::assertNotNull($entry['data']);
+        $this->service->save(['name' => 'Other'] + $entry['data'], $entry['token']);
+        self::assertFileDoesNotExist($folder . $old[0]);
+        self::assertFileExists($folder . $old[1]);
+        self::assertFileExists($folder . 'mine.png');
+    }
+
     public function testALookOfTheAppIsDownloadedCopiedAndNeverReplaced(): void
     {
         $file = $this->service->export('halloween-c', true);

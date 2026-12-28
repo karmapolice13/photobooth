@@ -140,8 +140,9 @@ Guests scan one code on the result page and open their strip with their own mobi
 
 - **Keys:** they are stored in `C:\Apache24\photobooth-private` and never shown again. They are not in the backup, so keep them in a safe place or create a new token after moving to another computer.
 - **Deleting:** a rule in Cloudflare deletes the strips after the same number of days. The booth can usually not see this rule, so check it in Cloudflare.
+- **Deleting all photos:** **Reset** > **Delete images and videos** in the admin panel cancels waiting uploads and deletes the strips that are online too. Without internet, this happens later, while the booth is open. If the keys are not there any more, the strips stay online until their last day. So reset first, wait until nothing is waiting, and then forget the keys.
 - **Waiting uploads:** the setup page and the staff panel say how many wait and why. They continue by themselves while the booth is open, also after a restart.
-- **Clock:** the links need the right date and time. Turn on **Set time automatically** in Windows.
+- **Clock:** the links need the right date and time. Turn on **Set time automatically** in Windows. If the clock was ahead when a strip was made, its code starts to work only at that time. Until then, the page says that the photos will be online later.
 - **To stop:** use the switch on the setup page. **Forget keys** deletes them from the booth. Delete the token in Cloudflare too.
 
 Names of buttons at Cloudflare can change. The code was not tested with real phones or a real Cloudflare account yet.

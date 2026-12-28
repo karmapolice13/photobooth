@@ -38,7 +38,10 @@ class DownloadStorageException extends \RuntimeException
     /** A file of the booth cannot be read. */
     public const FILE = 'file';
 
-    public function __construct(public readonly string $reason, string $message = '')
+    /**
+     * @param bool $isOnlyThisStrip The storage works, so other uploads need not wait
+     */
+    public function __construct(public readonly string $reason, string $message = '', public readonly bool $isOnlyThisStrip = false)
     {
         parent::__construct('Online storage: ' . $reason . ($message === '' ? '' : ' (' . $message . ')'));
     }

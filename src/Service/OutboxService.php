@@ -268,6 +268,8 @@ class OutboxService
         if (self::isOnline($job)) {
             $this->downloads()->markDelayed($job, $e instanceof DownloadStorageException ? $e->reason : DownloadStorageException::FILE);
         }
+        // Only this strip has to wait, so the others go on.
+        $isServerUsable = $e instanceof DownloadStorageException && $e->isOnlyThisStrip;
         // Keep account names that look like an address out of the log.
         $error = (string) preg_replace('/[^\s<>()\[\]"\':,;]+@[^\s<>()\[\]"\':,;]+/', '…', strip_tags(mb_scrub($e->getMessage())));
         $job['attempts']++;
@@ -284,11 +286,17 @@ class OutboxService
             $this->write($id, $job);
         }
 
-        return false;
+        return $isServerUsable;
     }
 
+    /**
+     * For a reset of the photos. Strips that are online get a deletion, which stays here until it is sent.
+     *
+     * @throws \RuntimeException When something is left. It can be called again.
+     */
     public function clearUploads(): void
     {
+        $this->downloads()->cancelAll();
         foreach ($this->getJobs() as $id => $job) {
             if ($job['type'] === self::TYPE_UPLOAD) {
                 $this->remove($id);

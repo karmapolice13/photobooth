@@ -448,6 +448,155 @@ final class DownloadServiceTest extends TestCase
         self::assertSame(0, $this->outbox->countPending());
     }
 
+    public function testResetOfThePhotosDeletesOnlineStripsLaterWithoutInternet(): void
+    {
+        $this->setUpStorage();
+        $this->downloads->register('a.jpg');
+        $this->outbox->process();
+        $this->downloads->register('b.jpg');
+        file_put_contents(FolderEnum::VAR->absolute() . '/downloads/strip-broken.php', 'broken');
+        $this->stopServer();
+        $this->outbox->clearUploads();
+        $this->outbox->clearUploads();
+
+        self::assertSame(['canceled', 'canceled'], [$this->getState(), $this->getState('b.jpg')]);
+        self::assertSame(['online_delete'], array_column($this->outbox->getJobs(), 'type'), 'Only once, and nothing for a strip that was never online');
+        $this->outbox->process();
+        self::assertSame(1, $this->outbox->countPending());
+        self::assertSame(['index.html', 'strip.jpg'], $this->getOnlineFiles());
+
+        $this->startServer();
+        $this->makeEverythingDue();
+        $this->outbox->process();
+        self::assertSame([], $this->getOnlineFiles());
+        self::assertSame(0, $this->outbox->countPending());
+    }
+
+    #[DataProvider('uploadedFiles')]
+    public function testResetDuringAnUploadLeavesNothingOnline(string $name): void
+    {
+        $this->setUpStorage();
+        $this->setMode(['sleep' => 'PUT */' . $name]);
+        $this->downloads->register('a.jpg');
+        $process = $this->runInParallel(<<<'PHP'
+            for ($i = 0; $i < 100 && $downloads->getStatus('a.jpg')['state'] !== 'uploading'; $i++) {
+                usleep(10000);
+            }
+            usleep(500000);
+            $outbox->clearUploads();
+            PHP);
+        $this->outbox->process();
+        proc_close($process);
+        $this->outbox->process();
+
+        self::assertStringContainsString('/strip.jpg', implode("\n", $this->takeLog()));
+        self::assertSame([], $this->getOnlineFiles());
+        self::assertSame('canceled', $this->getState());
+        self::assertSame(0, $this->outbox->countPending());
+    }
+
+    public function testResetThatCannotBeSavedCanBeRepeated(): void
+    {
+        $this->setUpStorage();
+        $this->downloads->register('a.jpg');
+        $this->outbox->process();
+        $folder = FolderEnum::VAR->absolute() . '/outbox';
+        (new Filesystem())->remove($folder);
+        file_put_contents($folder, 'Nothing can be saved here.');
+        try {
+            $this->outbox->clearUploads();
+            self::fail('The strip was forgotten.');
+        } catch (\RuntimeException) {
+            self::assertSame('synced', $this->getState());
+        }
+
+        unlink($folder);
+        $this->outbox->clearUploads();
+        $this->outbox->process();
+        self::assertSame([], $this->getOnlineFiles());
+    }
+
+    public function testDeletionWithoutKeysWaitsForThemAndEndsAfterSomeDays(): void
+    {
+        $this->setUpStorage();
+        $this->downloads->register('a.jpg');
+        $this->outbox->process();
+        $this->settings->forget();
+        $this->outbox->clearUploads();
+        $this->outbox->process();
+        self::assertSame(1, $this->outbox->countPending(), 'The keys may come back');
+
+        $this->time += 11 * 86400;
+        $this->makeEverythingDue();
+        $this->outbox->process();
+        self::assertSame(0, $this->outbox->countPending());
+    }
+
+    /**
+     * @return array<string, array{int, int}>
+     */
+    public static function clocksAhead(): array
+    {
+        return ['corrected since' => [86400, 0], 'still some minutes ahead' => [720, 720]];
+    }
+
+    /**
+     * @param int $before Seconds that the clock was ahead when the strip was made
+     * @param int $after Seconds that it is ahead during the upload
+     */
+    #[DataProvider('clocksAhead')]
+    public function testStripFromAClockThatWasAheadIsReadyOnlyWhenItsLinkWorks(int $before, int $after): void
+    {
+        $this->setUpStorage();
+        $this->time += $before;
+        $this->downloads->register('a.jpg');
+        $link = (string) $this->downloads->getLink('a.jpg');
+        $this->time -= $before;
+        $this->downloads->register('b.jpg');
+        $this->time += $after;
+        $this->outbox->process();
+
+        self::assertSame('delayed', $this->getState());
+        self::assertSame('synced', $this->getState('b.jpg'), 'Other strips do not wait');
+        self::assertSame(403, $this->openLikeAPhone($link)['status']);
+        self::assertSame($link, $this->downloads->getLink('a.jpg'), 'A guest may have scanned it already');
+    }
+
+    public function testUploadWaitsUntilTheLinkStarts(): void
+    {
+        $this->setUpStorage();
+        // The link starts in five minutes.
+        $this->time += 900;
+        $this->downloads->register('a.jpg');
+        $link = (string) $this->downloads->getLink('a.jpg');
+        $this->time -= 900;
+        $this->outbox->process();
+        self::assertSame('delayed', $this->getState());
+        self::assertSame('clock', $this->downloads->getSummary()['error']['reason'] ?? null);
+
+        $this->setMode(['offset' => 400]);
+        $this->time += 400;
+        $this->makeEverythingDue();
+        $this->outbox->process();
+        self::assertSame('synced', $this->getState());
+        self::assertSame($link, $this->downloads->getLink('a.jpg'));
+        self::assertSame(200, $this->openLikeAPhone($link)['status']);
+        self::assertNull($this->downloads->getSummary()['error']);
+    }
+
+    public function testStripFromAFarFutureIsDroppedAndCounted(): void
+    {
+        $this->setUpStorage();
+        $this->time += 400 * 86400;
+        $this->downloads->register('a.jpg');
+        $this->time -= 400 * 86400;
+        $this->outbox->process();
+
+        self::assertSame(0, $this->outbox->countPending());
+        self::assertSame(1, $this->downloads->getSummary()['month']['dropped']);
+        self::assertSame([], $this->takeLog());
+    }
+
     public function testWaitingUploadsContinueWhileTheDownloadIsOff(): void
     {
         $this->setUpStorage();
