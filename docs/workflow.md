@@ -294,6 +294,30 @@ A design may have `dates`, a list with 1 entry for a `single-strip` and up to 2 
 - Counting never delays a guest and never stops a strip or a print. A lost count is logged.
 - The CSV opens in Excel, and names cannot start a formula there.
 
+## Contract: animation menu
+
+**Planned for 1.3.0.** The owner asked for it on 2026-12-28. The animations are part of the app, and staff choose from them. Nothing can be uploaded.
+
+The menu is on the **Booth Screens** page, under the switch **Animations**. Each choice shows its movement in a small preview. The first value is the default and equals the animations that the owner approved.
+
+| Moment | Setting | Values |
+| --- | --- | --- |
+| Logo and start button appear | `ui.motion_start` | `fade`, `rise`, `zoom`, `none` |
+| Start button invites to tap | `ui.motion_button` | `glow`, `pulse`, `bounce`, `shine`, `none` |
+| Moving background of the start page | `ui.motion_scene` | `screen` (what the chosen screen brings), `snow`, `stars`, `confetti`, `bubbles`, `hearts`, `petals`, `none` |
+| Cards of the strip menu | `ui.motion_cards` | `rise`, `fade`, `slide`, `flip`, `none` |
+| Countdown number | `ui.motion_countdown` | `pop`, `fade`, `drop`, `flip`, `none` |
+| Moment of the photo | `ui.motion_photo` | `flash`, `frame` (a white frame that closes in), `circle` (soft shutter in cream), `none` |
+| Photo goes to the filmstrip | `ui.motion_filmstrip` | `glide`, `pop`, `none` |
+| Finished strip | `ui.motion_strip` | `slide`, `develop` (appears slowly like an instant photo), `unroll`, `none` |
+
+- **Sets:** four buttons fill in all choices at once: **Calm** (the default), **Playful**, **Elegant**, and **Simple**. A set only fills in the values. Changing one afterwards is shown as "Your own mix".
+- **The switch stays.** Off, or less motion set in the computer, wins over every choice and keeps the choices.
+- **Existing setting:** `ui.shutter_animation` off still means no effect at the moment of the photo.
+- **Unknown values** in the settings count as the default. The server writes the choices as `data-motion-*` on `<html>`.
+- **Rules for all of them:** only `transform` and `opacity` change. Nothing delays a tap, the countdown, the photo, or printing. Nothing moves near a QR code, over a face during the countdown, or on the start page after its rest time. No more than three flashes in one second. The logo moves as a whole and keeps its colors and shape.
+- `snow` and the others use the colors of the chosen screen and stay behind logo, texts, and buttons. They never appear on photos or strips.
+
 ## Contract: design files
 
 **Built for 1.3.0.** The [plan](roadmap-phases.md#designs-and-screens-as-files) has the reasons.

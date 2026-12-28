@@ -169,6 +169,7 @@ Asked for by the owner on 2026-12-28, together with the approval of the nine sea
 - **Limits:** a change of screens takes about 250 ms and never delays a tap, the countdown, or the capture. Nothing moves over the camera picture except the countdown and the filmstrip. Only `transform` and `opacity` are animated, and nothing keeps running on a hidden page. One setting turns all of it off, and so does the reduced motion setting of Windows.
 - The owner approves a video before the release.
 - **Owner:** `ui-theme-screens`.
+- **Animation menu:** staff choose the animation for each moment, or a set for all. Asked for by the owner on 2026-12-28. The [contract](workflow.md#contract-animation-menu) lists them.
 
 ## Phase 2c: recovery, privacy, and GIF (1.4.0)
 
