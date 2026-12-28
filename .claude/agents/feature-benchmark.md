@@ -29,7 +29,7 @@ Sulyap Talâ is replacing LumaBooth (dslrBooth) on its Windows Mini PC with this
 ## Benchmark categories
 
 1. **Capture and session flow:** Countdown customization, burst/boomerang/GIF modes, multi-shot retake per frame (not just full-strip reset), beauty/LUT filters, live overlay preview.
-2. **Layouts, branding, and output:** Declarative strip/4x6/collage templates, event logo/watermark/date stamps, QR/email/share-sheet handoff, print-ready DPI and bleed guides.
+2. **Layouts, branding, and output:** Declarative strip/4x6/collage templates, event logo/watermark/date stamps, QR handoff, print-ready DPI and bleed guides.
 3. **Reliability and kiosk operations:** Offline capture/scan queueing, camera hot-swap/fallback, Wake Lock, idle attract screen, PIN/gesture-locked operator menu, session auto-reset.
 4. **Event ops and compliance:** Guest consent/privacy notice, optional data-retention auto-purge, basic usage counters (shots/prints/pending queue).
 
@@ -41,7 +41,7 @@ Sulyap Talâ is replacing LumaBooth (dslrBooth) on its Windows Mini PC with this
    - **Impact** on real event reliability and guest experience
    - **Effort** in the existing PHP and jQuery app
    - **Owner agent** (`queue-resilience`, `camera-recovery`, `ui-theme-screens`, `print-imaging-hw`, `admin-customizer`, or `release-ci`)
-4. List features to **skip** for now with a brief reason. Features the fork already has, such as server-side DSLR capture and AI themes, are not skip items.
+4. List features to **skip** for now with a brief reason. Features the fork already has, such as server-side DSLR capture, are not skip items.
 
 ## Constraints
 

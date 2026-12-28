@@ -94,7 +94,7 @@ Today the app has a simpler selection of built-in layouts in a pop-up (`collage.
 - **A session** ends with Done, X, Start over, Delete, or an automatic return to the start. It does not end with a reload or **Retake**.
 - **Automatic print:** with `print.auto`, each strip prints once, without the filter that guests choose later.
 - **Print sheet:** 1200 x 1800 px at 300 DPI with two identical 600 x 1800 px strips. `PrintSheetUtility` is the only place that builds it, and prints are never repeated automatically.
-- **QR code:** opens the photo over the local Wi-Fi. The button appears only when `qr.address` gives phones an address they can open.
+- **QR code:** with **QR Download** on, the code beside the strip opens it with mobile data ([contract](#contract-qr-download-with-mobile-data)). Without it, the code opens the photo over the local Wi-Fi, and its button appears only when `qr.address` gives phones an address they can open.
 - **Done** returns to the start. **Filter** and **Retake** are smaller. **Delete** is set apart and asks first.
 - A standing line sends guests to the staff if no strip comes out, because the browser cannot see an empty paper tray.
 
@@ -111,7 +111,7 @@ Today the app has a simpler selection of built-in layouts in a pop-up (`collage.
 | Prints | Not queued | Never repeated. Staff print again from the staff panel. |
 
 - **Reload and navigation:** the booth asks the server first. If it does not answer, the page stays and shows a waiting screen.
-- **Staff panel:** restart or choose the camera, print one of the last strips again, send waiting items, reload, open the settings. It locks itself 10 minutes after the last action, or with **Lock**.
+- **Staff panel:** restart or choose the camera, print one of the last strips again, send waiting items, reload, change the paper counter, open the settings. It closes 2 minutes after the last action, or with **Lock**. The server ends the access after 10 minutes at the latest.
 - **Leaving the booth:** Alt+F4 on a keyboard, then **Booth Setup**.
 - **Updates:** only with **Update Booth**, never by themselves. The old version comes back if the new one does not work.
 
@@ -173,10 +173,12 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 | `slots[].rotation` | Optional, -180 to 180 degrees clockwise, default 0. Turns the photo inside its slot. With `cover`, it is enlarged until no corner is empty. |
 | `slots[].flip` | Optional: `none`, `horizontal`, `vertical`, or `both`. Applied after the camera setting `picture.flip`. |
 | `slots[].filter` | Optional, one of the filters of the app. This slot keeps it, even if guests choose another filter. |
+| `season` | Optional. When the design is offered, see [seasons](#contract-seasons). |
+| `dates` | Optional. Boxes for the date, see [date on the strip](#contract-date-on-the-strip). |
 
 - Unknown fields are refused, so typing mistakes are noticed. `strip.json` may have 64 KB and each picture 10 MB.
 - With an `overlay`, at least a tenth of each slot must be see-through.
-- If two designs share `group` and `shotCount`, only the first one by `id` is used.
+- If two designs share `group` and `shotCount`, only one is used. Only designs that are on for today count. Own designs come before seasonal ones, then the first `id` wins.
 - The first photo decides. The booth copies the design to `var/strips`, so changing or deleting it does not affect a strip that is being taken.
 - The settings for frame, background, placeholder, polaroid effect, and text do not change a design. Filters, flipping, and turning by 90 degrees do.
 - Drawing order: white canvas, then photos and template as `renderLayer` says. Nothing is ever drawn into the template file.
@@ -197,6 +199,9 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 - **Preview:** drawn by the real renderer with sample photos, plus a test print.
 - **Save:** checked by the same server code that reads the file. The admin login and CSRF token are required.
 - **Manage:** turn on or off, rename, duplicate, and delete after a question. A deleted design stays in `private/strips/.deleted` for 30 days. The built-in strip stays as the fallback and cannot be deleted.
+- **Seasonal designs:** turn a season or a single design on or off, change its dates, or copy it to change it.
+- **Date:** place the date of the visit on the strip.
+- **Files:** download a design as a ZIP or as a picture, upload it again, or replace only its picture. See [design files](#contract-design-files).
 - **Artwork:** an imported picture is never redrawn or recolored.
 
 ## Contract: QR download with mobile data
@@ -275,7 +280,7 @@ A design may have `dates`, a list with 1 entry for a `single-strip` and up to 2 
 ### Paper counter
 
 - One sheet is one 4x6 inch print, so one copy is one sheet with two strips.
-- It counts where `PrintManagerService` records a print, under the same lock. That covers guests, automatic prints, and staff reprints. A print that is taken back gives its sheets back.
+- It counts where `PrintManagerService` records a print, under the same lock. That covers guests, automatic prints, staff reprints, and test prints from Strip Designs. A print that is taken back gives its sheets back.
 - States: `off` (no number entered), `ok`, `low` (at or below the warning number), `empty` (0). It never goes below 0 and never stops a print. A problem with the counter never stops a print either.
 - Only an open staff panel or the admin can read or change it. Guests see nothing.
 - Resetting the print limit or the photos does not change it.
