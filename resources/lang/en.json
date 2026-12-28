@@ -1269,7 +1269,7 @@
   "staff_paper_ask_correct_note": "The booth counted %s sheets. One sheet makes two strips.",
   "staff_paper_ask_count": "How many sheets are in the printer now?",
   "staff_paper_ask_new": "How many sheets are in the printer with the new paper?",
-  "staff_paper_ask_note": "For new paper, the number is on the box. One sheet makes two strips.",
+  "staff_paper_ask_note": "For new paper, enter the number of 4x6 prints that the pack gives. One sheet makes two strips.",
   "staff_paper_ask_warning": "Warn when this many sheets are left",
   "staff_paper_ask_warning_note": "Now: %s. Then the lock on the start page gets a small dot.",
   "staff_paper_correct": "Correct the number",
