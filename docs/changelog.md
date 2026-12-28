@@ -24,6 +24,7 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 **Bugfixes**
 
+- **Update Booth** takes the ZIP with the newest version from **Downloads**. Before, it took the one with the newest file date, so it could miss a new version if an older ZIP was there, too.
 - Only the booth itself can raise the print limit with the remote button. Before, every device in the network could do it without a login.
 
 ## 1.4.0 (28.12.2026)

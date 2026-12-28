@@ -413,14 +413,32 @@ function Test-ApacheService {
     return [bool]$service
 }
 
-# Returns the ZIP in the bundle folder, or else the newest one in Downloads. A ZIP has no time zone, so files
-# that were unpacked can look older than earlier downloads.
+# Returns the ZIP in the bundle folder, or else the one with the newest version in Downloads. The date of a file
+# alone is not enough: a copied, synchronized, or unpacked file can look older than earlier downloads.
 function Find-BoothZip {
     $files = @(Find-File 'photobooth*.zip')
-    $file = @($files | Where-Object { $_.DirectoryName -ne $Downloads }) + $files | Select-Object -First 1
-    if ($file) {
-        return Read-BoothZip $file
+    $bundled = @($files | Where-Object { $_.DirectoryName -ne $Downloads })
+    if ($bundled.Count) {
+        return Read-BoothZip $bundled[0]
     }
+    if (-not $files.Count) {
+        return
+    }
+
+    $newest = Read-BoothZip $files[0]
+    foreach ($file in ($files | Select-Object -Skip 1)) {
+        try {
+            $version = Get-PackageVersion (Read-ZipText $file.FullName 'package.json')
+            if ((Compare-BoothVersion $version $newest.Version) -eq 1) {
+                $newest = Read-BoothZip $file
+            }
+        } catch {
+            # An old file that is damaged does not matter.
+            Write-Verbose "Skipped $($file.FullName): $_"
+        }
+    }
+
+    return $newest
 }
 
 # Checks the ZIP that has index.php at its top. GitHub puts test builds into a second ZIP.
