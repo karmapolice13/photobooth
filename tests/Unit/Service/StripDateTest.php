@@ -215,7 +215,8 @@ final class StripDateTest extends TestCase
         $dated = $service->validate(self::data(), 'a', $this->root);
         $moved = $service->validate(self::data(['dates' => [['y' => 1600] + self::DATE]]), 'a', $this->root);
         // Known to strips from before the date came
-        self::assertSame(substr(hash('sha256', (string) json_encode([$plain['slots'], null, 1, 'single-strip', 'overlay'])), 0, 16), $plain['version']);
+        $slots = array_map(static fn (array $slot): array => array_diff_key($slot, StripDesignService::SLOT_LINKS), $plain['slots']);
+        self::assertSame(substr(hash('sha256', (string) json_encode([$slots, null, 1, 'single-strip', 'overlay'])), 0, 16), $plain['version']);
         self::assertCount(3, array_unique([$plain['version'], $dated['version'], $moved['version']]));
         self::assertArrayNotHasKey('dates', StripDesignService::toData($plain, true));
         self::assertArrayNotHasKey('dates', StripDesignService::toLayout($plain));

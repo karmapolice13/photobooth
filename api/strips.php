@@ -12,12 +12,14 @@ use Photobooth\Service\DailySummaryService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\PaperCounterService;
 use Photobooth\Service\StripDesignEditorService;
+use Photobooth\Service\StripDesignService;
 use Photobooth\Utility\PrintSheetUtility;
 
 /*
  * The Strip Designs page of the admin panel. StripDesignEditorService does the work and checks everything.
  *
- * GET  list, get (id), download (id, only: "picture", or empty for the design file)
+ * GET  list, get (id), download (id, only: "picture", or empty for the design file,
+ *      version: "2" for a design file that booths before 1.4.0 can read)
  * POST import (file "template"), package (file "template"), propose (id, picture), suggest (picture, id),
  *      cut (picture, boxes, mode, radius, tolerance, id), preview (data, sheet), printed, save (data, token, keep),
  *      duplicate (id, name), enable (id, enabled, token), season (id, season, token),
@@ -30,6 +32,15 @@ use Photobooth\Utility\PrintSheetUtility;
  * Errors have "error" for the log and "reason" for the page: a constant of StripDesignException or
  * DesignPackageException, or login, csrf, method, request, upload_limit, upload_failed, or server. "detail" is the
  * name of the file in the ZIP that is the problem.
+ *
+ * "suggest", "import", "propose", and "cut" also say where the boxes come from: "source" is "holes", "frames" (the empty
+ * photo frames of Canva, which are not see-through yet), or null. Then "problem" is "none", "shape" (not sure),
+ * "crosses_cut", "too_many", or "jpg" (only a PNG is exact enough). "front" is "kept" if artwork in front of a frame
+ * stays there, "lost" if it would be cut off, or "none". "cutLine" of a picture is null or a line of the artwork near
+ * the cut: {"top": x, "bottom": x, "isStraight": bool, "isCentered": bool}. "cut" with the mode "frames" makes exactly
+ * the frames of Canva see-through. It needs no boxes.
+ *
+ * "preview" with "sheet" is for the printer: it has the correction of the printer and of "data".
  *
  * "download" answers with the file, and "preview" with a JPG. "printed" counts one test sheet that the page sent to
  * the printer. "counted" is false if it could not be counted.
@@ -101,7 +112,7 @@ try {
             $respond(['design' => $editor->get($text('id'))]);
             // no break
         case 'download':
-            $file = $editor->export($text('id'), $text('only') === 'picture');
+            $file = $editor->export($text('id'), $text('only') === 'picture', $text('version') === '2');
             header('Content-Type: ' . $file['type']);
             header('Content-Disposition: attachment; filename="' . $file['name'] . '"');
             header('Content-Length: ' . strlen($file['content']));
@@ -130,6 +141,9 @@ try {
             $respond($editor->suggestSlots($text('picture'), $text('id')));
             // no break
         case 'cut':
+            if ($text('mode') === 'frames') {
+                $respond(['picture' => $editor->cutFrames($text('picture'), $text('id'))]);
+            }
             $respond(['picture' => $editor->cutOut(
                 $text('picture'),
                 $json('boxes'),
@@ -140,9 +154,13 @@ try {
             )]);
             // no break
         case 'preview':
-            $image = $editor->renderPreview($json('data'));
+            $design = $json('data');
+            $image = $editor->renderPreview($design);
             if ($text('sheet') === '1') {
-                $image = PrintSheetUtility::create($image);
+                // As a guest would get it. The rest of the page shows pictures without the correction of the print.
+                /** @var array{offsetX: int, offsetY: int, bleedScale: int|float} $correction Checked by renderPreview() */
+                $correction = ($design['printCalibration'] ?? []) + StripDesignService::PRINT_CALIBRATION;
+                $image = PrintSheetUtility::create($image, PrintSheetUtility::getCorrection($config['print'], $correction));
             }
             header('Content-Type: image/jpeg');
             imagejpeg($image, null, $text('sheet') === '1' ? 100 : 90);

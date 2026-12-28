@@ -10,6 +10,7 @@ use Photobooth\Exception\StripDesignException;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\StripDesignEditorService;
 use Photobooth\Service\StripDesignService;
+use Photobooth\Tests\Unit\CanvaSheet;
 use Photobooth\Utility\DesignPackage;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\PrintSheetUtility;
@@ -267,11 +268,104 @@ final class StripDesignEditorServiceTest extends TestCase
             [[1, 48, 98, 504, 404], [2, 48, 898, 504, 404], [3, 498, 1498, 102, 204], [1, 648, 98, 204, 204], [2, 898, 103, 204, 204], [3, 648, 398, 504, 404], [4, 600, 1498, 102, 204]],
             array_map(static fn (array $slot): array => array_values(array_slice($slot, 0, 5)), $picture['slots'])
         );
-        self::assertSame(['shotCount' => 4, 'slots' => $picture['slots']], $this->editor()->suggestSlots($picture['name']));
+        self::assertSame(['shotCount' => 4, 'slots' => $picture['slots'], 'source' => 'holes', 'problem' => null, 'front' => 'none'], $this->editor()->suggestSlots($picture['name']));
 
         // A see-through edge around everything is no place for a photo.
         $picture = $this->editor()->importTemplate($this->saveTemplate('edge.png', 600, 1800, [[0, 0, 599, 9], [0, 1790, 599, 1799], [0, 0, 9, 1799], [590, 0, 599, 1799]]));
         self::assertSame(['underlay', 0, []], [$picture['renderLayer'], $picture['shotCount'], $picture['slots']]);
+    }
+
+    private function saveSheet(string $name, \GdImage $image): string
+    {
+        $file = $this->root . '/' . $name;
+        str_ends_with($name, 'png') ? imagepng($image, $file) : imagejpeg($image, $file, 80);
+
+        return $file;
+    }
+
+    public function testFramesOfCanvaBecomeLinkedBoxesAndHoles(): void
+    {
+        $sheet = CanvaSheet::draw();
+        // The line of the artwork stays where it is.
+        imagefilledrectangle($sheet, 604, 0, 605, 1799, 0xFFFFFF);
+        $editor = $this->editor();
+        $picture = $editor->importTemplate($this->saveSheet('canva.png', $sheet));
+
+        self::assertSame(['underlay', 'frames', null, 'none', 3], [$picture['renderLayer'], $picture['source'], $picture['problem'], $picture['front'], $picture['shotCount']]);
+        self::assertSame([1, 2, 3, 1, 2, 3], array_column($picture['slots'], 'index'));
+        self::assertSame(['left-1', 'left-2', 'left-3', 'right-1', 'right-2', 'right-3'], array_column($picture['slots'], 'id'));
+        self::assertSame(['right-1', 'right-2', 'right-3', 'left-1', 'left-2', 'left-3'], array_column($picture['slots'], 'linkedSlotId'));
+        foreach ($picture['slots'] as $number => $slot) {
+            // Each half keeps its own position.
+            self::assertEqualsWithDelta(CanvaSheet::FRAMES[$number], [$slot['x'], $slot['y'], $slot['w'], $slot['h']], 2);
+        }
+        self::assertNotNull($picture['cutLine']);
+        self::assertSame([true, false], [$picture['cutLine']['isStraight'], $picture['cutLine']['isCentered']]);
+
+        $cut = $editor->cutFrames($picture['name']);
+        self::assertSame(['overlay', 'holes', $picture['name']], [$cut['renderLayer'], $cut['source'], $cut['original']]);
+        self::assertSame(array_column($picture['slots'], 'linkedSlotId'), array_column($cut['slots'], 'linkedSlotId'));
+        self::assertFileExists($this->strips . '/.pictures/' . $picture['name']);
+        $holes = $editor->suggestSlots($cut['name']);
+        self::assertSame('holes', $holes['source']);
+        foreach ($holes['slots'] as $number => $slot) {
+            self::assertEqualsWithDelta(array_values(array_slice($cut['slots'][$number], 1, 4)), [$slot['x'], $slot['y'], $slot['w'], $slot['h']], 3);
+        }
+        self::assertRefused('no_area', fn (): array => $editor->cutFrames($cut['name']));
+
+        $saved = $editor->save(self::sheetData($cut['name'], ['name' => 'Canva', 'schemaVersion' => 3, 'shotCount' => 3, 'renderLayer' => 'overlay', 'slots' => $cut['slots']]));
+        self::assertSame(['left-1', 'right-1', 'left-2', 'right-2', 'left-3', 'right-3'], array_column($saved['data']['slots'] ?? [], 'id'));
+
+        // A JPG has other colors at the edges.
+        $picture = $editor->importTemplate($this->saveSheet('canva.jpg', CanvaSheet::draw()));
+        if ($picture['source'] === null) {
+            self::assertSame('jpg', $picture['problem']);
+        }
+    }
+
+    public function testHalvesWithOtherPlacesAreNotLinked(): void
+    {
+        $slots = $this->editor()->importTemplate($this->saveTemplate('other.png', 1200, 1800, [[50, 100, 549, 499], [650, 900, 1149, 1299]]))['slots'];
+        self::assertCount(2, $slots);
+        self::assertSame([], array_column($slots, 'linkedSlotId'));
+    }
+
+    public function testNewFieldsAreKeptAndOnlyWrittenIfTheyAreUsed(): void
+    {
+        $editor = $this->editor();
+        $picture = $editor->importTemplate($this->saveTemplate('sheet.png', 1200, 1800))['name'];
+        $read = fn (string $id): array => (array) json_decode((string) file_get_contents($this->strips . '/' . $id . '/strip.json'), true);
+
+        $plain = $editor->save(self::sheetData($picture, ['name' => 'Plain', 'schemaVersion' => 3, 'cutGuide' => ['safeZone' => 24], 'printCalibration' => ['offsetX' => 0, 'offsetY' => 0, 'bleedScale' => 100]]));
+        self::assertSame(2, $read($plain['id'])['schemaVersion'], 'The booth before can read it');
+        self::assertArrayNotHasKey('printCalibration', $read($plain['id']));
+        self::assertSame(['offsetX' => 0, 'offsetY' => 0, 'bleedScale' => 100], $plain['data']['printCalibration'] ?? null);
+
+        $slots = self::sheetData($picture)['slots'];
+        $left = array_key_first(array_filter($slots, static fn (array $slot): bool => $slot['x'] < 600 && $slot['index'] === 1));
+        $right = array_key_first(array_filter($slots, static fn (array $slot): bool => $slot['x'] >= 600 && $slot['index'] === 1));
+        $slots[$left] += ['id' => 'a', 'linkedSlotId' => 'b'];
+        $slots[$right] += ['id' => 'b', 'linkedSlotId' => 'a'];
+        $changes = ['name' => 'New', 'schemaVersion' => 3, 'slots' => $slots, 'cutGuide' => ['safeZone' => 40], 'printCalibration' => ['offsetX' => -5, 'offsetY' => 7, 'bleedScale' => 98.5]];
+        $new = $editor->save(self::sheetData($picture, $changes));
+        self::assertSame(3, $read($new['id'])['schemaVersion']);
+        self::assertSame($changes['printCalibration'], $read($new['id'])['printCalibration']);
+
+        $check = static function (?array $data) use ($changes): void {
+            self::assertNotNull($data);
+            self::assertSame([$changes['cutGuide'], $changes['printCalibration']], [$data['cutGuide'], $data['printCalibration']]);
+            self::assertEqualsCanonicalizing(['a', 'b'], array_values(array_filter(array_column($data['slots'], 'linkedSlotId'))));
+        };
+        $check($new['data']);
+        $check($editor->duplicate($new['id'])['data']);
+        $check($editor->readPackage($this->savePackage($editor->export($new['id'], false)['content']))['data']);
+        $check($editor->setEnabled($new['id'], false, $new['token'])['data']);
+
+        $old = DesignPackage::open($this->savePackage($editor->export($new['id'], false, true)['content']), 'strip.json', 2);
+        self::assertSame(2, $old->data['schemaVersion']);
+        self::assertSame([], array_column($old->data['slots'], 'id'));
+        self::assertArrayNotHasKey('cutGuide', $old->data);
+        self::assertArrayNotHasKey('printCalibration', $old->data);
     }
 
     public function testWholeBoxesAreCutOutOfACopy(): void
@@ -545,7 +639,7 @@ final class StripDesignEditorServiceTest extends TestCase
 
         // An old file stays version 1 until it is saved.
         $entry = $entries['test-3'];
-        self::assertSame([2, 'single-strip', 'overlay', 'overlay.png'], [$entry['data']['schemaVersion'] ?? null, $entry['data']['sheetMode'] ?? null, $entry['data']['renderLayer'] ?? null, $entry['data']['templateImage'] ?? null]);
+        self::assertSame([3, 'single-strip', 'overlay', 'overlay.png'], [$entry['data']['schemaVersion'] ?? null, $entry['data']['sheetMode'] ?? null, $entry['data']['renderLayer'] ?? null, $entry['data']['templateImage'] ?? null]);
         $entry = $editor->setEnabled('test-3', false, $entry['token']);
         self::assertSame([false, false, null], [$entry['enabled'], $entry['used'], $entry['reason']]);
         self::assertStringContainsString('"schemaVersion": 1', (string) file_get_contents($this->strips . '/test-3/strip.json'));
@@ -800,7 +894,7 @@ final class StripDesignEditorServiceTest extends TestCase
             'version 0' => [['schemaVersion' => 0], StripDesignException::INVALID],
             'other picture' => [['templateImage' => '../template.png'], DesignPackageException::MISSING_FILE],
             'no picture' => [['templateImage' => null], DesignPackageException::EXTRA_FILE],
-            'newer' => [['schemaVersion' => 3], DesignPackageException::NEWER],
+            'newer' => [['schemaVersion' => 4], DesignPackageException::NEWER],
         ];
     }
 
@@ -831,7 +925,7 @@ final class StripDesignEditorServiceTest extends TestCase
         // From Canva without a transparent background, and larger
         $upload = $read('template.png', $this->saveTemplate('full.png', 1200, 3600));
         self::assertTrue($upload['isCovered']);
-        self::assertSame([2, 'underlay'], [$upload['data']['schemaVersion'], $upload['data']['renderLayer']]);
+        self::assertSame([3, 'underlay'], [$upload['data']['schemaVersion'], $upload['data']['renderLayer']]);
         self::assertSame([600, 1800], array_slice((array) getimagesize($this->strips . '/.pictures/' . $upload['data']['templateImage']), 0, 2));
         self::assertSame('test-4', $this->editor()->save($upload['data'])['id']);
 
