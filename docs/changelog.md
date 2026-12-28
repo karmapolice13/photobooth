@@ -9,11 +9,7 @@ An updated FAQ can always be found at [localhost/faq](http://localhost/faq) (or 
 Please read the license notice [here](https://github.com/PhotoboothProject/photobooth/blob/dev/LICENSE_NOTICE).
 <hr>
 
-## 4.x development
-
-**Requirements**
-
-- Minimum PHP version is now 8.4.1 (@dependabot, @reloxx13).
+## 1.3.0 (28.12.2026)
 
 **Features**
 
@@ -21,19 +17,15 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - The result page shows the code for this download next to the strip, without a tap, and says when it is ready or comes later. The code is as large as the screen allows and always sharp. On small or upright screens, a large button opens it.
 - New page **QR Download** in the admin panel: a guide in simple steps, a test of the connection, a switch, and the waiting uploads, the last problem, the deleting rule, and the amount uploaded this month. It needs the admin login. See [QR download with mobile data](faq/windows-booth.md#qr-download-with-mobile-data).
 - The staff panel says why uploads wait and how many came too late this month.
-- Add your own strip designs as folders in `private/strips/`, each with its own artwork and 1 to 6 photos. The booth checks them, counts the photos, and leaves out broken designs. See [Strip designs](faq/custom-collage.md#strip-designs).
-- With more than one strip design, **Tap to start** and **Retake** ask guests for a design and, for designs of the same group, for the number of photos.
-- Strip designs can be whole 4x6 inch sheets with two different strips, use artwork without holes, show a photo in several places, and zoom, move, turn, flip, or filter it there. Designs from before still work. See [Strip designs](faq/custom-collage.md#strip-designs).
-- New page **Strip Designs** in the admin panel: import a PNG or JPG from Canva, place the photos by mouse or touch, adjust each photo, see the finished picture, and print a test sheet. Unsaved work is kept in the browser. See [Strip designs](faq/custom-collage.md#strip-designs).
 - Nine seasonal strip designs come with the app: three each for Christmas, Halloween, and summer, all with 3 or 4 photos. Turn on a season with one switch on the **Strip Designs** page, and guests see its designs only on its days, every year. Updates keep your choice. See [Seasonal designs](faq/custom-collage.md#seasonal-designs).
 - Strip designs are files now: download each design, also the seasonal ones, as a design file (ZIP) or only its picture, change it in a program such as Canva, and upload it again. **Replace picture** changes the artwork of your own design and keeps the places of the photos. The page shows every upload before it is saved, never overwrites a design without a question, keeps the old version of a replaced design for 30 days, and says which file in a ZIP is the problem. See [Download, change, and upload](faq/custom-collage.md#download-change-and-upload).
 - Nine seasonal looks for the guest screens: three each for Christmas, Halloween, and summer, matching the strip designs. The start page, the strip menu, the review, and the result page change. Pop-ups, the staff panel, and the QR code do not. The logo appears in cream on dark pages. They are off until you choose one. See [Booth screens](faq/windows-booth.md#booth-screens).
 - New page **Booth Screens** in the admin panel: choose the normal Sulyap Talâ screens or a seasonal look with one tap on its picture, look at it in large first, or let the booth change its look by date. The booth follows within half a minute on the start page, without a reload.
 - Own booth screens: download a seasonal look as a design file (ZIP), change its pictures in a program such as Canva, and upload it as your own screen, or make a new one from pictures on the **Booth Screens** page. Choose the colors, one of the logo versions or none, pictures for the start page, the strip menu, and the result, and up to six layers that move. The page shows every screen before it is saved, refuses colors that guests could not read, and keeps the old version of a replaced screen for 30 days. If the files of a screen are broken, guests see the normal screens. See [Your own screens](faq/windows-booth.md#your-own-screens).
-- One calm look for all pages of the owner, as on **Booth Screens**: the admin panel, the login, the debug panel, the file uploader, the layout generator, the disk usage, the manual, and the tests have a cream background, white cards, green switches, and the font Inter, which comes with the app. The Sulyap Talâ logo and a short version are at the top. A test build shows its full version with a tap.
+- One calm look for all pages of the owner, as on **Booth Screens**: the admin panel, the login, the debug panel, the file uploader, the layout generator, the disk usage, the manual, and the tests have a cream background, white cards, green switches, and the font Inter, which comes with the app. The Sulyap Talâ logo and the version number are at the top. A test build says "Test build" and shows its full version with a tap.
 - **Strip Designs**, **Booth Screens**, **QR Download**, and **Daily Summary** are together at the top of the menu in the admin panel and stay in sight while the sections scroll.
 - Search in the admin panel, above the menu. It finds settings by their name, their help text, and common words such as "wifi", "copies", or "paper", opens the section, and marks the setting. It also finds settings of another view and says how to show them. Settings for strips come before others that match equally well. Ctrl+K or / jumps to the search.
-- Clearer names in the admin panel: the section **Collage** is now **Strips and collages**, and its settings name both. **Loglevel** is **Details in the log files**, **Use Demo Images** is **Use sample pictures instead of the camera**, **Debug Panel** is **Show log files (Debug Panel)**, **Open Photobooth files uploader** is **Upload your own files**, and **Show disk space utilization** is **Show used disk space**. The search still finds the old names, and saved settings stay as they are.
+- Clearer names in the admin panel: the section **Collage** is now **Strips and collages**, and its settings name both. **Loglevel** is **Details in the log files**, **Use Demo Images** is **Use sample pictures instead of the camera**, **Debug Panel** is **Show log files (Debug Panel)**, **Open Photobooth files uploader** is **Upload your own files**, and **Show disk space utilization** is **Show used disk space**. **Shutter animation** is **Flash on the screen after each photo**, and the start screen is now called the start page everywhere. The search still finds the old names, and saved settings stay as they are.
 - Passwords and PINs in the settings are hidden while you type. The eye button there and on the login page shows and hides them.
 - Messages for guests while a strip is made no longer say "collage".
 - The switches of the admin panel can be reached with the Tab key, and the login says when the name or password is wrong. **Revert** on a changed switch no longer leaves an empty value.
@@ -41,20 +33,56 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - A short, soft white flash replaces the black and white shutter circle after each photo. It takes half as long. The setting **Flash on the screen after each photo** turns it off.
 - Print the date on the strips: in the **Strip Designs** editor, turn on **Show the date**, drag it to its place, and choose format, font, color, and alignment. It is the day of the first photo in the time zone of the booth, and a filter, a reprint, or midnight does not change it. It is off for all designs until staff turn it on. See [Date on the strip](faq/custom-collage.md#date-on-the-strip).
 - A test print from the **Strip Designs** page counts as one sheet in the paper counter and the daily summary, but not as a print of a guest.
-- The license of the Dosis font now comes with the app.
 - Every strip design can have dates, for example from 16 November to 6 January. The menu changes at midnight in the time zone of the booth, without a restart.
 - The **Strip Designs** page says how many designs guests see today, and that the menu appears from two designs on.
+- Paper counter in the staff panel: staff enter how many sheets are loaded, and every counted print subtracts its copies. A print that fails gives its sheets back. The counter warns at a chosen number and never stops a print. It is off until the first number is entered. While paper is low, the lock on the start page has a small dot, and guests never see a number. See [Paper counter](faq/windows-booth.md#paper-counter).
+- New page **Daily Summary** in the admin panel: finished strips, printed sheets, photos taken again, and the chosen designs of each day, with a CSV for Excel. It holds only numbers and names of designs, stays when photos are deleted, and is kept in `data/counts`, so updates and **Backup Booth** include it. See [Daily summary](faq/windows-booth.md#daily-summary).
+- The staff panel fits on small screens without scrolling, also while uploads wait. The last eight photos are in one row.
+
+## 1.2.0 (28.12.2026)
+
+**Features**
+
+- Strip designs can be whole 4x6 inch sheets with two different strips, use artwork without holes, show a photo in several places, and zoom, move, turn, flip, or filter it there. Designs from before still work. See [Strip designs](faq/custom-collage.md#strip-designs).
+- New page **Strip Designs** in the admin panel: import a PNG or JPG from Canva, place the photos by mouse or touch, adjust each photo, see the finished picture, and print a test sheet. Unsaved work is kept in the browser. See [Strip designs](faq/custom-collage.md#strip-designs).
 - Every setting in the admin panel has a **?** button that explains what it does, by mouse, touch, or keyboard. The explanation always stays inside the window, and many texts are clearer and name the value for the Windows booth. Other languages keep their texts until they are translated.
 - The cards of the strip designs show a 4x6 inch sheet as two strips with a gap, and all previews have the same height.
+- Removed AI styles, e-mail, Magic Greenscreen, and the green screen (chroma keying). Guests get their photos with the QR code. A booth with these settings keeps working. They stay in `config/my.config.inc.php` without effect, and your files stay in place. Custom scripts no longer get the photo style `chroma` or `$vars['isChroma']`.
+- The admin panel asks before you leave with unsaved changes: with the home button, a link in the menu, the back button of the browser, or when closing the tab.
+- The menu of the admin panel marks the section on the screen, also short sections and the last one. The back button of the browser leaves the page instead of going through all sections.
+- After saving, the admin panel lists the settings that were turned off because they need another setting, for example the logo without a picture.
+- Clear messages in the admin panel: a refused setting is shown and marked in red, deleting a theme, reboot, and shutdown ask first, and a failed reset, rebuild, theme import, or version check says so.
+- With an empty screensaver folder, guests stay on the start page, and the preview explains how to add pictures.
+- The admin panel names the setting when something cannot be saved, for example a login without a password or PIN, a PIN that does not have 4 digits, or a number field without a number. Nothing is saved until it is corrected.
+- The file uploader accepts names with spaces and special characters, videos for the screensaver, and TTF fonts. Files get a safe name, never replace other files, and every refused file shows the reason. The size and the number of files are checked before the upload starts.
+- The admin panel on Windows no longer shows the settings and buttons that only work on Linux: hardware buttons, USB sync, reboot, and shutdown. Stored values stay.
+- The Windows setup takes the time zone from Windows for a new booth. Existing settings stay.
+- Fixed the text color of the buttons on the online gallery page.
+
+**Bug fixes**
+
+- **Capture screenshot** stays on when another preview mode is chosen for a while, so the device cam takes photos again afterwards.
+- The screensaver folder can be written with backslashes or with its full path. A missing or empty folder no longer shows sample pictures, and the reason is in the log.
+- Save a photo rotation below 0, and an empty collage frame, which turns the frame off.
+
+## 4.x development
+
+Everything up to 1.1.0, together with the original Photobooth. AI, e-mail, and green screen in this list were removed in 1.2.0.
+
+**Requirements**
+
+- Minimum PHP version is now 8.4.1 (@dependabot, @reloxx13).
+
+**Features**
+
+- Add your own strip designs as folders in `private/strips/`, each with its own artwork and 1 to 6 photos. The booth checks them, counts the photos, and leaves out broken designs. See [Strip designs](faq/custom-collage.md#strip-designs).
+- With more than one strip design, **Tap to start** and **Retake** ask guests for a design and, for designs of the same group, for the number of photos.
 - Calmer guest screens in one booth font: a large **Tap to start** button under the logo, messages on a dark label at the edge of the live picture, **Looks good** and **Start over** on the photo review, and a result page with a large **Print** button. The result page has a plain background instead of the blurred photo, and buttons that are turned off leave no gap. Other languages show the new labels in English until they are translated.
 - Show the countdown as a ring in the corner, and the photos of a collage as a filmstrip along the lower edge.
 - Set a longer countdown before the first photo of a collage. Until it is set, all photos use the same countdown.
 - **Print automatically** now also works with filters. Each finished picture is printed once, without the filter that guests may choose afterwards.
 - Limit the prints of each guest. A session ends with **Done**, after canceling, or when the booth goes back to the start by itself, but not with a reload or **Retake**. Reprints from the staff panel do not count.
 - The print settings show how many prints were made. A reset sets the counter to 0, unlocks printing, and keeps the print list as `data/printed-<date>.csv`.
-- Paper counter in the staff panel: staff enter how many sheets are loaded, and every counted print subtracts its copies. A print that fails gives its sheets back. The counter warns at a chosen number and never stops a print. It is off until the first number is entered. While paper is low, the lock on the start page has a small dot, and guests never see a number. See [Paper counter](faq/windows-booth.md#paper-counter).
-- New page **Daily Summary** in the admin panel: finished strips, printed sheets, photos taken again, and the chosen designs of each day, with a CSV for Excel. It holds only numbers and names of designs, stays when photos are deleted, and is kept in `data/counts`, so updates and **Backup Booth** include it. See [Daily summary](faq/windows-booth.md#daily-summary).
-- The staff panel fits on small screens without scrolling, also while uploads wait. The last eight photos are in one row.
 - The server refuses more copies than allowed, and guests are only offered copies that the limits still allow. Parallel prints are counted correctly.
 - A print that fails before it reaches the printer no longer counts, and guests are asked to call the staff.
 - Fixed the print limit on Windows, which locked printing after the first print.
@@ -69,17 +97,7 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - **Update Booth** in this folder looks for a new release, compares its checksum, and installs it after a confirmation. Photos and settings stay, and the old version comes back if the new one does not work. `previous-booth.cmd` goes back one version. When there is nothing new, it names the folder where it looks for a ZIP.
 - The version check in the admin panel asks this fork and says so when there is no internet. Releases carry their real version number and a SHA-256 file.
 - Fixed `view.php` and `package-lock.json` missing from release packages. `view.php` is the page behind the QR code.
-- Removed AI styles, e-mail, Magic Greenscreen, and the green screen (chroma keying). Guests get their photos with the QR code. A booth with these settings keeps working. They stay in `config/my.config.inc.php` without effect, and your files stay in place. Custom scripts no longer get the photo style `chroma` or `$vars['isChroma']`.
 - Optional staff panel behind a PIN: tap the hidden corner of the start page six times to restart or choose the camera, print one of the last photos again, send waiting uploads, or reload the booth. Turn it on under **Admin → Login**.
-- The admin panel asks before you leave with unsaved changes: with the home button, a link in the menu, the back button of the browser, or when closing the tab.
-- The menu of the admin panel marks the section on the screen, also short sections and the last one. The back button of the browser leaves the page instead of going through all sections.
-- After saving, the admin panel lists the settings that were turned off because they need another setting, for example the logo without a picture.
-- Clear messages in the admin panel: a refused setting is shown and marked in red, deleting a theme, reboot, and shutdown ask first, and a failed reset, rebuild, theme import, or version check says so.
-- With an empty screensaver folder, guests stay on the start page, and the preview explains how to add pictures.
-- The admin panel names the setting when something cannot be saved, for example a login without a password or PIN, a PIN that does not have 4 digits, or a number field without a number. Nothing is saved until it is corrected.
-- The file uploader accepts names with spaces and special characters, videos for the screensaver, and TTF fonts. Files get a safe name, never replace other files, and every refused file shows the reason. The size and the number of files are checked before the upload starts.
-- The admin panel on Windows no longer shows the settings and buttons that only work on Linux: hardware buttons, USB sync, reboot, and shutdown. Stored values stay.
-- The Windows setup takes the time zone from Windows for a new booth. Existing settings stay.
 - Recover from a missing, busy, blocked or frozen device cam. Guests see what is wrong, and an unplugged camera continues by itself, also during a collage.
 - Choose the device cam of a booth on the preview test page.
 - Print 4x6 inch sheets at 300 DPI. Single 2x6 inch strips are printed twice per sheet for printers that cut them, and can use their own printer entry. The new layout `1x4-02` has even margins.
@@ -92,7 +110,6 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - Set the network address of the booth, so QR codes open on phones while the booth itself runs on `localhost`. The admin panel says when phones cannot open the code.
 - Optionally show a second QR code that lets guests join the Wi-Fi. The Wi-Fi name moved from **General** to **QR Code**.
 - Uploads wait in an outbox and are sent again when the internet is back. Guests no longer wait for them. The debug panel shows what is waiting.
-- Fixed the text color of the buttons on the online gallery page.
 - Process photos while the shutter animation plays, and process a continuous collage right after its last shot.
 - Returning to the start page reuses downloaded files. The reload button and key still download everything again.
 - The browser only receives the settings it needs. Commands, server paths, access rules, and FTP details stay on the server. Custom scripts that read them from `config` need to be adjusted.
@@ -130,9 +147,6 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 **Bug fixes**
 
-- **Capture screenshot** stays on when another preview mode is chosen for a while, so the device cam takes photos again afterwards.
-- The screensaver folder can be written with backslashes or with its full path. A missing or empty folder no longer shows sample pictures, and the reason is in the log.
-- Save a photo rotation below 0, and an empty collage frame, which turns the frame off.
 - Photobooth no longer ends up on a browser error page when it reloads while the server is unreachable. It shows a reconnecting message and continues once the server is back.
 - Restart when guests leave an unfinished collage. The time can be changed under **Admin → Strips and collages** (default 120 seconds, `0` = disabled).
 - Logs can no longer be opened in a browser. They moved from `var/log/*.log` to `var/log/*.log.php`, and existing logs are moved automatically. The debug panel shows them as before. Session tokens are no longer logged.

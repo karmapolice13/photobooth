@@ -10,7 +10,7 @@ The [roadmap](roadmap-phases.md) holds what the owner approved and wins where th
 - **The real booth is not tested.** The setup and one strip worked on a Windows laptop with its own webcam. Nothing has been tested on the Mini PC, the Canon EOS 2000D, or the HiTi P525L. This is the biggest open risk.
 - **LumaBooth is still ahead** in three points that matter for a strip shop: a finished product with vendor support, direct control of the camera with full-size photos, and a moving picture (GIF or MP4) from the strip photos. The last one is approved for 1.4.0.
 - **Three gaps in daily work remain:** a power cut loses the unfinished strip, guest photos stay until staff delete them, and the booth cannot see an empty or stopped printer. The first two are approved for 1.4.0.
-- **Being built for 1.3.0, not counted as present:** animations, a new admin look with search, and guest screens as files.
+- **New in 1.3.0 and counted as present:** animations, a new admin look with search, and guest screens as files.
 - **Cost:** LumaBooth for Windows is listed at $17 a month billed yearly (about $204 a year), or $49.99 month to month [1]. This fork has no licence fee. The optional QR download uses the owner's own storage account, which has a free monthly amount [21].
 
 ## Names and method
@@ -65,8 +65,8 @@ The [roadmap](roadmap-phases.md) holds what the owner approved and wins where th
 | Date on the strip | Yes [9] | **Present.** `dates` in the design, off by default | Yes |
 | Designs as files | Event sync online [2] | **Present.** ZIP or picture, down and up (`DesignPackage`) | Yes |
 | Seasonal guest screens | Screen editor [8] | **Present.** 9 looks, by hand or by date (`SeasonLookService`, `admin/screens/`), off by default | Yes |
-| Own guest screens as files | Screen editor [8] | **Being built** | - |
-| Animations between screens | Not confirmed | **Being built** | - |
+| Own guest screens as files | Screen editor [8] | **Present.** ZIP or pictures, up and down (`ScreenDesignService`, `admin/screens/`) | Yes |
+| Animations between screens | Not confirmed | **Present.** `ui.animations`, on by default (`_motion.scss`) | Yes |
 
 ### Print and limits
 
@@ -90,7 +90,7 @@ The [roadmap](roadmap-phases.md) holds what the owner approved and wins where th
 | Export for Excel | Not confirmed | **Present.** CSV | Yes |
 | Manage the booth from elsewhere | Online dashboard [2] | **Out of scope.** Needs an outside service | - |
 | Explained settings | Not confirmed | **Present.** A **?** for every setting | Yes |
-| Search in the settings, one look for all pages | Not confirmed | **Being built** | - |
+| Search in the settings, one look for all pages | Not confirmed | **Present.** `assets/js/admin/search.js` and `assets/sass/admin/_parts.scss` | Yes |
 
 ### Sharing
 
@@ -148,7 +148,7 @@ Effort: S is one small PR, M is one normal PR, L is several. Owners are listed i
 | # | Upgrade | Impact | Effort | Owner | Approval |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Run the [test plan](#before-opening-the-shop) on the Mini PC, Canon, and HiTi. It decides whether the booth can open. | High | S, no code | Booth owner. Defects go to `print-imaging-hw` or `camera-recovery`. | Approved |
-| 2 | Finish 1.3.0: animations, admin look with search, screens as files. Then check slow PCs and reduced motion. | Medium | L | `ui-theme-screens`, `admin-customizer`, then `release-ci` | Approved, being built |
+| 2 | Release 1.3.0. Animations, admin look with search, and screens as files are built. Check slow PCs and reduced motion. | Medium | L | `ui-theme-screens`, `admin-customizer`, then `release-ci` | Approved |
 | 3 | [Continue a strip after a crash](roadmap-phases.md#continue-after-a-crash) | High | M | `queue-resilience`, `ui-theme-screens` | Approved, after 1.3.0 |
 | 4 | [Photo cleanup](roadmap-phases.md#photo-cleanup) after N days. Must not delete strips that wait for upload. | High | M | `queue-resilience` | Approved, after 1.3.0 |
 

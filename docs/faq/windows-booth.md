@@ -116,7 +116,7 @@ The booth can count the sheets in the printer and warn staff before the paper ru
 
 ## Daily summary
 
-**Daily Summary** below **Print** in the admin panel shows the finished strips, printed sheets, photos taken again, and most chosen designs of today, the last 7 or 30 days, or your own dates.
+**Daily Summary** at the top of the menu in the admin panel shows the finished strips, printed sheets, photos taken again, and most chosen designs of today, the last 7 or 30 days, or your own dates.
 
 - **Save for Excel** downloads the days as a CSV file.
 - **Delete** removes the counts of the days on the screen after a question. Photos and the paper counter stay.
@@ -128,7 +128,7 @@ The booth can count the sheets in the printer and warn staff before the paper ru
 Guests scan one code on the result page and open their strip with their own mobile data. They do not join your Wi-Fi. The booth uploads each finished strip to a private storage, a Cloudflare R2 bucket in your own account. Photos and prints never wait for it.
 
 1. Turn on the admin login under **Login**. Without it, everyone in your Wi-Fi could change the storage.
-2. In the admin panel, open **QR Download** below **QR Code** and follow the steps there. You need about 15 minutes, an e-mail address, and maybe a payment card. 10 GB are free, which is enough for thousands of strips.
+2. In the admin panel, open **QR Download** at the top of the menu and follow the steps there. You need about 15 minutes, an e-mail address, and maybe a payment card. 10 GB are free, which is enough for thousands of strips.
 3. Paste the account ID, the name of the bucket, and both keys. Choose **Save**, then **Test connection**.
 4. Take a strip and scan the code with a phone whose Wi-Fi is off.
 
@@ -211,7 +211,7 @@ About the dates:
 What stays the same:
 
 - Pop-ups, the PIN page, and the staff panel keep their normal colors, and nothing is drawn on the camera picture or the QR code. The label of the countdown takes the color of the look.
-- The seasonal looks are not shown while the camera picture is behind the start page (*Use preview from device cam as background*).
+- Seasonal looks and your own screens are not shown while the camera picture is behind the start page (*Use preview from device cam as background*).
 - Your own logo gets a white card on the dark looks, so it stays readable.
 
 ### Your own screens
@@ -226,9 +226,9 @@ On **Booth Screens**, make a screen from your own pictures, for example for a fi
 What a screen can have:
 
 - **Colors** for the background, the text, the button, and the text on the button. Text that guests could not read cannot be saved. The page says which color to change.
-- **The logo** in its original colors, in cream for dark pictures, or no logo. The logo itself always stays the same.
+- **The logo** in its original colors, in cream, in cream and gold, or in cream and orange for dark pictures, or no logo. Its shape always stays the same.
 - **Pictures** for the start page, the strip menu, and the result. The photo review shows only the background color.
-- **Up to six moving layers** on the start page: PNG pictures with a see-through background, in the full size of the page. They can twinkle, fall, sway, drift, or move like waves. The **Animations** switch turns the motion off.
+- **Up to six moving layers** on the start page: PNG pictures with a see-through background, in the full size of the page. They can twinkle, fall, swing, float, or move like waves. The **Animations** switch turns the motion off.
 
 Good to know:
 
@@ -253,7 +253,7 @@ Turn it off if the screen stutters. If nothing moves although the switch is on, 
 
 Open the folder **Sulyap Talâ Booth** on the desktop and double-click **Update Booth**. It shows the installed and the new version and asks before it installs anything. Photos and settings stay, and the old version comes back if the new one does not work. The booth never updates by itself, and it needs the internet only for this step.
 
-`C:\photobooth\previous-booth.cmd` goes back to the version before the last update. The [setup README](https://github.com/karmapolice13/photobooth/blob/claude/festive-galileo-601v3q/resources/windows/README.md#update) has all steps.
+`C:\photobooth\previous-booth.cmd` goes back to the version before the last update. The [setup README](https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md#update) has all steps.
 
 The setup and one strip work on a Windows laptop with its own webcam. The Mini PC, the Canon, the HiTi, and the updater are not tested on Windows yet.
 

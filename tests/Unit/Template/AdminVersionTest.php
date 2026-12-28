@@ -19,7 +19,7 @@ final class AdminVersionTest extends TestCase
         foreach ([LanguageService::class, ApplicationService::class] as $class) {
             $this->previous[$class] = $GLOBALS[$class] ?? null;
         }
-        $texts = ['admin_version' => 'Version %s', 'admin_test_build_of' => 'Test build of %s', 'admin_test_build' => 'Test build'];
+        $texts = ['admin_version' => 'Version %s', 'admin_test_build' => 'Test build'];
         $language = $this->createStub(LanguageService::class);
         $language->method('translate')->willReturnCallback(static fn (string $id): string => $texts[$id] ?? $id);
         $GLOBALS[LanguageService::class] = $language;
@@ -39,7 +39,7 @@ final class AdminVersionTest extends TestCase
     public function testVersionIsShort(): void
     {
         self::assertSame('Version 1.3.0', getVersionLabel('1.3.0'));
-        self::assertSame('Test build of 1.1.1', getVersionLabel('1.1.1-HEAD-SNAPSHOT.20261228031839855'));
+        self::assertSame('Test build', getVersionLabel('1.1.1-HEAD-SNAPSHOT.20261228031839855'));
         self::assertSame('Test build', getVersionLabel('3f2a1bc-dev 2026-12-28'));
         self::assertSame('Test build', getVersionLabel('unknown'));
     }
@@ -48,7 +48,7 @@ final class AdminVersionTest extends TestCase
     {
         $this->useVersion('1.1.1-HEAD-SNAPSHOT.20261228031839855');
         $html = getVersionInfo();
-        self::assertSame(1, preg_match('~<button type="button" class="adminVersion" popovertarget="([^"]+)" title="1\.1\.1-HEAD-SNAPSHOT\.20261228031839855">Test build of 1\.1\.1</button>~', $html, $matches), $html);
+        self::assertSame(1, preg_match('~<button type="button" class="adminVersion" popovertarget="([^"]+)" title="1\.1\.1-HEAD-SNAPSHOT\.20261228031839855">Test build</button>~', $html, $matches), $html);
         self::assertMatchesRegularExpression('~<div id="' . ($matches[1] ?? '') . '" [^>]*popover>.*SNAPSHOT~s', $html);
         self::assertStringNotContainsString('id="' . ($matches[1] ?? '') . '"', getVersionInfo());
 

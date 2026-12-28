@@ -71,7 +71,16 @@
         const sections = [
             // Before the strips and hidden or not listed for the word, but found after them
             ['fonts', 'Fonts', '', [['countdown_sounds', 'Countdown sounds', '', 'expert'], ['countdown_font', 'Countdown font', '', ''], ['countdown_color', 'Countdown color', '', '']]],
-            ['general', 'General', '', [['adminpanel_view', 'Admin Options', 'How many settings you see.', '']]],
+            [
+                'general',
+                'General',
+                '',
+                [
+                    ['adminpanel_view', 'Admin Options', 'How many settings you see.', ''],
+                    ['start_screen_title', 'Start page (title)', '', ''],
+                    ['files_upload', 'Upload your own files', '', '']
+                ]
+            ],
             [
                 'collage',
                 'Strips and collages',
@@ -94,6 +103,7 @@
                 ]
             ],
             ['qr', 'QR code', '', [['webserver_wifi_password', 'Wi-Fi password', 'For <b>guests</b>.', '']]],
+            ['userinterface', 'User interface', '', [['ui_shutter_animation', 'Flash on the screen after each photo', '', '']]],
             ['video', 'Video', 'hidden', [['video_enabled', 'Allow short videos', 'Films.', 'expert experimental']]]
         ].concat(Array.from({ length: 12 }, (_, i) => ['more' + i, 'More ' + i, '', []]));
         document.getElementById('content').innerHTML = sections
@@ -185,7 +195,14 @@
                     ['wifi passwords', 'Wi-Fi password'],
                     ['print', 'Print'],
                     ['collage', 'Strips and collages'],
-                    ['strip', 'Strip Designs']
+                    ['strip', 'Strip Designs'],
+                    ['canva', 'Strip Designs'],
+                    ['snow', 'Booth Screens'],
+                    ['own screen', 'Booth Screens'],
+                    // Names from before 1.3.0
+                    ['shutter animation', 'Flash on the screen after each photo'],
+                    ['start screen (title)', 'Start page (title)'],
+                    ['Open Photobooth files uploader', 'Upload your own files']
                 ]) {
                     names = type(word);
                     check(names[0] === name, `${word}: ${names.join()}`);

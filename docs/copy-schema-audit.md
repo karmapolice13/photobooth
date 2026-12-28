@@ -5,7 +5,7 @@ Texts, settings, and guides compared with the code. Second audit, 2026-12-28, at
 | Result | Findings |
 | --- | ---: |
 | First audit: closed | 47 of 47, one with a small rest that is deferred |
-| New, open | 20 |
+| New, closed | 20 of 20 |
 | New, deferred | 3 |
 
 ## First audit
@@ -18,13 +18,13 @@ Checked again in the current code.
 | U17 | Closed, rest deferred | The unused texts are gone from `en.json`, and `ui.rounded_corners` is removed. `login_invalid` is used again. Other languages still have some of the old keys. They are never shown, so they can go with the next translation update. |
 | R1 | Closed | The release and package workflows build the offline FAQ fresh. The build was tried here with the same version and `--strict`, without a warning, and the old AI page is gone. The copy in the repository stays old until the next merge into `dev`. |
 | R2 to R15 | Closed | |
-| M1 to M11 | Closed | M10 needs an addition for the new screen files, see N16 |
+| M1 to M11 | Closed | M10 got an addition for the new screen files, see N16 |
 | P1, P2 | Closed | |
-| O1, O2 | Closed | O2 has new lines that are out of date, see N17 |
+| O1, O2 | Closed | O2 had new lines that were out of date, see N17 |
 
 ## New findings
 
-What misleads staff most comes first in each group. All of them are open.
+What misleads staff most comes first in each group. **All of them are closed.** Line numbers and problems are those of `77190f7`, before the fixes.
 
 ### ui-theme-screens and admin-customizer
 
@@ -36,7 +36,7 @@ What misleads staff most comes first in each group. All of them are open.
 | N4 | `en.json:807` `manual:userinterface:ui_shutter_animation` | The flash also needs the switch **Animations** (`api.shutter.play` in `assets/js/core.js`) | "Shows a short, soft white flash when a photo was taken. It appears only while Animations is on, on the page Booth Screens." |
 | N5 | `en.json:1193` `screens:animations_text` | Does not say that the flash goes off, too | Last sentence: "The booth is then the same without movement and without the white flash after a photo." |
 | N6 | `en.json:746` `manual:userinterface:booth_screens` | Own screens and animations are missing | "Choose the look of the screens that guests see: the normal Sulyap Talâ screens, a look for Christmas, Halloween, or summer, or a screen of your own. You can also turn the animations on or off there." |
-| N7 | `admin/helper/brand.php:8`, `:22` | A test build after 1.2.0 is named 1.2.1 by `git-tag-version`, so the admin panel says "Test build of 1.2.1", not 1.3.0. The comment names 1.3.0. | Comment: `"1.2.1-HEAD-SNAPSHOT.20261228031839855"`. Show only "Test build" for every snapshot, or tell the owner that the number is right only in the release. |
+| N7 | `admin/helper/brand.php:8`, `:22` | A test build after 1.2.0 is named 1.2.1 by `git-tag-version`, so the admin panel says "Test build of 1.2.1", not 1.3.0. The comment names 1.3.0. | Comment: `"1.2.1-HEAD-SNAPSHOT.20261228031839855"`. Show only "Test build". The full version stays one tap away. |
 
 ### docs/changelog.md
 
@@ -44,7 +44,7 @@ The heading `## 4.x development` (`:12`) mixes 1.3.0, 1.2.0, and the original pr
 
 | # | Line | Problem | New text |
 | ---: | --- | --- | --- |
-| N8 | `:12` | No heading for 1.3.0 or 1.2.0, so a shop owner cannot see what is new | Add `## 1.3.0` above it with lines 20 to 23, 28 to 46, and 55 to 57. They are exactly what came after `v1.2.0`. Everything else is older. |
+| N8 | `:12` | No heading for 1.3.0 or 1.2.0, so a shop owner cannot see what is new | Sections for 1.3.0 and 1.2.0 with their date, split by what the tags `v1.1.0` and `v1.2.0` contain. Everything older stays below. |
 | N9 | `:105-109`, `:110`, `:113`, `:115` | They announce AI themes, an AI button, e-mail, keying backgrounds, chroma capture, and Rembg. Line 72 says that these are removed. | Keep them under `## 4.x development` with one sentence below the heading: "AI, e-mail, and green screen in this list were removed in 1.2.0." |
 | N10 | `:33` | "The Sulyap Talâ logo and a short version are at the top." | "The Sulyap Talâ logo and the version number are at the top." |
 | N11 | `:36` | "The search still finds the old names" is only true after N1. **Shutter animation** and "start screen" are not in the list of new names. | Before "The search": "**Shutter animation** is **Flash on the screen after each photo**, and the start screen is now called the start page everywhere." |
@@ -68,7 +68,7 @@ Otherwise the entries for 1.3.0 are complete and agree with the code and with ea
 | N17 | `feature-benchmark` | `docs/feature-benchmark.md:13`, `:68`, `:69`, `:93`, `:151` | Screens as files, animations, search, and the shared look are "Being built" | "Present" |
 | N18 | `release-ci` | `docs/faq/windows-booth.md:119`, `:131` | The pages are at the top of the menu, not "below **Print**" or "below **QR Code**" | "**Daily Summary** at the top of the menu in the admin panel shows ..." and "In the admin panel, open **QR Download** at the top of the menu and follow the steps there." |
 | N19 | `release-ci` | `docs/faq/windows-booth.md:214`, `:229`, `:231` | Own screens are hidden behind the camera, too. The page offers four logo versions. "sway" and "drift" are called "Swing" and "Float" there. | `:214`: "Seasonal looks and your own screens are not shown while ..." `:229`: "**The logo** in its original colors, in cream, in cream and gold, or in cream and orange for dark pictures, or no logo. Its shape always stays the same." `:231`: "They can twinkle, fall, swing, float, or move like waves." |
-| N20 | `release-ci` | `docs/faq/windows-booth.md:256`, `docs/install/windows-kiosk-setup.md:16`, `:20`, `:198`, `:396` | Links go to the working branch `claude/festive-galileo-601v3q` and break when it is deleted | `dev` instead of the branch name, once 1.3.0 is merged |
+| N20 | `release-ci` | `docs/faq/windows-booth.md:256`, `docs/install/windows-kiosk-setup.md:16`, `:20`, `:198`, `:396` | Links go to the working branch `claude/festive-galileo-601v3q` and break when it is deleted | `dev` instead of the branch name. The links show the new state once 1.3.0 is merged. |
 
 ## Deferred
 
