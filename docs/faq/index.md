@@ -53,7 +53,7 @@ Turn on **Staff panel** under **Admin → Login** and set a **Staff PIN** with 4
 Staff can restart or choose the device camera, print one of the last eight photos again, count the paper, send waiting uploads at once, and reload the booth. The PIN does not open the admin panel, but **Settings** leads to the login page, so also turn on **Login enabled** with a password.
 
 - The [paper counter](windows-booth.md#paper-counter) shows how many sheets are left. The lock gets a small dot when the paper runs low.
-- The hidden corner is set with **Admin Shortcut position** under **Admin → Frontpage**. **Show Admin Shortcut** must be on. The lock does not need these settings.
+- The hidden corner is set with **Admin Shortcut position** under **Admin → Frontpage**. While the lock is shown, **Show Admin Shortcut** (in *Expert View*) must be on for the corner. If you hide the lock on the page **Booth Screens**, the corner always works.
 - The panel closes after two minutes without a touch. The PIN prompt closes after 30 seconds.
 - After ten wrong PINs, a device has to wait up to five minutes. To reset this at once, delete `var/run/staff_attempts.php`.
 

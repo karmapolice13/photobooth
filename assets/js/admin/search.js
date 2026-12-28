@@ -120,6 +120,8 @@ const ADMIN_SEARCH_WORDS = [
         'delete erase clean clear remove reset',
         ['reset:reset_remove_media', 'reset:reset_button', 'print:print_reset_count', 'pictures:picture_allow_delete']
     ],
+    ['gif moving picture animation', ['page/download']],
+    ['crash power cut continue unfinished resume', ['collage:collage_resume_minutes']],
     ['usb stick drive backup', ['synctodrive:synctodrive_enabled', 'synctodrive:synctodrive_target']],
     ['advanced expert basic hidden more', ['general:adminpanel_view']]
 ];

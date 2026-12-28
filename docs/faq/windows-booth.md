@@ -165,10 +165,10 @@ The booth can count the sheets in the printer and warn staff before the paper ru
 
 - Strips, photos, videos, and GIFs go with all copies and their places in the gallery. Designs, screens, your own pictures, settings, counts, and logs stay.
 - Backups stay and can hold photos of guests. Delete old backups yourself.
-- Strips online have their own number of days under **QR Download**. A strip that waits for its upload stays until it is sent or dropped.
+- Strips online have their own number of days under **QR Download**. A strip that waits for its upload stays until it is sent or dropped. Copies on your own FTP server are deleted only if deleting is turned on in the FTP settings.
 - Photos in use stay for now, for example if they were printed within the last day. A file that Windows holds open is tried again after an hour.
 - If the booth was off for more than two days, or its date jumped, photos stay longer. The page then asks if the date is right. One tap on **The date is right** and the normal question end this.
-- After a backup is copied back, or if the settings were changed in another way, nothing is deleted until you turn it on again on this page. Photos that come back while it is on get the full number of days again.
+- On another computer, or if a backup or another change brings a different number of days, nothing is deleted until you turn it on again on this page. On the same computer with the same number of days, the cleanup goes on after a backup is copied back. Photos that come back while it is on get the full number of days again.
 - The booth knows photos of guests by their names, for example `20261228_153000.jpg`. Do not keep your own pictures with such names in `data/images`.
 
 ## QR download with mobile data
@@ -205,7 +205,7 @@ The page that the QR code opens also has a small moving picture (GIF) of the str
 - It has the photos as they are on the strip, with the filter that the guest chose, but without the frame. It cannot be printed. A strip with one photo has none.
 - It is deleted together with its strip, on the booth and online.
 - **Moving picture (GIF)** on the **QR Download** page turns it off for new strips. Strips from before the update stay as they are.
-- If the booth cannot make it, guests still get their strip, and the reason is in the log of the outbox. This happens, for example, if the single photos were deleted before the internet came back.
+- If the booth cannot make it, guests still get their strip, and the reason is in the log of the outbox. This happens, for example, if the single photos were deleted before the internet came back. If **Keep original images in tmp folder** and **Add the single photos of strips and collages to the gallery** are both off, there is no moving picture.
 
 ## QR codes without internet
 
@@ -268,7 +268,7 @@ The seconds begin when the camera picture is visible, or after 5 seconds without
 After a crash, a power cut, or a reload, the start page asks: "Continue your strip? 2 of 4 photos are taken."
 
 - **Continue** takes the next photo, or shows all photos if none is missing.
-- **Start again** deletes these photos. The same happens if nobody answers within 30 seconds. While **Keep original images in tmp folder** is on, they are moved to `data/tmp/deleted` instead, like other deleted photos.
+- **Start again** throws the strip away. The same happens if nobody answers within 30 seconds. Its photos are moved to `data/tmp/deleted`, like other deleted photos. They are deleted at once only if **Keep original images in tmp folder** is off. It is on from the start, and visible in *Expert View*.
 - The question ends 5 minutes after the last photo. Change this under **Strips and collages**, **Continue a strip or collage after a crash for**. 0 turns it off.
 - There is no question if the design was changed or turned off, or if the clock of the computer went back.
 - The lock for staff works while the question is open. **Reload** in the staff panel keeps the question.

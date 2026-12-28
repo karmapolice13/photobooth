@@ -423,7 +423,7 @@ return [
             'value' => $config['ui']['admin_shortcut'],
         ],
         'ui_admin_shortcut_position' => [
-            'view' => 'expert',
+            'view' => 'basic',
             'type' => 'select',
             'name' => 'ui[admin_shortcut_position]',
             'value' => $config['ui']['admin_shortcut_position'],

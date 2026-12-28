@@ -24,7 +24,7 @@ The guest flow stays the same at events. Everything must work there without inte
 | Own guest screens | Built for 1.3.0: **Booth Screens** |
 | Limit of prints for the event and for each guest | Built: `print.limit`, `print.session_limit` |
 | Number of strips and prints | Built for 1.3.0: **Daily Summary**, by day. For each event: approved for 1.5.0 |
-| Buttons on the start page for the event | Approved for 1.4.0: [start page switches](#contract-start-page-switches) |
+| Buttons on the start page for the event | Built for 1.4.0: [start page switches](#contract-start-page-switches) |
 | Photos of the event for its guests or its host | Approved for 1.5.0: copy on a USB stick for the host. Later, if needed: gallery in the booth's Wi-Fi |
 | One step to change between shop and event, and back | Approved for 1.5.0: [event mode](roadmap-phases.md#event-mode) |
 
@@ -44,6 +44,7 @@ IDLE ──tap──> SELECT ──design chosen──> CAPTURE ──last photo
 | --- | --- | --- | --- |
 | Idle | Built | Tap to start | Attract picture after `screensaver.timeout_minutes` (3) |
 | Select | Built | A design, or X | `collage.idle_timeout` (120 s) |
+| Get ready | Built | Start now, or Back | Countdown after `collage.ready_seconds` (15 s). At 0, start page after 60 s |
 | Capture | Built | Last photo, or X | `collage.idle_timeout` while the camera is missing or a question is open |
 | Review | Built | Looks good, Start over, or one photo | Continues after `collage.review_time` (20 s) |
 | Process | Built | Strip is ready, or an error | None, the server always answers or the request fails |
@@ -55,9 +56,9 @@ Values in brackets are the defaults.
 
 **Built**
 
-- Cream background, unchanged Sulyap Talâ logo, and one large **Tap to start** button.
+- Cream background, unchanged Sulyap Talâ logo, and one large **Tap to start** button, or two buttons if single photos are on, too.
 - After 3 minutes the attract picture appears: the whole brand banner with the opening hours, Tuesday to Sunday, 12PM to 7PM. The hours are part of the artwork. A tap returns to the start.
-- Staff enter through a small, quiet lock in the corner, or six taps on the hidden corner. Both ask for the staff PIN and exist only while `login.staff_panel` is on.
+- Staff enter through a small, quiet lock in the corner, or six taps on the hidden corner. Both ask for the staff PIN while `login.staff_panel` is on. The lock can be hidden, see [start page switches](#contract-start-page-switches).
 - The camera closes 3 minutes after the last photo.
 
 ## 2. Strip design and number of photos
@@ -66,7 +67,7 @@ Values in brackets are the defaults.
 
 - **Tap to start** opens cards. Each has a preview, a name, and the number of photos.
 - Designs with the same `group` share one card. After the tap, guests choose the number of photos, for example 3 or 4. If all designs are in one group, this question comes first.
-- **Only one design is on:** this state is skipped, and capture starts at once.
+- **Only one design is on:** this state is skipped, and the [get ready page](#contract-get-ready-page) opens. If that page is off, capture starts at once.
 - **No design is on, or none is valid:** the booth uses `collage.layout`, today `1x4-02` with 4 photos. A broken design is left out and logged. It never stops the booth.
 - **X** and `collage.idle_timeout` return to the start.
 - **Retake** on the result page opens this state again.
@@ -212,7 +213,7 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 
 - **Import:** PNG or JPG in the shape of a strip (1:3) or a sheet (2:3). Up to 40 MB and 40 megapixels. Larger sizes are scaled down, smaller ones are refused. The sides may differ from the exact shape by 2%, and the picture is then stretched to fit. The page suggests `single-strip` or `two-up-sheet` from the shape, and `overlay` or `underlay` from the transparency. Pictures of another shape, such as a poster that shows strips, are refused with a clear reason.
 - **Place photos:** drag and resize boxes on the template by touch or mouse, or type X, Y, W, and H. Snap, reset, and a suggestion from the see-through areas.
-- **Twin strips:** a switch keeps both halves of a sheet the same: position, photo number, and photo settings. Turned off, each half is edited on its own.
+- **Two strips on a sheet:** places are linked across the halves (`linkedSlotId`), see [Canva sheets](#contract-canva-sheets-and-print-alignment). Without links, each half is edited on its own.
 - **Order:** each box shows its photo number, and staff can change or swap them.
 - **Each photo:** fit, zoom, pan, rotation, flip, and filter, with a sample photo.
 - **Cut out photo areas:** an optional helper for a template without holes. It makes the boxes, or a plain-colored area inside them, see-through and saves the result as a new file. The imported picture stays as it is.
@@ -463,7 +464,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 - **Groups:** settings that belong together stand together under a small heading, for example the title of the start page with its switch, the subtitle with its switch, and the details in the log files with the button of the Debug Panel. A setting without a group stays visible at the end of its section, so nothing can get lost.
 - **Help:** a short gray text below the name instead of the round **?** button. The switch **Show descriptions** at the top turns all of them on or off and is remembered on this computer. Long texts show their first sentence and **More**. A screen reader gets the text with the control, also when it is hidden.
 - **THEME** stays as a small, quiet mark beside the name.
-- **Menu:** two parts with headings, **Booth tools** (Strip Designs, Booth Screens, QR Download, Daily Summary, and later pages of the owner) and **Settings** (all sections). Only one entry is marked as active, and it follows while the page scrolls. The search works as before and finds old names, too.
+- **Menu:** two parts with headings, **Booth tools** (Strip Designs, Print Alignment, Booth Screens, QR Download, Daily Summary, Photo Cleanup, and later pages of the owner) and **Settings** (all sections). Only one entry is marked as active, and it follows while the page scrolls. The search works as before and finds old names, too.
 - **Footer:** **Discard changes** and **Save** stay at the bottom. It says how many settings are changed and not saved yet. Leaving the page with changes asks first.
 - **Unchanged:** the names of the settings in the files, saved values, `api/admin.php`, saving, resetting, themes, the views (Basic, Advanced, Expert), and the logo.
 - Touch targets have at least 44 x 44 px, everything can be reached with the keyboard, and texts keep their contrast.
