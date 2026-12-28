@@ -498,6 +498,165 @@
   }
 }
 
+// The switches of the start page beside a small picture of it. start-menu.js builds them.
+.start-menu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  gap: 1rem 1.5rem;
+  align-items: start;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+
+  @media (max-width: 899px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  > .qr-note {
+    grid-column: 1 / -1;
+  }
+
+  // First on narrow screens, so the picture stays near the switches
+  &__side {
+    margin: 0;
+
+    @media (min-width: 900px) {
+      position: sticky;
+      top: 1rem;
+      grid-area: 1 / 2;
+    }
+  }
+
+  figcaption {
+    padding-top: 0.375rem;
+    color: var(--quiet);
+    text-align: center;
+  }
+
+  &__row {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 0;
+
+    + .start-menu__row {
+      border-top: 1px solid var(--line);
+    }
+
+    &:first-child {
+      padding-top: 0;
+    }
+
+    h3 {
+      font-size: 1.0625rem;
+      font-weight: 700;
+    }
+
+    p {
+      color: var(--quiet);
+      font-size: 0.9375rem;
+    }
+
+    .start-menu__hint {
+      margin-top: 0.25rem;
+      color: var(--text);
+    }
+
+    .qr-switch {
+      flex: none;
+
+      // It stays in sight, and the hint says why it cannot be changed.
+      &:disabled {
+        display: flex;
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+    }
+  }
+}
+
+.screens-view--page {
+  .screens-view__bottom {
+    display: grid;
+    gap: 1.2cqw;
+    justify-items: center;
+  }
+
+  .screens-view__buttons {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 1.25cqw;
+
+    &:has(> :nth-child(3)) {
+      grid-auto-flow: row;
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .screens-view__button {
+    padding: 0 3cqw;
+    white-space: nowrap;
+  }
+
+  .screens-view__small-button {
+    padding: 0.8cqw 1.4cqw;
+    color: #4c371c;
+    font-size: 1.6cqw;
+    background: #faf6ec;
+    border-radius: 0.8cqw;
+    box-shadow: 0 0 0 1px rgb(76 55 28 / 30%);
+  }
+
+  .screens-view__message {
+    font-size: 2.5cqw;
+  }
+
+  // Larger than on the booth, so staff can see it
+  .screens-view__lock {
+    position: absolute;
+    top: 1.5cqw;
+    left: 1.5cqw;
+    display: grid;
+    place-items: center;
+    width: 4.5cqw;
+    height: 4.5cqw;
+    font-size: 2.4cqw;
+
+    &[data-corner^='bottom'] {
+      top: auto;
+      bottom: 1.5cqw;
+    }
+
+    &[data-corner$='right'] {
+      right: 1.5cqw;
+      left: auto;
+    }
+  }
+}
+
+.screens-view--camera {
+  .screens-view__start {
+    justify-content: space-between;
+    padding: 2cqw;
+  }
+
+  .screens-view__logo {
+    height: 14cqw;
+    padding: 0.8cqw;
+    background: #fff;
+    border-radius: 0.8cqw;
+    mix-blend-mode: normal;
+  }
+
+  .screens-view__lock {
+    color: #4c371c;
+    background: rgb(250 246 236 / 60%);
+    border-radius: 50%;
+  }
+}
+
 /*
  * The animation menu. motion-menu.js builds it. The small screens take their animations from motion/_choices.scss, as
  * the booth does.

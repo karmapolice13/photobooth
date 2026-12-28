@@ -11,12 +11,15 @@ use Photobooth\PhotoboothCapture;
 use Photobooth\Service\CaptureResultService;
 use Photobooth\Service\DailySummaryService;
 use Photobooth\Service\LoggerService;
+use Photobooth\Service\PrintManagerService;
 use Photobooth\Service\StripDesignService;
+use Photobooth\Service\UnfinishedStripService;
 use Photobooth\Utility\FileLock;
 
 header('Content-Type: application/json');
 
 checkCsrfOrFail($_POST);
+$printSession = PrintManagerService::getSessionKey();
 // Other requests of the booth must not wait for the camera.
 session_write_close();
 
@@ -28,11 +31,13 @@ try {
         throw new \Exception('No style provided');
     }
 
+    $unfinishedStrip = UnfinishedStripService::forBooth($config, $_SERVER);
+
     if (isset($_POST['collageLimit'])) {
         $config['collage']['limit'] = $_POST['collageLimit'];
     }
 
-    $capture = static function () use ($config, $logger): array {
+    $capture = static function () use ($config, $logger, $unfinishedStrip, $printSession): array {
         $isNew = false;
         if (!empty($_POST['file']) && (preg_match('/^[a-z0-9_]+\.jpg$/', $_POST['file']) || preg_match('/^[a-z0-9_]+\.(mp4)$/', $_POST['file']))) {
             $file = $_POST['file'];
@@ -43,6 +48,11 @@ try {
                 $_POST['style'] === 'video' ? '.mp4' : '.jpg',
                 $config['database']['file'] != 'db' ? $config['database']['file'] . '_' : ''
             );
+        }
+
+        if ($isNew) {
+            // The next guests have begun, so nobody continues the last strip.
+            $unfinishedStrip?->discard();
         }
 
         // A late photo must not change a collage while it is made or taken again.
@@ -135,6 +145,12 @@ try {
             } else {
                 $captures->markDone('shot', $captureHandler->collageSubFile);
             }
+            $unfinishedStrip?->addPhoto($file, $captureHandler->collageNumber, $captureHandler->tmpFile, $isNew, [
+                'design' => $design ?? null,
+                'layout' => $_POST['collageLayout'] ?? null,
+                'shots' => (int) $captureHandler->collageLimit,
+                'session' => $printSession,
+            ]);
         }
 
         return $captureHandler->returnData();

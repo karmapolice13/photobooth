@@ -13,7 +13,8 @@ html[data-season^='own:'] {
   // Keeps the edge of the buttons visible on every picture
   .button--start,
   .stage-result__main .printbtn,
-  #btnCollageProcess {
+  #btnCollageProcess,
+  #btnReadyStart {
     box-shadow: 0 0 0 1px var(--own-edge);
   }
 

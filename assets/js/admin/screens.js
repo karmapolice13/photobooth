@@ -1,11 +1,11 @@
 /* eslint n/no-unsupported-features/node-builtins: "off" */
-/* globals photoboothTools csrf openToast createMotionMenu */
+/* globals photoboothTools csrf openToast createMotionMenu createStartMenu */
 /*
  * The Booth Screens page (admin/screens). Staff choose the look of the guest screens, turn animations on or off, and
  * make, upload, download, and change their own screens. api/screens.php checks and saves everything and says which
  * look is shown today.
  *
- * motion-menu.js has the animation menu below the switch.
+ * motion-menu.js has the animation menu below the switch, and start-menu.js the switches of the start page.
  *
  * Own screens are shown as small copies of the guest screens, drawn from the content of their screen.json.
  */
@@ -195,6 +195,7 @@ $(function () {
         byId('camera').hidden = !state.isCameraBehind || state.season === NORMAL;
         showSwitch(byDate, isAuto);
         showSwitch(animations, state.animations);
+        startMenu.show(state);
         motionMenu.show(state);
         root.classList.toggle('screens--by-date', isAuto);
         root.querySelectorAll('[data-dates]').forEach((element) => {
@@ -831,6 +832,19 @@ $(function () {
         createView,
         openDialog,
         save: (fields) => save(fields, text('saved'))
+    });
+
+    // ---------------------------------------------------------------- start page
+
+    const startMenu = createStartMenu({
+        element: byId('start'),
+        settings,
+        text,
+        create,
+        createIcon,
+        createView,
+        showSwitch,
+        save: (fields) => save(fields, text('saved_start'))
     });
 
     // ---------------------------------------------------------------- start

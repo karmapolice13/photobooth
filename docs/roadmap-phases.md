@@ -8,7 +8,7 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 | 1b | Desktop folder with icons, and strip designs for guests to choose | Merged into `dev` |
 | 2 | Strip designs page, help buttons, and admin fixes (1.2.0) | Released on 2026-12-28 |
 | 2b | QR download with mobile data, paper counter, daily summary, date on the strip, seasonal designs and screens, and animations (1.3.0) | Being built |
-| 2c | Continue after a crash, photo cleanup, GIF from the strip photos, and start screen switches (1.4.0) | Approved, starts after 1.3.0 |
+| 2c | Continue after a crash, photo cleanup, GIF from the strip photos, and start screen switches, Canva sheets, print alignment, get ready page, and settings as a list (1.4.0) | Built, waits for tests on the laptop and the Mini PC |
 | 2d | Event mode and a USB copy for the host (1.5.0) | Approved, starts after 1.4.0 |
 | 2, later | Screen customizer, local event gallery | Planned, needs approval before building |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
@@ -178,7 +178,7 @@ Asked for by the owner on 2026-12-28, together with the approval of the nine sea
 
 ## Phase 2c: recovery, privacy, and GIF (1.4.0)
 
-Approved by the owner on 2026-12-28.
+Approved by the owner on 2026-12-28. Work started on 2026-12-28, after the release of 1.3.0. The [workflow](workflow.md#contract-continue-after-a-crash) has the contracts, and they win over the notes here.
 
 ### Continue after a crash
 
@@ -200,6 +200,25 @@ See below. It moves to this phase.
 ### Start screen switches
 
 Approved by the owner on 2026-12-28. See "Start screen options" below. It moves to this phase.
+
+### Canva sheets and print alignment
+
+Asked for by the owner on 2026-12-28. See the [contract](workflow.md#contract-canva-sheets-and-print-alignment).
+
+- **Order and owners:** `print-imaging-hw` first (fields, finding the frames of Canva, print correction, test sheet, settings), then `admin-customizer` (import, guides, links, and the alignment page), then `copy-schema-audit`.
+- **Needs the real printer:** the right values, and how much the HiTi P525L cuts off, can only be found with test prints.
+
+### Get ready page
+
+Asked for by the owner on 2026-12-28. See the [contract](workflow.md#contract-get-ready-page).
+
+- **Owner:** `ui-theme-screens`.
+
+### Settings as a list
+
+Asked for by the owner on 2026-12-28. See the [contract](workflow.md#contract-settings-as-a-list).
+
+- **Owner:** `ui-theme-screens`, then `copy-schema-audit` for names and help texts.
 
 ### Printer status (not approved)
 

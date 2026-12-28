@@ -1,0 +1,257 @@
+/**
+ * Get ready page before the first photo: the guests large, and the texts, the seconds, and the buttons beside or
+ * below them. It is also a .stage--designs, so it has the page, the colors, and the artwork of the strip menu in every
+ * look. core.js makes --ready-scale smaller until a long text fits.
+ */
+.stage--ready {
+  --ready-scale: 1;
+  --ready-accent: var(--primary-color);
+  --ready-ratio: 1.5;
+}
+
+.ready {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1.9fr) minmax(0, 1fr);
+  gap: clamp(0.75rem, 3.5vmin, 2.5rem);
+  align-items: center;
+  justify-items: center;
+  padding: clamp(0.75rem, 4vmin, 3rem);
+
+  &__camera {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    container-type: size;
+  }
+
+  // The largest size with the shape of the camera picture. core.js sets the shape.
+  &__frame {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(100cqw, 100cqh * var(--ready-ratio));
+    aspect-ratio: var(--ready-ratio);
+    overflow: hidden;
+    border: clamp(4px, 0.8vmin, 8px) solid var(--ready-accent);
+    border-radius: clamp(0.75rem, 2.4vmin, 1.75rem);
+    background: color-mix(in srgb, var(--ready-accent) 18%, var(--background-countdown-color));
+    container-type: size;
+  }
+
+  &__video {
+    position: absolute;
+    width: 100cqw;
+    height: 100cqh;
+    object-fit: cover;
+    rotate: var(--preview-rotation);
+
+    &--turned {
+      width: 100cqh;
+      height: 100cqw;
+    }
+    &.flip-horizontal {
+      scale: -1 1;
+    }
+    &.flip-vertical {
+      scale: 1 -1;
+    }
+    &.flip-both {
+      scale: -1 -1;
+    }
+  }
+
+  &__camera-message {
+    position: relative;
+    max-width: 90%;
+    margin: 0;
+    padding: 0.5em 1em;
+    border-radius: 1em;
+    color: var(--label-color);
+    background: var(--label-background);
+    font-size: clamp(1.125rem, 3vmin, 1.75rem);
+    font-weight: 600;
+    text-align: center;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--ready-scale) * clamp(0.625rem, 2.6vmin, 1.75rem));
+    width: 100%;
+    text-align: center;
+
+    // A card in front of the artwork, so the text stays readable in every look
+    [data-season] & {
+      border: 2px solid color-mix(in srgb, currentColor 30%, var(--background-countdown-color));
+      padding: clamp(0.75rem, 2.2vmin, 1.5rem);
+      border-radius: clamp(0.75rem, 2.4vmin, 1.75rem);
+      background: var(--background-countdown-color);
+    }
+  }
+
+  &__props {
+    display: none;
+    width: min(62%, 44vmin, 26rem);
+    height: auto;
+  }
+
+  &__accent {
+    fill: var(--ready-accent);
+  }
+
+  &__detail {
+    fill: var(--background-countdown-color);
+  }
+
+  &__ink {
+    fill: currentColor;
+  }
+
+  &__line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 9;
+    stroke-linecap: round;
+  }
+
+  &__title,
+  &__text {
+    max-width: 100%;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__title {
+    font-size: calc(var(--ready-scale) * clamp(1.75rem, 6.6vmin, 4.25rem));
+    font-weight: 600;
+    line-height: 1.1;
+    text-wrap: balance;
+
+    // Focused by the script only
+    &:focus {
+      outline: none;
+    }
+  }
+
+  &__text {
+    font-size: calc(var(--ready-scale) * clamp(1.25rem, 3.7vmin, 2.25rem));
+    line-height: 1.3;
+    white-space: pre-line;
+    text-wrap: pretty;
+  }
+
+  &__actions,
+  &__buttons,
+  &__timer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 100%;
+  }
+
+  &__actions {
+    gap: inherit;
+  }
+
+  &__buttons {
+    gap: clamp(0.625rem, 2vmin, 1.25rem);
+  }
+
+  &__timer {
+    min-height: calc(max(0.6, var(--ready-scale)) * clamp(6rem, 21vmin, 14rem));
+
+    &-text {
+      margin: 0;
+      font-size: clamp(1.125rem, 3.4vmin, 2.125rem);
+      line-height: 1.2;
+    }
+  }
+
+  // Large enough for guests who stand 2 m away
+  &__seconds {
+    color: var(--ready-seconds-color, var(--ready-accent));
+    font-size: calc(max(0.6, var(--ready-scale)) * clamp(4.5rem, 17vmin, 12rem));
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  // The booth waits for a tap and shows only the last seconds before it goes back.
+  &.is-waiting &__timer {
+    min-height: 1.75em;
+    font-size: clamp(1.25rem, 3.4vmin, 1.875rem);
+  }
+
+  &.is-waiting &__seconds {
+    display: inline;
+    color: inherit;
+    font-size: 1em;
+  }
+
+  &.is-waiting &__timer {
+    flex-direction: row;
+    gap: 0.35em;
+    align-items: baseline;
+  }
+
+  #btnReadyStart {
+    --button-font-size: calc(max(0.7, var(--ready-scale)) * clamp(1.5rem, 5vmin, 2.75rem));
+    --button-padding-x: clamp(1.25rem, 4vmin, 3rem);
+  }
+
+  // Below the picture on screens that are not wide
+  @media (max-aspect-ratio: 3 / 2) {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    gap: clamp(0.5rem, 2.5vmin, 2rem);
+
+    &__actions,
+    &__buttons {
+      flex-flow: row wrap;
+      justify-content: center;
+    }
+
+    &__actions {
+      gap: 0.5rem clamp(1rem, 5vmin, 3rem);
+    }
+
+    &__timer {
+      min-height: 0;
+    }
+
+    &__seconds {
+      font-size: calc(max(0.6, var(--ready-scale)) * clamp(4rem, 15vmin, 12rem));
+    }
+  }
+
+  @media (max-aspect-ratio: 1 / 1) {
+    grid-template-rows: minmax(0, auto) auto;
+    align-content: center;
+    gap: clamp(1.5rem, 5vmin, 4rem);
+
+    &__camera {
+      height: min(52dvh, 100vw / var(--ready-ratio));
+    }
+  }
+
+  // Another program has the camera. The drawing takes its place.
+  &.is-without-camera {
+    grid-template: auto / minmax(0, 60rem);
+    align-content: center;
+    justify-content: center;
+  }
+
+  &.is-without-camera &__camera {
+    display: none;
+  }
+
+  &.is-without-camera:not(.is-without-props) &__props {
+    display: block;
+  }
+}

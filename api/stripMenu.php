@@ -9,9 +9,10 @@ require_once '../lib/boot.php';
 use Photobooth\Service\SeasonLookService;
 use Photobooth\Service\StripDesignService;
 use Photobooth\Utility\MotionUtility;
+use Photobooth\Utility\StartPageUtility;
 
 // GET: the strip designs of today, as in api/settings.php, and the seasonal look of today and the animations,
-// with the choice for each moment, for a page that stayed open.
+// with the choice for each moment, and what the start page shows, for a page that stayed open.
 
 header('Cache-Control: no-store');
 header('Content-Type: application/json');
@@ -31,4 +32,5 @@ echo json_encode([
     'season' => SeasonLookService::getInstance()->describe($config),
     'animations' => $config['ui']['animations'],
     'motion' => MotionUtility::getActive($config),
+    'start' => StartPageUtility::getVersion($config),
 ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);

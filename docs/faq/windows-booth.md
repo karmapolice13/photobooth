@@ -88,7 +88,7 @@ The cut setting belongs to the printer entry in Windows, so it applies to every 
 
 | | This browser | Print command on the server |
 |---|---|---|
-| Page size | Exactly 4 × 6 inch without margins | Decided by the command |
+| Page size | Fills the paper of the printer driver, without margins | Decided by the command |
 | Copies | Works | Not with the default Windows command |
 | Strips and photos on separate printer entries | No, always the default printer | Yes, with **Printer for strips** |
 | Print dialog | Skipped with `--kiosk-printing` | None |
@@ -99,7 +99,39 @@ The cut setting belongs to the printer entry in Windows, so it applies to every 
 2. Start the browser of the booth once **without** `--kiosk-printing`. Print a strip, choose the HiTi and 4x6 inch paper in the dialog, and leave the scale at 100%.
 3. Start it with `--kiosk-printing`. Without this option the normal print dialog opens, which is the fallback.
 
+### Print alignment
+
+**Do your prints look good? Then you do not have to change anything.** Every printer cuts off a tiny bit. This is only for prints that lose too much at an edge, or that are not cut in the middle. You do it once for each printer, and again after a new driver.
+
+On the booth, open the admin panel and choose **Print Alignment** in the menu:
+
+1. Tap **Print test sheet**. It uses one sheet of paper and is always printed without a correction.
+2. Look at the edges of the paper. If one is white, choose **White border** and read the next part first.
+3. At each edge, find the first line that you can still see, and type its number. If the sheet was cut, choose the line at the cut, too.
+4. Tap **Show the result**. The page shows the sheet before and after. Nothing is saved yet.
+5. Tap **Save**. **Print it with these values** prints a sheet with the correction, to check it.
+
+**A white border comes from the printer driver.** The printer leaves this part empty, and no correction of the booth can print there. In the **Printing preferences** of Windows, choose the 4x6 inch paper without borders that is cut into two strips (4x6-2 or Split). Turn margins off and leave the scale at 100%. Then print the test sheet again.
+
+You can also type the values yourself: 12 px are about 1 mm. **Fill the edges with color** should stay on. **No correction** goes back to the normal print.
+
+The correction counts for all prints, also when an older strip is printed again. Photos on the screen, the QR download, and the gallery never change. If only one design is printed wrong, open it on the page **Strip Designs** and choose **Template**, then **Advanced**.
+
+If your guests print with the command instead of the browser, the correction needs the format *4x6 inch*. If prints are wrong since version 1.4.0, set **Page size in the browser** to *Exactly 4x6 inch* and reload the booth. This is how earlier versions printed.
+
 The browser does not report an empty or switched off printer. The booth counts the print anyway, so check the Windows print queue.
+
+## Strip designs from Canva
+
+1. In Canva, make a design with a custom size of 1200 x 1800 px: two strips side by side, each 600 px wide. Put an empty photo frame on each place for a photo, 1 to 6 on each strip.
+2. Do not draw a line where the paper is cut. The printer cuts there, and a line that is not exact stays on the strips.
+3. Download it as **PNG**. A JPG is not exact enough. You do not need a see-through background.
+4. In the admin panel, open **Strip Designs** and choose **Upload picture or design**.
+5. The boxes are already on the photo areas. Tap **Make them see-through**, look at the finished picture, and tap **Save**. Then reload the booth.
+
+Keep text, logos, and faces inside the **Safe zone**, the dashed frame in the editor. A sticker in front of a photo area stays in front of the photo, if at least three photo areas have the same size. The page says so if it was lost.
+
+If no photo areas are found, the page says why. Your picture is never changed: under **Template**, **Back to the original** brings it back. More is under [Strip designs](custom-collage.md#strip-designs).
 
 ## Paper counter
 
@@ -109,7 +141,7 @@ The booth can count the sheets in the printer and warn staff before the paper ru
 2. Tap **Count paper** and enter how many sheets are in the printer.
 3. Tap **Warn at** to choose when the booth warns. It starts with 20 sheets.
 
-- **The warning:** the lock on the start page gets a small dot. Guests see no number and no message. The number is only in the staff panel.
+- **The warning:** the lock on the start page gets a small dot. Guests see no number and no message. The number is only in the staff panel. If the lock is hidden, the dot appears alone in the corner that you tap six times.
 - **New paper loaded** replaces the number. **Correct the number** is for a wrong count, for example after a paper jam.
 - **It never stops a print**, also at 0. It counts what the booth sends to the printer, because it cannot ask the printer. A print from another program is not counted.
 - The dot is updated when the start page loads, which happens after every guest.
@@ -122,6 +154,22 @@ The booth can count the sheets in the printer and warn staff before the paper ru
 - **Delete** removes the counts of the days on the screen after a question. Photos and the paper counter stay.
 - It holds only numbers and the names of designs. The counts stay when photos are deleted, and **Backup Booth** includes them.
 - If a file was damaged, for example by a power cut, the page names the month. The other months are right.
+
+## Photo cleanup
+
+**Photo Cleanup** at the top of the menu in the admin panel deletes the photos of guests by itself after some days. It is off until you turn it on, and it needs the admin login.
+
+1. Enter the number of days, from 1 to 365, and turn on the switch.
+2. The page shows today's date, how many photos will be deleted now, and from which days. Check the date and the number, then agree or choose **Cancel**. The page asks again when you choose fewer days.
+3. The booth deletes a few photos at a time while the start page waits. **Delete now** does it at once after a question.
+
+- Strips, photos, videos, and GIFs go with all copies and their places in the gallery. Designs, screens, your own pictures, settings, counts, and logs stay.
+- Backups stay and can hold photos of guests. Delete old backups yourself.
+- Strips online have their own number of days under **QR Download**. A strip that waits for its upload stays until it is sent or dropped. Copies on your own FTP server are deleted only if deleting is turned on in the FTP settings.
+- Photos in use stay for now, for example if they were printed within the last day. A file that Windows holds open is tried again after an hour.
+- If the booth was off for more than two days, or its date jumped, photos stay longer. The page then asks if the date is right. One tap on **The date is right** and the normal question end this.
+- On another computer, or if a backup or another change brings a different number of days, nothing is deleted until you turn it on again on this page. On the same computer with the same number of days, the cleanup goes on after a backup is copied back. Photos that come back while it is on get the full number of days again.
+- The booth knows photos of guests by their names, for example `20261228_153000.jpg`. Do not keep your own pictures with such names in `data/images`.
 
 ## QR download with mobile data
 
@@ -147,6 +195,17 @@ Guests scan one code on the result page and open their strip with their own mobi
 - **To stop:** use the switch on the setup page. **Forget keys** deletes them from the booth. Delete the token in Cloudflare too.
 
 Names of buttons at Cloudflare can change. The code was not tested with real phones or a real Cloudflare account yet.
+
+### Moving picture
+
+The page that the QR code opens also has a small moving picture (GIF) of the strip photos, one after the other. It is on from the start and needs nothing else than the QR download.
+
+- It comes a few seconds after the strip. A guest who opened the page before that loads it again to see the moving picture.
+- **To save it on an iPhone**, press and hold the moving picture. The **Download** button puts it into the app *Files*. On Android, use **Download**.
+- It has the photos as they are on the strip, with the filter that the guest chose, but without the frame. It cannot be printed. A strip with one photo has none.
+- It is deleted together with its strip, on the booth and online.
+- **Moving picture (GIF)** on the **QR Download** page turns it off for new strips. Strips from before the update stay as they are.
+- If the booth cannot make it, guests still get their strip, and the reason is in the log of the outbox. This happens, for example, if the single photos were deleted before the internet came back. If **Keep original images in tmp folder** and **Add the single photos of strips and collages to the gallery** are both off, there is no moving picture.
 
 ## QR codes without internet
 
@@ -192,6 +251,30 @@ Chrome, in one line:
 
 In Windows, turn off sleep, notifications, and **USB selective suspend**. Set the update hours outside the event.
 
+### Get ready page
+
+After guests choose a strip, they see themselves and the message "Get your props ready!". The photos start after 15 seconds, or at once with **Start now**. **Back** returns to the strips. Later photos, photos that are taken again, and single photos do not have this page.
+
+Change it in the admin panel under **Strips and collages**, **Get ready page**:
+
+- **Get ready page before the first photo** turns it on or off.
+- **Start the photos by themselves after:** 5 to 60 seconds. At 0, the booth waits for the tap. Without a tap, it goes back to the start page after 60 seconds and takes no photo.
+- **Title**, **message**, and **text on the button** are yours. Up to 40, 200, and 24 characters fit, and the message can have 8 lines. A long text is shown smaller. An empty field uses the normal text.
+
+The seconds begin when the camera picture is visible, or after 5 seconds without one. They stop while staff enter their PIN. A booth on the start page shows new texts within half a minute.
+
+### If the booth stops in the middle of a strip
+
+After a crash, a power cut, or a reload, the start page asks: "Continue your strip? 2 of 4 photos are taken."
+
+- **Continue** takes the next photo, or shows all photos if none is missing.
+- **Start again** throws the strip away. The same happens if nobody answers within 30 seconds. Its photos are moved to `data/tmp/deleted`, like other deleted photos. They are deleted at once only if **Keep original images in tmp folder** is off. It is on from the start, and visible in *Expert View*.
+- The question ends 5 minutes after the last photo. Change this under **Strips and collages**, **Continue a strip or collage after a crash for**. 0 turns it off.
+- There is no question if the design was changed or turned off, or if the clock of the computer went back.
+- The lock for staff works while the question is open. **Reload** in the staff panel keeps the question.
+- If the strip was already finished, there is no question. Print it again from the staff panel.
+- Only the booth itself asks, never a phone. Open the booth with `http://localhost`, as in the command above.
+
 ## Booth screens
 
 The guest screens can wear a look for Christmas, Halloween, or summer. Open **Booth Screens** in the menu of the admin panel. The first picture is *Sulyap Talâ*, the normal screens. They are used until you choose something else.
@@ -213,8 +296,19 @@ About the dates:
 What stays the same:
 
 - Pop-ups, the PIN page, and the staff panel keep their normal colors, and nothing is drawn on the camera picture or the QR code. The label of the countdown takes the color of the look.
-- Seasonal looks and your own screens are not shown while the camera picture is behind the start page (*Use preview from device cam as background*).
+- Seasonal looks and your own screens are not shown while the camera picture is behind the start page (see [Start page](#start-page)).
 - Your own logo gets a white card on the dark looks, so it stays readable.
+
+### Start page
+
+Under **Start page** on **Booth Screens**, five switches choose what guests see. The small picture shows the result at once, and the booth follows within half a minute while the start page waits. The switches are the same settings as in the admin panel.
+
+- **Photo strip** and **Single photo:** one of them always stays on. With only one, the button says *Tap to start*.
+- **Gallery:** the photos of all guests on the booth.
+- **Lock for staff:** without it, tap the corner that the page names six times within 5 seconds, then enter the staff PIN. The staff panel stays on.
+- **Camera picture behind the start page:** it is off. If you turn it on, the camera runs all day. The Canon can get hot or go to sleep, so use the power adapter and look at the booth from time to time.
+
+Video has no switch here, because it needs another program.
 
 ### Your own screens
 
@@ -259,6 +353,15 @@ Choose your own animations below the switch:
 
 Turn the switch off if the screen stutters. If nothing moves although the switch is on, look in Windows under **Settings > Accessibility > Visual effects > Animation effects**. The booth follows this setting as well.
 
+## Settings in the admin panel
+
+The settings are one long list. The menu on the left has the **Booth tools**, such as **Strip Designs**, at the top, and all sections of the **Settings** below them. The green entry shows where you are.
+
+- **Find a setting:** type a word into **Search settings**. The page opens the section and marks the setting.
+- **Descriptions:** the gray text below a name says what the setting does. **More** shows the rest. When you know the settings, turn off **Show descriptions** at the top for a shorter list. This computer remembers it.
+- **Changes:** a yellow line marks each changed setting, and the bar at the bottom says how many are not saved yet. The yellow arrow takes back one change, **Discard changes** takes back all, and **Save** saves all. The page asks before you leave it with changes.
+- **More settings:** **Admin Options** in **General** chooses how many settings you see. Save after you change it.
+
 ## Updates
 
 Open the folder **Sulyap Talâ Booth** on the desktop and double-click **Update Booth**. It shows the installed and the new version and asks before it installs anything. Photos and settings stay, and the old version comes back if the new one does not work. The booth never updates by itself, and it needs the internet only for this step.
@@ -280,7 +383,9 @@ Run it on the real booth with the internet unplugged.
 - [ ] Switch it on again. The booth continues, or it does after **Try again**.
 - [ ] Open the Windows Camera app first, then the booth. The booth says that the camera is in use.
 - [ ] Leave the booth alone for 45 minutes, then take a photo
+- [ ] The get ready page shows the guests without a delay, and its seconds can be read from where guests stand. The picture stays when the countdown begins.
 - [ ] Take 50 photos in a dark room and in bright light. The booth never pauses without a reason.
+- [ ] Only if you want the camera picture behind the start page: turn it on under **Booth Screens** and leave the booth for some hours. The Canon stays awake and does not get too hot.
 
 ### Print
 
@@ -288,6 +393,8 @@ Run it on the real booth with the internet unplugged.
 - [ ] The cut is in the middle, and no text or face is cut off
 - [ ] One photo gives an uncut 4x6 inch print, if you offer photos
 - [ ] Two copies give two sheets and no empty page
+- [ ] Upload a design from Canva as PNG, tap **Make them see-through**, and save. Print it: the photos fill their places on both strips.
+- [ ] No edge of the paper is white, and nothing of the design is missing at the edges. If not, see [Print alignment](#print-alignment).
 - [ ] No print dialog appears with `--kiosk-printing`
 - [ ] The dialog appears without it
 - [ ] Empty the paper and switch the printer off. Note what guests see and what the print queue does afterwards.
@@ -302,6 +409,7 @@ Run it on the real booth with the internet unplugged.
 - [ ] The admin panel asks a phone for a password
 - [ ] With the QR download on, an iPhone and an Android phone with mobile data only scan the code from the place where guests stand
 - [ ] Both open the page and save the strip
+- [ ] Below the strip, the photos play as a moving picture. Both phones save it, and it still moves in their photo app. Choose a filter, load the page again, and the moving picture has the filter too.
 - [ ] Unplug the internet and take a strip. The page says that the photos come later. Plug it in again, and the same code works.
 - [ ] After a restart of the router and the Mini PC, the code still works
 
@@ -315,12 +423,21 @@ Run it on the real booth with the internet unplugged.
 - [ ] Do the same with the power switch. The booth works after the restart.
 - [ ] Without internet, the updater says so and changes nothing
 
+### Settings
+
+- [ ] The settings are easy to read and to tap on the touchscreen, also at 125% and 150% display scaling
+- [ ] A changed setting is counted at the bottom, and it is still changed after **Save**
+- [ ] **Show descriptions** stays off after the browser was closed
+
 ### Computer
 
 - [ ] Text and buttons fit at the display scaling you use, for example 100%, 125%, and 150%
+- [ ] Under **Booth Screens**, turn on **Single photo** and turn off the lock. Within half a minute, the start page shows two buttons and no lock, and six taps on the hidden corner ask for the staff PIN. Turn both back.
 - [ ] Text is easy to read in the seasonal look you use, also in the light of the shop
 - [ ] Pull the power once. The server, the booth page, the camera, and the printer come back.
+- [ ] Pull the power after the second photo of a strip and start again within 5 minutes. The start page asks to continue, and the finished strip has the right photos in the right order.
 - [ ] Take 50 strips in a row. The booth stays fast.
+- [ ] Before you turn on **Photo Cleanup**, compare the number and the days in its question with your photos. Turn it on, take a strip right away, and check that the booth stays fast and the new strip stays.
 
 ## Sources
 

@@ -17,6 +17,8 @@ use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\StripDesignService;
+use Photobooth\Service\StripGifService;
+use Photobooth\Service\UnfinishedStripService;
 use Photobooth\Utility\FileLock;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\JpegUtility;
@@ -339,6 +341,11 @@ try {
 
     }
 
+    if ($vars['isCollage']) {
+        // Before its photos are deleted, so a finished strip is never offered again.
+        (new UnfinishedStripService($config))->forget($requestedFile);
+    }
+
     // Only now, so a collage can be made again if one of its photos could not be saved
     foreach ($processedFiles as $processedFile) {
         if (!unlink($processedFile)) {
@@ -364,7 +371,16 @@ if (is_array($imageHandler->errorLog) && !empty($imageHandler->errorLog)) {
 
 // Only the finished strip gets a link for guests. Its single photos stay on the booth.
 if ($vars['isCollage']) {
-    DownloadService::getInstance()->register($vars['fileName']);
+    $stripGif = null;
+    if ($config['download']['gif'] ?? true) {
+        try {
+            // Only notes which photos it needs. The outbox makes it later.
+            $stripGif = (new StripGifService())->describe($config, $vars['collageSrcImagePaths'], $vars['imageFilter']);
+        } catch (\Throwable $e) {
+            $logger->error('This strip gets no GIF.', ['file' => $vars['fileName'], 'error' => $e->getMessage()]);
+        }
+    }
+    DownloadService::getInstance()->register($vars['fileName'], $stripGif);
     // Once for each strip, also if a filter is chosen later or it has to be made again.
     if (!$captureResults->isDone('strip', $requestedFile) && (new DailySummaryService())->addStrip($stripDesign)) {
         $captureResults->markDone('strip', $requestedFile);

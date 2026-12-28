@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Print alignment check</title>
+    <link rel="stylesheet" href="../../resources/css/admin-download.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-print.css" />
+    <div id="page"></div>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const environment = { publicFolders: { api: '/mock' } };
+        const csrf = { key: 'csrf', token: 'old' };
+        const toasts = [];
+        const openToast = (message) => toasts.push(message);
+        const sheets = [];
+        const photoboothTools = {
+            console: { log() {} },
+            refreshCsrfToken: async () => {
+                csrf.token = 'new';
+
+                return true;
+            },
+            printSheet: async (sheet) => sheets.push(sheet)
+        };
+        const defaults = { offsetX: 0, offsetY: 0, bleedScale: 100, edgeFill: true, pageSize: 'paper' };
+        let values = { ...defaults };
+        let failure = null;
+        const requests = [];
+        const realFetch = window.fetch.bind(window);
+        window.fetch = async (url, options) => {
+            if (!String(url).startsWith('/mock/')) {
+                return realFetch(url, options);
+            }
+            const fields = Object.fromEntries(options?.body ?? []);
+            requests.push(fields);
+            if (options?.body && fields.csrf !== 'new') {
+                return new Response('{"reason":"csrf"}', { status: 403 });
+            }
+            if (failure) {
+                return new Response(JSON.stringify({ reason: failure }), { status: 422 });
+            }
+            if (fields.action === 'measure') {
+                return new Response('{"values":{"offsetX":6,"offsetY":3,"bleedScale":96}}');
+            }
+            if (fields.action === 'printed') {
+                return new Response('{"counted":true}');
+            }
+            if (fields.action === 'save') {
+                values = {
+                    offsetX: Number(fields.offsetX),
+                    offsetY: Number(fields.offsetY),
+                    bleedScale: Number(fields.bleedScale),
+                    edgeFill: fields.edgeFill === '1',
+                    pageSize: fields.pageSize
+                };
+            } else if (fields.action === 'reset') {
+                values = { ...defaults };
+            }
+
+            return new Response(JSON.stringify({ values, defaults, limits: {} }));
+        };
+    </script>
+    <script>
+        (async () => {
+            const result = document.getElementById('result');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const until = async (condition, message) => {
+                for (let i = 0; i < 100; i++) {
+                    if (condition()) {
+                        return;
+                    }
+                    await new Promise((resolve) => setTimeout(resolve, 20));
+                }
+                throw new Error(message);
+            };
+            try {
+                const texts = await (await fetch('../../resources/lang/en.json')).json();
+                const source = await (await fetch('../../admin/print/index.php')).text();
+                // The markup of the page, with the values that PHP fills in
+                const edges = ['left', 'right', 'top', 'bottom'];
+                document.getElementById('page').innerHTML = source
+                    .slice(source.indexOf('<div class="qr-setup'), source.lastIndexOf('<?php'))
+                    .replace(
+                        /<\?php foreach \(PrintAlignmentUtility::EDGES as \$edge\): \?>([\s\S]*?)<\?php endforeach; \?>/g,
+                        (match, part) =>
+                            edges
+                                .map((edge) =>
+                                    part
+                                        .replace(/<\?= \$edge \?>/g, edge)
+                                        .replace(/<\?= \$t\('edge_' \. \$edge\) \?>/g, edge)
+                                )
+                                .join('')
+                    )
+                    .replace(
+                        /<\?php foreach \(\['before', 'after'\] as \$picture\): \?>([\s\S]*?)<\?php endforeach; \?>/g,
+                        (match, part) =>
+                            ['before', 'after'].map((name) => part.replace(/<\?= \$picture \?>/g, name)).join('')
+                    )
+                    .replace(/<\?= PrintAlignmentUtility::MAX_READING \?>/g, '8')
+                    .replace(/<\?= PrintSheetUtility::MAX_OFFSET \?>/g, '60')
+                    .replace(/<\?= PrintSheetUtility::MIN_SCALE \?>/g, '94')
+                    .replace(/<\?= PrintSheetUtility::MAX_SCALE \?>/g, '110')
+                    .replace(/<\?= \$t\('(\w+)'\) \?>/g, (match, key) => texts['print_alignment:' + key])
+                    .replace(/<option value="<\?= \$side[\s\S]*?<\/option>/, '<option value="0.5">R 0.5</option>')
+                    .replace(/<\?(=|php)[\s\S]*?\?>/g, '');
+                document.getElementById('alignment').dataset.settings = JSON.stringify({ loginUrl: '/login', texts });
+                await new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = '../../assets/js/admin/printAlignment.js';
+                    script.onload = resolve;
+                    script.onerror = reject;
+                    document.body.append(script);
+                });
+
+                const byId = (id) => document.getElementById('alignment-' + id);
+                const text = (key) => texts['print_alignment:' + key];
+                const isIdle = () => !document.querySelector('.is-busy');
+                const type = (id, value) => {
+                    byId(id).value = value;
+                    byId(id).dispatchEvent(new Event('input'));
+                    byId(id).dispatchEvent(new Event('change'));
+                };
+                const answer = async (value) => {
+                    await until(() => byId('dialog').open, 'A question');
+                    byId('dialog').querySelector(`[data-answer="${value}"]`).click();
+                    await until(isIdle, 'Ready');
+                };
+                const measure = async (...numbers) => {
+                    edges.forEach((edge, index) => (byId(edge).value = numbers[index]));
+                    byId('form').querySelector('[type="submit"]').click();
+                    await until(isIdle, 'Measured');
+                };
+                await until(() => byId('status').dataset.state === 'off', 'No correction at first');
+                check(byId('reset').hidden && byId('save').disabled, 'Nothing to take back or to save');
+
+                // Test sheet
+                byId('print').click();
+                await answer('');
+                check(sheets.length === 0, 'Not printed');
+                byId('print').click();
+                await answer('print');
+                check(sheets.length === 1 && !sheets[0].url.includes('offsetX'), 'Always without a correction');
+                check(sheets[0].copies === 1 && sheets[0].pageSize === 'paper', JSON.stringify(sheets[0]));
+                check(requests.at(-1).action === 'printed', 'The sheet is counted');
+
+                // White border: only the driver helps
+                document.querySelector('[name="alignment-border"][value="1"]').click();
+                check(!byId('driver').hidden && byId('form').hidden, 'The driver');
+                document.querySelector('[name="alignment-border"][value="0"]').click();
+                check(byId('driver').hidden && !byId('form').hidden, 'The numbers');
+
+                // Numbers
+                const { length } = requests;
+                await measure(2.5, '', 9, 1);
+                check(byId('form-error').textContent === text('error_invalid'), 'Wrong numbers');
+                check(document.activeElement === byId('right') && requests.length === length, 'Not sent');
+                failure = 'too_far';
+                await measure(8, 0, 8, 8);
+                check(byId('form-error').textContent === text('error_too_far'), 'Too far');
+                failure = null;
+                byId('cut').value = '0.5';
+                await measure(2.5, 1, 2, 1.5);
+                const sent = requests.at(-1);
+                check(sent.left === '2.5' && sent.bottom === '1.5' && sent.cut === '0.5', JSON.stringify(sent));
+                check(byId('form-error').hidden && byId('offsetX').value === '6', 'The result');
+                check(byId('result-text').textContent.startsWith('New, not saved yet: 0.5'), 'Not saved yet');
+                check(values.offsetX === 0 && !byId('save').disabled, 'Staff see it first');
+                const lost = byId('before').querySelector('[data-lost="left"]').style.width;
+                check(Math.abs(parseFloat(lost) - 2.46) < 0.01, 'The part that is cut off: ' + lost);
+                const picture = byId('after').querySelector('img');
+                await until(() => picture.src.includes('offsetX=6'), 'The picture with the correction');
+                const leaving = new Event('beforeunload', { cancelable: true });
+                window.dispatchEvent(leaving);
+                check(leaving.defaultPrevented, 'It asks before leaving');
+
+                byId('save').click();
+                await until(() => toasts.length === 1 && isIdle(), 'Saved');
+                check(toasts[0] === text('saved') && values.bleedScale === 96, toasts[0]);
+                check(byId('status').dataset.state === 'on' && !byId('reset').hidden, 'Corrected');
+
+                // Direct values
+                type('offsetY', 61);
+                check(byId('values-error').textContent.includes('-60'), byId('values-error').textContent);
+                const before = requests.length;
+                byId('check').click();
+                check(requests.length === before && document.activeElement === byId('offsetY'), 'Not with it');
+                type('offsetY', -12);
+                check(byId('values-error').hidden, 'Right again');
+                check(byId('offsetY-text').textContent.includes('1 mm up'), byId('offsetY-text').textContent);
+                byId('edgeFill').click();
+                type('pageSize', '4x6');
+                byId('check').click();
+                await answer('print');
+                check(/offsetY=-12.*edgeFill=0/.test(sheets[1].url) && sheets[1].pageSize === '4x6', sheets[1].url);
+                byId('save').click();
+                await until(() => toasts.length === 2 && isIdle(), 'Saved again');
+                check(toasts[1] === text('saved_reload') && !values.edgeFill, toasts[1]);
+
+                type('offsetX', 20);
+                byId('discard').click();
+                check(byId('offsetX').value === '6' && byId('save').disabled, 'Discarded');
+                byId('reset').click();
+                await answer('reset');
+                await until(() => byId('status').dataset.state === 'off', 'No correction again');
+                check(values.offsetX === 0 && byId('reset').hidden, 'Reset');
+
+                result.textContent = 'PASS: Staff print a test sheet, type its numbers, and save the correction';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+            }
+        })();
+    </script>
+</html>

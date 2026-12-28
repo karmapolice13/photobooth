@@ -31,6 +31,7 @@ final class StripDesignsEndpointTest extends TestCase
         foreach (['config', 'private/images/demo', 'resources/lang', 'resources/img'] as $directory) {
             mkdir($this->root . '/' . $directory, 0775, true);
         }
+        (new Filesystem())->mirror($repository . '/resources/fonts/dosis', $this->root . '/resources/fonts/dosis');
         copy($repository . '/package.json', $this->root . '/package.json');
         copy($repository . '/resources/lang/en.json', $this->root . '/resources/lang/en.json');
         $photo = imagecreatetruecolor(300, 200);
@@ -347,7 +348,7 @@ final class StripDesignsEndpointTest extends TestCase
     {
         $this->send('test-login');
         $picture = $this->import();
-        self::assertSame([200, ['shotCount' => 0, 'slots' => []]], array_slice($this->post('suggest', ['picture' => $picture['name']]), 0, 2));
+        self::assertSame([200, ['shotCount' => 0, 'slots' => [], 'source' => null, 'problem' => 'none', 'front' => 'none']], array_slice($this->post('suggest', ['picture' => $picture['name']]), 0, 2));
         $boxes = [['x' => 100, 'y' => 100, 'w' => 400, 'h' => 300], ['x' => 700, 'y' => 100, 'w' => 400, 'h' => 300]];
 
         [$status, $answer, $body] = $this->post('cut', ['picture' => $picture['name'], 'boxes' => $boxes, 'mode' => 'box', 'radius' => '40']);
@@ -356,6 +357,7 @@ final class StripDesignsEndpointTest extends TestCase
         self::assertCount(2, $this->post('suggest', ['picture' => $answer['picture']['name']])[1]['slots']);
         self::assertSame(200, $this->post('cut', ['picture' => $picture['name'], 'boxes' => $boxes, 'mode' => 'color', 'tolerance' => '5'])[0]);
         self::assertRefused(422, 'invalid', $this->post('cut', ['picture' => $picture['name'], 'boxes' => []]));
+        self::assertRefused(422, 'no_area', $this->post('cut', ['picture' => $picture['name'], 'mode' => 'frames']));
         self::assertRefused(422, 'invalid', $this->post('cut', ['picture' => $picture['name'], 'boxes' => $boxes, 'radius' => '-1']));
         self::assertRefused(422, 'picture_missing', $this->post('cut', ['picture' => '../sheet.png', 'boxes' => $boxes]));
 
@@ -374,6 +376,16 @@ final class StripDesignsEndpointTest extends TestCase
         foreach ([300, 900] as $x) {
             self::assertEqualsWithDelta(0xFF, imagecolorat($sheet, $x, 250) >> 8 & 0xFF, 4);
         }
+
+        // The correction of the design is only in the sheet for the printer.
+        $data = ['schemaVersion' => 3, 'printCalibration' => ['offsetX' => 40, 'offsetY' => 0, 'bleedScale' => 100]] + $data;
+        $strip = imagecreatefromstring($this->post('preview', ['data' => $data])[2]);
+        $moved = imagecreatefromstring($this->post('preview', ['data' => $data, 'sheet' => '1'])[2]);
+        self::assertNotFalse($strip);
+        self::assertNotFalse($moved);
+        self::assertEqualsWithDelta(0xFF, imagecolorat($strip, 110, 250) >> 8 & 0xFF, 4);
+        self::assertEqualsWithDelta(0x20, imagecolorat($moved, 110, 250) >> 8 & 0xFF, 4);
+        self::assertEqualsWithDelta(0xFF, imagecolorat($moved, 530, 250) >> 8 & 0xFF, 4);
         self::assertSame([], glob($this->root . '/data/{print,images,tmp}/*', GLOB_BRACE) ?: [], 'A test print leaves nothing behind');
     }
 
@@ -412,5 +424,41 @@ final class StripDesignsEndpointTest extends TestCase
         file_put_contents($file, str_repeat('x', 2200000));
         self::assertTooLargeForPhp($this->post('package', ['template' => new \CURLFile($file)]));
         self::assertRefused(400, 'upload_failed', $this->post('package'));
+    }
+
+    public function testPrintAlignment(): void
+    {
+        $url = 'printAlignment.php';
+        self::assertRefused(401, 'login', $this->send($url));
+        $this->send('test-login');
+        self::assertRefused(403, 'csrf', $this->send($url, ['action' => 'save', 'offsetX' => '5']));
+        self::assertRefused(405, 'method', $this->send($url, null, 'PUT'));
+        $post = fn (array $fields): array => $this->send($url, $fields + ['csrf' => $this->csrf]);
+
+        [$status, $answer] = $this->send($url);
+        self::assertSame(200, $status);
+        self::assertEquals(['offsetX' => 0, 'offsetY' => 0, 'bleedScale' => 100, 'edgeFill' => true, 'pageSize' => 'paper'], $answer['values']);
+        self::assertSame($answer['defaults'], $answer['values']);
+        $size = getimagesizefromstring($this->send($url . '?action=sheet')[2]);
+        self::assertSame([1200, 1800, IMAGETYPE_PNG], array_slice((array) $size, 0, 3));
+
+        [$status, $answer] = $post(['action' => 'measure', 'left' => '1.5', 'right' => '2.5', 'top' => '1', 'bottom' => '2']);
+        self::assertSame(200, $status);
+        self::assertEquals(['offsetX' => -6, 'offsetY' => -6, 'bleedScale' => 96], $answer['values']);
+        self::assertRefused(422, 'invalid', $post(['action' => 'measure', 'left' => 'a', 'right' => '0', 'top' => '0', 'bottom' => '0']));
+        self::assertRefused(422, 'invalid', $post(['action' => 'measure', 'left' => '1']));
+        self::assertRefused(422, 'too_far', $post(['action' => 'measure', 'left' => '8', 'right' => '8', 'top' => '0', 'bottom' => '0']));
+        self::assertRefused(422, 'white_border', $post(['action' => 'measure', 'whiteBorder' => '1']));
+
+        self::assertRefused(422, 'too_far', $post(['action' => 'save', 'offsetX' => '61']));
+        self::assertRefused(422, 'too_far', $post(['action' => 'save', 'bleedScale' => '93']));
+        self::assertRefused(422, 'invalid', $post(['action' => 'save', 'pageSize' => 'a4']));
+        self::assertSame(200, $post(['action' => 'save', 'offsetX' => '-6', 'bleedScale' => '96.6'])[0]);
+        self::assertSame(200, $post(['action' => 'save', 'edgeFill' => '0'])[0]);
+        self::assertEquals(['offsetX' => -6, 'offsetY' => 0, 'bleedScale' => 96.6, 'edgeFill' => false, 'pageSize' => 'paper'], $this->send($url)[1]['values']);
+        self::assertSame(200, $post(['action' => 'reset'])[0]);
+        [, $answer] = $this->send($url);
+        self::assertSame($answer['defaults'], $answer['values']);
+        self::assertRefused(400, 'request', $post(['action' => 'x']));
     }
 }

@@ -24,6 +24,18 @@ const ADMIN_SEARCH_WORDS = [
         ['print:max_multiple_prints', 'print:print_session_limit', 'print:print_limit']
     ],
     ['paper size 4x6 2x6 format sheet', ['print:print_format', 'print:printer', 'print:printer_strips']],
+    [
+        'white border edge cut off crop align alignment calibration shift bleed margin test sheet',
+        [
+            'page/print',
+            'print:print_alignment',
+            'print:print_offset_x',
+            'print:print_offset_y',
+            'print:print_bleed_scale',
+            'print:print_edge_fill',
+            'print:print_page_size'
+        ]
+    ],
     ['printer cups dnp canon epson', ['print:printer', 'print:print_method', 'print:printer_strips']],
     [
         'password pin login lock security code',
@@ -57,7 +69,22 @@ const ADMIN_SEARCH_WORDS = [
         'season seasonal christmas halloween summer holiday theme look screen screens background wallpaper animation snow canva own',
         ['page/screens', 'userinterface:booth_screens', 'general:theme_manager']
     ],
+    [
+        'start startpage page button buttons switch single photo gallery lock hide show camera background behind',
+        [
+            'page/screens',
+            'collage:collage_enabled',
+            'pictures:picture_enabled',
+            'gallery:gallery_enabled',
+            'frontpage:ui_start_lock',
+            'preview:preview_asBackground'
+        ]
+    ],
     ['sales report total money count statistics excel', ['page/summary', 'print:daily_summary', 'print:print_count']],
+    [
+        'delete remove clean cleanup old photos days privacy storage space',
+        ['page/cleanup', 'delete', 'reset:reset_remove_media']
+    ],
     ['retake again repeat redo', ['collage:collage_review', 'collage:collage_review_time']],
     [
         'camera webcam mirror live dslr',
@@ -93,6 +120,8 @@ const ADMIN_SEARCH_WORDS = [
         'delete erase clean clear remove reset',
         ['reset:reset_remove_media', 'reset:reset_button', 'print:print_reset_count', 'pictures:picture_allow_delete']
     ],
+    ['gif moving picture animation', ['page/download']],
+    ['crash power cut continue unfinished resume', ['collage:collage_resume_minutes']],
     ['usb stick drive backup', ['synctodrive:synctodrive_enabled', 'synctodrive:synctodrive_target']],
     ['advanced expert basic hidden more', ['general:adminpanel_view']]
 ];
@@ -153,7 +182,7 @@ const ADMIN_SEARCH_WORDS = [
             );
 
         document.querySelectorAll('.adminSection').forEach(function (section) {
-            const title = readText(section.querySelector('h1'));
+            const title = readText(section.querySelector('h2'));
             if (section.matches('.visible')) {
                 add(section.id, title, text.section, '', { target: section });
             }
@@ -162,10 +191,8 @@ const ADMIN_SEARCH_WORDS = [
                 const needs = card.dataset.needs ?? '';
                 const name = readText(card.querySelector('.adminSettingCard-header label'));
                 if (name && (!isHidden || needs)) {
-                    add(card.id, name, title, readText(card.querySelector('.adminHelp-text > div')), {
-                        target: card,
-                        needs
-                    });
+                    const help = Array.from(card.querySelectorAll('.adminSettingCard-help > span'), readText).join(' ');
+                    add(card.id, name, title, help, { target: card, needs });
                 }
             });
         });

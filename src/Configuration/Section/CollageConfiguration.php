@@ -2,6 +2,7 @@
 
 namespace Photobooth\Configuration\Section;
 
+use Photobooth\Utility\ReadyPageUtility;
 use Symfony\Component\Config\Definition\Builder\NodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 
@@ -90,6 +91,33 @@ final class CollageConfiguration
                         })
                         ->end()
                     ->end()
+                // Minutes after the last photo in which a strip can be continued after a crash. 0 turns it off.
+                ->integerNode('resume_minutes')
+                    ->defaultValue(5)
+                    ->min(0)
+                    ->max(15)
+                    ->beforeNormalization()
+                        ->ifString()
+                        ->then(function (string $value): int {
+                            return intval($value);
+                        })
+                        ->end()
+                    ->end()
+                // The page before the first photo that asks guests to get ready. An empty text uses the default.
+                ->booleanNode('ready_page')->defaultValue(true)->end()
+                // Seconds until the photos start by themselves. 0 waits for a tap.
+                ->integerNode('ready_seconds')
+                    ->defaultValue(15)
+                    ->min(0)
+                    ->max(60)
+                    ->beforeNormalization()
+                        ->ifTrue(static fn (mixed $value): bool => is_string($value) || is_int($value))
+                        ->then(static fn (int|string $value): int => ReadyPageUtility::normalizeSeconds(intval($value)))
+                        ->end()
+                    ->end()
+                ->append(self::getReadyText('ready_title'))
+                ->append(self::getReadyText('ready_text'))
+                ->append(self::getReadyText('ready_button'))
                 ->enumNode('orientation')
                     ->values(['landscape', 'portrait'])
                     ->defaultValue('landscape')
@@ -175,5 +203,14 @@ final class CollageConfiguration
                         ->end()
                     ->end()
             ->end();
+    }
+
+    private static function getReadyText(string $setting): NodeDefinition
+    {
+        return (new TreeBuilder($setting, 'scalar'))->getRootNode()
+            ->defaultValue('')
+            ->beforeNormalization()
+                ->always(static fn (mixed $value): string => ReadyPageUtility::normalize($setting, is_scalar($value) ? (string) $value : ''))
+                ->end();
     }
 }

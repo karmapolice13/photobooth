@@ -12,7 +12,7 @@ function adminFontSelect(element, path, fontclass) {
     inputElement.value = origin;
     inputElement.setAttribute('data-fontclass', fontclass);
 
-    const event = new Event('change');
+    const event = new Event('change', { bubbles: true });
     inputElement.dispatchEvent(event);
     parent.classList.remove('isOpen');
 }

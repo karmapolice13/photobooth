@@ -9,6 +9,28 @@ An updated FAQ can always be found at [localhost/faq](http://localhost/faq) (or 
 Please read the license notice [here](https://github.com/PhotoboothProject/photobooth/blob/dev/LICENSE_NOTICE).
 <hr>
 
+## 1.4.0 (28.12.2026)
+
+**Features**
+
+- Guests also get a small moving picture (GIF) of their strip photos: it is below the strip on the page that the QR code opens, with its own **Download** button. It shows each photo for half a second, with the chosen filter and without the frame of the design. The booth makes it after the strip is online, so the strip, the print, and the code never wait for it, and deletes it together with the strip. The switch **Moving picture (GIF)** on the **QR Download** page turns it off. See [Moving picture](faq/windows-booth.md#moving-picture).
+- Continue after a crash: if the booth stops in the middle of a strip, the start page asks "Continue your strip?" and guests go on with the next photo. The photos, the design, and the print limit of the guest stay. It works for 5 minutes after the last photo, or 0 to 15 as you choose in **Strips and collages**. Photos that a power cut damaged are taken again. See [If the booth stops in the middle of a strip](faq/windows-booth.md#if-the-booth-stops-in-the-middle-of-a-strip).
+- Switches for the start page on the page **Booth Screens**: turn the photo strip, the single photo, the gallery, the lock for staff, and the camera picture behind the start page on or off. A small picture shows the result at once, and the booth follows within half a minute while the start page waits. The photo strip or the single photo always stays on, also in the settings. Without the lock, six taps on the hidden corner open the staff PIN. See [Start page](faq/windows-booth.md#start-page).
+- The start page shows two or more buttons to start as large buttons of the same size, named **Photo strip** and **Single photo**. With the camera picture behind the start page, the logo and the buttons leave the middle free, so guests see themselves.
+- New page **Photo Cleanup** in the admin panel: the booth deletes the photos of guests with all copies after 1 to 365 days, 30 by default. It is off until you turn it on, and first says how many photos will be deleted and from which days. It works while the start page waits, never during a visit or a print. A wrong clock does not delete photos early: if in doubt, they stay longer. Designs, own pictures, settings, counts, and backups stay. It needs the admin login. See [Photo cleanup](faq/windows-booth.md#photo-cleanup).
+- New **get ready page**: after guests choose a strip, they see themselves large on the screen with "Get your props ready!". The photos start by themselves after 15 seconds, or at once with **Start now**. Under **Strips and collages**, choose 5 to 60 seconds or 0 to wait for a tap, write your own title, message, and button, or turn the page off. See [Get ready page](faq/windows-booth.md#get-ready-page).
+- The settings of the admin panel are a list that is easy to read instead of a grid of boxes: one column, related settings together under small headings, the name and a short description on the left, and the control on the right. **More** shows the rest of a long description, and **Show descriptions** at the top turns all of them on or off on this computer. The bar at the bottom says how many settings are changed and not saved yet. The menu has the two parts **Booth tools** and **Settings**. All settings keep their names and values. See [Settings in the admin panel](faq/windows-booth.md#settings-in-the-admin-panel).
+- Taking back a change with the yellow arrow also works for chosen layouts, lists, and pictures.
+- Sheets from Canva are ready in three steps: upload the PNG, tap **Make them see-through**, and save. The booth finds the empty photo frames (sky and hills) by itself, also with round corners, and places the boxes on both strips. Everything around the frames stays, and artwork in front of a frame too, if at least three frames have the same size. If nothing is found, the page says why and what to do. See [Strip designs from Canva](faq/windows-booth.md#strip-designs-from-canva).
+- The strip editor shows where the printer cuts and a safe zone for text and faces. The boxes of the two strips are linked: a change of one also changes the other, but each keeps its distance from the left. Links can be removed for one box or for all.
+- New page **Print Alignment** in the admin panel, for printers that cut off too much or not in the middle: print the test sheet, type the numbers you see at its edges, look at the result, and save. It can also move the print, change its size, and fill the edges with color with your own numbers. A single strip design can have its own correction. If your prints look good, you do not have to change anything. The pictures on the screen never change. See [Print alignment](faq/windows-booth.md#print-alignment).
+- Prints from the browser now fill the paper of the printer driver, also if it is a bit larger than 4x6 inch. **Page size in the browser** brings back the exact 4x6 inch of earlier versions.
+
+**Bugfixes**
+
+- With **Use sample pictures instead of the camera** on, photos of earlier guests and finished strips could appear as sample pictures. The samples now come only from `private/images/demo` or from the pictures that the program brings.
+- The small photos during a strip stay small, also when a picture is very tall. A finished strip as sample picture made them cover the camera picture.
+
 ## 1.3.0 (28.12.2026)
 
 **Features**

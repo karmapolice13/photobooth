@@ -42,6 +42,8 @@ const photoBooth = (function () {
         loaderImage = loader.find('.stage-image'),
         resultPage = $('.stage[data-stage="result"]'),
         designsPage = $('.stage[data-stage="designs"]'),
+        // Not on the page if staff turned it off
+        readyPage = $('.stage[data-stage="ready"]'),
         screensaverOverlay = $('#screensaver-overlay'),
         screensaverVideo = $('#screensaver-video'),
         screensaverImage = $('#screensaver-image'),
@@ -92,6 +94,8 @@ const photoBooth = (function () {
         // Files of the current collage by their place in it
         collagePhotos = [],
         currentCollageFile = '',
+        // Numbers of the photos that were taken before a crash
+        keptNumbers = [],
         imgFilter = config.filters.defaults,
         isProcessingEffects = false,
         // The finished picture is printed by itself only once, also after a filter or a deletion.
@@ -129,6 +133,15 @@ const photoBooth = (function () {
 
     const collagePhotoUrl = (file) =>
         environment.publicFolders.tmp + '/' + file + '?v=' + (collagePhotoVersions[file] ?? 0);
+
+    // The next photo to take. After a crash, one in the middle can be missing.
+    const getNextNumber = (number) => {
+        do {
+            number += 1;
+        } while (keptNumbers.includes(number));
+
+        return number;
+    };
 
     const saveCollagePhoto = (result) => {
         currentCollageFile = result.file;
@@ -309,6 +322,198 @@ const photoBooth = (function () {
 
     $(document).on('pointerdown touchstart keydown', () => api.collageReview.restart?.());
 
+    /*
+     * The strip that was not finished before a crash or a reload. The server keeps it and says how many photos
+     * it has. The question is part of the start page, so staff still reach their lock.
+     */
+    api.unfinishedStrip = {
+        SECONDS: 30,
+        element: null,
+        timer: null,
+        restart: null,
+        // While the booth asks its server, nothing can be tapped or run out.
+        isWaiting: false,
+        isOpen: function () {
+            return this.element !== null;
+        },
+        request: (action, data = {}) =>
+            photoboothTools.ajaxWithCsrf({
+                method: 'POST',
+                url: environment.publicFolders.api + '/unfinishedStrip.php',
+                dataType: 'json',
+                timeout: 30000,
+                data: { action, ...data }
+            }),
+        ask: async function () {
+            const isBooth = typeof onStandaloneGalleryView === 'undefined' && startPage.length && loader.length;
+            if (!isBooth || !config.collage.enabled || !(config.collage.resume_minutes > 0)) {
+                return;
+            }
+            let strip;
+            try {
+                [{ strip }] = await Promise.all([this.request('status'), photoboothTools.ready]);
+            } catch {
+                photoboothTools.console.log('ERROR: The booth does not know if a strip is unfinished.');
+
+                return;
+            }
+            // A guest who was faster has begun a new strip.
+            if (strip && startPage.hasClass('stage--active') && !api.takingPic && !photoboothTools.isNavigating) {
+                this.show(strip);
+            }
+        },
+        show: function ({ file, taken, shots, seconds }) {
+            const translate = (key) => photoboothTools.getTranslation(key);
+            const shownAt = performance.now();
+            const offerEnd = shownAt + seconds * 1000;
+            const createButton = (label, icon, severity, onClick) => {
+                const button = photoboothTools.button.create(label, icon, severity, 'dialog-');
+                button.type = 'button';
+                button.addEventListener('click', () => {
+                    // It appears where the start button was, so a tap for that button must not count.
+                    if (performance.now() - shownAt >= 600 && !photoboothTools.isNavigating) {
+                        onClick();
+                    }
+                });
+
+                return button;
+            };
+            const timer = $('<p class="unfinished-strip__timer">');
+            photoboothTools.hasUnfinishedStrip = true;
+            this.element = $('<section class="unfinished-strip" aria-labelledby="unfinishedStripTitle">').append(
+                $('<h2 class="unfinished-strip__title" id="unfinishedStripTitle">').text(
+                    translate('strip_resume_title')
+                ),
+                $('<p class="unfinished-strip__count">').text(
+                    translate(taken === 1 ? 'strip_resume_count_one' : 'strip_resume_count')
+                        .replace('%taken', taken)
+                        .replace('%shots', shots)
+                ),
+                $('<div class="dialog-buttonbar">').append(
+                    createButton('strip_resume_continue', 'fa fa-play', 'default', () => this.continue(file)),
+                    createButton('strip_resume_discard', config.icons.refresh, 'secondary', () => this.discard(file))
+                ),
+                timer
+            );
+            startPage.find('.stage-start__actions').append(this.element);
+            api.screensaver.resetTimer();
+            rotaryController.focusSet(this.element);
+
+            this.restart = () => {
+                clearInterval(this.timer);
+                let end = performance.now() + this.SECONDS * 1000;
+                const update = () => {
+                    const now = performance.now();
+                    if (typeof staffPanel !== 'undefined' && staffPanel.isOpen()) {
+                        // Guests cannot answer now.
+                        end = now + this.SECONDS * 1000;
+                    }
+                    const remaining = Math.ceil((Math.min(end, offerEnd) - now) / 1000);
+                    if (remaining <= 0) {
+                        this.discard(file);
+                    } else {
+                        timer.text(translate('strip_resume_timer') + ' ' + remaining);
+                    }
+                };
+                this.timer = setInterval(update, 250);
+                update();
+            };
+            this.restart();
+        },
+        setWaiting: function (isWaiting) {
+            this.isWaiting = isWaiting;
+            this.element.find('button').prop('disabled', isWaiting);
+            clearInterval(this.timer);
+            if (!isWaiting) {
+                this.restart();
+            }
+        },
+        hide: function () {
+            clearInterval(this.timer);
+            this.element.remove();
+            this.element = null;
+            this.restart = null;
+            this.isWaiting = false;
+        },
+        continue: async function (file) {
+            this.setWaiting(true);
+            let strip;
+            try {
+                ({ strip } = await this.request('continue', { file }));
+            } catch {
+                photoboothTools.console.log('ERROR: The strip could not be continued.');
+                // The photos are still there, so guests can try again.
+                this.setWaiting(false);
+
+                return;
+            }
+            this.hide();
+            if (!strip) {
+                photoboothTools.hasUnfinishedStrip = false;
+                rotaryController.focusSet(startPage);
+
+                return;
+            }
+            const start = () => this.start(strip);
+            if (api.stripMenu.isUpdating) {
+                // The new list would take the design of this strip away.
+                api.stripMenu.waitingJob = start;
+            } else {
+                start();
+            }
+        },
+        start: function ({ file, shots, photos, design, layout }) {
+            // The design may not be in the menu any more, for example after midnight.
+            api.stripDesign = design;
+            api.isStripDesignChosen = true;
+            api.collageLimit = shots;
+            api.collageLayout = layout;
+            api.photoStyle = PhotoStyle.COLLAGE;
+            collagePhotos = [];
+            keptNumbers = photos;
+            photos.forEach((number) => {
+                const photo = file.replace(/\.jpg$/, '') + '-' + number + '.jpg';
+                collagePhotos[number] = photo;
+                collagePhotoVersions[photo] = Date.now();
+            });
+            currentCollageFile = file;
+            api.nextCollageNumber = getNextNumber(-1);
+            if (api.nextCollageNumber < shots) {
+                api.thrill(PhotoStyle.COLLAGE);
+
+                return;
+            }
+            // As after the last photo
+            api.takingPic = true;
+            remoteBuzzerClient.inProgress(PhotoStyle.COLLAGE);
+            api.screensaver.hide();
+            videoBackground.hide();
+            photoboothPreview.pausePreview();
+            startPage.removeClass('stage--active');
+            loader.css('--stage-background', 'var(--background-countdown-color)').addClass('stage--active');
+            api.collageReview.show({ file });
+        },
+        discard: async function (file) {
+            this.setWaiting(true);
+            try {
+                await this.request('discard', { file });
+            } catch {
+                // The server deletes them before the first photo of the next strip.
+                photoboothTools.console.log('ERROR: The photos of the unfinished strip could not be deleted.');
+            }
+            photoboothTools.hasUnfinishedStrip = false;
+            await photoboothTools.endPrintSession();
+            this.hide();
+            rotaryController.focusSet(startPage);
+        }
+    };
+
+    $(document).on('pointerdown touchstart keydown', () => {
+        if (!api.unfinishedStrip.isWaiting) {
+            api.unfinishedStrip.restart?.();
+        }
+    });
+
     // The photos of the running collage. A retake replaces only its own place.
     api.filmstrip = {
         element: null,
@@ -354,10 +559,10 @@ const photoBooth = (function () {
             photo.style.setProperty('--from-scale', width / place.width);
             photo.classList.add('filmstrip__photo--arriving');
         },
-        // The places have the shape of the camera picture.
+        // The places have the shape of the camera picture. A very tall picture must not cover the guests.
         setRatio: function (width, height) {
             if (width > 0 && height > 0) {
-                this.element?.css('--filmstrip-ratio', width + ' / ' + height);
+                this.element?.css('--filmstrip-ratio', String(Math.max(width / height, 2 / 3)));
             }
         },
         hide: function () {
@@ -572,6 +777,29 @@ const photoBooth = (function () {
     };
 
     /*
+     * Staff turned a button, the lock, or the camera picture of the start page on or off. The page then loads again,
+     * which also closes the camera and changes the keys. It never does so while someone uses the booth.
+     */
+    api.startPage = {
+        shown: document.body.dataset.startPage,
+        // Returns true if the page loads again
+        follow: function (next) {
+            const isWaiting =
+                startPage.hasClass('stage--active') &&
+                api.stripMenu.isBeforeStrip() &&
+                !(typeof staffPanel !== 'undefined' && staffPanel.isOpen()) &&
+                !document.querySelector('dialog[open], .gallery--open, .modal:not(.hidden)');
+            if (next === undefined || this.shown === undefined || next === this.shown || !isWaiting) {
+                return false;
+            }
+            photoboothTools.console.log('The start page changed from "' + this.shown + '" to "' + next + '".');
+            photoboothTools.reloadPage();
+
+            return true;
+        }
+    };
+
+    /*
      * The seasonal look of the screens. The page comes with the look of its day. It only changes while guests see
      * the start page: after midnight, and when staff choose another one on the Booth Screens page.
      */
@@ -589,7 +817,10 @@ const photoBooth = (function () {
                 signal: AbortSignal.timeout(3000)
             })
                 .then((response) => (response.ok ? response.json() : {}))
-                .then(({ season, animations, motion }) => {
+                .then(({ season, animations, motion, start }) => {
+                    if (api.startPage.follow(start)) {
+                        return;
+                    }
                     api.motion.use(animations, motion);
                     if (season !== undefined) {
                         this.use(season);
@@ -637,6 +868,19 @@ const photoBooth = (function () {
             });
             (oldStyle ?? document.querySelector('link[href*="framework.css"]')).after(style);
         }
+    };
+
+    // Before a page between the start and the first photo
+    const leaveOtherPages = () => {
+        api.navbar.close();
+        api.reset();
+        api.closeGallery();
+        api.clearLoaderImage();
+        // The last result must not end the next strip.
+        clearTimeout(timeOut);
+        timeOut = undefined;
+        startPage.removeClass('stage--active');
+        api.screensaver.hide();
     };
 
     /*
@@ -706,7 +950,9 @@ const photoBooth = (function () {
         },
         // Before the first photo, so a strip that has begun keeps its design
         isBeforeStrip: function () {
-            return !this.isOpen && !api.takingPic && !currentCollageFile && !api.nextCollageNumber;
+            return (
+                !this.isOpen && !api.readyPage.isOpen && !api.takingPic && !currentCollageFile && !api.nextCollageNumber
+            );
         },
         preload: function () {
             if (api.stripDesigns.length > 1 && designsPage.length) {
@@ -720,6 +966,10 @@ const photoBooth = (function () {
          * menu is open, nothing else starts, because only guests can choose their design.
          */
         intercept: function (photoStyle, retry) {
+            if (!this.isOpen && api.readyPage.isDone) {
+                // The strip has begun, so its design stays, also after midnight.
+                return false;
+            }
             if (!this.isOpen) {
                 const isNewStrip = photoStyle === PhotoStyle.COLLAGE && !currentCollageFile && !api.nextCollageNumber;
                 const isChosenInMenu = api.isStripDesignChosen && api.stripDesigns.length > 1;
@@ -739,18 +989,10 @@ const photoBooth = (function () {
             return true;
         },
         open: function () {
-            api.navbar.close();
-            api.reset();
-            api.closeGallery();
-            api.clearLoaderImage();
-            // The last result must not end the next strip.
-            clearTimeout(timeOut);
-            timeOut = undefined;
+            leaveOtherPages();
             api.selectStripDesign();
             this.isOpen = true;
-            startPage.removeClass('stage--active');
             designsPage.addClass('stage--active');
-            api.screensaver.hide();
             this.showDesigns();
             api.collageIdle.start();
         },
@@ -984,6 +1226,274 @@ const photoBooth = (function () {
         }
     };
 
+    /*
+     * Asks guests to get ready and to take props, before the first photo of a strip. They see themselves, and the
+     * photos start after some seconds or with a tap, a key, or a buzzer. The server writes the texts, see
+     * stage.ready.php.
+     */
+    api.readyPage = {
+        // 0 waits for a tap
+        SECONDS: parseInt(config.collage.ready_seconds, 10) || 0,
+        // Without a tap, back to the start page. Only the last seconds are shown.
+        IDLE_SECONDS: 60,
+        WARNING_SECONDS: 10,
+        // The seconds start with the camera picture, or after this time without one.
+        CAMERA_SECONDS: 5,
+        isOpen: false,
+        // True from the start of the photos until they are complete
+        isDone: false,
+        timer: null,
+        lastTick: 0,
+        remaining: 0,
+        cameraRemaining: 0,
+        shownAt: 0,
+        // A key only counts if it was also pressed here, not only released
+        pressedKey: null,
+        sizeObserver: null,
+        inner: readyPage.find('.ready'),
+        video: readyPage.find('.ready__video').get(0),
+        frame: readyPage.find('.ready__frame'),
+        cameraMessage: readyPage.find('.ready__camera-message'),
+        text: readyPage.find('.ready__timer-text'),
+        number: readyPage.find('.ready__seconds'),
+        // Every start asks here after the strip menu. Returns true if nothing else has to happen.
+        intercept: function (photoStyle, retry) {
+            const isFirstPhoto =
+                photoStyle === PhotoStyle.COLLAGE && retry === 0 && !currentCollageFile && !api.nextCollageNumber;
+            if (this.isOpen) {
+                if (photoStyle === PhotoStyle.COLLAGE) {
+                    this.start();
+                } else {
+                    remoteBuzzerClient.inProgress(false);
+                }
+
+                return true;
+            }
+            if (!isFirstPhoto || this.isDone || readyPage.length === 0) {
+                return false;
+            }
+            this.open();
+            // The remote buzzer server waits for the end of what it has started.
+            remoteBuzzerClient.inProgress(false);
+
+            return true;
+        },
+        open: function () {
+            leaveOtherPages();
+            this.isOpen = true;
+            this.pressedKey = null;
+            this.shownAt = performance.now();
+            readyPage.addClass('stage--active');
+            // The camera has its own size for strips.
+            api.photoStyle = PhotoStyle.COLLAGE;
+            const hasCamera = photoboothPreview.prepare();
+            this.inner.toggleClass('is-without-camera', !hasCamera).toggleClass('is-waiting', this.SECONDS === 0);
+            this.cameraRemaining = hasCamera ? this.CAMERA_SECONDS * 1000 : 0;
+            this.showCamera();
+            this.restart();
+            this.show();
+            this.fit();
+            this.sizeObserver = new ResizeObserver(() => this.fit());
+            this.sizeObserver.observe(readyPage.get(0));
+            document.fonts.ready.then(() => this.fit());
+            // Not on the button, because a key that is still held down would press it.
+            readyPage.find('#readyTitle').trigger('focus');
+            rotaryController.focusSet(readyPage);
+            this.lastTick = performance.now();
+            this.timer = setInterval(() => this.tick(), 100);
+        },
+        close: function () {
+            this.isOpen = false;
+            clearInterval(this.timer);
+            this.sizeObserver?.disconnect();
+            readyPage.removeClass('stage--active');
+            // Only this view of the camera ends.
+            this.video.srcObject = null;
+        },
+        // The stream changes when the camera comes back after a problem.
+        showCamera: function () {
+            if (!this.isOpen) {
+                return;
+            }
+            const { stream = null, state } = photoboothPreview;
+            if (this.video.srcObject !== stream) {
+                this.video.srcObject = stream;
+            }
+            this.cameraMessage.text(
+                state?.error
+                    ? photoboothTools.getTranslation('camera_error_' + state.error)
+                    : stream
+                      ? ''
+                      : photoboothTools.getTranslation('camera_waiting')
+            );
+        },
+        // The frame has the shape of the picture, also of a turned one.
+        setRatio: function () {
+            const { videoWidth, videoHeight } = this.video;
+            if (videoWidth > 0 && videoHeight > 0) {
+                const ratio = videoWidth / videoHeight;
+                readyPage
+                    .get(0)
+                    .style.setProperty(
+                        '--ready-ratio',
+                        this.video.classList.contains('ready__video--turned') ? 1 / ratio : ratio
+                    );
+            }
+        },
+        restart: function () {
+            this.remaining = (this.SECONDS || this.IDLE_SECONDS) * 1000;
+        },
+        // Guests answer a question or staff are here. A hidden page must not take photos either.
+        isPaused: () =>
+            document.hidden ||
+            Boolean(document.querySelector('dialog[open], .modal:not(.hidden)')) ||
+            (typeof staffPanel !== 'undefined' && staffPanel.isOpen()),
+        tick: function () {
+            const now = performance.now();
+            const passed = now - this.lastTick;
+            this.lastTick = now;
+            if (this.isPaused() || photoboothTools.isNavigating) {
+                return;
+            }
+            const isPictureVisible = this.video.srcObject !== null && this.video.readyState >= 2;
+            if (this.SECONDS > 0 && this.cameraRemaining > 0 && !isPictureVisible) {
+                this.cameraRemaining -= passed;
+
+                return;
+            }
+            this.cameraRemaining = 0;
+            this.remaining -= passed;
+            if (this.remaining > 0) {
+                this.show();
+            } else if (this.SECONDS > 0) {
+                this.start();
+            } else {
+                photoboothTools.console.log('Nobody started the photos.');
+                this.leave();
+            }
+        },
+        show: function () {
+            const seconds = Math.ceil(this.remaining / 1000);
+            const isShown = this.SECONDS > 0 || seconds <= this.WARNING_SECONDS;
+            const text = isShown
+                ? photoboothTools.getTranslation(this.SECONDS > 0 ? 'ready_starts_in' : 'ready_back_in')
+                : '';
+            // Only a change, so a screen reader says it once
+            if (this.text.text() !== text) {
+                this.text.text(text);
+            }
+            this.number.text(isShown ? seconds : '');
+        },
+        // The second tap of a double tap would hit what has just appeared.
+        isTooEarly: function () {
+            return (
+                !this.isOpen ||
+                photoboothTools.isNavigating ||
+                (typeof staffPanel !== 'undefined' && staffPanel.isOpen()) ||
+                performance.now() - this.shownAt < 600
+            );
+        },
+        start: function () {
+            if (this.isTooEarly()) {
+                remoteBuzzerClient.inProgress(false);
+
+                return;
+            }
+            this.close();
+            this.isDone = true;
+            api.thrill(PhotoStyle.COLLAGE);
+        },
+        back: function () {
+            if (this.isTooEarly()) {
+                return;
+            }
+            if (api.stripDesigns.length > 1 && designsPage.length) {
+                this.close();
+                this.closeCamera();
+                api.stripMenu.open();
+            } else {
+                this.leave();
+            }
+        },
+        // The page stays until the start page is loaded, but nothing on it works any more.
+        leave: function () {
+            clearInterval(this.timer);
+            this.closeCamera();
+            api.leave();
+        },
+        // The camera picture behind the start page stays, as in the strip menu.
+        closeCamera: function () {
+            if (!usesBackgroundPreview) {
+                photoboothPreview.stopVideo();
+            }
+        },
+        // Long texts get smaller until they fit. Before that, the drawing makes room, and the picture keeps its part.
+        fit: function () {
+            const page = this.inner.get(0);
+            const content = page.querySelector('.ready__content');
+            const isTooLarge = () => {
+                const { paddingTop, paddingBottom } = getComputedStyle(page);
+                const height = page.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom);
+                const isBelow = content.offsetTop > page.querySelector('.ready__camera').offsetTop + height / 4;
+                const hasCamera = !page.classList.contains('is-without-camera');
+
+                return (
+                    content.offsetHeight > height * (hasCamera && isBelow ? 0.48 : 1) ||
+                    content.scrollWidth > content.clientWidth
+                );
+            };
+            const setScale = (scale) => readyPage.get(0).style.setProperty('--ready-scale', scale);
+            for (const [isWithout, smallest] of [
+                [false, 80],
+                [true, 30]
+            ]) {
+                page.classList.toggle('is-without-props', isWithout);
+                for (let percent = 100; percent >= smallest; percent -= 5) {
+                    setScale(percent / 100);
+                    if (!isTooLarge()) {
+                        return;
+                    }
+                }
+            }
+        },
+        onKeyDown: function (event) {
+            if (!this.isOpen || event.originalEvent?.repeat || document.querySelector('dialog[open]')) {
+                return;
+            }
+            this.pressedKey = event.keyCode;
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                this.back();
+            } else if (event.key === 'Enter' && !this.isButton(event.target)) {
+                event.preventDefault();
+                this.start();
+            }
+        },
+        // The key for a strip starts it, like on the start page.
+        onKeyUp: function ({ keyCode, target }) {
+            const isPressed = this.pressedKey === keyCode;
+            this.pressedKey = null;
+            // Enter and the space bar press the button that has the focus.
+            const isForButton = [13, 32].includes(keyCode) && this.isButton(target);
+            if (isPressed && !isForButton && parseInt(config.collage.key, 10) === keyCode) {
+                this.start();
+            }
+        },
+        isButton: (target) => target instanceof HTMLButtonElement
+    };
+
+    readyPage.find('#btnReadyStart').on('click', () => api.readyPage.start());
+    readyPage.find('#btnReadyBack').on('click', () => api.readyPage.back());
+    $(document).on('keydown', (event) => api.readyPage.onKeyDown(event));
+    $(document).on('pointerdown touchstart keydown focusin', () => {
+        if (api.readyPage.isOpen && api.readyPage.SECONDS === 0) {
+            api.readyPage.restart();
+            api.readyPage.show();
+        }
+    });
+    readyPage.find('.ready__video').on('loadedmetadata resize', () => api.readyPage.setRatio());
+    document.addEventListener('photobooth:camera', () => api.readyPage.showCamera());
+
     ['pointerdown', 'pointermove', 'touchstart', 'keydown'].forEach((name) => {
         document.addEventListener(name, () => api.motion.wake(), { capture: true, passive: true });
     });
@@ -1101,16 +1611,40 @@ const photoBooth = (function () {
         photoboothTools.modal.close();
     };
 
-    // The server sends uploads while this request runs, so guests never wait for it.
+    // The server sends uploads and deletes old photos while this request runs, so guests never wait for it.
     api.sendOutbox = function () {
         clearTimeout(outboxTimer);
 
         return photoboothTools
-            .ajaxWithCsrf({ method: 'POST', url: environment.publicFolders.api + '/outbox.php', dataType: 'json' })
+            .ajaxWithCsrf({
+                method: 'POST',
+                url: environment.publicFolders.api + '/outbox.php',
+                data: { waiting: isWaitingForGuest() ? '1' : '0' },
+                dataType: 'json'
+            })
             .always((data) => {
+                const { more = false, deleted = [] } = data?.cleanup ?? {};
+                removeOldPhotos(deleted);
                 clearTimeout(outboxTimer);
-                outboxTimer = setTimeout(api.sendOutbox, data?.pending === 0 ? 5 * 60 * 1000 : 30 * 1000);
+                outboxTimer = setTimeout(api.sendOutbox, data?.pending === 0 && !more ? 5 * 60 * 1000 : 30 * 1000);
             });
+    };
+
+    // The photo cleanup only works during this time.
+    const isWaitingForGuest = () =>
+        startPage.hasClass('stage--active') &&
+        api.stripMenu.isBeforeStrip() &&
+        !gallery.hasClass('gallery--open') &&
+        !document.querySelector('dialog[open]');
+
+    const removeOldPhotos = (names) => {
+        const isOld = (tile) => names.includes(decodeURIComponent(new URL(tile.href).pathname.split('/').pop()));
+        if (names.length > 0) {
+            galimages
+                .children('a')
+                .filter((_, tile) => isOld(tile))
+                .remove();
+        }
     };
 
     api.init = function () {
@@ -1140,6 +1674,7 @@ const photoBooth = (function () {
         initPhotoSwipeFromDOM('#galimages');
 
         api.screensaver.resetTimer();
+        api.unfinishedStrip.ask();
 
         const params = new URLSearchParams(window.location.search);
         if (params.has('screensaverPreview')) {
@@ -1505,7 +2040,14 @@ const photoBooth = (function () {
             return;
         }
 
-        if (api.stripMenu.intercept(photoStyle, retry)) {
+        // Only a tap answers the question, never a key or a remote buzzer.
+        if (api.unfinishedStrip.isOpen()) {
+            remoteBuzzerClient.inProgress(false);
+
+            return;
+        }
+
+        if (api.stripMenu.intercept(photoStyle, retry) || api.readyPage.intercept(photoStyle, retry)) {
             return;
         }
 
@@ -1596,6 +2138,7 @@ const photoBooth = (function () {
             if (api.photoStyle === PhotoStyle.COLLAGE) {
                 if (!currentCollageFile) {
                     collagePhotos = [];
+                    keptNumbers = [];
                 }
                 api.filmstrip.show(api.nextCollageNumber);
             }
@@ -1767,6 +2310,8 @@ const photoBooth = (function () {
                 data.collageNumber = api.nextCollageNumber;
                 data.collageLimit = api.collageLimit;
                 data.stripDesign = api.stripDesign;
+                data.collageLayout = api.collageLayout;
+                photoboothTools.hasUnfinishedStrip = config.collage.resume_minutes > 0;
             }
 
             loader.css('--stage-background', 'var(--background-countdown-color)');
@@ -1815,12 +2360,11 @@ const photoBooth = (function () {
                         // The design may have changed since this page was loaded.
                         api.collageLimit = parseInt(result.limit, 10);
                     }
+                    const isLastShot = getNextNumber(result.current) >= api.collageLimit;
                     const needsReview =
-                        config.collage.review &&
                         result.success === PhotoStyle.COLLAGE &&
-                        (api.collageReview.retaking || result.current + 1 >= api.collageLimit);
-                    const isLastContinuousShot =
-                        config.collage.continuous && !needsReview && result.current + 1 >= api.collageLimit;
+                        (api.collageReview.retaking || (config.collage.review && isLastShot));
+                    const isLastContinuousShot = config.collage.continuous && !needsReview && isLastShot;
                     const shutter = config.ui.shutter_animation ? api.shutter.play() : Promise.resolve();
                     // Finished pictures are processed behind the animation.
                     if (result.error || (result.success === PhotoStyle.COLLAGE && !isLastContinuousShot)) {
@@ -1854,7 +2398,7 @@ const photoBooth = (function () {
                         api.collageReview.show(result);
                     } else if (result.success === PhotoStyle.COLLAGE) {
                         saveCollagePhoto(result);
-                        api.nextCollageNumber = result.current + 1;
+                        api.nextCollageNumber = getNextNumber(result.current);
 
                         loaderButtonBar.empty();
                         loaderMessage.empty();
@@ -1877,7 +2421,7 @@ const photoBooth = (function () {
 
                         api.filmstrip.show(api.nextCollageNumber, result.current);
 
-                        if (result.current + 1 < api.collageLimit) {
+                        if (!isLastShot) {
                             photoboothTools.console.logDev('core: initialize Media.');
                             photoboothPreview.initializeMedia();
                             api.takingPic = false;
@@ -1897,7 +2441,7 @@ const photoBooth = (function () {
                             }, continuousCollageTime);
                         } else {
                             // collage with interruption
-                            if (result.current + 1 < api.collageLimit) {
+                            if (!isLastShot) {
                                 const takePictureButton = $(
                                     '<button type="button" class="button button--primary collageNext rotaryfocus" id="btnCollageNext">'
                                 );
@@ -2094,6 +2638,7 @@ const photoBooth = (function () {
         if (!currentCollageFile) {
             // Nothing of this strip is left, and the next guest chooses again.
             api.selectStripDesign();
+            api.readyPage.isDone = false;
         }
         setTimeout(function () {
             try {
@@ -2154,6 +2699,7 @@ const photoBooth = (function () {
         const collageLayout = api.collageLayout;
         // The ID is still needed for filters, but the next strip starts with a new choice.
         api.isStripDesignChosen = false;
+        api.readyPage.isDone = false;
         startTime = new Date().getTime();
         loader.addClass('stage--active');
         startPage.removeClass('stage--active');
@@ -2231,6 +2777,7 @@ const photoBooth = (function () {
                     if (data.error) {
                         api.errorPic(data);
                     } else {
+                        photoboothTools.hasUnfinishedStrip = false;
                         api.renderPic(data.file, data.images);
                     }
                 } catch (error) {
@@ -3281,6 +3828,12 @@ const photoBooth = (function () {
             } else {
                 api.resetTimeOut();
             }
+        }
+
+        if (api.readyPage.isOpen) {
+            api.readyPage.onKeyUp(ev);
+
+            return;
         }
 
         if (config.selfie_mode || api.stripMenu.isOpen) {

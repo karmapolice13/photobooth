@@ -10,6 +10,8 @@ use Photobooth\Service\LanguageService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\ReadyPageUtility;
+use Photobooth\Utility\PrintSheetUtility;
 use Photobooth\Utility\StartpageTextPosition;
 use Photobooth\Utility\QrLinkUtility;
 
@@ -45,6 +47,8 @@ use Photobooth\Utility\QrLinkUtility;
  **     * 'platform' (optional): Accepted values are 'all', 'linux', 'windows'. Defines whether the section is visible
  **                              by platform. Missing parameter defaults to 'all'
  **   - Settings: Key / Array pairs define a setting (see next)
+ **
+ ** * Groups with a heading are in lib/settingsgroups.inc.php. A setting that is not listed there is shown at the end of its section.
  **
  ** * Settings descriptor
  **   - Is a key / array pair where the key string is distinct across the entire admin panel. Even with different sections, no
@@ -406,6 +410,12 @@ return [
             'name' => 'ui[skip_welcome]',
             'value' => $config['ui']['skip_welcome'],
         ],
+        'ui_start_lock' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'ui[start_lock]',
+            'value' => $config['ui']['start_lock'],
+        ],
         'ui_admin_shortcut' => [
             'view' => 'expert',
             'type' => 'checkbox',
@@ -413,7 +423,7 @@ return [
             'value' => $config['ui']['admin_shortcut'],
         ],
         'ui_admin_shortcut_position' => [
-            'view' => 'expert',
+            'view' => 'basic',
             'type' => 'select',
             'name' => 'ui[admin_shortcut_position]',
             'value' => $config['ui']['admin_shortcut_position'],
@@ -1113,6 +1123,61 @@ return [
             'range_max' => 600,
             'range_step' => 10,
             'unit' => 'seconds',
+        ],
+        'collage_resume_minutes' => [
+            'view' => 'basic',
+            'type' => 'range',
+            'name' => 'collage[resume_minutes]',
+            'placeholder' => $defaultConfig['collage']['resume_minutes'],
+            'value' => $config['collage']['resume_minutes'],
+            'range_min' => 0,
+            'range_max' => 15,
+            'range_step' => 1,
+            'unit' => 'minutes',
+        ],
+        'collage_ready_page' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'collage[ready_page]',
+            'value' => $config['collage']['ready_page'],
+        ],
+        'collage_ready_seconds' => [
+            'view' => 'basic',
+            'type' => 'range',
+            'name' => 'collage[ready_seconds]',
+            'placeholder' => $defaultConfig['collage']['ready_seconds'],
+            'value' => $config['collage']['ready_seconds'],
+            'range_min' => 0,
+            'range_max' => 60,
+            'range_step' => 5,
+            'unit' => 'seconds',
+        ],
+        'collage_ready_title' => [
+            'view' => 'basic',
+            'type' => 'input',
+            'name' => 'collage[ready_title]',
+            'placeholder' => ReadyPageUtility::getDefault('ready_title'),
+            'value' => htmlentities($config['collage']['ready_title']),
+            'attributes' => ['maxlength' => ReadyPageUtility::LIMITS['ready_title']],
+        ],
+        'collage_ready_text' => [
+            'view' => 'basic',
+            'type' => 'textarea',
+            'name' => 'collage[ready_text]',
+            // The text area adds its attributes as they are, and escapes its value itself.
+            'value' => $config['collage']['ready_text'],
+            'attributes' => [
+                'maxlength' => ReadyPageUtility::LIMITS['ready_text'],
+                'placeholder' => htmlspecialchars(ReadyPageUtility::getDefault('ready_text')),
+            ],
+        ],
+        'collage_ready_button' => [
+            'view' => 'basic',
+            'type' => 'input',
+            'name' => 'collage[ready_button]',
+            'placeholder' => ReadyPageUtility::getDefault('ready_button'),
+            'value' => htmlentities($config['collage']['ready_button']),
+            'attributes' => ['maxlength' => ReadyPageUtility::LIMITS['ready_button']],
         ],
         'collage_layout' => [
             'view' => 'basic',
@@ -1893,6 +1958,63 @@ return [
                 '4x6' => $languageService->translate('print:format_4x6'),
             ],
             'value' => $config['print']['format'],
+        ],
+        'print_alignment' => [
+            'view' => 'basic',
+            'type' => 'button',
+            'placeholder' => 'print_alignment:open',
+            'name' => 'PRINTALIGNMENT',
+            'value' => 'print-alignment',
+        ],
+        'print_offset_x' => [
+            'view' => 'advanced',
+            'type' => 'range',
+            'placeholder' => $defaultConfig['print']['offset_x'],
+            'name' => 'print[offset_x]',
+            'value' => $config['print']['offset_x'],
+            'range_min' => -PrintSheetUtility::MAX_OFFSET,
+            'range_max' => PrintSheetUtility::MAX_OFFSET,
+            'range_step' => 1,
+            'unit' => 'px',
+        ],
+        'print_offset_y' => [
+            'view' => 'advanced',
+            'type' => 'range',
+            'placeholder' => $defaultConfig['print']['offset_y'],
+            'name' => 'print[offset_y]',
+            'value' => $config['print']['offset_y'],
+            'range_min' => -PrintSheetUtility::MAX_OFFSET,
+            'range_max' => PrintSheetUtility::MAX_OFFSET,
+            'range_step' => 1,
+            'unit' => 'px',
+        ],
+        'print_bleed_scale' => [
+            'view' => 'advanced',
+            'type' => 'range',
+            'placeholder' => $defaultConfig['print']['bleed_scale'],
+            'name' => 'print[bleed_scale]',
+            'value' => $config['print']['bleed_scale'],
+            'range_min' => PrintSheetUtility::MIN_SCALE,
+            'range_max' => PrintSheetUtility::MAX_SCALE,
+            'range_step' => 0.1,
+            'unit' => 'percent',
+        ],
+        'print_edge_fill' => [
+            'view' => 'advanced',
+            'type' => 'checkbox',
+            'name' => 'print[edge_fill]',
+            'value' => $config['print']['edge_fill'],
+        ],
+        'print_page_size' => [
+            'view' => 'advanced',
+            'type' => 'select',
+            'name' => 'print[page_size]',
+            'placeholder' => $defaultConfig['print']['page_size'],
+            'options' => [
+                'paper' => $languageService->translate('print:page_size_paper'),
+                '4x6' => $languageService->translate('print:page_size_4x6'),
+            ],
+            'value' => $config['print']['page_size'],
         ],
         'printer' => [
             'view' => 'basic',

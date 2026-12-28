@@ -157,7 +157,7 @@ final class StripDesignServiceTest extends TestCase
         $slot = static fn (array $changes): array => ['slots' => array_replace($slots, [1 => array_replace($slots[1], $changes)])];
 
         return [
-            'other version' => [['schemaVersion' => 3], 'schemaVersion'],
+            'other version' => [['schemaVersion' => 4], 'schemaVersion'],
             'version as text' => [['schemaVersion' => '1'], 'schemaVersion'],
             'other id' => [['id' => 'other'], 'folder name'],
             'path as id' => [['id' => '../a'], 'id must have'],
@@ -372,6 +372,48 @@ final class StripDesignServiceTest extends TestCase
         // Nothing usable: the page decides again.
         self::assertSame('test-4', $this->service()->forStrip('damaged.jpg', 'test-4')['id'] ?? null);
         self::assertSame('test-4', $this->service()->forStrip('later.jpg', 'test-4')['id'] ?? null);
+    }
+
+    public function testAPrintUsesTheCorrectionOfTheDesignAsItIsNow(): void
+    {
+        $correction = ['offsetX' => 4, 'offsetY' => -2, 'bleedScale' => 99];
+        $new = json_decode((string) file_get_contents(self::FIXTURES . '/sheet-4/strip.json'), true);
+        $this->add('sheet-4');
+        $save = fn (array $changes): int|false => file_put_contents($this->root . '/private/strips/sheet-4/strip.json', json_encode(array_replace($new, $changes)));
+
+        $first = $this->service()->forStrip('a.jpg', 'sheet-4', true);
+        self::assertSame(StripDesignService::PRINT_CALIBRATION, $this->service()->getPrintCalibration('a.jpg'));
+        $save(['schemaVersion' => 3, 'printCalibration' => $correction]);
+        self::assertSame($correction, $this->service()->getPrintCalibration('a.jpg'), 'An older strip');
+        self::assertSame($first, $this->service()->forStrip('a.jpg', 'sheet-4'), 'The strip itself stays the same');
+        $save(['schemaVersion' => 3, 'printCalibration' => $correction, 'enabled' => false]);
+        self::assertSame($correction, $this->service()->getPrintCalibration('a.jpg'), 'Off, but still there');
+        self::assertNull($this->service()->getPrintCalibration('unknown.jpg'));
+
+        // A strip that was started with version 3 can be finished by the booth before.
+        $save(['schemaVersion' => 3, 'printCalibration' => $correction]);
+        $second = $this->service()->forStrip('b.jpg', 'sheet-4', true);
+        self::assertSame(2, $second['schemaVersion'] ?? null);
+        self::assertSame($second, $this->service()->forStrip('b.jpg', 'sheet-4'));
+        $record = (string) file_get_contents($this->root . '/var/strips/' . hash('sha256', 'b.jpg') . '.php');
+        self::assertStringNotContainsString('linkedSlotId', $record);
+        self::assertStringNotContainsString('printCalibration', $record);
+
+        // The record stays as long as the photo, also if the copy of the artwork is gone.
+        mkdir($this->root . '/data/images', 0700, true);
+        file_put_contents($this->root . '/data/images/a.jpg', 'photo');
+        foreach (glob($this->root . '/var/strips/*') ?: [] as $file) {
+            touch($file, time() - 40 * 86400);
+        }
+        $save(['schemaVersion' => 3, 'printCalibration' => $correction, 'enabled' => false]);
+        $this->service()->forStrip('c.jpg', '', true);
+        self::assertSame([], glob($this->root . '/var/strips/*.png') ?: []);
+        self::assertSame($correction, $this->service()->getPrintCalibration('a.jpg'));
+        self::assertTrue($this->service()->isTwoUpSheet('a.jpg'));
+        self::assertNull($this->service()->getPrintCalibration('b.jpg'), 'Its photo is gone');
+
+        (new Filesystem())->remove($this->root . '/private/strips/sheet-4');
+        self::assertNull($this->service()->getPrintCalibration('a.jpg'));
     }
 
     public function testCheckedPicturesAreOnlyRememberedWithTheirSlots(): void

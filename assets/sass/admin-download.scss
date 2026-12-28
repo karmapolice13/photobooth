@@ -24,6 +24,25 @@
     border-radius: 50%;
   }
 
+  &__option {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+
+    // The class sets display, so the attribute alone would not hide it.
+    &[hidden] {
+      display: none;
+    }
+
+    > p {
+      flex: 1 1 20rem;
+    }
+  }
+
   &[data-state='on'] &__icon {
     background: var(--good);
   }

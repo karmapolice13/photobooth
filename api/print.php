@@ -218,7 +218,10 @@ if (!file_exists($vars['printFile'])) {
 
         // Frame, QR code and text are already on the picture, so both strips get them.
         if ($printInBrowser || $config['print']['format'] === '4x6') {
-            $source = PrintSheetUtility::create($source);
+            $source = PrintSheetUtility::create($source, PrintSheetUtility::getCorrection(
+                $config['print'],
+                StripDesignService::getInstance()->getPrintCalibration($vars['fileName'])
+            ));
         } elseif ($config['print']['crop']) {
             $source = $imageHandler->resizeCropImage($source, $config['print']['crop_width'], $config['print']['crop_height']);
             if (!$source instanceof \GdImage) {

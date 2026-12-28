@@ -141,7 +141,9 @@ final class ScreenDesignServiceTest extends TestCase
 
     public function testAnUploadedScreenIsSavedAndShown(): void
     {
+        $timeLimit = ini_get('max_execution_time');
         $upload = $this->service->readPackage($this->pack());
+        self::assertSame($timeLimit, ini_get('max_execution_time'), 'Without a time limit, none is set.');
         self::assertNull($upload['existing']);
         self::assertSame([], $this->service->list(), 'Nothing is saved without a question.');
         self::assertSame('#efe8d2', $upload['data']['colors']['background']);

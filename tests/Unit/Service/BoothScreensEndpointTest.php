@@ -259,4 +259,48 @@ final class BoothScreensEndpointTest extends TestCase
         $ui = $this->readConfig()['ui'];
         self::assertSame(['modern', 'summer-c', 'halloween-c', false, 'develop'], [$ui['style'], $ui['season'], $ui['season_halloween'], $ui['animations'], $ui['motion_strip']]);
     }
+
+    public function testTheStartPageSwitchesAreTheSettings(): void
+    {
+        self::assertSame(401, $this->choose('start_lock', 'off')[0]);
+        $this->send('test-login');
+        foreach ([['start_video', 'on'], ['start_', 'on'], ['start_lock', 'true'], ['start_lock', '']] as [$name, $value]) {
+            self::assertSame(400, $this->choose($name, $value)[0], $name . ' ' . $value);
+        }
+        [, $state] = $this->send('screens.php');
+        self::assertTrue($state['start']['switches']['lock']);
+        self::assertFalse($state['start']['switches']['camera']);
+
+        foreach (['photo' => 'on', 'gallery' => 'off', 'lock' => 'off', 'camera' => 'on', 'strip' => 'off'] as $switch => $value) {
+            [$status, $state] = $this->choose('start_' . $switch, $value);
+            self::assertSame([200, $value === 'on'], [$status, $state['start']['switches'][$switch]], $switch);
+        }
+        $saved = $this->readConfig();
+        self::assertSame(
+            [true, false, false, true, false],
+            [$saved['picture']['enabled'] ?? true, $saved['gallery']['enabled'], $saved['ui']['start_lock'], $saved['preview']['asBackground'], $saved['collage']['enabled']]
+        );
+        self::assertCount(1, $state['start']['buttons']);
+
+        // One of the two stays on, here and in the settings form.
+        [$status, $state] = $this->choose('start_photo', 'off');
+        self::assertSame([422, 'start_empty'], [$status, $state['reason']]);
+        self::assertSame($saved, $this->readConfig());
+        [$status, $answer] = $this->send('admin.php', [
+            'type' => 'config',
+            'csrf' => $this->csrf,
+            'configuration_revision' => (string) hash_file('sha256', $this->root . '/config/my.config.inc.php'),
+            'login[enabled]' => 'true',
+            'login[username]' => 'a',
+            'picture[enabled]' => 'false',
+            'collage[enabled]' => 'false',
+        ]);
+        self::assertSame(422, $status, (string) json_encode($answer));
+        self::assertSame($saved, $this->readConfig());
+
+        self::assertSame([200, true], [$this->choose('start_strip', 'on')[0], $this->readConfig()['collage']['enabled'] ?? true]);
+        $this->cookie = '';
+        // Followed by the version of the get ready page
+        self::assertStringStartsWith('strip photo ', $this->send('stripMenu.php')[1]['start']);
+    }
 }

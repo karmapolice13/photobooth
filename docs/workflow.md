@@ -24,7 +24,7 @@ The guest flow stays the same at events. Everything must work there without inte
 | Own guest screens | Built for 1.3.0: **Booth Screens** |
 | Limit of prints for the event and for each guest | Built: `print.limit`, `print.session_limit` |
 | Number of strips and prints | Built for 1.3.0: **Daily Summary**, by day. For each event: approved for 1.5.0 |
-| Buttons on the start page for the event | Approved for 1.4.0: start screen switches |
+| Buttons on the start page for the event | Built for 1.4.0: [start page switches](#contract-start-page-switches) |
 | Photos of the event for its guests or its host | Approved for 1.5.0: copy on a USB stick for the host. Later, if needed: gallery in the booth's Wi-Fi |
 | One step to change between shop and event, and back | Approved for 1.5.0: [event mode](roadmap-phases.md#event-mode) |
 
@@ -44,6 +44,7 @@ IDLE ──tap──> SELECT ──design chosen──> CAPTURE ──last photo
 | --- | --- | --- | --- |
 | Idle | Built | Tap to start | Attract picture after `screensaver.timeout_minutes` (3) |
 | Select | Built | A design, or X | `collage.idle_timeout` (120 s) |
+| Get ready | Built | Start now, or Back | Countdown after `collage.ready_seconds` (15 s). At 0, start page after 60 s |
 | Capture | Built | Last photo, or X | `collage.idle_timeout` while the camera is missing or a question is open |
 | Review | Built | Looks good, Start over, or one photo | Continues after `collage.review_time` (20 s) |
 | Process | Built | Strip is ready, or an error | None, the server always answers or the request fails |
@@ -55,9 +56,9 @@ Values in brackets are the defaults.
 
 **Built**
 
-- Cream background, unchanged Sulyap Talâ logo, and one large **Tap to start** button.
+- Cream background, unchanged Sulyap Talâ logo, and one large **Tap to start** button, or two buttons if single photos are on, too.
 - After 3 minutes the attract picture appears: the whole brand banner with the opening hours, Tuesday to Sunday, 12PM to 7PM. The hours are part of the artwork. A tap returns to the start.
-- Staff enter through a small, quiet lock in the corner, or six taps on the hidden corner. Both ask for the staff PIN and exist only while `login.staff_panel` is on.
+- Staff enter through a small, quiet lock in the corner, or six taps on the hidden corner. Both ask for the staff PIN while `login.staff_panel` is on. The lock can be hidden, see [start page switches](#contract-start-page-switches).
 - The camera closes 3 minutes after the last photo.
 
 ## 2. Strip design and number of photos
@@ -66,7 +67,7 @@ Values in brackets are the defaults.
 
 - **Tap to start** opens cards. Each has a preview, a name, and the number of photos.
 - Designs with the same `group` share one card. After the tap, guests choose the number of photos, for example 3 or 4. If all designs are in one group, this question comes first.
-- **Only one design is on:** this state is skipped, and capture starts at once.
+- **Only one design is on:** this state is skipped, and the [get ready page](#contract-get-ready-page) opens. If that page is off, capture starts at once.
 - **No design is on, or none is valid:** the booth uses `collage.layout`, today `1x4-02` with 4 photos. A broken design is left out and logged. It never stops the booth.
 - **X** and `collage.idle_timeout` return to the start.
 - **Retake** on the result page opens this state again.
@@ -212,7 +213,7 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 
 - **Import:** PNG or JPG in the shape of a strip (1:3) or a sheet (2:3). Up to 40 MB and 40 megapixels. Larger sizes are scaled down, smaller ones are refused. The sides may differ from the exact shape by 2%, and the picture is then stretched to fit. The page suggests `single-strip` or `two-up-sheet` from the shape, and `overlay` or `underlay` from the transparency. Pictures of another shape, such as a poster that shows strips, are refused with a clear reason.
 - **Place photos:** drag and resize boxes on the template by touch or mouse, or type X, Y, W, and H. Snap, reset, and a suggestion from the see-through areas.
-- **Twin strips:** a switch keeps both halves of a sheet the same: position, photo number, and photo settings. Turned off, each half is edited on its own.
+- **Two strips on a sheet:** places are linked across the halves (`linkedSlotId`), see [Canva sheets](#contract-canva-sheets-and-print-alignment). Without links, each half is edited on its own.
 - **Order:** each box shows its photo number, and staff can change or swap them.
 - **Each photo:** fit, zoom, pan, rotation, flip, and filter, with a sample photo.
 - **Cut out photo areas:** an optional helper for a template without holes. It makes the boxes, or a plain-colored area inside them, see-through and saves the result as a new file. The imported picture stays as it is.
@@ -344,6 +345,129 @@ The menu is on the **Booth Screens** page, under the switch **Animations**. Each
 - With `develop`, the QR code appears after about 1.5 seconds, when the strip is complete.
 - Moving backgrounds are hidden while the camera or a QR code is on the start page.
 - `snow` and the others use the colors of the chosen screen and stay behind logo, texts, and buttons. They never appear on photos or strips.
+
+## Contract: continue after a crash
+
+**Built for 1.4.0.** After a reload, a crash, or a power cut, the booth offers to continue the unfinished strip.
+
+- **What counts as unfinished:** a strip with at least one saved photo that is neither made, canceled, nor discarded. The server keeps its own record beside the photos: strip, design, number of photos, and the time of the last photo. The page never decides which photos belong to it.
+- **The question** appears once on the start page: "Continue your strip? 2 of 4 photos are taken." with **Continue** and **Start again**. It shows no photos and no names, because the next guest may read it.
+- **Continue** goes on with the next photo and its normal countdown, or to the review if all photos are there. The design, its number of photos, and the guest's print limit stay. A design that is gone or changed since then ends the offer.
+- **Start again**, 30 seconds without a tap, or the end of the offer discards the photos of the strip and shows the start page.
+- **The offer ends** `collage.resume_minutes` after the last photo, 5 by default, 0 to 15. 0 turns it off. A clock that went back, or a time in the future, ends it, too.
+- It never prints, never takes a photo, and never makes a strip without a tap. It is given only to the booth itself, never to phones in the network.
+- X, Start over, Done, Delete, and the idle timers end the strip as before, and nothing is offered then.
+
+## Contract: photo cleanup
+
+**Built for 1.4.0.** The booth deletes guest photos after a number of days. Off by default, and only the admin login can change it.
+
+- **What goes:** strips, photos, videos, and GIFs of guests, with all their copies: thumbnails, print sheets, single photos of a strip, and left-over temporary files, and their entries in the gallery.
+- **What stays:** designs, screens, pictures that the owner uploaded, settings, counts, logs, and backups. The page says that backups can hold photos.
+- **Strips online** follow their own number of days ([contract](#contract-qr-download-with-mobile-data)). A strip that still waits for its upload is kept until it is sent or dropped.
+- **Days:** `cleanup.days`, 1 to 365, 30 by default, with `cleanup.enabled`. Age counts from when the photo was taken.
+- **Before it is turned on** or the number gets smaller, the page says how many photos will be deleted now, and from which days. The answer counts only for this number of days. Without this question, nothing is deleted.
+- **When:** at most a few files at a time while the start page waits, never during a visit, a print, or an update. It continues after a restart, and a visit never waits for it.
+- **A wrong clock never deletes photos early.** This covers a clock that jumped ahead, one that went back, and photos taken while it was wrong. If in doubt, a photo stays longer.
+- A file that Windows holds open is tried again later. Only files inside the photo folders are deleted, and links to other places are never followed.
+- The page shows the last cleanup, how many photos it deleted, and the last problem. **Delete now** asks first.
+
+## Contract: GIF from the strip photos
+
+**Built for 1.4.0.** Guests also get a small moving picture of their strip photos on their phone.
+
+- It is made on the booth from the photos of the strip, in their order, after the strip is ready. No extra shots, no outside program, and no outside service.
+- **Where:** only on the page that the QR code opens, below the strip, with its own **Download** button. It needs **QR Download**. There is no second code, and it cannot be printed.
+- **Picture:** longest side 480 px, half a second for each photo, endless, at most 3 MB. It uses the photos as they are on the strip, with the chosen filter and without the frame of the design.
+- **Never in the way:** the strip, the print, and the code do not wait for it. If it cannot be made, the strip goes online without it, and the reason is logged.
+- The page of the strip never shows a broken picture: the GIF is online before the page mentions it.
+- It is deleted together with its strip, on the booth and online. A strip with one photo has no GIF.
+- **Switch:** `download.gif`, on the **QR Download** page, on by default.
+
+## Contract: start page switches
+
+**Built for 1.4.0.** Staff choose on the **Booth Screens** page what guests see on the start page.
+
+| Switch | Setting | Default |
+| --- | --- | --- |
+| Strip | `collage.enabled` | as it is |
+| Single photo | `picture.enabled` | as it is |
+| Gallery | `gallery.enabled` | as it is |
+| Staff lock in the corner | `ui.start_lock` | on |
+| Camera picture behind the start page | `preview.asBackground` | as it is |
+
+- One of **Strip** and **Single photo** always stays on. The server refuses anything else.
+- With the lock hidden, six taps on the hidden corner still open the PIN. The switch says so. It does not turn the staff panel off.
+- The camera switch warns that the camera then runs all day, and that the Canon can get hot or sleep.
+- A small picture of the start page shows the result at once. The booth follows within half a minute while the start page waits, without a restart.
+- Video stays in the settings, because it needs another program. The switches change the same settings as the admin panel, and both show the same state.
+
+## Contract: Canva sheets and print alignment
+
+**Built for 1.4.0.** Asked for by the owner on 2026-12-28, with eight real sheets from Canva (1200 x 1800 px, 3 or 4 photos for each strip). It adds to the [strip design](#contract-strip-design).
+
+### Sheets from Canva
+
+- A whole sheet, 1200 x 1800 px, is used as it is. The middle line and the logos of the artwork are never moved, straightened, or removed. The page only tells the owner if a line near the cut is not straight or not at x = 600.
+- **Boxes by themselves:** Canva fills empty photo frames with a picture of sky and hills, which is not see-through. The importer finds these areas in both halves, also with round corners, and suggests the boxes. It offers to make exactly these areas see-through, so that round corners and everything around them stay. The imported file is kept.
+- If it is not sure, it suggests nothing and says why. Staff can always place the boxes by hand.
+- **Photo numbers:** the same place in both halves gets the same number. Photo 1 goes to the first place on the left and on the right.
+
+### Fields, version 3
+
+Versions 1 and 2 stay valid and are not rewritten until the design is saved. All new fields are optional. A design that uses none of them is written as version 2, so older booths can read it.
+
+| Field | Rule |
+| --- | --- |
+| `slots[].id` | 1 to 20 characters: `a-z`, `0-9`, `-`. Unique in the design. |
+| `slots[].linkedSlotId` | `id` of the slot in the other half that is edited together with this one. Links go both ways, have the same `index`, and only exist on a sheet. Without links, each half is edited on its own. Position and photo settings are still written in both slots, so the renderer never follows a link. |
+| `cutGuide` | `{ "safeZone": 24 }`: distance in pixels, 0 to 120, that text, logos, and boxes should keep from the edges and the cut. Default 24, which is 2 mm. The cut is always at x = 600. |
+| `printCalibration` | `{ "offsetX": 0, "offsetY": 0, "bleedScale": 100 }`: a correction for this design only, on top of that of the printer. |
+
+### Guides
+
+The editor shows the cut, the safe zone, and with a print correction also the part that the printer cuts off. Guides are never printed or saved into a picture. A box or a photo that touches the safe zone gives a hint, never an error, because a background may reach the edge.
+
+### Print alignment
+
+- **For the printer:** `print.offset_x` and `print.offset_y`, -60 to 60 px (5 mm), and `print.bleed_scale`, 94 to 110 percent. Defaults 0, 0, and 100, which print exactly as before. Offsets of the printer and the design are added, and their scales are multiplied. The limits count for the result, too.
+- Positive X moves the print to the right, positive Y down. The scale works from the middle of the sheet, so the cut stays in the middle of the design.
+- **Edge fill:** `print.edge_fill`, on by default. Where the moved or smaller picture would leave a gap, the outermost pixels continue to the edge of the sheet. White never appears inside the sheet.
+- **One place:** the correction happens once, in `PrintSheetUtility`, as the last step after both strips are on the sheet. It counts for guests, automatic prints, staff reprints, and test prints, with browser and command printing.
+- **Never in other pictures:** boxes, the editor, the review, the result, the gallery, and the QR download use the coordinates of the template. The correction makes the paper look like them.
+- **Whole photos** without the cut use the correction of the printer, too.
+- **Paper size of the driver:** if the driver reports paper larger than 4 x 6 inch, no correction inside the picture can reach its edge. The print page must fill the paper that the browser gives it, without margins and without a second page. `print.page_size` chooses this: `paper` (default) fills the paper of the driver, and `4x6` asks for exactly 4 x 6 inch as in 1.3.0.
+- **Test sheet:** staff print a page with scales at all four edges and at the cut, then type the first number that they can read at each edge. The page works out offset and scale and shows them before they are saved. It also has fields for direct values and a reset.
+
+## Contract: get ready page
+
+**Built for 1.4.0.** Asked for by the owner on 2026-12-28. After guests choose a strip, a page asks them to get ready and to take props. Guests see themselves on it. The photos start by themselves after some seconds, or at once with the button.
+
+- **Place:** after the strip menu, and directly after the start if there is only one design. Before the first photo only: not before later photos, retakes, or a strip that continues after a crash. Single photos and videos do not have it.
+- **Settings:** in **Strips and collages**, group **Get ready page**: `collage.ready_page` (on by default), `collage.ready_seconds` (15 by default, 5 to 60, or 0 to wait for the tap), `collage.ready_title` (up to 40 characters), `collage.ready_text` (up to 200 characters, line breaks allowed), and `collage.ready_button` (up to 24 characters). An empty text uses the default in the language of the booth.
+- **Defaults:** "Get your props ready!", "Pick a hat, glasses, or a sign, and get close together.", and "Start now".
+- **Texts are plain text.** HTML is shown as text and never run.
+- **Live picture:** the camera picture of the guests is large and clear, mirrored and rotated like the preview before a photo. Texts, button, and seconds stand beside or below it, or on a calm bar at its edge, and never over faces in the middle. The frame of a design is not shown. Without a camera picture, for example with another camera program, the page works without it.
+- **Seconds:** the page counts down where everybody can see it, for example "Your photos start in 15". At 0, the countdown of the first photo starts, as with the button. The seconds start when the camera picture is visible, or after 5 seconds without one. They stop while a question or the staff panel is open.
+- **Going on:** the button, Enter, the key for a strip, and the remote button for a strip start the countdown, once, even after fast double taps. **Back** goes to the strip menu, or to the start page without a menu.
+- **0 seconds:** the page waits for the tap. After 60 seconds without one, the booth returns to the start page, shows the last 10 seconds, and takes no photo.
+- **Camera:** the same open camera goes on into the countdown, without a black picture or a restart. It is closed like today when guests leave. If the camera has a problem, the usual message appears.
+- **Look:** the background and colors of the chosen screen design (brand and all seasons), the font of the brand, a large button, and at most one simple drawing of props in the same style as the seasons. The logo and the artwork stay as they are. The page follows the choices of the animation menu and reduced motion.
+- An unfinished strip, the print limit, and the numbers of the daily summary start with the first photo, not with this page.
+
+## Contract: settings as a list
+
+**Built for 1.4.0.** Asked for by the owner on 2026-12-28. The settings of the admin panel (`admin/`) are a list in groups instead of a grid of cards with four columns. Only the look and the order on the page change.
+
+- **Column:** one column, at most 960 px wide, on the cream background. Rows are divided by thin lines, without a box of the same height around each setting. Two short switches that belong together may share a row on wide screens.
+- **Row:** name and a short help text on the left, the control on the right. Long fields, lists, and tables use the full width below the name. On narrow screens the control goes below the text.
+- **Groups:** settings that belong together stand together under a small heading, for example the title of the start page with its switch, the subtitle with its switch, and the details in the log files with the button of the Debug Panel. A setting without a group stays visible at the end of its section, so nothing can get lost.
+- **Help:** a short gray text below the name instead of the round **?** button. The switch **Show descriptions** at the top turns all of them on or off and is remembered on this computer. Long texts show their first sentence and **More**. A screen reader gets the text with the control, also when it is hidden.
+- **THEME** stays as a small, quiet mark beside the name.
+- **Menu:** two parts with headings, **Booth tools** (Strip Designs, Print Alignment, Booth Screens, QR Download, Daily Summary, Photo Cleanup, and later pages of the owner) and **Settings** (all sections). Only one entry is marked as active, and it follows while the page scrolls. The search works as before and finds old names, too.
+- **Footer:** **Discard changes** and **Save** stay at the bottom. It says how many settings are changed and not saved yet. Leaving the page with changes asks first.
+- **Unchanged:** the names of the settings in the files, saved values, `api/admin.php`, saving, resetting, themes, the views (Basic, Advanced, Expert), and the logo.
+- Touch targets have at least 44 x 44 px, everything can be reached with the keyboard, and texts keep their contrast.
 
 ## Contract: design files
 

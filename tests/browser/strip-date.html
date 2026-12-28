@@ -160,6 +160,8 @@
                         day: { text: '28 Dec 2026', letters: 'JFMASONDpy0123456789' }
                     },
                     language: 'en',
+                    print: { offsetX: 0, offsetY: 0, bleedScale: 100 },
+                    printLimits: { offset: 60, minScale: 94, maxScale: 110 },
                     cameraFlip: 'off',
                     cameraRotation: 0,
                     maxBytes: 1000000,
@@ -339,11 +341,11 @@
 
                 // A sheet: the same on both halves until staff choose otherwise
                 await open('sheet');
-                check(find('#strips-twin').checked && boxes().length === 2, 'Both strips the same');
+                check(find('#strips-date-twin').checked && boxes().length === 2, 'Both strips the same');
                 check(find('#strips-date-sides').hidden, 'One panel for both');
                 type('y', 1600);
                 same((await save()).dates.map(({ x, y }) => [x, y]), [[60, 1600], [660, 1600]], 'Both dates move');
-                find('#strips-twin').click();
+                find('#strips-date-twin').click();
                 check(!find('#strips-date-sides').hidden, 'Now each strip has its own');
                 find('[data-date-half="1"]').click();
                 type('x', 0);
@@ -357,10 +359,10 @@
                 same((await save()).dates.map(({ x, format }) => [x, format]), [[600, 'long'], [0, 'long']], 'It begins like the other one');
                 find('[data-date-half="1"]').click();
                 find('[data-date-value="format:short"]').click();
-                find('#strips-twin').click();
+                find('#strips-date-twin').click();
                 await until(() => dialog.open, 'It asks before a date is lost');
                 answer('twin');
-                await until(() => find('#strips-twin').checked, 'The same again');
+                await until(() => find('#strips-date-twin').checked, 'The same again');
                 same((await save()).dates.map(({ x, format }) => [x, format]), [[0, 'long'], [600, 'long']], 'The left date counts');
 
                 // A test sheet counts as paper once.

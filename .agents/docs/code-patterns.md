@@ -3,7 +3,7 @@
 ## Configuration and admin
 
 - Define types and defaults in [configuration sections](../../src/Configuration/Section/). [ConfigurationService](../../src/Service/ConfigurationService.php) migrates old config and validates against the schema. Runtime fallbacks can differ from stored values.
-- When moving a setting, keep its stored key and form name. [The admin renderer](../../admin/components/_getSettings.php) derives label and help keys from section and setting name. Move those keys too. Every visible setting needs a help text `manual:<section>:<setting>` in [en.json](../../resources/lang/en.json), shown by its **?** button. Reserve `data-theme-field` for theme settings.
+- When moving a setting, keep its stored key and form name. [The admin renderer](../../admin/components/_getSettings.php) derives label and help keys from section and setting name. Move those keys too. Every visible setting needs a help text `manual:<section>:<setting>` in [en.json](../../resources/lang/en.json), shown below its name. Its first sentence stays in sight, and **More** shows the rest. Add new settings to a group in [settingsgroups.inc.php](../../lib/settingsgroups.inc.php), otherwise they are at the end of the section under "Other settings". Reserve `data-theme-field` for theme settings.
 - Follow the save path in [api/admin.php](../../api/admin.php). Preserve CSRF and revision checks. Match the renderer's escaping contract. Admin text inputs receive escaped values from [configsetup.inc.php](../../lib/configsetup.inc.php).
 
 ## Paths and platforms

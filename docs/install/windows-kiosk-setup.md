@@ -119,7 +119,7 @@ $config = [
 '@
 ```
 
-This sets up strips of four photos, retakes, browser printing, and the check for a sleeping camera. Single photos and the gallery are off. You can change everything later in the admin panel. Tap **?** on a setting to read what it does.
+This sets up strips of four photos, retakes, browser printing, and the check for a sleeping camera. Single photos and the gallery are off. You can change everything later in the admin panel. The gray text below each setting says what it does.
 
 The setup script also takes the time zone from Windows. If you use this block instead, choose **General → Timezone** in the admin panel after step 1.6. Windows has one time zone for Singapore, Kuala Lumpur, and Manila. The setup script uses `Asia/Manila` for it.
 
@@ -294,9 +294,9 @@ Chrome remembers these choices for silent printing.
 | Result | Fix |
 |---|---|
 | Sheet is not cut | Choose the split paper in both places in step 4.1, then repeat step 4.2 |
-| Cut is not in the middle, or one side is wider | Scaling must be 100% and margins **None**. A small shift can be adjusted only in the driver. |
+| Cut is not in the middle, or one side is wider | Scaling must be 100% and margins **None**. If it stays, open **Print Alignment** in the admin panel, see [Print alignment](../faq/windows-booth.md#print-alignment). |
 | White border around the sheet | Turn on borderless and set margins to **None** |
-| Edges are cut off | Borderless printing enlarges the picture a little. Lower that amount in the driver, if it offers it. |
+| Edges are cut off | Borderless printing enlarges the picture a little. Lower that amount in the driver, if it offers it, or use **Print Alignment** in the admin panel. |
 | Four strips from one print | Turn off duplicating in the driver |
 
 ## 5. Protect the booth and connect phones
@@ -360,12 +360,12 @@ You can also tap the **bottom right corner** of the start page **six times withi
 | A strip under **Print again** | A print failed or a guest wants more. The last eight photos are shown. You choose the number of copies. |
 | **Paper** | You want to know how many sheets are left, or you load new paper. Tap **Count paper** once to start. See [Paper counter](../faq/windows-booth.md#paper-counter). |
 | **Send now** | Uploads are waiting. This is only shown if you use them. |
-| **Reload booth** | The booth behaves strangely. An unfinished strip is lost. |
+| **Reload booth** | The booth behaves strangely. If a strip was not finished, the start page asks afterwards if guests want to continue it. |
 | **Settings** | You need the admin panel. It asks for the owner password. |
 
 The panel closes by itself after two minutes, and guests cannot start a strip while it is open. After ten wrong PINs, wait five minutes. **Paper** counts the sheets that the booth prints, but it cannot look into the printer. It does not notice a paper jam, an empty ribbon, or another printer error, so check the printer itself before you print again.
 
-If there is no lock, check that **Staff panel** is on under **Login** in the admin panel. If the hidden corner does nothing, check that **Show Admin Shortcut** is on under **Frontpage**. If you forget the PIN, enter a new one under **Login**.
+If there is no lock, check that **Staff panel** is on under **Login** in the admin panel, and **Lock for staff** on the page **Booth Screens**. While the lock is hidden, the hidden corner always works. If the lock is shown and the corner does nothing, check **Show Admin Shortcut** under **Frontpage**. It is visible in *Expert View*, which you choose under **Admin Options**. If you forget the PIN, enter a new one under **Login**.
 
 ### Other tasks
 

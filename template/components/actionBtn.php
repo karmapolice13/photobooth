@@ -3,6 +3,7 @@
 use Photobooth\Service\LanguageService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Utility\ComponentUtility;
+use Photobooth\Utility\StartPageUtility;
 
 $languageService = LanguageService::getInstance();
 $printManager = PrintManagerService::getInstance();
@@ -11,41 +12,26 @@ echo '<div class="buttonbar">';
 if ($config['button']['force_buzzer']) {
     echo '<div class="buzzer-message">' . $config['button']['buzzer_message'] . '</div>';
 } else {
-    // Command => section, label, and icon
-    $captureButtons = array_filter([
-        'takePic' => ['picture', 'takePhoto', 'take_picture'],
-        'takeCustom' => ['custom', $config['custom']['btn_text'], 'take_custom'],
-        'takeCollage' => ['collage', 'takeCollage', 'take_collage'],
-        'takeVideo' => ['video', 'takeVideo', 'take_video'],
-    ], static fn (array $button): bool => (bool) $config[$button[0]]['enabled']);
-
-    if (count($captureButtons) === 1) {
-        // With one choice, guests only need to know where to tap. The text of the custom button is kept.
-        [$section, $label] = reset($captureButtons);
-        echo ComponentUtility::renderButton(
-            $section === 'custom' ? $label : 'tap_to_start',
-            $config['icons'][$section === 'custom' ? 'take_custom' : 'take_picture'],
-            (string) key($captureButtons),
-            true,
-            ['class' => 'button--primary button--start']
-        );
-        echo '<div class="buttonbar__break"></div>';
-    } else {
-        foreach ($captureButtons as $command => [, $label, $icon]) {
-            echo ComponentUtility::renderButton($label, $config['icons'][$icon], $command);
+    $startButtons = StartPageUtility::getStartButtons($config);
+    if ($startButtons !== []) {
+        echo '<div class="start-buttons">';
+        foreach ($startButtons as $command => $button) {
+            echo ComponentUtility::renderButton($button['label'], $config['icons'][$button['icon']], $command, true, ['class' => 'button--primary button--start']);
         }
+        echo '</div><div class="buttonbar__break"></div>';
     }
 }
+$secondary = ['class' => 'button--secondary'];
 if ($config['button']['reload']) {
-    echo ComponentUtility::renderButton('reload', $config['icons']['refresh'], 'reload');
+    echo ComponentUtility::renderButton('reload', $config['icons']['refresh'], 'reload', true, $secondary);
 }
 if ($config['gallery']['enabled']) {
-    echo ComponentUtility::renderButton('gallery', $config['icons']['gallery'], 'gallery-button');
+    echo ComponentUtility::renderButton('gallery', $config['icons']['gallery'], 'gallery-button', true, $secondary);
 }
 if ($config['button']['show_cups']) {
-    echo ComponentUtility::renderButton('cups', $config['icons']['cups'], 'cups-button');
+    echo ComponentUtility::renderButton('cups', $config['icons']['cups'], 'cups-button', true, $secondary);
 }
 if ($config['button']['show_printUnlock']) {
-    echo ComponentUtility::renderButton('reset_lock', $config['icons']['print'], 'print-unlock-button', true, $printManager->isPrintLocked() ? [] : ['class' => 'hidden']);
+    echo ComponentUtility::renderButton('reset_lock', $config['icons']['print'], 'print-unlock-button', true, ['class' => 'button--secondary' . ($printManager->isPrintLocked() ? '' : ' hidden')]);
 }
 echo '</div>';

@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Get ready page check</title>
+    <link rel="stylesheet" href="../../node_modules/normalize.css/normalize.css" />
+    <link rel="stylesheet" href="../../resources/css/framework.css" />
+    <style>
+        :root {
+            --primary-color: #4c371c;
+            --button-font-color: #faf6ec;
+            --secondary-font-color: #4c371c;
+            --box-color: #faf6ec;
+            --background-countdown-color: #efe8d3;
+        }
+        #result {
+            position: fixed;
+            bottom: 0;
+        }
+    </style>
+    <div class="stage" data-stage="start">
+        <button type="button" class="takeCollage">Start</button>
+        <button type="button" class="takePic">Photo</button>
+        <div id="screensaver-overlay"></div>
+    </div>
+    <div class="stage stage--designs rotarygroup" data-stage="designs">
+        <div class="stage-inner strip-menu">
+            <h2 class="strip-menu__title" id="stripMenuTitle" tabindex="-1"></h2>
+            <div class="strip-menu__view"></div>
+            <div class="strip-menu__message"></div>
+            <button type="button" class="capture-cancel rotaryfocus" id="btnStripMenuCancel">X</button>
+        </div>
+    </div>
+    <div class="stage stage--designs stage--ready rotarygroup" data-stage="ready">
+        <div class="stage-inner ready">
+            <div class="ready__camera">
+                <div class="ready__frame">
+                    <video class="ready__video ready__video--turned" autoplay muted playsinline></video>
+                    <p class="ready__camera-message"></p>
+                </div>
+            </div>
+            <div class="ready__content">
+                <svg class="ready__props" viewBox="0 0 440 150"></svg>
+                <h2 class="ready__title" id="readyTitle" tabindex="-1">Get your props ready!</h2>
+                <p class="ready__text" id="readyText">Pick a hat.</p>
+                <div class="ready__actions">
+                    <div class="ready__timer">
+                        <p class="ready__timer-text" role="status"></p>
+                        <span class="ready__seconds"></span>
+                    </div>
+                    <div class="ready__buttons">
+                        <button type="button" class="button button--primary rotaryfocus" id="btnReadyStart">
+                            <span class="button--label">Start now</span>
+                        </button>
+                        <button type="button" class="button button--secondary rotaryfocus" id="btnReadyBack">
+                            <span class="button--label">Back</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="stage" data-stage="loader">
+        <div class="stage-message"></div>
+        <div class="buttonbar"></div>
+    </div>
+    <div class="stage" data-stage="result"><button type="button" class="newcollage">Retake</button></div>
+    <div id="collageSelectorModal" class="hidden"></div>
+    <div id="filternav" class="sidenav"></div>
+    <canvas id="video--sensor"></canvas>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script>
+        const overlay = '../fixtures/strips/test-3/overlay.png';
+        const design = (id, shotCount, group = null, templateUrl = overlay) => ({
+            id,
+            name: 'Design ' + id,
+            group,
+            shotCount,
+            canvas: { width: 600, height: 1800 },
+            slots: Array.from({ length: shotCount }, (item, index) => ({
+                index: index + 1,
+                x: 40,
+                y: 40 + index * 290,
+                w: 520,
+                h: 250,
+                fit: 'cover'
+            })),
+            templateUrl
+        });
+        // Both halves show the same photos, and optional fields are missing.
+        const sheet = (id, shotCount, renderLayer) => ({
+            ...design(id, shotCount),
+            name: 'A long name of a sheet in two lines ' + id,
+            sheetMode: 'two-up-sheet',
+            renderLayer,
+            canvas: { width: 1200, height: 1800 },
+            slots: [40, 640].flatMap((x) => design(id, shotCount).slots.map((slot) => ({ ...slot, x })))
+        });
+        const config = {
+            strip_designs: [],
+            preview: { mode: 'none' },
+            commands: {},
+            picture: { enabled: false, key: 65, time_to_live: 1, retry_on_error: 0, cntdwn_time: 1 },
+            collage: {
+                enabled: true,
+                key: 66,
+                ready_seconds: 15,
+                allow_selection: true,
+                limit: 4,
+                layout: '1x4-02',
+                cntdwn_time: 60,
+                continuous: true,
+                continuous_time: 0,
+                review: true,
+                review_time: 60,
+                idle_timeout: 0
+            },
+            custom: {},
+            video: {},
+            ui: {},
+            login: {},
+            screensaver: { enabled: true, timeout_minutes: 0.01, mode: 'image', image_source: 'x.png' },
+            filters: { defaults: 'plain' },
+            get_request: {},
+            icons: {},
+            print: {},
+            qr: {},
+            gallery: {},
+            sound: {},
+            dev: {},
+            reload: {},
+            remotebuzzer: { usebuttons: true, userotary: true }
+        };
+        const environment = { publicFolders: { api: '/unreachable/api', tmp: '../../resources/img/demo' } };
+        const csrf = { key: 'csrf', token: 'test' };
+        const camera = [];
+        const photoboothPreview = {
+            state: { status: 'idle', error: null },
+            stream: null,
+            isExpected: true,
+            prepare() {
+                camera.push('open ' + photoBooth.photoStyle);
+
+                return this.isExpected;
+            },
+            startVideo() {
+                camera.push('countdown');
+            },
+            stopVideo() {
+                camera.push('close');
+                this.stream = null;
+            },
+            stopPreview() {},
+            pausePreview() {},
+            initializeMedia() {},
+            hasPicture: () => true
+        };
+        function initPhotoSwipeFromDOM() {}
+    </script>
+    <script src="../../assets/js/tools.js"></script>
+    <script src="../../assets/js/remotebuzzer-client.js"></script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const all = (selector) => [...document.querySelectorAll(selector)];
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const isActive = (stage) =>
+                document.querySelector(`[data-stage="${stage}"]`).classList.contains('stage--active');
+            const texts = () => all('.strip-card__text').map(({ textContent }) => textContent);
+            const start = document.querySelector('.takeCollage');
+            const press = (key, target = document) =>
+                target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+            const release = (keyCode) => {
+                const event = new KeyboardEvent('keyup', { bubbles: true });
+                Object.defineProperty(event, 'keyCode', { value: keyCode });
+                document.dispatchEvent(event);
+            };
+            const left = [];
+            const sent = [];
+            // The visible part, without what is cut off
+            const getStripBox = (item) => {
+                const { x, width, height } = item.viewBox.baseVal;
+                const { a, d, e, f } = item.getScreenCTM();
+
+                return { top: f, height: height * d, left: e + x * a, right: e + (x + width) * a, width: width * a };
+            };
+            const strips = () => sent.filter((command) => command === 'collage').length;
+            const ready = photoBooth.readyPage;
+            const byId = (id) => document.getElementById(id);
+            const number = () => document.querySelector('.ready__seconds').textContent;
+            // Time goes by without waiting for it.
+            const pass = (seconds) => {
+                ready.lastTick -= seconds * 1000;
+                ready.tick();
+            };
+            const settle = () => (ready.shownAt -= 1000);
+
+            // As after loading the page
+            const load = (designs, seconds = 15) => {
+                photoBooth.shot.stop();
+                photoBooth.countdown.destroy();
+                photoBooth.stripMenu.close();
+                ready.close();
+                ready.isDone = false;
+                ready.SECONDS = seconds;
+                photoBooth.shot.leaving = false;
+                photoBooth.takingPic = false;
+                photoBooth.nextCollageNumber = 0;
+                photoboothTools.isNavigating = false;
+                photoBooth.stripDesigns.splice(0, Infinity, ...designs);
+                photoBooth.selectStripDesign();
+                photoBooth.reset();
+                document.querySelector('[data-stage="start"]').classList.add('stage--active');
+                for (const list of [left, sent, camera]) {
+                    list.length = 0;
+                }
+            };
+            const open = (seconds) => {
+                load([design('one', 3)], seconds);
+                start.click();
+                check(ready.isOpen && isActive('ready') && !isActive('start'), 'The page should open');
+            };
+            const checkStarted = (message) => {
+                check(isActive('loader') && !isActive('ready') && !ready.isOpen, message + ': the countdown runs');
+                check(strips() === 1, message + ': one strip, not ' + strips());
+                check(camera.join() === 'open collage,countdown', message + ': the camera stays open: ' + camera);
+            };
+            const checkNothing = (message) => {
+                pass(1000);
+                check(strips() === 0 && !photoBooth.takingPic, message + ': no countdown');
+            };
+
+            try {
+                photoboothTools.navigate = (url, options) => {
+                    // Not the reload because the translations are missing here
+                    if (options?.endPrintSession) {
+                        photoboothTools.isNavigating = true;
+                        left.push(options);
+                    }
+                };
+                photoboothTools.getTranslation = (key) => key;
+                remoteBuzzerClient.inProgress = (action) => sent.push(action);
+                photoBooth.cheese.destroy = () => {};
+
+                // One design: the page comes at once. A double tap does not start.
+                open();
+                check(document.activeElement.id === 'readyTitle', 'The title has the focus');
+                check(sent.length > 0 && sent.every((action) => action === false), 'The buzzer is ready again');
+                check(!photoBooth.stripMenu.isBeforeStrip(), 'The booth is busy');
+                byId('btnReadyStart').click();
+                check(ready.isOpen && strips() === 0, 'The second tap of a double tap starts nothing');
+                settle();
+                byId('btnReadyStart').click();
+                byId('btnReadyStart').click();
+                ready.tick();
+                checkStarted('A double tap');
+                photoBooth.shot.stop();
+                photoBooth.shot.resume();
+                check(isActive('loader') && strips() === 2, 'The first photo starts again without the page');
+                photoBooth.errorPic({ error: 'test' });
+                check(!ready.isDone, 'A failed start asks again');
+
+                // After the menu
+                load([design('a', 3), design('b', 4)]);
+                start.click();
+                check(!ready.isOpen, 'The menu comes first');
+                await wait(450);
+                all('.strip-card')[1].click();
+                check(ready.isOpen && photoBooth.stripDesign === 'b' && !isActive('designs'), 'Then the page');
+                photoBooth.stripMenu.validUntil = Date.now() - 1;
+                settle();
+                byId('btnReadyStart').click();
+                checkStarted('The design stays after midnight');
+                check(photoBooth.stripDesign === 'b', 'The chosen design');
+                photoBooth.stripMenu.validUntil = Infinity;
+
+                // Back, also while the camera opens
+                load([design('a', 3), design('b', 4)]);
+                start.click();
+                await wait(450);
+                all('.strip-card')[0].click();
+                settle();
+                byId('btnReadyBack').click();
+                check(photoBooth.stripMenu.isOpen && !isActive('ready') && isActive('designs'), 'Back to the menu');
+                check(camera.join() === 'open collage,close', 'The camera is closed');
+                checkNothing('After Back');
+                await wait(450);
+                all('.strip-card')[0].click();
+                check(ready.isOpen && Number(number()) === 15, 'Every visit has all seconds');
+                open();
+                settle();
+                pass(5);
+                pass(14.5);
+                check(number() === '1', 'The last second: ' + number());
+                byId('btnReadyBack').click();
+                byId('btnReadyStart').click();
+                check(left.length === 1 && left[0].endPrintSession, 'Without a menu, back to the start');
+                checkNothing('After Back in the last second');
+
+                // The seconds begin with the picture, or after 5 seconds.
+                open();
+                check(number() === '15' && all('.ready__timer-text')[0].textContent === 'ready_starts_in', number());
+                check(all('.ready__camera-message')[0].textContent === 'camera_waiting', 'It waits for the camera');
+                settle();
+                pass(4);
+                check(number() === '15', 'Without a picture, the seconds wait: ' + number());
+                pass(2);
+                pass(3);
+                check(number() === '12', 'They go on without a camera: ' + number());
+                photoboothPreview.state = { status: 'failed', error: 'denied' };
+                document.dispatchEvent(new CustomEvent('photobooth:camera'));
+                check(all('.ready__camera-message')[0].textContent === 'camera_error_denied', 'The reason is shown');
+                photoboothPreview.state = { status: 'live', error: null };
+                pass(12);
+                byId('btnReadyStart').click();
+                checkStarted('The end of the seconds and a tap');
+
+                // A picture, here turned by 90 degrees
+                const canvas = document.createElement('canvas');
+                canvas.width = 300;
+                canvas.height = 200;
+                const context = canvas.getContext('2d');
+                const drawing = setInterval(() => context.fillRect(0, 0, 300, 200), 40);
+                photoboothPreview.stream = canvas.captureStream(25);
+                const { stream } = photoboothPreview;
+                open();
+                await wait(800);
+                clearInterval(drawing);
+                check(ready.cameraRemaining === 0, 'The seconds run with the picture');
+                check(all('.ready__camera-message')[0].textContent === '', 'No message over the picture');
+                const frame = document.querySelector('.ready__frame').getBoundingClientRect();
+                check(Math.abs(frame.width / frame.height - 2 / 3) < 0.03, 'The frame is upright');
+                byId('btnReadyStart').click();
+                checkStarted('With a picture');
+                check(photoboothPreview.stream === stream && stream.active, 'The same stream goes on');
+                photoboothPreview.stream = null;
+
+                // Another program has the camera
+                photoboothPreview.isExpected = false;
+                open();
+                check(getComputedStyle(document.querySelector('.ready__camera')).display === 'none', 'No empty frame');
+                pass(3);
+                check(number() === '12', 'The seconds run at once: ' + number());
+                photoboothPreview.isExpected = true;
+
+                // Questions, staff, and a hidden page stop the seconds.
+                open();
+                pass(6);
+                pass(5);
+                const dialog = document.body.appendChild(document.createElement('dialog'));
+                dialog.showModal();
+                checkNothing('During a question');
+                dialog.remove();
+                window.staffPanel = { isOpen: () => true };
+                checkNothing('While staff are here');
+                settle();
+                byId('btnReadyStart').click();
+                check(ready.isOpen, 'Nothing starts behind the staff panel');
+                window.staffPanel = { isOpen: () => false };
+                Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+                checkNothing('While the page is hidden');
+                delete document.hidden;
+                pass(1);
+                check(number() === '9', 'Then they go on: ' + number());
+                pass(9);
+                checkStarted('After the pauses');
+
+                // Keys and buzzers
+                for (const [name, begin] of Object.entries({
+                    Enter: () => press('Enter'),
+                    'the key for a strip': () => {
+                        const event = new KeyboardEvent('keydown', { bubbles: true });
+                        Object.defineProperty(event, 'keyCode', { value: 66 });
+                        document.dispatchEvent(event);
+                        release(66);
+                    },
+                    buzzer: () => photoBooth.thrill('collage'),
+                    'rotary button': () => rotaryController.click()
+                })) {
+                    open();
+                    settle();
+                    release(66);
+                    release(65);
+                    photoBooth.thrill('photo');
+                    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true }));
+                    check(ready.isOpen && strips() === 0, 'Only a new press of the right key counts: ' + name);
+                    begin();
+                    begin();
+                    checkStarted(name);
+                }
+                open();
+                settle();
+                press('Escape');
+                check(left.length === 1, 'Escape goes back');
+
+                // 0 seconds: the page waits for a tap.
+                open(0);
+                settle();
+                check(number() === '', 'No seconds are shown');
+                pass(49);
+                check(number() === '', 'Not yet: ' + number());
+                pass(2);
+                check(number() === '9' && all('.ready__timer-text')[0].textContent === 'ready_back_in', number());
+                document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+                check(number() === '', 'A touch starts the time again');
+                pass(55);
+                check(left.length === 0, 'Guests are still there');
+                pass(6);
+                check(left.length === 1 && left[0].endPrintSession, 'Nobody taps: back to the start');
+                check(camera.join() === 'open collage,close', 'The camera is closed');
+                byId('btnReadyStart').click();
+                checkNothing('After the return');
+
+                // Only before the first photo
+                load([design('one', 3)]);
+                photoBooth.nextCollageNumber = 1;
+                photoBooth.thrill('collage');
+                check(!ready.isOpen && strips() === 1, 'Not before later photos');
+                load([design('one', 3)]);
+                photoBooth.thrill('photo');
+                check(!ready.isOpen && isActive('loader'), 'Not before a single photo');
+
+                // Texts of the owner always fit.
+                const texts = [
+                    ['W'.repeat(40), Array(8).fill('W'.repeat(23)).join('\n'), 'W'.repeat(24)],
+                    ['<b>Bereit?</b> ' + '\u{1F389}'.repeat(12), 'Nehmt euch Hüte und Brillen. '.repeat(6), 'Los!']
+                ];
+                for (const [title, text, label] of texts) {
+                    byId('readyTitle').textContent = title;
+                    byId('readyText').textContent = text;
+                    byId('btnReadyStart').firstElementChild.textContent = label;
+                    open();
+                    const page = document.querySelector('.ready').getBoundingClientRect();
+                    for (const item of all('.ready__content > :not(svg), #btnReadyStart, #btnReadyBack')) {
+                        const box = item.getBoundingClientRect();
+                        check(
+                            box.top >= page.top && box.bottom <= page.bottom && box.right <= page.right,
+                            'Too large: ' + item.className
+                        );
+                    }
+                    const { width, height } = byId('btnReadyBack').getBoundingClientRect();
+                    check(Math.min(width, height) >= 44, 'The buttons stay large');
+                }
+                result.textContent = 'PASS: Guests get ready before the first photo, and one start takes one strip';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

@@ -19,17 +19,33 @@ final class FileLock
 
     public static function acquire(string $name): self
     {
+        return self::open($name, LOCK_EX) ?? throw new \RuntimeException('Failed to lock ' . $name);
+    }
+
+    /**
+     * Null while someone else has the lock. For jobs that nobody waits for.
+     */
+    public static function tryAcquire(string $name): ?self
+    {
+        return self::open($name, LOCK_EX | LOCK_NB);
+    }
+
+    /**
+     * @param int<0, 7> $operation
+     */
+    private static function open(string $name, int $operation): ?self
+    {
         if (preg_match('/^[a-z0-9-]+$/D', $name) !== 1) {
             throw new \InvalidArgumentException('Invalid lock name.');
         }
         $directory = PathUtility::getAbsolutePath('var/run');
         FileUtility::createDirectory($directory);
         $handle = @fopen($directory . DIRECTORY_SEPARATOR . $name . '.lock', 'c');
-        if ($handle === false || !flock($handle, LOCK_EX)) {
+        if ($handle === false) {
             throw new \RuntimeException('Failed to lock ' . $name);
         }
 
-        return new self($handle);
+        return flock($handle, $operation) ? new self($handle) : null;
     }
 
     /**
@@ -40,9 +56,19 @@ final class FileLock
      */
     public static function acquireForPhoto(string $file): self
     {
+        return self::acquire(self::getPhotoLock($file));
+    }
+
+    public static function tryAcquireForPhoto(string $file): ?self
+    {
+        return self::tryAcquire(self::getPhotoLock($file));
+    }
+
+    private static function getPhotoLock(string $file): string
+    {
         $name = strtolower(pathinfo($file, PATHINFO_FILENAME));
 
-        return self::acquire('photo-' . crc32($name) % self::PHOTO_LOCKS);
+        return 'photo-' . crc32($name) % self::PHOTO_LOCKS;
     }
 
     public function release(): void

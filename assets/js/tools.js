@@ -6,6 +6,8 @@ const photoboothTools = (function () {
         api = {};
 
     api.translations = null;
+    // Ends when the texts are loaded.
+    api.ready = null;
     api.sounds = null;
     api.isPrinting = false;
     // Ends once the running print has reached the printer or failed.
@@ -14,6 +16,8 @@ const photoboothTools = (function () {
     api.csrfRefreshPromise = null;
     api.csrfReloadScheduled = false;
     api.isNavigating = false;
+    // True while the server may keep an unfinished strip of this guest, set by core.js
+    api.hasUnfinishedStrip = false;
 
     api.hasCsrf = function () {
         return typeof csrf !== 'undefined' && typeof csrf.key === 'string' && typeof csrf.token === 'string';
@@ -261,7 +265,7 @@ const photoboothTools = (function () {
      * Leave the page only while the server answers. A kiosk would otherwise be stuck on
      * the error page of the browser. Leaving would also stop a print that was just started.
      */
-    api.navigate = async function (url, { endPrintSession = false } = {}) {
+    api.navigate = async function (url, { endPrintSession = false, endStrip = endPrintSession } = {}) {
         if (api.isNavigating) {
             return;
         }
@@ -274,9 +278,7 @@ const photoboothTools = (function () {
             await new Promise((resolve) => setTimeout(resolve, 3000));
         }
         clearTimeout(slowTimer);
-        if (endPrintSession) {
-            await api.endPrintSession();
-        }
+        await Promise.all([endPrintSession && api.endPrintSession(), endStrip && api.endStrip()]);
         window.location.href = url;
     };
 
@@ -588,6 +590,28 @@ const photoboothTools = (function () {
         }
     };
 
+    // Tells the server that guests left their strip, so it is not offered to the next ones.
+    api.endStrip = async function () {
+        if (!api.hasUnfinishedStrip) {
+            return;
+        }
+        for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+                await api.ajaxWithCsrf({
+                    method: 'POST',
+                    url: environment.publicFolders.api + '/unfinishedStrip.php',
+                    timeout: 5000,
+                    data: { action: 'end' }
+                });
+                api.hasUnfinishedStrip = false;
+
+                return;
+            } catch {
+                api.console.log('ERROR: The unfinished strip could not be ended.');
+            }
+        }
+    };
+
     // What the print limits still allow, or null when that is unknown or nothing is limited.
     api.getPrintUsage = async function (staff = false) {
         if (!(config.print.limit > 0) && !(config.print.session_limit > 0)) {
@@ -893,7 +917,23 @@ const photoboothTools = (function () {
         });
     };
 
-    // Prints a finished 4x6 inch sheet. With --kiosk-printing the browser skips its print dialog.
+    /*
+     * Many drivers have paper that is a bit larger than 4x6 inch, because they cut off the edge. A sheet of exactly 4x6
+     * inch would leave a white border there, so it fills the page. The height of a page is only known as 100%: with vh
+     * one row can stay white. "4x6" is how the booth printed up to 1.3.0.
+     */
+    const getPageStyle = (size) =>
+        size === '4x6'
+            ? `@page { size: 4in 6in; margin: 0; }
+                html, body { margin: 0; }
+                img { display: block; width: 4in; height: 6in; }
+                img + img { break-before: page; }`
+            : `@page { size: portrait; margin: 0; }
+                html, body { margin: 0; height: 100%; }
+                img { display: block; width: 100%; height: 100%; }
+                img + img { break-before: page; }`;
+
+    // Prints a finished sheet. With --kiosk-printing the browser skips its print dialog.
     api.printSheet = async function (sheet, print = (page) => page.print()) {
         document.querySelector('.print-sheet')?.remove();
         const frame = document.createElement('iframe');
@@ -905,10 +945,7 @@ const photoboothTools = (function () {
         const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
         frame.srcdoc = `<!doctype html>
             <style>
-                @page { size: 4in 6in; margin: 0; }
-                html, body { margin: 0; }
-                img { display: block; width: 4in; height: 6in; }
-                img + img { break-before: page; }
+                ${getPageStyle(sheet.pageSize ?? (typeof config === 'undefined' ? '' : config.print?.page_size))}
             </style>
             ${'<img alt="">'.repeat(sheet.copies)}`;
         document.body.append(frame);
@@ -1108,7 +1145,7 @@ const photoboothTools = (function () {
 
 // Init on domready
 $(function () {
-    photoboothTools.initialize().then(() => {
+    photoboothTools.ready = photoboothTools.initialize().then(() => {
         photoboothTools.console.log('PhotoboothTools: initialized');
         photoboothTools.console.log('Loglevel: ' + config.dev.loglevel);
     });

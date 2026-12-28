@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Start page switches check</title>
+    <link rel="stylesheet" href="../../node_modules/normalize.css/normalize.css" />
+    <link rel="stylesheet" href="../../resources/css/framework.css" />
+    <style>
+        :root {
+            --primary-color: #4c371c;
+            --button-font-color: #faf6ec;
+            --secondary-font-color: #4c371c;
+            --box-color: #faf6ec;
+            --background-countdown-color: #efe8d3;
+        }
+        #result {
+            position: fixed;
+            bottom: 0;
+        }
+    </style>
+    <div class="stage stage--start stage--hero stage--active rotarygroup" data-stage="start">
+        <div class="stage-inner">
+            <button type="button" class="adminshortcut adminshortcut--bottom-right adminshortcut--staff"></button>
+        </div>
+    </div>
+    <div class="stage stage--loader rotarygroup" data-stage="loader"></div>
+    <div class="stage stage--result rotarygroup" data-stage="result"></div>
+    <div class="gallery" id="gallery"></div>
+    <dialog id="dialog"></dialog>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        document.body.dataset.startPage = 'strip lock';
+        const config = {
+            strip_designs: [],
+            preview: { mode: 'none' },
+            commands: {},
+            picture: { enabled: false, key: 65, time_to_live: 1, retry_on_error: 0, cntdwn_time: 1 },
+            collage: {
+                enabled: true,
+                key: 66,
+                allow_selection: true,
+                limit: 4,
+                layout: '1x4-02',
+                cntdwn_time: 60,
+                continuous: true,
+                continuous_time: 0,
+                review: true,
+                review_time: 60,
+                idle_timeout: 0
+            },
+            custom: {},
+            video: {},
+            ui: {},
+            login: {},
+            screensaver: { enabled: false },
+            filters: { defaults: 'plain' },
+            get_request: {},
+            icons: {},
+            print: {},
+            qr: {},
+            gallery: {},
+            sound: {},
+            dev: {},
+            reload: {},
+            remotebuzzer: { usebuttons: true, userotary: true }
+        };
+        const environment = { publicFolders: { api: '/unreachable/api', tmp: '../../resources/img/demo' } };
+        const csrf = { key: 'csrf', token: 'test' };
+        const photoboothPreview = {
+            startVideo() {},
+            stopVideo() {},
+            stopPreview() {},
+            pausePreview() {},
+            initializeMedia() {},
+            hasPicture: () => true
+        };
+        function initPhotoSwipeFromDOM() {}
+        // core.js empties the pages when it starts.
+        const pages = [...document.querySelectorAll('.stage')].map((stage) => [stage, stage.innerHTML]);
+    </script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script src="../../assets/js/tools.js"></script>
+    <script>
+        // The page loads its texts again when they are missing, which is not what is counted here.
+        photoboothTools.initialize = async () => {};
+    </script>
+    <script src="../../assets/js/remotebuzzer-client.js"></script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        $(async function () {
+            pages.forEach(([stage, html]) => (stage.innerHTML = html));
+            const result = document.getElementById('result');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const show = (name) =>
+                document
+                    .querySelectorAll('.stage')
+                    .forEach((stage) => stage.classList.toggle('stage--active', stage.dataset.stage === name));
+            let reloads = 0;
+            photoboothTools.reloadPage = () => reloads++;
+            const follow = (next) => photoBooth.startPage.follow(next);
+            try {
+                show('start');
+                check(photoBooth.startPage.shown === 'strip lock', 'The page should know what it shows');
+                check(
+                    !follow('strip lock') && !follow(undefined) && reloads === 0,
+                    'Without a change, nothing happens'
+                );
+
+                // Guests or staff use the booth.
+                for (const stage of ['loader', 'result']) {
+                    show(stage);
+                    check(!follow('strip'), 'It should wait during ' + stage);
+                }
+                show('start');
+                const gallery = document.getElementById('gallery');
+                gallery.classList.add('gallery--open');
+                check(!follow('strip'), 'It should wait while the gallery is open');
+                gallery.classList.remove('gallery--open');
+                const dialog = document.getElementById('dialog');
+                dialog.showModal();
+                check(!follow('strip'), 'It should wait while a window is open');
+                dialog.close();
+                window.staffPanel = { isOpen: () => true };
+                check(!follow('strip'), 'It should wait while staff use their panel');
+                window.staffPanel = { isOpen: () => false };
+                check(reloads === 0, 'The page loaded again too early');
+                check(follow('strip') && reloads === 1, 'It should load again while it waits');
+
+                // The answer of the booth
+                window.fetch = async () => new Response(JSON.stringify({ start: 'strip photo lock' }));
+                photoBooth.season.refresh();
+                for (let tries = 0; reloads < 2 && tries < 100; tries++) {
+                    await new Promise((resolve) => setTimeout(resolve, 20));
+                }
+                check(reloads === 2, 'It should follow the answer of the booth: ' + reloads);
+
+                // The dot of the paper counter without the lock
+                const corner = document.querySelector('.adminshortcut');
+                check(getComputedStyle(corner, '::after').content === 'none', 'There should be no dot yet');
+                corner.classList.add('adminshortcut--notice');
+                check(getComputedStyle(corner, '::after').content !== 'none', 'The hidden corner should have the dot');
+
+                result.textContent = 'PASS: The start page follows its switches, but only while it waits';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

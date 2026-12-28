@@ -167,8 +167,10 @@ const staffPanel = (function () {
 
     // The server writes the mark when the page loads. Only staff can change it afterwards.
     const markLock = (isNotice) =>
-        document.querySelectorAll('.staff-lock').forEach((lockButton) => {
-            lockButton.classList.toggle('staff-lock--notice', isNotice);
+        // Without the lock, the hidden corner has the mark.
+        document.querySelectorAll('.staff-lock, .adminshortcut--staff').forEach((lockButton) => {
+            const name = lockButton.matches('.staff-lock') ? 'staff-lock' : 'adminshortcut';
+            lockButton.classList.toggle(name + '--notice', isNotice);
             lockButton.setAttribute('aria-label', translate(isNotice ? 'staff_panel_notice' : 'staff_panel'));
         });
 
@@ -442,7 +444,8 @@ const staffPanel = (function () {
     const reload = async () => {
         await lock();
         // Staff can free a booth whose last guest left without "Done".
-        photoboothTools.reloadPage(true, { endPrintSession: true });
+        // A strip that guests want to continue after a crash is still offered.
+        photoboothTools.reloadPage(true, { endPrintSession: true, endStrip: false });
     };
 
     const build = () => {

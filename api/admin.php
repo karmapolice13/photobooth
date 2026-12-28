@@ -23,6 +23,7 @@ use Photobooth\Utility\AdminSettingsCheck;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\MotionUtility;
 use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\ReadyPageUtility;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Finder;
@@ -39,7 +40,7 @@ $defaultConfig = $configurationService->getDefaultConfiguration();
 
 $data = ArrayUtility::replaceBooleanValues($_POST);
 // Text stays text, even if it is "true" or "false".
-$textFields = ['print' => ['printer', 'unlock_notice'], 'login' => ['username', 'password', 'pin', 'rental_pin', 'staff_pin']];
+$textFields = ['collage' => array_keys(ReadyPageUtility::LIMITS), 'print' => ['printer', 'unlock_notice'], 'login' => ['username', 'password', 'pin', 'rental_pin', 'staff_pin']];
 foreach ($textFields as $section => $fields) {
     foreach ($fields as $field) {
         if (is_string($_POST[$section][$field] ?? null)) {
@@ -188,6 +189,11 @@ if ($action === 'reset') {
         $newConfig['ui'][MotionUtility::PREFIX . $moment] = $value;
     }
 
+    // The QR Download page saves this one.
+    $newConfig['download']['gif'] = $config['download']['gif'];
+    // Only the Photo Cleanup page may change these, because it asks before photos are deleted.
+    $newConfig['cleanup'] = $config['cleanup'];
+
     $rootPath = PathUtility::getRootPath();
 
     $normalizePath = static function (?string $path) use ($rootPath): ?string {
@@ -299,6 +305,11 @@ if ($action === 'reset') {
         if ($newConfig['collage']['limit'] < 1) {
             $newConfig['collage']['enabled'] = false;
         }
+    }
+
+    $problem = AdminSettingsCheck::findStartProblem($newConfig, $config);
+    if ($problem !== null) {
+        $refuseSetting(...$problem);
     }
 
     if ($newConfig['picture']['take_frame'] && $newConfig['picture']['frame'] === '') {

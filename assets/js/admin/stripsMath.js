@@ -1,8 +1,9 @@
 /*
  * Positions, photo numbers, and undo of the strip editor in strips.js. Nothing here touches the page.
  *
- * All numbers are pixels of the finished strip (600 x 1800) or sheet (1200 x 1800). While both halves of a
- * sheet are the same ("twin"), only the boxes of the left half are kept, and expand() adds the right ones.
+ * All numbers are pixels of the finished strip (600 x 1800) or sheet (1200 x 1800). The list always has the boxes of
+ * both halves. Two boxes can be linked, one in each half: then a change of one counts for both, but each keeps its
+ * own distance from the left. The strips of a sheet are not always exactly 600 px apart.
  */
 // eslint-disable-next-line no-unused-vars
 const stripsMath = (function () {
@@ -24,12 +25,14 @@ const stripsMath = (function () {
     const PHOTO_LIMITS = { minW: MIN_SIZE, minH: MIN_SIZE, maxH: HEIGHT };
     const DATE_LIMITS = { minW: 100, minH: 24, maxH: 200 };
     const DATE_DEFAULTS = { font: 'dosis', color: '#4c371c', align: 'center', format: 'long' };
-    const FIELDS = ['index', 'x', 'y', 'w', 'h', ...Object.keys(PHOTO_DEFAULTS)];
+    // What linked boxes have in common
+    const LINKED_FIELDS = ['index', 'y', 'w', 'h', ...Object.keys(PHOTO_DEFAULTS)];
+    // Holes of a template may differ by a few pixels.
+    const TOLERANCE = 4;
 
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
     const getHalf = ({ x }) => (x >= HALF ? 1 : 0);
     const createSlot = (values) => ({ ...PHOTO_DEFAULTS, ...values });
-    const isSameSlot = (a, b) => FIELDS.every((field) => a[field] === b[field]);
     const shift = (slot, x) => ({ ...slot, x: slot.x + x });
 
     /** Whole pixels inside one half of the sheet, never across the cut */
@@ -171,60 +174,215 @@ const stripsMath = (function () {
         return { box: result, lines: threshold ? getLines(result, targets) : { x: [], y: [] } };
     };
 
-    /** All boxes of the picture. The right half repeats the left one if both are the same. */
-    const expand = (slots, isTwin) => (isTwin ? [...slots, ...slots.map((slot) => shift(slot, HALF))] : slots);
+    // ---------------------------------------------------------------- linked boxes
 
-    /**
-     * @param {number} tolerance Holes of a template may differ by a few pixels. Then the box covers both.
-     * @returns {object[]|null} The boxes of the left half if the right one is the same
-     */
-    const findTwin = (slots, tolerance = 0) => {
-        const left = slots.filter((slot) => getHalf(slot) === 0);
-        const right = slots.filter((slot) => getHalf(slot) === 1).map((slot) => shift(slot, -HALF));
-        if (left.length === 0 || left.length !== right.length) {
-            return null;
-        }
-        const pairs = left.map((slot) => {
-            const position = right.findIndex((other) =>
-                FIELDS.every((field) =>
-                    ['x', 'y', 'w', 'h'].includes(field)
-                        ? Math.abs(slot[field] - other[field]) <= tolerance
-                        : slot[field] === other[field]
-                )
-            );
-            if (position < 0) {
-                return null;
-            }
-            const [other] = right.splice(position, 1);
-            const [x, y] = [Math.min(slot.x, other.x), Math.min(slot.y, other.y)];
+    /** @returns {number} Place of the linked box, or -1 */
+    const findPartner = (slots, position) => {
+        const link = slots[position]?.linkedSlotId;
 
-            return {
-                ...slot,
-                x,
-                y,
-                w: Math.max(slot.x + slot.w, other.x + other.w) - x,
-                h: Math.max(slot.y + slot.h, other.y + other.h) - y
-            };
-        });
-
-        return pairs.includes(null) ? null : pairs;
+        return link ? slots.findIndex(({ id }) => id === link) : -1;
     };
 
-    /** The boxes for the left half when both strips become the same, and whether boxes on the right are lost */
-    const makeTwin = (slots) => {
-        const same = findTwin(slots);
-        if (same) {
-            return { slots: same, isLossy: false };
+    const createId = (slots, half) => {
+        const used = slots.map(({ id }) => id);
+        const name = half ? 'right-' : 'left-';
+        let number = 1;
+        while (used.includes(name + number)) {
+            number++;
         }
-        const left = slots.filter((slot) => getHalf(slot) === 0);
-        const right = slots.filter((slot) => getHalf(slot) === 1);
 
-        return left.length
-            ? { slots: closeGaps(left), isLossy: right.length > 0 }
-            : { slots: closeGaps(right.map((slot) => shift(slot, -HALF))), isLossy: false };
+        return name + number;
+    };
+
+    const link = (slots, first, second) => {
+        const next = [...slots];
+        [first, second].forEach((position) => {
+            next[position] = { ...next[position], id: next[position].id ?? createId(next, getHalf(next[position])) };
+        });
+        next[first] = { ...next[first], linkedSlotId: next[second].id };
+        next[second] = { ...next[second], linkedSlotId: next[first].id };
+
+        return next;
+    };
+
+    /** How far the right strip is from the left one: as in the other pairs, or half a sheet */
+    const getDistance = (slots) => {
+        const ways = slots
+            .map((slot, position) => [slot, slots[findPartner(slots, position)]])
+            .filter(([slot, partner]) => partner && getHalf(slot) === 0)
+            .map(([slot, partner]) => partner.x - slot.x)
+            .sort((a, b) => a - b);
+
+        return ways[Math.floor(ways.length / 2)] ?? HALF;
+    };
+
+    /** The same box in the other half, linked with the given one. It is the last one of the list. */
+    const addPartner = (slots, position) => {
+        const slot = slots[position];
+        const half = 1 - getHalf(slot);
+        const partner = { ...slot, x: slot.x + (half ? 1 : -1) * getDistance(slots), id: null };
+
+        return link([...slots, clampBox(partner, half)], position, slots.length);
+    };
+
+    /**
+     * Changes a box, and the one that is linked with it. The other box keeps its own distance from the left. Only if
+     * the left edge is pulled, its left edge moves as far.
+     */
+    const changeSlot = (slots, position, changes) => {
+        const before = slots[position];
+        const slot = { ...before, ...changes };
+        const other = findPartner(slots, position);
+        const next = [...slots];
+        next[position] = slot;
+        if (other >= 0) {
+            const partner = { ...slots[other], x: slots[other].x + (slot.w === before.w ? 0 : slot.x - before.x) };
+            LINKED_FIELDS.filter((field) => slot[field] !== before[field]).forEach((field) => {
+                partner[field] = slot[field];
+            });
+            next[other] = clampBox(partner, getHalf(slots[other]));
+        }
+
+        return next;
+    };
+
+    /**
+     * Pairs of boxes that are not linked yet, [left, right]. The same photo comes first, then the nearest box.
+     */
+    const findPairs = (slots) => {
+        const getFree = (half) =>
+            slots
+                .map((slot, position) => ({ slot, position }))
+                .filter(({ slot, position }) => getHalf(slot) === half && findPartner(slots, position) < 0);
+        const right = getFree(1);
+        const pairs = [];
+        let left = getFree(0).sort((a, b) => a.slot.y - b.slot.y);
+        [({ slot }, other) => slot.index === other.slot.index, () => true].forEach((isMatch) => {
+            left = left.filter((item) => {
+                const [best] = right
+                    .filter((other) => isMatch(item, other))
+                    .sort((a, b) => Math.abs(a.slot.y - item.slot.y) - Math.abs(b.slot.y - item.slot.y));
+                if (!best) {
+                    return true;
+                }
+                right.splice(right.indexOf(best), 1);
+                pairs.push([item.position, best.position]);
+
+                return false;
+            });
+        });
+
+        return pairs;
+    };
+    const isAlike = (a, b, tolerance = 0) =>
+        LINKED_FIELDS.every((field) =>
+            ['y', 'w', 'h'].includes(field) ? Math.abs(a[field] - b[field]) <= tolerance : a[field] === b[field]
+        );
+
+    /** "all" boxes of a sheet are linked, "some", or "none" */
+    const getLinkState = (slots) => {
+        const count = slots.filter((slot, position) => findPartner(slots, position) >= 0).length;
+        if (count === 0) {
+            return 'none';
+        }
+
+        return count === slots.length ? 'all' : 'some';
+    };
+
+    /**
+     * Links a box with the one of the other strip, which becomes the same. If there is none, it is added.
+     *
+     * @returns {{slots: object[], isLossy: boolean}} "isLossy" is true if the other box looked different
+     */
+    const linkSlot = (slots, position) => {
+        const half = getHalf(slots[position]);
+        const pair = findPairs(slots).find((places) => places[half] === position);
+        if (!pair) {
+            return { slots: canAdd(slots) ? addPartner(slots, position) : slots, isLossy: false };
+        }
+        const other = pair[1 - half];
+        const { index } = slots[position];
+        const isLossy = !isAlike(slots[position], slots[other], TOLERANCE);
+        const numbered = index === slots[other].index ? slots : setNumber(slots, other, index, false);
+        const same = Object.fromEntries(LINKED_FIELDS.map((field) => [field, slots[position][field]]));
+        const next = [...numbered];
+        next[other] = clampBox({ ...next[other], ...same }, 1 - half);
+
+        return { slots: closeGaps(link(next, position, other)), isLossy };
+    };
+
+    /** Links all boxes. The left strip counts, and boxes that only one strip has are added to the other one. */
+    const linkAll = (slots) => {
+        let result = { slots, isLossy: false };
+        const linkHalf = (half) => {
+            for (;;) {
+                const position = result.slots.findIndex(
+                    (slot, place) => getHalf(slot) === half && findPartner(result.slots, place) < 0
+                );
+                if (position < 0) {
+                    return;
+                }
+                const next = linkSlot(result.slots, position);
+                if (next.slots === result.slots) {
+                    return;
+                }
+                result = { slots: next.slots, isLossy: result.isLossy || next.isLossy };
+            }
+        };
+        linkHalf(0);
+        linkHalf(1);
+
+        return result;
+    };
+
+    /** The boxes stay where they are. Without a position, all links are removed. */
+    const unlink = (slots, position = null) => {
+        const places = position === null ? null : [position, findPartner(slots, position)];
+
+        return slots.map((slot, place) =>
+            slot.linkedSlotId && (places === null || places.includes(place)) ? { ...slot, linkedSlotId: null } : slot
+        );
+    };
+
+    /**
+     * Links the boxes of a sheet that was saved before there were links, if both strips are the same. A box with an
+     * ID was linked once, so staff have decided.
+     */
+    const linkTwins = (slots) => {
+        const pairs = findPairs(slots);
+        if (
+            slots.length === 0 ||
+            slots.some(({ id }) => id) ||
+            pairs.length * 2 !== slots.length ||
+            !pairs.every(([left, right]) => isAlike(slots[left], slots[right]))
+        ) {
+            return slots;
+        }
+
+        return pairs.reduce((result, [left, right]) => link(result, left, right), slots);
+    };
+
+    const withoutLinks = (slots) => slots.map((slot) => ({ ...slot, id: null, linkedSlotId: null }));
+
+    /** The boxes of a strip for a sheet with this strip twice */
+    const toSheet = (slots) =>
+        slots.length * 2 > MAX_SLOTS
+            ? slots
+            : slots.reduce((result, slot, position) => addPartner(result, position), withoutLinks(slots));
+
+    /** The boxes of one half of a sheet for a single strip */
+    const toStrip = (slots) => {
+        const half = slots.some((slot) => getHalf(slot) === 0) ? 0 : 1;
+
+        return closeGaps(
+            withoutLinks(slots.filter((slot) => getHalf(slot) === half).map((slot) => shift(slot, -half * HALF)))
+        );
     };
 
     // ---------------------------------------------------------------- dates, one on each strip
+
+    /** The date of both halves. If they are the same, only the left one is kept. */
+    const expandDates = (dates, isTwin) => (isTwin ? [...dates, ...dates.map((date) => shift(date, HALF))] : dates);
 
     const isSameDate = (a, b) => Object.keys({ ...a, ...b }).every((field) => a[field] === b[field]);
 
@@ -248,7 +406,7 @@ const stripsMath = (function () {
     };
 
     /**
-     * The dates after the boxes became the same in both halves, or not, or after a sheet became a strip
+     * The dates after they became the same in both halves, or not, or after a sheet became a strip
      *
      * @param {{isTwin: boolean}} before
      * @param {{isTwin: boolean, isSheet: boolean}} after
@@ -258,7 +416,7 @@ const stripsMath = (function () {
             return dates;
         }
 
-        return after.isSheet && before.isTwin ? expand(dates, true) : makeTwinDates(dates).dates;
+        return after.isSheet && before.isTwin ? expandDates(dates, true) : makeTwinDates(dates).dates;
     };
 
     /**
@@ -311,31 +469,39 @@ const stripsMath = (function () {
         return slots.map((slot) => ({ ...slot, index: used.indexOf(slot.index) + 1 }));
     };
 
-    /** Numbers that a box can get without a gap */
+    /** Numbers that a box can get without a gap. A linked box always gets the same number. */
     const getChoices = (slots, position) => {
         const count = countPhotos(slots);
-        const isShared = slots.some(({ index }, other) => other !== position && index === slots[position].index);
+        const partner = findPartner(slots, position);
+        const isShared = slots.some(
+            ({ index }, other) => other !== position && other !== partner && index === slots[position].index
+        );
 
         return Array.from({ length: Math.min(MAX_SHOTS, count + (isShared ? 1 : 0)) }, (item, number) => number + 1);
     };
 
-    /** If another box of the same strip has the number, the two boxes swap. */
-    const setNumber = (slots, position, number) => {
+    /** If another box of the same strip has the number, the two boxes swap. Linked boxes follow. */
+    const setNumber = (slots, position, number, isClosed = true) => {
         const { index } = slots[position];
-        const half = getHalf(slots[position]);
-        const other = slots.findIndex(
-            (slot, place) => place !== position && slot.index === number && getHalf(slot) === half
-        );
-
-        return closeGaps(
-            slots.map((slot, place) => {
-                if (place === position) {
-                    return { ...slot, index: number };
+        const changed = new Map();
+        const set = (place, value) => {
+            [place, findPartner(slots, place)].filter((item) => item >= 0).forEach((item) => changed.set(item, value));
+        };
+        [position, findPartner(slots, position)]
+            .filter((place) => place >= 0)
+            .forEach((place) => {
+                const half = getHalf(slots[place]);
+                const other = slots.findIndex(
+                    (slot, item) => item !== place && slot.index === number && getHalf(slot) === half
+                );
+                if (other >= 0) {
+                    set(other, index);
                 }
+            });
+        set(position, number);
+        const next = slots.map((slot, place) => (changed.has(place) ? { ...slot, index: changed.get(place) } : slot));
 
-                return place === other ? { ...slot, index } : slot;
-            })
-        );
+        return isClosed ? closeGaps(next) : next;
     };
 
     const getFreeNumber = (slots, half) => {
@@ -345,7 +511,8 @@ const stripsMath = (function () {
         return Math.min(free ?? 1, countPhotos(slots) + 1);
     };
 
-    const canAdd = (slots, isTwin) => slots.length < (isTwin ? MAX_SLOTS / 2 : MAX_SLOTS);
+    /** @param {boolean} isPair For a box in each strip */
+    const canAdd = (slots, isPair = false) => slots.length + (isPair ? 2 : 1) <= MAX_SLOTS;
 
     // Below the box if there is space, else a bit lower and to the right
     const placeCopy = (box, slots) => {
@@ -368,27 +535,86 @@ const stripsMath = (function () {
         return clampBox({ ...box, x: box.x + 40, y: box.y + 40 }, half);
     };
 
-    /** @returns {object[]} All boxes, with the new one at the end. It has the size of the given box. */
-    const addSlot = (slots, position = slots.length - 1) => {
+    /**
+     * @param {boolean} isPair True to add a linked box to the other strip, too
+     * @returns {object[]} All boxes, with the new ones at the end. They have the size of the given box.
+     */
+    const addSlot = (slots, position = slots.length - 1, isPair = false) => {
         const model = slots[position] ?? { x: 60, y: 60, w: 480, h: 360 };
         const { x, y, w, h } = slots.length ? placeCopy(model, slots) : model;
+        const next = [...slots, createSlot({ index: getFreeNumber(slots, getHalf({ x })), x, y, w, h })];
 
-        return [...slots, createSlot({ index: getFreeNumber(slots, getHalf({ x })), x, y, w, h })];
+        return isPair ? addPartner(next, slots.length) : next;
     };
 
-    /** The copy shows the same photo. */
-    const duplicateSlot = (slots, position) => [...slots, placeCopy(slots[position], slots)];
+    /** The copy shows the same photo. A linked box is copied in both strips. */
+    const duplicateSlot = (slots, position) => {
+        const copy = { ...placeCopy(slots[position], slots), id: null, linkedSlotId: null };
+        const partner = slots[findPartner(slots, position)];
+        if (!partner) {
+            return [...slots, copy];
+        }
+        const other = clampBox({ ...copy, x: copy.x + partner.x - slots[position].x }, getHalf(partner));
 
-    const removeSlot = (slots, position) => closeGaps(slots.filter((slot, place) => place !== position));
+        return link([...slots, copy, other], slots.length, slots.length + 1);
+    };
 
-    /** Boxes of the same size from top to bottom, in one strip */
-    const createEvenSlots = (count) => {
+    /** A linked box is removed from both strips. */
+    const removeSlot = (slots, position) => {
+        const places = [position, findPartner(slots, position)];
+
+        return closeGaps(slots.filter((slot, place) => !places.includes(place)));
+    };
+
+    /** Boxes of the same size from top to bottom, in one strip or in both strips of a sheet */
+    const createEvenSlots = (count, isSheet = false) => {
         const gap = 40;
         const h = Math.min(360, Math.floor((HEIGHT - 120 - (count - 1) * gap) / count));
-
-        return Array.from({ length: count }, (item, number) =>
+        const slots = Array.from({ length: count }, (item, number) =>
             createSlot({ index: number + 1, x: 60, y: 60 + number * (h + gap), w: 480, h })
         );
+
+        return isSheet ? toSheet(slots) : slots;
+    };
+
+    // ---------------------------------------------------------------- guides
+
+    /** True if a box is nearer than this to an edge of its strip, or to the cut. That is only a hint. */
+    const isNearEdge = (box, distance) => {
+        const left = box.x - getHalf(box) * HALF;
+
+        return (
+            left < distance || HALF - left - box.w < distance || box.y < distance || HEIGHT - box.y - box.h < distance
+        );
+    };
+
+    /** The correction of the printer together with that of a design, as in PrintSheetUtility::getCorrection() */
+    const addCorrections = (printer, design, { offset, minScale, maxScale }) => ({
+        offsetX: clamp(printer.offsetX + design.offsetX, -offset, offset),
+        offsetY: clamp(printer.offsetY + design.offsetY, -offset, offset),
+        bleedScale: clamp((printer.bleedScale * design.bleedScale) / 100, minScale, maxScale)
+    });
+
+    /**
+     * Parts of the picture that a correction moves over the edge of the sheet, so they are not printed. A single strip
+     * is printed twice, and what one of them loses counts.
+     *
+     * @param {{width: number}} canvas
+     * @returns {{x: number, y: number, w: number, h: number}[]}
+     */
+    const getLostParts = ({ width }, { offsetX, offsetY, bleedScale }) => {
+        const scale = bleedScale / 100;
+        const [left, right] = [0, HALF * 2].map((edge) => (edge - offsetX - HALF) / scale + HALF);
+        const [top, bottom] = [0, HEIGHT].map((edge) => (edge - offsetY - HEIGHT / 2) / scale + HEIGHT / 2);
+        // The right edge of a single strip is the one of its second print.
+        const end = right - (HALF * 2 - width);
+
+        return [
+            { x: 0, y: 0, w: left, h: HEIGHT },
+            { x: end, y: 0, w: width - end, h: HEIGHT },
+            { x: 0, y: 0, w: width, h: top },
+            { x: 0, y: bottom, w: width, h: HEIGHT - bottom }
+        ].filter(({ w, h }) => w >= 1 && h >= 1);
     };
 
     /**
@@ -483,12 +709,18 @@ const stripsMath = (function () {
         clampBox,
         getHalf,
         createSlot,
-        isSameSlot,
         moveBox,
         resizeBox,
-        expand,
-        findTwin,
-        makeTwin,
+        findPartner,
+        changeSlot,
+        getLinkState,
+        linkSlot,
+        linkAll,
+        unlink,
+        linkTwins,
+        toSheet,
+        toStrip,
+        expandDates,
         findTwinDates,
         makeTwinDates,
         convertDates,
@@ -503,6 +735,9 @@ const stripsMath = (function () {
         duplicateSlot,
         removeSlot,
         createEvenSlots,
+        isNearEdge,
+        addCorrections,
+        getLostParts,
         placePhoto,
         panPhoto,
         getScale,

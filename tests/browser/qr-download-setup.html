@@ -24,6 +24,11 @@
                 <span class="qr-switch__track"></span><span class="qr-switch__value"></span>
             </button>
             <p id="qr-error" hidden></p>
+            <div class="qr-status__option" id="qr-gif-option" hidden>
+                <button type="button" class="qr-switch" id="qr-gif" role="switch" aria-checked="false">
+                    <span class="qr-switch__track"></span><span class="qr-switch__value"></span>
+                </button>
+            </div>
             <dl id="qr-facts" hidden>
                 <dd id="qr-pending"></dd>
                 <dd id="qr-online"></dd>
@@ -72,6 +77,7 @@
             key_stored: false,
             days: 7,
             enabled: true,
+            gif: true,
             ready: false,
             tested_at: null,
             rule: { state: 'unknown', days: null },
@@ -124,6 +130,7 @@
 
                 check(state() === 'empty' && byId('enabled').disabled, 'Nothing can be turned on before the setup');
                 check(byId('facts').hidden && byId('forget').hidden && byId('guide').open, 'Only the guide and the form');
+                check(byId('gif-option').getBoundingClientRect().height === 0, 'No switch for the GIF without a storage');
 
                 // Save
                 await press(byId('save'));
@@ -171,6 +178,24 @@
                 storage = { ...working, ready: false };
                 await press(byId('enabled'));
                 check(calls.at(-1).enabled === '1' && state() === 'clock', 'A clock that went back');
+
+                // The moving picture
+                const gif = byId('gif');
+                check(gif.getAttribute('aria-checked') === 'true' && gif.textContent.includes('On'), 'It is on');
+                check(gif.getBoundingClientRect().height >= 44, 'The switch is large enough');
+                storage = { ...working, gif: false };
+                await press(gif);
+                check(calls.at(-1).action === 'gif' && calls.at(-1).enabled === '0', 'It is turned off');
+                check(gif.getAttribute('aria-checked') === 'false' && gif.textContent.includes('Off'), 'And says so');
+                check(toasts.at(-1) === texts['qr_download:gif_turned_off'], 'With a message');
+                answers = [[409, { reason: 'changed', error: '' }]];
+                await press(gif);
+                check(byId('dialog').textContent.includes('same time'), 'Another window changed the settings');
+                await answer(false);
+                check(gif.getAttribute('aria-checked') === 'false', 'Nothing changed');
+                storage = working;
+                await press(gif);
+                check(calls.at(-1).enabled === '1' && gif.getAttribute('aria-checked') === 'true', 'It is on again');
 
                 // State of the rule, uploads, and the amount
                 for (const [name, days, expected] of [

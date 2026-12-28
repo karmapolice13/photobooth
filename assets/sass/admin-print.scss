@@ -1,0 +1,223 @@
+/* Print Alignment in the admin panel (admin/print), on top of admin-download.scss */
+.alignment {
+  &__good {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  &__columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+
+  &__steps {
+    display: grid;
+    gap: 1rem;
+  }
+
+  &__columns .qr-card > * + *,
+  form > * + * {
+    margin-top: 0.875rem;
+  }
+
+  &__number {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    margin-right: 0.25rem;
+    color: #fff;
+    font-size: 1.0625rem;
+    background: var(--brand-1);
+    border-radius: 50%;
+  }
+
+  &__choice {
+    legend {
+      margin-bottom: 0.25rem;
+      font-weight: 700;
+    }
+
+    label {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      min-height: 2.75rem;
+      padding: 0.375rem 0;
+      cursor: pointer;
+    }
+
+    input {
+      flex: none;
+      width: 1.375rem;
+      height: 1.375rem;
+      accent-color: var(--brand-1);
+    }
+  }
+
+  // The fields are where the edges are on the paper.
+  &__edges {
+    display: grid;
+    grid-template-areas: '. top .' 'left cut right' '. bottom .';
+    grid-template-columns: 1fr minmax(9.5rem, 1.6fr) 1fr;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 1rem;
+    background: #fff3d1;
+    border: 2px solid var(--edge);
+    border-radius: 0.25rem;
+
+    label {
+      text-align: center;
+    }
+
+    input {
+      text-align: center;
+      font-weight: 700;
+      font-size: 1.125rem;
+    }
+  }
+
+  &__edge {
+    @each $edge in left, right, top, bottom, cut {
+      &--#{$edge} {
+        grid-area: $edge;
+      }
+    }
+  }
+
+  &__edge--top,
+  &__edge--bottom {
+    justify-self: center;
+    width: 7rem;
+  }
+
+  &__edge--cut {
+    padding: 0.75rem 0;
+  }
+
+  &__pictures {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    max-width: 34rem;
+    margin-inline: auto;
+
+    figcaption {
+      margin-top: 0.375rem;
+      font-weight: 700;
+      text-align: center;
+    }
+  }
+
+  &__sheet {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 2 / 3;
+    background: #fff;
+    box-shadow: 0 1px 6px rgb(0 0 0 / 35%);
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  &__lost,
+  &__legend span {
+    background: repeating-linear-gradient(45deg, rgb(163 35 27 / 80%) 0 4px, rgb(255 255 255 / 80%) 4px 8px);
+  }
+
+  &__lost {
+    position: absolute;
+
+    &--left,
+    &--right {
+      inset-block: 0;
+      width: 0;
+    }
+
+    &--top,
+    &--bottom {
+      inset-inline: 0;
+      height: 0;
+    }
+
+    @each $edge in left, right, top, bottom {
+      &--#{$edge} {
+        #{$edge}: 0;
+      }
+    }
+  }
+
+  &__cut {
+    position: absolute;
+    inset-block: 0;
+    left: 50%;
+    border-left: 2px dashed #2563eb;
+    translate: -1px 0;
+  }
+
+  &__legend {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: center;
+    color: var(--quiet);
+    font-size: 0.875rem;
+
+    span {
+      flex: none;
+      width: 1.5rem;
+      height: 1rem;
+    }
+  }
+
+  &__values {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: 0.75rem 1rem;
+  }
+
+  &__option {
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--line);
+
+    > p {
+      color: var(--quiet);
+      font-size: 0.875rem;
+    }
+
+    .qr-switch {
+      padding: 0;
+    }
+  }
+
+  &__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  &__note {
+    color: var(--quiet);
+    font-size: 0.875rem;
+  }
+
+  // Outside of a field, too
+  .qr-field__error {
+    color: var(--bad);
+    font-weight: 700;
+  }
+
+  @media (max-width: 479px) {
+    &__edges {
+      grid-template-areas: 'top top' 'left right' 'cut cut' 'bottom bottom';
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+}
