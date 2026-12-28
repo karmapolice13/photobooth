@@ -20,6 +20,15 @@ $(function () {
         [SHEET]: { width: 1200, height: 1800 }
     };
     const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+    // The same files that the server draws with
+    const DATE_FONTS = { dosis: '"Strip Dosis"', script: '"Strip Script"' };
+    const DATE_COLORS = {
+        brown: '#4c371c',
+        orange: '#df7b3a',
+        gold: '#d9b36a',
+        cream: '#efe8d3',
+        white: '#ffffff'
+    };
     // Drawing takes longer on a slow computer. Then staff ask for the preview themselves.
     const SLOW_PREVIEW = 4000;
     // Only for the view with the boxes. The preview shows the real filter.
@@ -329,8 +338,51 @@ $(function () {
         return isOnItsSide ? { w: h, h: w } : { w, h };
     };
 
+    const dateSizes = new Map();
+    const measureDate = ({ font, format }) => {
+        const key = font + format;
+        if (!dateSizes.has(key)) {
+            const context = create('canvas').getContext('2d');
+            context.font = '100px ' + DATE_FONTS[font];
+            context.fontKerning = 'none';
+            const { text: content, letters } = settings.dates[format];
+            const { actualBoundingBoxLeft: left, actualBoundingBoxRight: right } = context.measureText(content);
+            const { actualBoundingBoxAscent: top, actualBoundingBoxDescent: bottom } = context.measureText(letters);
+            dateSizes.set(key, { left: -left, right, top: -top, bottom });
+        }
+
+        return dateSizes.get(key);
+    };
+    const drawDates = (picture, dates) => {
+        const createShape = (name) => document.createElementNS('http://www.w3.org/2000/svg', name);
+        const shapes = [...picture.querySelectorAll('.strips-picture__date')];
+        dates.forEach((date, position) => {
+            let shape = shapes[position];
+            if (!shape) {
+                shape = createShape('svg');
+                shape.classList.add('strips-picture__date');
+                shape.append(createShape('text'));
+                picture.append(shape);
+            }
+            Object.assign(shape.style, {
+                left: date.x + 'px',
+                top: date.y + 'px',
+                width: date.w + 'px',
+                height: date.h + 'px'
+            });
+            const { size, x, y } = math.placeDate(date, measureDate(date));
+            const words = shape.firstChild;
+            words.textContent = settings.dates[date.format].text;
+            words.setAttribute('x', x);
+            words.setAttribute('y', y);
+            words.style.font = `${size}px ${DATE_FONTS[date.font]}`;
+            words.style.fill = date.color;
+        });
+        shapes.slice(dates.length).forEach((shape) => shape.remove());
+    };
+
     /** Draws a design in its full size into an element. Elements are kept, so nothing flickers. */
-    const drawPicture = (picture, { canvas, slots, renderLayer, url }) => {
+    const drawPicture = (picture, { canvas, slots, dates = [], renderLayer, url }) => {
         picture.classList.add('strips-picture');
         picture.style.width = canvas.width + 'px';
         picture.style.height = canvas.height + 'px';
@@ -389,6 +441,7 @@ $(function () {
             });
         });
         boxes.slice(slots.length).forEach((box) => box.remove());
+        drawDates(picture, dates);
     };
 
     // ---------------------------------------------------------------- all designs
@@ -937,7 +990,8 @@ $(function () {
                 sheetMode: picture.sheetMode,
                 renderLayer: picture.renderLayer,
                 isTwin: picture.sheetMode === SHEET && (twin !== null || picture.slots.length === 0),
-                slots: twin ?? picture.slots.map(math.createSlot)
+                slots: twin ?? picture.slots.map(math.createSlot),
+                dates: []
             },
             saved: null,
             suggested: picture.renderLayer
@@ -981,6 +1035,16 @@ $(function () {
     const isSheet = () => editor.state.sheetMode === SHEET;
     const getSlots = () => math.expand(editor.state.slots, editor.state.isTwin);
     const getSlot = () => editor.state.slots[editor.selected] ?? null;
+    const getDates = () => math.expand(editor.state.dates, editor.state.isTwin);
+    // Each strip of a sheet can have its own date.
+    const getDateHalf = () => (isSheet() && !editor.state.isTwin ? editor.dateHalf : 0);
+    const getDatePosition = () => {
+        const isHere = (date) => date !== undefined && math.getHalf(date) === getDateHalf();
+        const { dates } = editor.state;
+
+        return isHere(dates[editor.date]) ? editor.date : dates.findIndex(isHere);
+    };
+    const getDate = () => editor.state.dates[getDatePosition()] ?? null;
     const getContent = () => JSON.stringify([editor.name.trim(), editor.enabled, editor.group.trim(), editor.state]);
     const isDirty = () => editor !== null && editor.saved !== getContent();
 
@@ -1000,7 +1064,8 @@ $(function () {
             renderLayer: state.renderLayer,
             canvas: CANVAS[state.sheetMode],
             ...(state.picture ? { templateImage: state.picture.name } : {}),
-            slots: getSlots()
+            slots: getSlots(),
+            ...(state.dates.length ? { dates: getDates() } : {})
         };
     };
 
@@ -1026,6 +1091,10 @@ $(function () {
         reset = null,
         version: draft = null
     }) => {
+        // Drafts from before version 1.3.0 have no dates.
+        [state, reset].filter(Boolean).forEach((part) => {
+            part.dates ??= [];
+        });
         editor = {
             id,
             token,
@@ -1039,6 +1108,9 @@ $(function () {
             first: JSON.parse(JSON.stringify(reset ?? state)),
             history: math.createHistory(state),
             selected: state.slots.length ? 0 : -1,
+            tab: 'photos',
+            date: 0,
+            dateHalf: 0,
             mode: 'box',
             zoom: 1,
             suggested,
@@ -1078,7 +1150,9 @@ $(function () {
 
     const describeDesign = ({ id, token, name, enabled, data, templateUrl, original, originalUrl }) => {
         const slots = data.slots.map(math.createSlot);
-        const twin = data.sheetMode === SHEET ? math.findTwin(slots) : null;
+        const dates = data.dates ?? [];
+        const twinDates = math.findTwinDates(dates);
+        const twin = data.sheetMode === SHEET && twinDates ? math.findTwin(slots) : null;
 
         return {
             id,
@@ -1094,7 +1168,8 @@ $(function () {
                 sheetMode: data.sheetMode,
                 renderLayer: data.renderLayer,
                 isTwin: twin !== null,
-                slots: twin ?? slots
+                slots: twin ?? slots,
+                dates: twin ? twinDates : dates
             },
             saved: true
         };
@@ -1128,6 +1203,14 @@ $(function () {
             editor.state.slots.map((slot, position) => (position === editor.selected ? { ...slot, ...changes } : slot)),
             key
         );
+    const setDates = (dates, key = null) => commit({ dates }, key);
+    const changeDate = (changes, key = null) => {
+        const selected = getDatePosition();
+        setDates(
+            editor.state.dates.map((date, position) => (position === selected ? { ...date, ...changes } : date)),
+            key
+        );
+    };
     const travel = (direction) => {
         editor.state = editor.history[direction]();
         editor.cut = null;
@@ -1169,6 +1252,7 @@ $(function () {
         drawPicture(picture, {
             canvas,
             slots,
+            dates: getDates(),
             renderLayer: cut ? OVERLAY : state.renderLayer,
             url: (cut ?? state.picture)?.url
         });
@@ -1178,39 +1262,59 @@ $(function () {
         boxLayer.hidden = cut !== null;
         stage.dataset.mode = mode;
 
-        const boxes = [...boxLayer.children];
-        slots.forEach((slot, position) => {
-            const own = position % state.slots.length;
-            let box = boxes[position];
-            if (!box) {
-                box = create('div', 'strips-box');
-                box.tabIndex = 0;
-                box.setAttribute('role', 'button');
-                box.append(create('span', 'strips-box__number'));
-                box.append(
-                    ...HANDLES.map((name) => {
-                        const handle = create('span', 'strips-handle strips-handle--' + name);
-                        handle.dataset.handle = name;
+        const isDate = editor.tab === 'date';
+        const drawBoxes = (key, places, count, isSelected, describe) => {
+            const boxes = [...boxLayer.querySelectorAll(`[data-${key}]`)];
+            places.forEach((place, position) => {
+                const own = position % count;
+                let box = boxes[position];
+                if (!box) {
+                    box = create('div', 'strips-box' + (key === 'date' ? ' strips-box--date' : ''));
+                    box.tabIndex = 0;
+                    box.setAttribute('role', 'button');
+                    box.append(
+                        ...(key === 'date' ? [] : [create('span', 'strips-box__number')]),
+                        ...HANDLES.map((name) => {
+                            const handle = create('span', 'strips-handle strips-handle--' + name);
+                            handle.dataset.handle = name;
 
-                        return handle;
-                    })
-                );
-                boxLayer.append(box);
-            }
-            box.dataset.position = position;
-            box.setAttribute('aria-label', text('box_label', String(slot.index)));
-            box.setAttribute('aria-pressed', String(own === selected));
-            box.classList.toggle('is-selected', own === selected);
-            box.classList.toggle('is-small', Math.min(slot.w, slot.h) * scale < 80);
-            box.firstChild.textContent = slot.index;
-            Object.assign(box.style, {
-                left: slot.x * scale + 'px',
-                top: slot.y * scale + 'px',
-                width: slot.w * scale + 'px',
-                height: slot.h * scale + 'px'
+                            return handle;
+                        })
+                    );
+                    boxLayer.append(box);
+                }
+                box.dataset[key] = position;
+                box.setAttribute('aria-pressed', String(isSelected(own)));
+                box.classList.toggle('is-selected', isSelected(own));
+                box.classList.toggle('is-small', Math.min(place.w, place.h) * scale < 80);
+                Object.assign(box.style, {
+                    left: place.x * scale + 'px',
+                    top: place.y * scale + 'px',
+                    width: place.w * scale + 'px',
+                    height: place.h * scale + 'px'
+                });
+                describe(box, place);
             });
-        });
-        boxes.slice(slots.length).forEach((box) => box.remove());
+            boxes.slice(places.length).forEach((box) => box.remove());
+        };
+        drawBoxes(
+            'position',
+            slots,
+            state.slots.length,
+            (own) => !isDate && own === selected,
+            (box, { index }) => {
+                box.setAttribute('aria-label', text('box_label', String(index)));
+                box.firstChild.textContent = index;
+            }
+        );
+        const selectedDate = getDatePosition();
+        drawBoxes(
+            'date',
+            getDates(),
+            state.dates.length,
+            (own) => isDate && own === selectedDate,
+            (box, { format }) => box.setAttribute('aria-label', text('date_label', settings.dates[format].text))
+        );
         find('#strips-stage-hint').textContent = text(state.slots.length === 0 ? 'hint_empty' : 'hint_' + mode);
     };
 
@@ -1232,13 +1336,33 @@ $(function () {
         );
     };
 
+    // The panel always shows the settings of the selected box.
     const select = (position) => {
-        if (editor.selected !== position) {
+        if (editor.selected !== position || editor.tab === 'date') {
             editor.selected = position;
+            if (editor.tab === 'date') {
+                showTab('photos');
+            }
             draw();
             drawPanel();
         }
     };
+    const selectDate = (position) => {
+        if (editor.tab !== 'date' || getDatePosition() !== position) {
+            editor.date = position;
+            editor.dateHalf = math.getHalf(editor.state.dates[position]);
+            showTab('date');
+            draw();
+            drawPanel();
+        }
+    };
+    /** "slots" or "dates", and the place in that list */
+    const readBox = ({ dataset }) => {
+        const kind = 'date' in dataset ? 'dates' : 'slots';
+
+        return { kind, position: Number(dataset.date ?? dataset.position) % editor.state[kind].length };
+    };
+    const selectBox = ({ kind, position }) => (kind === 'dates' ? selectDate : select)(position);
 
     const setMode = (mode) => {
         editor.mode = mode;
@@ -1252,11 +1376,17 @@ $(function () {
 
     const isSnapOn = () => find('[data-action="snap"]').getAttribute('aria-pressed') === 'true';
     // Always the same distance for the finger, however large the picture is shown
-    const getMoveOptions = (selected) => ({
-        others: editor.state.slots.filter((slot, position) => position !== selected),
+    const getMoveOptions = (selected, kind = 'slots') => ({
+        others: [
+            ...(kind === 'dates' ? editor.state.slots : []),
+            ...editor.state[kind].filter((box, position) => position !== selected)
+        ],
         threshold: isSnapOn() ? 7 / scale : 0,
-        canChangeHalf: isSheet() && !editor.state.isTwin
+        ...(kind === 'dates' ? { limits: math.DATE_LIMITS } : { canChangeHalf: isSheet() && !editor.state.isTwin })
     });
+    const replaceBox = (kind, position, box) => {
+        editor.state[kind] = editor.state[kind].map((other, place) => (place === position ? box : other));
+    };
 
     let drag = null;
 
@@ -1265,15 +1395,16 @@ $(function () {
         if (!box || !event.isPrimary || event.button !== 0 || drag || isBusy) {
             return;
         }
-        const position = Number(box.dataset.position) % editor.state.slots.length;
-        select(position);
+        const { kind, position } = readBox(box);
+        selectBox({ kind, position });
         box.focus({ preventScroll: true });
         drag = {
             box,
+            kind,
             position,
             id: event.pointerId,
-            handle: editor.mode === 'box' ? (event.target.dataset.handle ?? '') : '',
-            slot: editor.state.slots[position],
+            handle: editor.mode === 'box' || kind === 'dates' ? (event.target.dataset.handle ?? '') : '',
+            start: editor.state[kind][position],
             x: event.clientX,
             y: event.clientY,
             // A tap only selects the box.
@@ -1293,48 +1424,55 @@ $(function () {
         }
         drag.isMoving = true;
         const [dx, dy] = [wayX / scale, wayY / scale];
-        let slot;
+        const { kind, position, handle, start } = drag;
+        let box;
         let lines;
-        if (editor.mode === 'photo') {
-            slot = math.panPhoto(getSampleSize(drag.slot.index), drag.slot, dx, dy);
+        if (editor.mode === 'photo' && kind === 'slots') {
+            box = math.panPhoto(getSampleSize(start.index), start, dx, dy);
         } else {
-            const options = getMoveOptions(drag.position);
-            ({ box: slot, lines } = drag.handle
-                ? math.resizeBox(drag.slot, drag.handle, dx, dy, options)
-                : math.moveBox(drag.slot, dx, dy, options));
+            const options = getMoveOptions(position, kind);
+            ({ box, lines } = handle
+                ? math.resizeBox(start, handle, dx, dy, options)
+                : math.moveBox(start, dx, dy, options));
         }
-        editor.state.slots = editor.state.slots.map((other, position) => (position === drag.position ? slot : other));
+        replaceBox(kind, position, box);
         editor.cut = null;
         draw();
         drawLines(lines);
         drawBoxFields();
+        drawDateFields();
     });
     const endDrag = (event) => {
         if (!drag || event.pointerId !== drag.id) {
             return;
         }
-        const { isMoving, position, slot } = drag;
+        const { isMoving, kind, position, start } = drag;
         drag = null;
         drawLines();
         if (!isMoving) {
             return;
         }
         if (event.type === 'pointercancel') {
-            editor.state.slots = editor.state.slots.map((other, place) => (place === position ? slot : other));
+            replaceBox(kind, position, start);
         }
         commit({});
     };
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((name) => boxLayer.addEventListener(name, endDrag));
-    boxLayer.addEventListener('dblclick', () => setMode(editor.mode === 'box' ? 'photo' : 'box'));
+    const isDateBox = ({ target }) => target.closest('[data-date]') !== null;
+    boxLayer.addEventListener('dblclick', (event) => {
+        if (!isDateBox(event)) {
+            setMode(editor.mode === 'box' ? 'photo' : 'box');
+        }
+    });
     boxLayer.addEventListener('focusin', ({ target }) => {
-        if (!drag && target.dataset.position) {
-            select(Number(target.dataset.position) % editor.state.slots.length);
+        if (!drag && target.matches('.strips-box')) {
+            selectBox(readBox(target));
         }
     });
     boxLayer.addEventListener(
         'wheel',
         (event) => {
-            if (editor.mode !== 'photo' || !getSlot()) {
+            if (editor.mode !== 'photo' || !getSlot() || isDateBox(event)) {
                 return;
             }
             event.preventDefault();
@@ -1345,14 +1483,17 @@ $(function () {
     );
     boxLayer.addEventListener('keydown', (event) => {
         const ways = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-        const slot = getSlot();
+        const isDate = isDateBox(event);
+        const slot = isDate ? getDate() : getSlot();
         if (!slot || event.ctrlKey || event.metaKey || event.altKey || drag) {
             return;
         }
         if (ways[event.key]) {
             event.preventDefault();
             const [dx, dy] = ways[event.key].map((way) => way * (event.shiftKey ? 10 : 1));
-            if (editor.mode === 'photo') {
+            if (isDate) {
+                changeDate(math.moveBox(slot, dx, dy, { limits: math.DATE_LIMITS }).box, 'keys');
+            } else if (editor.mode === 'photo') {
                 const limit = (value) => Math.min(100, Math.max(-100, value));
                 changeSlot({ panX: limit(slot.panX - dx), panY: limit(slot.panY - dy) }, 'keys');
             } else {
@@ -1361,7 +1502,11 @@ $(function () {
             }
         } else if (event.key === 'Delete') {
             event.preventDefault();
-            actions.remove();
+            if (isDate) {
+                switchDate(false);
+            } else {
+                actions.remove();
+            }
         }
     });
     document.addEventListener('keydown', (event) => {
@@ -1388,6 +1533,7 @@ $(function () {
     // ---------------------------------------------------------------- panel
 
     const showTab = (name) => {
+        editor.tab = name;
         all('[data-tab]').forEach((tab) => {
             const isActive = tab.dataset.tab === name;
             tab.setAttribute('aria-selected', String(isActive));
@@ -1418,6 +1564,31 @@ $(function () {
                 (input.dataset.photo === 'panX' && !place.freeX) || (input.dataset.photo === 'panY' && !place.freeY);
             writeOutput(input);
         });
+    };
+
+    const drawDateFields = () => {
+        const date = getDate();
+        if (date) {
+            all('[data-date-box]').forEach((input) => {
+                input.value = date[input.dataset.dateBox];
+            });
+        }
+    };
+    const drawDatePanel = () => {
+        const date = getDate();
+        const half = getDateHalf();
+        find('#strips-date-sides').hidden = !isSheet() || editor.state.isTwin;
+        all('[data-date-half]').forEach((button) => press(button, Number(button.dataset.dateHalf) === half));
+        find('#strips-date-on').checked = date !== null;
+        find('#strips-date-box').hidden = !date;
+        if (date) {
+            drawDateFields();
+            all('[data-date-value]').forEach((button) => {
+                const [field, value] = button.dataset.dateValue.split(':');
+                press(button, date[field].toLowerCase() === value);
+            });
+            find('#strips-date-color').value = date.color.toLowerCase();
+        }
     };
 
     const drawPanel = () => {
@@ -1479,6 +1650,7 @@ $(function () {
         find('[data-action="smaller"]').disabled = editor.zoom <= 1;
         find('[data-action="larger"]').disabled = editor.zoom >= 4;
         drawGroup();
+        drawDatePanel();
     };
 
     const drawCut = (kind) => {
@@ -1620,12 +1792,13 @@ $(function () {
 
     const setTwin = async (isOn) => {
         if (!isOn) {
-            commit({ isTwin: false, slots: math.expand(editor.state.slots, true) });
+            commit({ isTwin: false, slots: getSlots(), dates: getDates() });
 
             return;
         }
         const { slots, isLossy } = math.makeTwin(editor.state.slots);
-        if (isLossy) {
+        const { dates, isLossy: isDateLossy } = math.makeTwinDates(editor.state.dates);
+        if (isLossy || isDateLossy) {
             const answer = await ask({
                 title: text('twin_title'),
                 content: text('twin_text'),
@@ -1641,7 +1814,7 @@ $(function () {
             }
         }
         editor.selected = Math.min(editor.selected, slots.length - 1);
-        commit({ isTwin: true, slots });
+        commit({ isTwin: true, slots, dates });
     };
 
     const replacePicture = (next) => {
@@ -1656,6 +1829,12 @@ $(function () {
             const isWider = next.sheetMode === SHEET;
             changes.slots = isWider || state.isTwin ? state.slots : math.makeTwin(state.slots).slots;
             changes.isTwin = isWider;
+        }
+        if ('isTwin' in changes) {
+            changes.dates = math.convertDates(state.dates, state, {
+                isTwin: changes.isTwin,
+                isSheet: next.sheetMode === SHEET
+            });
         }
         editor.suggested = next.renderLayer;
         if (changes.slots) {
@@ -1818,9 +1997,13 @@ $(function () {
         await run(async () => {
             const blob = await request('preview', { data: getPreviewData(), sheet: '1' }, true);
             const url = URL.createObjectURL(blob);
-            // Goes straight to the printer of this browser. The booth does not count it.
             await photoboothTools.printSheet({ url, copies: 1 });
             setTimeout(() => URL.revokeObjectURL(url), 60000);
+            // Only once, because a second try could count the sheet twice or even print again.
+            const { counted } = await request('printed').catch(() => ({ counted: false }));
+            if (!counted) {
+                toast(text('test_print_lost'), 'isError', 8000);
+            }
         });
     };
 
@@ -1868,14 +2051,77 @@ $(function () {
             return;
         }
         const slots = answer.slots.map(math.createSlot);
-        const twin = isSheet() ? math.findTwin(slots, 4) : null;
+        const { state } = editor;
+        // Different dates stay as they are.
+        const hasTwinDates = state.isTwin || math.findTwinDates(state.dates) !== null;
+        const twin = isSheet() && hasTwinDates ? math.findTwin(slots, 4) : null;
+        const isTwin = twin !== null;
         editor.selected = 0;
         editor.suggested = OVERLAY;
-        commit({ slots: twin ?? slots, isTwin: twin !== null, renderLayer: OVERLAY });
+        commit({
+            slots: twin ?? slots,
+            isTwin,
+            dates: math.convertDates(state.dates, state, { isTwin, isSheet: isSheet() }),
+            renderLayer: OVERLAY
+        });
         toast(text('suggested_boxes', String(answer.slots.length)));
     };
 
+    /** Looks at the template, so a new date can be read and does not cover the artwork */
+    const createLook = () => {
+        const template = picture.querySelector('.strips-picture__template');
+        if (!editor.state.picture || !template.naturalWidth) {
+            return undefined;
+        }
+        const { width, height } = CANVAS[editor.state.sheetMode];
+        const canvas = create('canvas');
+        [canvas.width, canvas.height] = [width / 4, height / 4];
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        context.fillStyle = '#fff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(template, 0, 0, canvas.width, canvas.height);
+
+        return ({ x, y, w, h }) => {
+            const { data } = context.getImageData(x / 4, y / 4, w / 4, h / 4);
+            const values = Array.from(
+                { length: data.length / 4 },
+                (item, pixel) =>
+                    (0.299 * data[pixel * 4] + 0.587 * data[pixel * 4 + 1] + 0.114 * data[pixel * 4 + 2]) / 255
+            );
+            const light = values.reduce((sum, value) => sum + value, 0) / values.length;
+
+            return { light, detail: values.reduce((sum, value) => sum + (value - light) ** 2, 0) / values.length };
+        };
+    };
+
+    const switchDate = (isOn) => {
+        const { dates, slots } = editor.state;
+        const half = getDateHalf();
+        if (!isOn) {
+            setDates(dates.filter((date) => math.getHalf(date) !== half));
+
+            return;
+        }
+        // The second strip begins with the date of the first one.
+        const [other] = dates;
+        editor.date = dates.length;
+        setDates([
+            ...dates,
+            other
+                ? { ...other, x: (other.x % math.HALF) + half * math.HALF }
+                : math.createDate(half, slots, createLook())
+        ]);
+    };
+
     const actions = {
+        'pick-color': async () => {
+            try {
+                const { sRGBHex } = await new window.EyeDropper().open();
+                changeDate({ color: sRGBHex.toLowerCase() });
+            } catch {
+                // Canceled with Escape
+            }
+        },
         import: chooseFile,
         replace: chooseFile,
         close,
@@ -1961,18 +2207,30 @@ $(function () {
         }
     };
 
+    const openTab = (name) => {
+        showTab(name);
+        // The selected box changes with the tab.
+        draw();
+    };
     root.addEventListener('click', ({ target }) => {
         const button = target.closest('button');
         if (!button || isBusy) {
             return;
         }
-        const { action, mode, tab, even, photoValue, flip, cut: kind } = button.dataset;
+        const { action, mode, tab, even, photoValue, flip, cut: kind, dateValue, dateHalf } = button.dataset;
         if (action) {
             actions[action]();
         } else if (mode) {
             setMode(mode);
         } else if (tab) {
-            showTab(tab);
+            openTab(tab);
+        } else if (dateValue) {
+            const [field, value] = dateValue.split(':');
+            changeDate({ [field]: value });
+        } else if (dateHalf) {
+            editor.dateHalf = Number(dateHalf);
+            draw();
+            drawPanel();
         } else if (even) {
             editor.selected = 0;
             setSlots(math.createEvenSlots(Number(even)));
@@ -1996,7 +2254,7 @@ $(function () {
         const step = { ArrowRight: 1, ArrowLeft: -1 }[key];
         if (step) {
             const next = tabs[(tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length];
-            showTab(next.dataset.tab);
+            openTab(next.dataset.tab);
             next.focus();
         }
     });
@@ -2020,6 +2278,19 @@ $(function () {
                     : math.getHalf(getSlot());
             changeSlot(math.clampBox(box, half), 'field-' + input.dataset.box);
             drawBoxFields();
+        })
+    );
+    find('#strips-date-on').addEventListener('change', ({ target }) => switchDate(target.checked));
+    find('#strips-date-color').addEventListener('input', ({ target }) => changeDate({ color: target.value }, 'color'));
+    all('[data-date-box]').forEach((input) =>
+        input.addEventListener('change', () => {
+            const value = Number.parseInt(input.value, 10);
+            const date = getDate();
+            if (date && !Number.isNaN(value)) {
+                const box = { ...date, [input.dataset.dateBox]: value };
+                changeDate(math.clampBox(box, math.getHalf(date), math.DATE_LIMITS), 'date-' + input.dataset.dateBox);
+            }
+            drawDateFields();
         })
     );
     all('#strips-radius, #strips-tolerance').forEach((input) =>
@@ -2100,8 +2371,30 @@ $(function () {
 
     find('#strips-limit').textContent = getSizeText();
     drawCut('box');
+    find('[data-action="pick-color"]').hidden = !('EyeDropper' in window);
+    find('#strips-date-formats').append(
+        ...Object.entries(settings.dates).map(([format, { text: example }]) => {
+            const button = createButton(example, '', nothing, '');
+            button.dataset.dateValue = 'format:' + format;
+
+            return button;
+        })
+    );
+    find('#strips-date-colors').append(
+        ...Object.entries(DATE_COLORS).map(([name, color]) => {
+            const button = createButton('', '', nothing, 'strips-swatch');
+            button.dataset.dateValue = 'color:' + color;
+            button.style.setProperty('--color', color);
+            button.title = text('color_' + name);
+            button.setAttribute('aria-label', button.title);
+
+            return button;
+        })
+    );
     (async () => {
         const id = decodeURIComponent(location.hash.slice(1));
+        // Texts are measured with these fonts. Without them, only the view with the boxes is different.
+        await Promise.allSettled(Object.values(DATE_FONTS).map((font) => document.fonts.load('100px ' + font)));
         await run(loadList);
         const design = designs.find((entry) => entry.id === id && entry.data && !entry.isSeasonal);
         if (design && !readDraft()) {

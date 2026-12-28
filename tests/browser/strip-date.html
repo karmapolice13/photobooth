@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Date on the strip check</title>
+    <link rel="stylesheet" href="../../resources/css/tailwind.admin.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-strips.css" />
+    <style>
+        :root {
+            --brand-1: #3c4c03;
+            --brand-2: #efe8d3;
+        }
+    </style>
+    <div id="page"></div>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/admin/stripsMath.js"></script>
+    <script>
+        // The server of this page: a strip without a date, and a sheet with a date on each half
+        const environment = { publicFolders: { api: '/mock' } };
+        const csrf = { key: 'csrf', token: 'test' };
+        const printed = [];
+        const photoboothTools = {
+            console: { log() {}, logDev() {} },
+            async printSheet(sheet) {
+                printed.push(sheet.copies);
+            }
+        };
+        const toasts = [];
+        const openToast = (message) => toasts.push(message);
+        const requests = [];
+        const box = (index, x, y, h) => ({ index, x, y, w: 480, h, fit: 'cover' });
+        const date = (x) => ({ x, y: 1700, w: 480, h: 48, font: 'script', color: '#112233', align: 'left', format: 'day' });
+        const createEntry = (id, data) => ({
+            id,
+            name: id,
+            enabled: true,
+            used: true,
+            isSeasonal: false,
+            isToday: true,
+            season: null,
+            reason: null,
+            token: 't',
+            data: { schemaVersion: 2, id, name: id, enabled: true, renderLayer: 'overlay', ...data },
+            templateUrl: null,
+            original: null,
+            originalUrl: null
+        });
+        const entries = [
+            createEntry('strip', {
+                shotCount: 2,
+                sheetMode: 'single-strip',
+                canvas: { width: 600, height: 1800 },
+                slots: [box(1, 60, 60, 600), box(2, 60, 700, 600)]
+            }),
+            createEntry('sheet', {
+                shotCount: 1,
+                sheetMode: 'two-up-sheet',
+                canvas: { width: 1200, height: 1800 },
+                slots: [box(1, 60, 60, 600), box(1, 660, 60, 600)],
+                dates: [date(60), date(660)]
+            })
+        ];
+        let canCount = true;
+        window.fetch = async (url, options) => {
+            const fields = Object.fromEntries(options?.body ?? new URL(url, location).searchParams);
+            requests.push(fields);
+            const entry = entries.find(({ id }) => id === fields.id);
+            const answer = () => {
+                switch (fields.action) {
+                    case 'get':
+                        return { design: entry };
+                    case 'save': {
+                        const data = JSON.parse(fields.data);
+                        const saved = entries.find(({ id }) => id === data.id);
+                        saved.data = data;
+                        return { design: saved };
+                    }
+                    case 'printed':
+                        return { counted: canCount };
+                    case 'preview':
+                        return {};
+                    default:
+                        return { designs: entries };
+                }
+            };
+
+            return new Response(JSON.stringify(answer()));
+        };
+    </script>
+    <script>
+        (async () => {
+            const result = document.getElementById('result');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const same = (actual, expected, message) =>
+                check(
+                    JSON.stringify(actual) === JSON.stringify(expected),
+                    `${message}: ${JSON.stringify(actual)} instead of ${JSON.stringify(expected)}`
+                );
+            const until = async (condition, message) => {
+                for (let i = 0; i < 100; i++) {
+                    if (condition()) {
+                        return;
+                    }
+                    await new Promise((resolve) => setTimeout(resolve, 30));
+                }
+                throw new Error(message);
+            };
+            const realFetch = (url) =>
+                new Promise((resolve, reject) => {
+                    const request = new XMLHttpRequest();
+                    request.open('GET', url);
+                    request.onload = () => resolve(request.responseText);
+                    request.onerror = reject;
+                    request.send();
+                });
+            try {
+                localStorage.clear();
+                const texts = JSON.parse(await realFetch('../../resources/lang/en.json'));
+                const source = await realFetch('../../admin/strips/index.php');
+                const start = source.indexOf('<div class="strips" id="strips"');
+                const markup = source
+                    .slice(start, source.lastIndexOf('<?php'))
+                    // The two loops of the date
+                    .replace(/<\?php foreach \(\['left', 'center', 'right'\] as \$align\): \?>([\s\S]*?)<\?php endforeach; \?>/, (match, part) =>
+                        ['left', 'center', 'right']
+                            .map((align) =>
+                                part
+                                    .replace(/<\?= \$t\('align_' \. \$align\) \?>/g, texts['strips:align_' + align])
+                                    .replace(/<\?= \$align \?>/g, align)
+                            )
+                            .join('')
+                    )
+                    .replace(/<\?php foreach \(\['x', 'y', 'w', 'h'\] as \$field\): \?>([\s\S]*?)<\?php endforeach; \?>/, (match, part) =>
+                        ['x', 'y', 'w', 'h']
+                            .map((field) =>
+                                part
+                                    .replace(/<\?= \$t\('field_' \. \$field\) \?>/g, texts['strips:field_' + field])
+                                    .replace(/<\?= \$field \?>/g, field)
+                            )
+                            .join('')
+                    )
+                    .replace(/<\?= \$t\('(\w+)'\) \?>/g, (match, key) => texts['strips:' + key] ?? 'MISSING ' + key)
+                    .replace(
+                        /<\?= \$slider\('(\w+)'.*?\?>/g,
+                        '<div><input type="range" id="strips-$1" data-photo="$1" /><output for="strips-$1"></output></div>'
+                    )
+                    .replace(/<\?(=|php)[\s\S]*?\?>/g, '');
+                check(!markup.includes('MISSING'), 'A text is missing: ' + markup.match(/MISSING \w+/));
+                document.getElementById('page').innerHTML = markup;
+                const root = document.getElementById('strips');
+                root.dataset.settings = JSON.stringify({
+                    samples: [],
+                    dates: {
+                        long: { text: 'December 28, 2026', letters: 'JFMASONDpy,0123456789' },
+                        short: { text: '12.28.2026', letters: '.0123456789' },
+                        day: { text: '28 Dec 2026', letters: 'JFMASONDpy0123456789' }
+                    },
+                    language: 'en',
+                    cameraFlip: 'off',
+                    cameraRotation: 0,
+                    maxBytes: 1000000,
+                    loginUrl: '/login',
+                    texts
+                });
+                await new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = '../../assets/js/admin/strips.js';
+                    script.onload = resolve;
+                    script.onerror = reject;
+                    document.body.append(script);
+                });
+
+                const find = (selector) => root.querySelector(selector);
+                const all = (selector) => [...root.querySelectorAll(selector)];
+                const dialog = find('#strips-dialog');
+                const answer = (value) => dialog.querySelector(`[data-answer="${value}"]`).click();
+                const isPressed = (selector) => find(selector).getAttribute('aria-pressed') === 'true';
+                const boxes = () => all('.strips-box--date');
+                const fields = () => all('[data-date-box]').map(({ value }) => Number(value));
+                const dateSwitch = find('#strips-date-on');
+                const type = (field, value) => {
+                    const input = find(`[data-date-box="${field}"]`);
+                    input.value = value;
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                };
+                const drag = (target, dx, dy) => {
+                    const { left, top, width, height } = target.getBoundingClientRect();
+                    const [x, y] = [left + width / 2, top + height / 2];
+                    const send = (name, clientX, clientY) =>
+                        target.dispatchEvent(
+                            new PointerEvent(name, {
+                                bubbles: true,
+                                isPrimary: true,
+                                pointerId: 1,
+                                button: 0,
+                                pointerType: 'touch',
+                                clientX,
+                                clientY
+                            })
+                        );
+                    // Only a real pointer can be captured.
+                    Element.prototype.setPointerCapture = () => undefined;
+                    send('pointerdown', x, y);
+                    send('pointermove', x + dx, y + dy);
+                    send('pointerup', x + dx, y + dy);
+                };
+                const key = (name) =>
+                    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+                const save = async () => {
+                    const count = requests.filter(({ action }) => action === 'save').length;
+                    find('[data-action="save"]').click();
+                    await until(() => requests.filter(({ action }) => action === 'save').length > count, 'It is saved');
+                    await until(() => !root.classList.contains('is-busy'), 'Saving ends');
+
+                    return JSON.parse(requests.findLast(({ action }) => action === 'save').data);
+                };
+                const open = async (id) => {
+                    await until(() => find(`.strips-card[data-id="${id}"]`), 'The list: ' + id);
+                    find(`.strips-card[data-id="${id}"] .strips-card__preview`).click();
+                    await until(() => !find('[data-page="editor"]').hidden, 'The editor opens');
+                    find('[data-tab="date"]').click();
+                };
+                const close = async () => {
+                    find('[data-action="close"]').click();
+                    await until(() => !find('[data-page="list"]').hidden, 'Back to the list');
+                };
+
+                // The list shows the date of the sheet and none on the strip.
+                await until(() => find('.strips-card[data-id="sheet"]'), 'The list');
+                same(all('.strips-card[data-id="sheet"] .strips-picture__date').length, 2, 'Dates on the card');
+                same(all('.strips-card[data-id="strip"] .strips-picture__date').length, 0, 'No date');
+
+                // Off at first
+                await open('strip');
+                check(!dateSwitch.checked && find('#strips-date-box').hidden && !boxes().length, 'Off at first');
+                check(find('#strips-date-sides').hidden, 'A strip has only one side');
+                check(!('dates' in (await save())), 'Nothing is saved without a date');
+
+                // On: below the photos, with an example of today for each format
+                dateSwitch.click();
+                same(fields(), [60, 1700, 480, 48], 'The first place');
+                same(
+                    all('#strips-date-formats button').map(({ textContent }) => textContent),
+                    ['December 28, 2026', '12.28.2026', '28 Dec 2026'],
+                    'Examples'
+                );
+                const shown = () => find('#strips-sheet .strips-picture__date text');
+                same(shown().textContent, 'December 28, 2026', 'The picture shows today');
+                same(boxes()[0].getAttribute('aria-label'), 'Date: December 28, 2026', 'The name of the box');
+                find('[data-date-value="format:short"]').click();
+                same(shown().textContent, '12.28.2026', 'Another format');
+                find('[data-date-value="font:script"]').click();
+                check(shown().style.fontFamily.includes('Strip Script'), 'Another font');
+                find('[data-date-value="align:right"]').click();
+                check(isPressed('[data-date-value="align:right"]') && !isPressed('[data-date-value="align:center"]'), 'Right');
+                find('[data-date-value="color:#df7b3a"]').click();
+                same(find('#strips-date-color').value, '#df7b3a', 'A brand color');
+                find('#strips-date-color').value = '#123456';
+                find('#strips-date-color').dispatchEvent(new Event('input', { bubbles: true }));
+                same(shown().style.fill, 'rgb(18, 52, 86)', 'An own color');
+                check(!all('.strips-swatch').some((button) => button.getAttribute('aria-pressed') === 'true'), 'No brand color');
+
+                // The text stays in its box.
+                for (const format of ['long', 'short', 'day']) {
+                    for (const font of ['dosis', 'script']) {
+                        find(`[data-date-value="format:${format}"]`).click();
+                        find(`[data-date-value="font:${font}"]`).click();
+                        const words = shown().getBoundingClientRect();
+                        const frame = boxes()[0].getBoundingClientRect();
+                        check(words.left >= frame.left - 2 && words.right <= frame.right + 2, `${format}, ${font} fits`);
+                    }
+                }
+
+                // Limits, also when numbers are typed
+                find('[data-action="snap"]').click();
+                [['w', 20, 100], ['h', 5, 24], ['h', 900, 200], ['x', 900, 500], ['y', 5000, 1600]].forEach(
+                    ([field, value, expected]) => {
+                        type(field, value);
+                        same(Number(find(`[data-date-box="${field}"]`).value), expected, `${field} = ${value}`);
+                    }
+                );
+                [['x', 60], ['w', 480], ['h', 48], ['y', 1700]].forEach(([field, value]) => type(field, value));
+                same(fields(), [60, 1700, 480, 48], 'Back');
+
+                // Keyboard
+                boxes()[0].focus();
+                key('ArrowUp');
+                key('ArrowLeft');
+                same(fields(), [59, 1699, 480, 48], 'Arrow keys');
+                find('[data-action="undo"]').click();
+                same(fields(), [60, 1700, 480, 48], 'Undo');
+                boxes()[0].focus();
+                key('Delete');
+                check(!dateSwitch.checked && !boxes().length, 'The Delete key turns it off');
+                find('[data-action="undo"]').click();
+                check(dateSwitch.checked && boxes().length === 1, 'And it comes back');
+
+                // Fingers: move and resize, never out of the strip
+                const scale = find('#strips-sheet').clientWidth / 600;
+                drag(boxes()[0], 0, -100 * scale);
+                check(Math.abs(fields()[1] - 1600) <= 2, 'Moved: ' + fields());
+                drag(boxes()[0].querySelector('[data-handle="se"]'), 0, 1000);
+                same(fields()[3], 200, 'Not higher than 200 px');
+                drag(boxes()[0], 5000, 5000);
+                same(fields().slice(0, 2), [120, 1600], 'Stays on the strip');
+                const targets = ['nw', 'se'].map((name) => boxes()[0].querySelector(`[data-handle="${name}"]`));
+                check(targets.every((target) => getComputedStyle(target).display !== 'none'), 'Two dots');
+                check(getComputedStyle(boxes()[0].querySelector('[data-handle="ne"]')).display === 'none', 'No more dots');
+
+                // The panel follows the box, and the box follows the panel.
+                find('.strips-box[data-position="0"]').focus();
+                check(!find('#strips-photos').hidden && find('#strips-date').hidden, 'A photo opens its settings');
+                check(!boxes()[0].classList.contains('is-selected'), 'The date is not selected');
+                boxes()[0].focus();
+                check(find('#strips-photos').hidden && !find('#strips-date').hidden, 'The date opens its settings');
+                same(all('.strips-box.is-selected').length, 1, 'One box is selected');
+
+                // Large enough for a finger
+                all('#strips-date button:not([hidden]), #strips-date input:not([type="checkbox"])').forEach((element) => {
+                    const { width, height } = element.getBoundingClientRect();
+                    check(
+                        !width || (width >= 43.9 && height >= 43.9),
+                        `Too small: ${element.outerHTML.slice(0, 80)} ${width} x ${height}`
+                    );
+                });
+
+                const { dates } = await save();
+                same(dates.length, 1, 'One date for a strip');
+                same(
+                    { ...dates[0], x: 0, y: 0, w: 0, h: 0 },
+                    { x: 0, y: 0, w: 0, h: 0, font: 'script', color: '#123456', align: 'right', format: 'day' },
+                    'All settings are saved'
+                );
+                await close();
+
+                // A sheet: the same on both halves until staff choose otherwise
+                await open('sheet');
+                check(find('#strips-twin').checked && boxes().length === 2, 'Both strips the same');
+                check(find('#strips-date-sides').hidden, 'One panel for both');
+                type('y', 1600);
+                same((await save()).dates.map(({ x, y }) => [x, y]), [[60, 1600], [660, 1600]], 'Both dates move');
+                find('#strips-twin').click();
+                check(!find('#strips-date-sides').hidden, 'Now each strip has its own');
+                find('[data-date-half="1"]').click();
+                type('x', 0);
+                same(fields()[0], 600, 'Not over the cut');
+                find('[data-date-value="format:long"]').click();
+                boxes()[0].focus();
+                check(isPressed('[data-date-half="0"]') && isPressed('[data-date-value="format:day"]'), 'The left one is as before');
+                dateSwitch.click();
+                same((await save()).dates.map(({ x, format }) => [x, format]), [[600, 'long']], 'Only the right strip has a date');
+                dateSwitch.click();
+                same((await save()).dates.map(({ x, format }) => [x, format]), [[600, 'long'], [0, 'long']], 'It begins like the other one');
+                find('[data-date-half="1"]').click();
+                find('[data-date-value="format:short"]').click();
+                find('#strips-twin').click();
+                await until(() => dialog.open, 'It asks before a date is lost');
+                answer('twin');
+                await until(() => find('#strips-twin').checked, 'The same again');
+                same((await save()).dates.map(({ x, format }) => [x, format]), [[0, 'long'], [600, 'long']], 'The left date counts');
+
+                // A test sheet counts as paper once.
+                const counts = () => requests.filter(({ action }) => action === 'printed').length;
+                const print = async () => {
+                    find('[data-action="print"]').click();
+                    await until(() => dialog.open, 'It asks before it prints');
+                    check(dialog.textContent.includes('even if you cancel'), 'It says that a canceled print counts');
+                    const count = counts();
+                    answer('print');
+                    await until(() => counts() > count && !root.classList.contains('is-busy'), 'The print is counted');
+                };
+                await print();
+                same([printed, counts()], [[1], 1], 'One sheet is printed and counted');
+                const before = toasts.length;
+                canCount = false;
+                await print();
+                same([printed, counts()], [[1, 1], 2], 'No second try');
+                check(toasts.slice(before).join().includes('could not be counted'), 'Staff can correct the number');
+
+                // Unsaved work from an older version has no dates.
+                await close();
+                localStorage.setItem(
+                    'photobooth-strips-draft',
+                    JSON.stringify({
+                        version: 1,
+                        id: null,
+                        token: null,
+                        name: 'Old',
+                        enabled: true,
+                        group: '',
+                        saved: null,
+                        state: {
+                            picture: null,
+                            sheetMode: 'single-strip',
+                            renderLayer: 'overlay',
+                            isTwin: false,
+                            slots: [{ ...box(1, 60, 60, 1700), zoom: 1, panX: 0, panY: 0, rotation: 0, flip: 'none', filter: null }]
+                        }
+                    })
+                );
+                find('[data-action="continue-draft"]').click();
+                await until(() => !find('[data-page="editor"]').hidden, 'The old draft opens');
+                find('[data-tab="date"]').click();
+                dateSwitch.click();
+                same(fields(), [60, 1700, 480, 48], 'Without free space, over the lower edge');
+                localStorage.clear();
+
+                result.textContent = 'PASS: Staff add a date, change it, and keep both strips the same';
+            } catch (error) {
+                localStorage.clear();
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        })();
+    </script>
+</html>

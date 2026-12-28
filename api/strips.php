@@ -7,7 +7,9 @@ declare(strict_types=1);
 require_once '../lib/boot.php';
 
 use Photobooth\Exception\StripDesignException;
+use Photobooth\Service\DailySummaryService;
 use Photobooth\Service\LoggerService;
+use Photobooth\Service\PaperCounterService;
 use Photobooth\Service\StripDesignEditorService;
 use Photobooth\Utility\PrintSheetUtility;
 
@@ -16,12 +18,13 @@ use Photobooth\Utility\PrintSheetUtility;
  *
  * GET  list, get (id)
  * POST import (file "template"), suggest (picture, id), cut (picture, boxes, mode, radius, tolerance, id),
- *      preview (data, sheet), save (data, token), duplicate (id, name), enable (id, enabled, token), season (id, season, token),
+ *      preview (data, sheet), printed, save (data, token), duplicate (id, name), enable (id, enabled, token), season (id, season, token),
  *      seasonal (ids, and enabled or season), delete (id, token)
  *
  * "data", "boxes", "ids", and "season" are JSON. An empty "season" stands for all year. Without a token, "save" adds a new design. Errors have "error" for the log and
  * "reason" for the page: a constant of StripDesignException, or login, csrf, method, request, upload_limit,
- * upload_failed, or server. "preview" answers with a JPG.
+ * upload_failed, or server. "preview" answers with a JPG. "printed" counts one test sheet that the page sent to the
+ * printer. "counted" is false if it could not be counted.
  */
 
 header('Cache-Control: no-store');
@@ -53,7 +56,7 @@ if ($method === 'GET') {
         $fail(403, 'csrf', 'Invalid CSRF token');
     }
     $input = $_POST;
-    $actions = ['import', 'suggest', 'cut', 'preview', 'save', 'duplicate', 'enable', 'season', 'seasonal', 'delete'];
+    $actions = ['import', 'suggest', 'cut', 'preview', 'printed', 'save', 'duplicate', 'enable', 'season', 'seasonal', 'delete'];
 } else {
     header('Allow: GET, POST');
     $fail(405, 'method', 'Method not allowed.');
@@ -122,6 +125,11 @@ try {
             header('Content-Type: image/jpeg');
             imagejpeg($image, null, $text('sheet') === '1' ? 100 : 90);
             exit();
+        case 'printed':
+            // Paper only. It is no print of a guest, so the limits and the print list stay as they are.
+            (new PaperCounterService())->take(1);
+            $respond(['counted' => (new DailySummaryService())->addSheets(1) !== null]);
+            // no break
         case 'save':
             $respond(['design' => $editor->save($json('data'), $text('token') === '' ? null : $text('token'))]);
             // no break

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Photobooth\Tests\Unit\Service;
 
+use Photobooth\Service\DailySummaryService;
+use Photobooth\Service\PaperCounterService;
+use Photobooth\Utility\PathUtility;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -163,7 +166,7 @@ final class StripDesignsEndpointTest extends TestCase
     public function testNobodyGetsInWithoutLoginOrToken(): void
     {
         self::assertRefused(401, 'login', $this->send('strips.php?action=list'));
-        $actions = ['import', 'suggest', 'cut', 'preview', 'save', 'duplicate', 'enable', 'delete'];
+        $actions = ['import', 'suggest', 'cut', 'preview', 'printed', 'save', 'duplicate', 'enable', 'delete'];
         foreach ($actions as $action) {
             self::assertRefused(401, 'login', $this->post($action), $action);
         }
@@ -274,6 +277,30 @@ final class StripDesignsEndpointTest extends TestCase
         self::assertRefused(404, 'not_found', $this->send('strips.php?action=get&id=' . $copy['id']));
         self::assertRefused(404, 'not_found', $this->post('delete', ['id' => '../strips/' . $design['id'], 'token' => $first['token']]));
         self::assertCount(1, $this->send('strips.php?action=list')[1]['designs']);
+    }
+
+    public function testAPrintedTestSheetCountsAsPaperOnly(): void
+    {
+        $this->send('test-login');
+        $previous = PathUtility::$rootPathCache;
+        PathUtility::$rootPathCache = $this->root . '/';
+        try {
+            // Off until staff enter a number, but the summary counts
+            self::assertSame([200, ['counted' => true]], array_slice($this->post('printed'), 0, 2));
+            $paper = new PaperCounterService();
+            self::assertSame('off', $paper->getStatus()['state']);
+            $paper->setSheets(5);
+            self::assertSame(200, $this->post('printed')[0]);
+            self::assertSame(4, $paper->getStatus()['sheets']);
+            // More than one is not possible.
+            self::assertSame(200, $this->post('printed', ['copies' => '50'])[0]);
+            self::assertSame(3, $paper->getStatus()['sheets']);
+            $totals = (new DailySummaryService())->getSummary('2000-01-01', '2999-12-31')['totals'];
+            self::assertSame([3, 0], [$totals['sheets'], $totals['strips']]);
+            self::assertSame([], glob($this->root . '/data/{printed*,print/*}', GLOB_BRACE) ?: [], 'No print of a guest');
+        } finally {
+            PathUtility::$rootPathCache = $previous;
+        }
     }
 
     public function testSeasonalDesignsAndDates(): void
