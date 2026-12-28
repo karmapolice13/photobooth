@@ -205,7 +205,31 @@ The following prefixes can be used when naming layout-specific frame or backgrou
 
 ## Strip designs
 
-A strip design is your own artwork, for example from Canva, with places for 1 to 6 photos. It is either a 2x6 inch strip, which is printed twice on each sheet, or a whole 4x6 inch sheet with two strips side by side, which may look different. Until the admin panel has a page for this, add each design by hand:
+A strip design is your own artwork, for example from Canva, with places for 1 to 6 photos. It is either a 2x6 inch strip, which is printed twice on each sheet, or a whole 4x6 inch sheet with two strips side by side, which may look different.
+
+### On the Strip Designs page
+
+Open the admin panel and choose **Strip Designs** in the menu, or **Open Strip Designs** in the **Collage** section.
+
+1. Download your design from Canva as PNG or JPG: 600 x 1800 px for one strip, or 1200 x 1800 px for a sheet with two strips. Larger pictures of the same shape work too. A poster or photo that only shows strips is refused.
+2. Choose **Import picture**, or drag the file onto the page. If the picture has see-through areas, the boxes for the photos are already there.
+3. Without see-through areas, tap the number of photos. Drag the boxes to their places and pull the white dots to change the size. You can also type the numbers, or use the arrow keys.
+4. Tap a box to choose its photo number. If another box of the same strip has this number, the two swap. Below, set the zoom, position, rotation, and filter of the photo, or drag the photo itself after tapping **Move photo**.
+5. On a sheet, **Both strips the same** lets the right strip follow the left one. Turn it off to edit each strip on its own.
+6. **Finished picture** shows what the booth prints, with sample photos. **Test print** sends one sheet to the printer of this computer. It uses paper, but does not count as a print of a guest. The frame, text, and QR code from the print settings are not on it.
+7. **Save**, then reload the booth.
+
+Under **Template**, choose whether the template or the photos are in front. **Cut out holes** makes see-through holes in a template without them, for example with round corners. The imported picture is kept, so you can always go back to it. If you move a box later, cut the holes again.
+
+Under **Guests**, turn the design on or off, and put designs with different numbers of photos into one group. Guests then choose, for example, 3 or 4 photos.
+
+If the server stops, the login ends, or the browser is closed, your unsaved work stays in this browser. The page offers it the next time you open it.
+
+A deleted design stays in `private/strips/.deleted` for 30 days. To bring it back, move its folder to `private/strips/` and remove the numbers and letters before its ID from the name.
+
+### By hand
+
+You can also add a design as a folder:
 
 1. Create the folder `private/strips/<id>/`, for example `private/strips/holidays/`. Use only `a-z`, `0-9`, and `-`. On the Windows booth, `private` is in `C:\Apache24\htdocs`.
 2. Save the artwork there as `template.png`: 600 x 1800 px for a strip, or 1200 x 1800 px for a sheet.
@@ -254,6 +278,8 @@ Then check it:
 
 - Open **Collage test** from the test menu to see the strip with sample photos. With several designs, add `?design=holidays` to the address.
 - Reload the booth. New strips use the design. A strip that guests have already started keeps the old one.
+
+### What guests see
 
 With more than one design, **Tap to start** and **Retake** open a menu with one card per design. Each card shows the artwork with numbered sample areas, the name, and the number of photos. The menu goes back to the start with **X**, or by itself after `collage.idle_timeout`.
 

@@ -186,7 +186,7 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 
 ## Strip designs page
 
-**Being built,** agent `admin-customizer`. A page in **Booth Setup** to import templates and place the photos.
+**Built.** A page in **Booth Setup** (`admin/strips`) to import templates and place the photos.
 
 - **Import:** PNG or JPG in the shape of a strip (1:3) or a sheet (2:3). Up to 40 MB and 40 megapixels. Larger sizes are scaled down, smaller ones are refused. The sides may differ from the exact shape by 2%, and the picture is then stretched to fit. The page suggests `single-strip` or `two-up-sheet` from the shape, and `overlay` or `underlay` from the transparency. Pictures of another shape, such as a poster that shows strips, are refused with a clear reason.
 - **Place photos:** drag and resize boxes on the template by touch or mouse, or type X, Y, W, and H. Snap, reset, and a suggestion from the see-through areas.

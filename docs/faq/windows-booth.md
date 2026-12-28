@@ -65,6 +65,8 @@ The HiTi P525L prints at 300 DPI on 4x6 inch paper and can cut a sheet into two 
 
 ### Strip layouts
 
+For your own artwork, use **Strip Designs** in the admin panel. It replaces the layouts below as soon as one design is on. See [Strip designs](custom-collage.md#strip-designs).
+
 Copy one of these files from `template/collage/community/` to `private/collage/layouts/landscape/`, then choose the layout in the admin panel:
 
 - `1x4-02.json`: four photos with even margins

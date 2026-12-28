@@ -1056,6 +1056,13 @@ return [
             'name' => 'collage[enabled]',
             'value' => $config['collage']['enabled'],
         ],
+        'strip_designs' => [
+            'view' => 'basic',
+            'type' => 'button',
+            'placeholder' => 'strips:open',
+            'name' => 'STRIPDESIGNS',
+            'value' => 'strip-designs',
+        ],
         'collage_continuous' => [
             'view' => 'basic',
             'type' => 'checkbox',

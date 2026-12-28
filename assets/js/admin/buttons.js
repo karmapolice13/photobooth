@@ -110,6 +110,13 @@ $(function () {
         return false;
     });
 
+    $('#strip-designs').on('click', function (ev) {
+        ev.preventDefault();
+        window.open('../admin/strips');
+
+        return false;
+    });
+
     $('#layout-generator').on('click', function (ev) {
         ev.preventDefault();
         window.open('../admin/generator');

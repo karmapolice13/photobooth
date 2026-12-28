@@ -32,6 +32,9 @@ $assetService = AssetService::getInstance();
     <?php if ($showTestTextStyles ?? false): ?>
         <link rel="stylesheet" href="<?=$assetService->getUrl('resources/css/test-text-position.css')?>" />
     <?php endif; ?>
+    <?php foreach ($adminStyles ?? [] as $adminStyle): ?>
+        <link rel="stylesheet" href="<?=$assetService->getUrl($adminStyle)?>" />
+    <?php endforeach; ?>
 
     <!-- js -->
     <script type="text/javascript" src="<?=$assetService->getUrl('node_modules/jquery/dist/jquery.min.js')?>"></script>
