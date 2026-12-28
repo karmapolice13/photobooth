@@ -201,6 +201,13 @@ See below. It moves to this phase.
 
 Approved by the owner on 2026-12-28. See "Start screen options" below. It moves to this phase.
 
+### Canva sheets and print alignment
+
+Asked for by the owner on 2026-12-28. See the [contract](workflow.md#contract-canva-sheets-and-print-alignment).
+
+- **Order and owners:** `print-imaging-hw` first (fields, finding the frames of Canva, print correction, test sheet, settings), then `admin-customizer` (import, guides, links, and the alignment page), then `copy-schema-audit`.
+- **Needs the real printer:** the right values, and how much the HiTi P525L cuts off, can only be found with test prints.
+
 ### Printer status (not approved)
 
 The staff panel shows when the printer is off or a print is stuck, if the HiTi driver reports it to Windows. To be checked on the real printer first.

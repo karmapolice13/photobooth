@@ -401,6 +401,43 @@ The menu is on the **Booth Screens** page, under the switch **Animations**. Each
 - A small picture of the start page shows the result at once. The booth follows within half a minute while the start page waits, without a restart.
 - Video stays in the settings, because it needs another program. The switches change the same settings as the admin panel, and both show the same state.
 
+## Contract: Canva sheets and print alignment
+
+**Planned for 1.4.0.** Asked for by the owner on 2026-12-28, with eight real sheets from Canva (1200 x 1800 px, 3 or 4 photos for each strip). It adds to the [strip design](#contract-strip-design).
+
+### Sheets from Canva
+
+- A whole sheet, 1200 x 1800 px, is used as it is. The middle line and the logos of the artwork are never moved, straightened, or removed. The page only tells the owner if a line near the cut is not straight or not at x = 600.
+- **Boxes by themselves:** Canva fills empty photo frames with a picture of sky and hills, which is not see-through. The importer finds these areas in both halves, also with round corners, and suggests the boxes. It offers to make exactly these areas see-through, so that round corners and everything around them stay. The imported file is kept.
+- If it is not sure, it suggests nothing and says why. Staff can always place the boxes by hand.
+- **Photo numbers:** the same place in both halves gets the same number. Photo 1 goes to the first place on the left and on the right.
+
+### Fields, version 3
+
+Versions 1 and 2 stay valid and are not rewritten until the design is saved. All new fields are optional.
+
+| Field | Rule |
+| --- | --- |
+| `slots[].id` | 1 to 20 characters: `a-z`, `0-9`, `-`. Unique in the design. |
+| `slots[].linkedSlotId` | `id` of the slot in the other half that is edited together with this one. Links go both ways, have the same `index`, and only exist on a sheet. Without links, each half is edited on its own. Position and photo settings are still written in both slots, so the renderer never follows a link. |
+| `cutGuide` | `{ "safeZone": 24 }`: distance in pixels, 0 to 120, that text, logos, and boxes should keep from the edges and the cut. Default 24, which is 2 mm. The cut is always at x = 600. |
+| `printCalibration` | `{ "offsetX": 0, "offsetY": 0, "bleedScale": 100 }`: a correction for this design only, on top of that of the printer. |
+
+### Guides
+
+The editor shows the cut, the safe zone, and with a print correction also the part that the printer cuts off. Guides are never printed or saved into a picture. A box or a photo that touches the safe zone gives a hint, never an error, because a background may reach the edge.
+
+### Print alignment
+
+- **For the printer:** `print.offset_x` and `print.offset_y`, -60 to 60 px (5 mm), and `print.bleed_scale`, 94 to 110 percent. Defaults 0, 0, and 100, which print exactly as before. Offsets of the printer and the design are added, and their scales are multiplied. The limits count for the result, too.
+- Positive X moves the print to the right, positive Y down. The scale works from the middle of the sheet, so the cut stays in the middle of the design.
+- **Edge fill:** `print.edge_fill`, on by default. Where the moved or smaller picture would leave a gap, the outermost pixels continue to the edge of the sheet. White never appears inside the sheet.
+- **One place:** the correction happens once, in `PrintSheetUtility`, as the last step after both strips are on the sheet. It counts for guests, automatic prints, staff reprints, and test prints, with browser and command printing.
+- **Never in other pictures:** boxes, the editor, the review, the result, the gallery, and the QR download use the coordinates of the template. The correction makes the paper look like them.
+- **Whole photos** without the cut use the correction of the printer, too.
+- **Paper size of the driver:** if the driver reports paper larger than 4 x 6 inch, no correction inside the picture can reach its edge. The print page must fill the paper that the browser gives it, without margins and without a second page.
+- **Test sheet:** staff print a page with scales at all four edges and at the cut, then type the first number that they can read at each edge. The page works out offset and scale and shows them before they are saved. It also has fields for direct values and a reset.
+
 ## Contract: design files
 
 **Built for 1.3.0.** The [plan](roadmap-phases.md#designs-and-screens-as-files) has the reasons.
