@@ -1,0 +1,80 @@
+// Halloween C: star web
+@use 'seasons/look' as *;
+
+$accent: #d9b36a;
+
+@function c($file) {
+  @return art('halloween-c', $file);
+}
+
+@include look('halloween-c') {
+  @include start($night, $cream);
+  @include logo('logo-cream-gold');
+  @include start-button($accent, $night);
+  @include dark-page($night, $cream, $accent);
+  @include main-button($accent, $night);
+  @include capture($accent);
+
+  .season-art {
+    &__back,
+    &__move-1,
+    &__move-2 {
+      inset: 50% auto auto 50%;
+      width: 300vmin;
+      height: 120vmin;
+      translate: -50% -50%;
+    }
+
+    &__back {
+      background-image: c('web-start');
+    }
+
+    &__move-1 {
+      background-image: c('stars-1');
+    }
+
+    &__move-2 {
+      background-image: c('stars-2');
+    }
+
+    // Hangs from a knot of the web
+    &__motif {
+      inset: calc(50% + 11.5vmin) auto auto calc(50% + 76.5vmin);
+      width: 10vmin;
+      height: 23vmin;
+      background-image: c('spider-short');
+    }
+  }
+
+  .stage--designs::before {
+    inset: auto auto -20vmin -26vmin;
+    width: 76vmin;
+    height: 76vmin;
+    background-image: c('web');
+  }
+
+  .stage--designs::after {
+    content: '';
+    position: absolute;
+    inset: -8vmin 12vmin auto auto;
+    z-index: -1;
+    width: 6vmin;
+    height: 60vmin;
+    pointer-events: none;
+    background: c('spider') center / contain no-repeat;
+  }
+
+  .stage--result::before {
+    inset: auto auto -30vmin -46vmin;
+    width: 92vmin;
+    height: 92vmin;
+    background-image: c('web');
+  }
+
+  @include review-art {
+    inset: -24vmin -6vmin auto auto;
+    width: 52vmin;
+    height: 52vmin;
+    background-image: c('web');
+  }
+}

@@ -1,0 +1,87 @@
+// Christmas B: mistletoe
+@use 'seasons/look' as *;
+
+$red: #7a221c;
+
+@function b($file) {
+  @return art('christmas-b', $file);
+}
+
+@include look('christmas-b') {
+  @include start($red, $cream);
+  @include logo('logo-cream');
+  @include start-button($cream, #641b16);
+  @include main-button($red, $snow);
+  @include capture(#ffffff, $red);
+
+  .season-art {
+    &__motif {
+      background-image: b('mistletoe-light');
+      background-position: right -20vmin top;
+      background-size: 72vmin auto;
+    }
+
+    &__back {
+      background-image: b('twig-light');
+      background-position: 7vmin 0;
+      background-size: 26vmin auto;
+    }
+  }
+
+  .stage--designs::before {
+    background-image: b('mistletoe'), b('twig');
+    background-position:
+      right -29vmin top,
+      14vmin 0;
+    background-size:
+      58vmin auto,
+      22vmin auto;
+  }
+
+  .stage--result::before {
+    background-image: b('mistletoe');
+    background-position: -28vmin 0;
+    background-size: 70vmin auto;
+  }
+
+  // With the code for the download, only a twig on each side of the strip has room.
+  .stage--result[data-download='code'] {
+    &::before {
+      display: none;
+    }
+
+    .stage-result__picture::before {
+      content: '';
+      position: absolute;
+      inset: calc(-1 * clamp(1rem, 3vmin, 2rem)) 0 0;
+      z-index: -1;
+      background: b('twig') no-repeat;
+      background-image: b('twig'), b('twig');
+      background-position:
+        calc(50% - 23.2vmin) 0,
+        calc(50% + 23.2vmin) 0;
+      background-size: 13vmin auto;
+    }
+  }
+
+  @include review-art {
+    background-image: b('mistletoe'), b('mistletoe');
+    background-position:
+      right -8vmin top,
+      -8vmin 0;
+    background-size: 56vmin auto;
+  }
+
+  @media (max-aspect-ratio: 7 / 4) {
+    .stage--result[data-download='code'] .stage-result__picture::before {
+      display: none;
+    }
+  }
+
+  @media (max-aspect-ratio: 1 / 1) {
+    .season-art__back,
+    .stage--result::before {
+      display: none;
+    }
+  }
+}

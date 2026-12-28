@@ -1,0 +1,85 @@
+// Halloween A: corner web and "Happy Halloween"
+@use 'seasons/look' as *;
+
+$accent: #d9b36a;
+
+@function a($file) {
+  @return art('halloween-a', $file);
+}
+
+@include look('halloween-a') {
+  @include start($night, $cream);
+  @include logo('logo-cream-gold');
+  @include start-button($accent, $night);
+  @include dark-page($night, $cream, $accent);
+  @include main-button($accent, $night);
+  @include capture($accent);
+
+  .season-art {
+    &__back {
+      left: auto;
+      bottom: auto;
+      width: 90vmin;
+      height: 90vmin;
+      background-image: a('web-right');
+    }
+
+    &__words {
+      inset: 7vmin auto auto 6.5vmin;
+      width: 25vmin;
+      height: 12vmin;
+      background-image: a('words');
+      background-position: left top;
+    }
+
+    &__motif {
+      inset: 0 auto auto 34vmin;
+      width: 6vmin;
+      height: 70vmin;
+      background-image: a('thread');
+    }
+
+    &__move-1 {
+      background-image: a('stars-1');
+      background-size: cover;
+    }
+
+    &__move-2 {
+      background-image: a('stars-2');
+      background-size: cover;
+    }
+  }
+
+  .stage--designs::before,
+  .stage--result::before {
+    bottom: auto;
+  }
+
+  .stage--designs::before {
+    left: auto;
+    width: 62vmin;
+    height: 62vmin;
+    background-image: a('web-right');
+  }
+
+  .stage--result::before {
+    right: auto;
+    width: 74vmin;
+    height: 74vmin;
+    background-image: a('web-left');
+  }
+
+  @include review-art {
+    left: auto;
+    bottom: auto;
+    width: 44vmin;
+    height: 44vmin;
+    background-image: a('web-right');
+  }
+
+  @media (max-aspect-ratio: 1 / 1) {
+    .season-art__motif {
+      display: none;
+    }
+  }
+}

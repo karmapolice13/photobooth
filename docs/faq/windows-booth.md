@@ -168,6 +168,24 @@ Chrome, in one line:
 
 In Windows, turn off sleep, notifications, and **USB selective suspend**. Set the update hours outside the event.
 
+## Seasonal looks
+
+The guest screens can wear a look for Christmas, Halloween, or summer. It is off at first. Go to **Admin → User interface**:
+
+| Seasonal look | What guests see |
+|---|---|
+| Off | The normal screens |
+| By date | The look you choose under **Look for Christmas**, **Look for Halloween**, and **Look for summer**, each on the dates of its season |
+| One look, for example *Christmas: Mistletoe* | This look every day, for example to try it out |
+
+- The dates are those of the seasonal strips on the **Strip Designs** page, so a change there also changes the screens. If strips of one season have different dates, every day of any strip that is on counts. If none is on, the dates of all strips of the season count.
+- Strips that are offered all year have no dates, so they do not count. Your own designs do not count either.
+- If two seasons overlap, the one that began last is shown.
+- A booth that stays on over midnight changes its look on the start page, never while guests take a strip.
+- Pop-ups, the PIN page, and the staff panel keep their normal colors, and nothing is drawn on the camera picture or the QR code.
+- The look stays off while the camera picture is behind the start page (*Use preview from device cam as background*).
+- Your own logo gets a white card on the dark looks, so it stays readable.
+
 ## Updates
 
 Open the folder **Sulyap Talâ Booth** on the desktop and double-click **Update Booth**. It shows the installed and the new version and asks before it installs anything. Photos and settings stay, and the old version comes back if the new one does not work. The booth never updates by itself, and it needs the internet only for this step.
@@ -225,6 +243,7 @@ Run it on the real booth with the internet unplugged.
 ### Computer
 
 - [ ] Text and buttons fit at the display scaling you use, for example 100%, 125%, and 150%
+- [ ] Text is easy to read in the seasonal look you use, also in the light of the shop
 - [ ] Pull the power once. The server, the booth page, the camera, and the printer come back.
 - [ ] Take 50 strips in a row. The booth stays fast.
 

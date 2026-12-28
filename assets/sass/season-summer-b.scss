@@ -1,0 +1,102 @@
+// Summer B: surfboard, sun, and waves
+@use 'seasons/look' as *;
+
+$sand: #e4d0a6;
+$sea: #4f7f76;
+
+@function b($file) {
+  @return art('summer-b', $file);
+}
+
+@include look('summer-b') {
+  @include start($sand, $brown);
+  @include logo('logo-cream');
+  @include start-button(#b94a2d, #ffffff);
+  @include page($sand);
+  @include main-button(#b94a2d, #ffffff);
+  @include capture(#e58a6c);
+
+  .staff-lock {
+    color: $cream;
+  }
+
+  .season-art {
+    // The cream logo needs the sea behind it.
+    &__back {
+      background-image: b('rays'), radial-gradient(circle, $sea 46.2vmin, transparent calc(46.2vmin + 1px));
+      background-size:
+        150vmin,
+        100% 100%;
+    }
+
+    &__motif {
+      background-image: b('board');
+      background-position: right 3vmin bottom;
+      background-size: auto 86vmin;
+    }
+
+    // Each wave is one repeat wider than the page.
+    &__move-1,
+    &__move-2,
+    &__move-3 {
+      inset: auto -83vmin -1.7vmin 0;
+      // In front of the board
+      z-index: 1;
+      height: 16.7vmin;
+      background: b('wave-1') 0 0 / auto 100% repeat-x;
+    }
+
+    &__move-2 {
+      bottom: -5.5vmin;
+      background-image: b('wave-2');
+    }
+
+    &__move-3 {
+      bottom: -9.5vmin;
+      background-image: b('wave-3');
+    }
+  }
+
+  .stage--designs::before {
+    background-image: b('wave-3'), b('wave-2'), b('wave-1'), b('board'), b('open-sun');
+    background-position:
+      0 calc(100% + 8.2vmin),
+      0 calc(100% + 4.8vmin),
+      0 calc(100% + 1.4vmin),
+      right 0 bottom,
+      left -14vmin top 18vmin;
+    background-repeat: repeat-x, repeat-x, repeat-x, no-repeat, no-repeat;
+    background-size:
+      auto 14.4vmin,
+      auto 14.4vmin,
+      auto 14.4vmin,
+      auto 76vmin,
+      44vmin;
+  }
+
+  @include review-art {
+    background-image: b('corner');
+    background-position: right bottom;
+    background-size: 46vmin;
+  }
+
+  .stage--result::before {
+    background-image: b('board'), b('open-sun');
+    background-position:
+      right 0 bottom,
+      right -16vmin top -16vmin;
+    background-size:
+      auto 82vmin,
+      60vmin;
+    scale: -1 1;
+  }
+
+  .stage--result[data-download='code']::before {
+    background-position:
+      right -1vmin bottom,
+      right -36vmin top -20vmin;
+    background-size:
+      auto 56vmin,
+      60vmin;
+  }
+}

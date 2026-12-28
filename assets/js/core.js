@@ -486,6 +486,56 @@ const photoBooth = (function () {
     };
 
     /*
+     * The seasonal look of the screens. The page comes with the look of its day. If it stays open over midnight,
+     * api.stripMenu gets the next one, and it only changes while guests see the start page.
+     */
+    api.season = {
+        // Undefined if nothing has to change, null for the normal screens
+        next: undefined,
+        isLoading: false,
+        use: function (next) {
+            this.next = next;
+            this.apply();
+        },
+        apply: function () {
+            const root = document.documentElement;
+            const next = this.next;
+            const isOnStartPage = () => startPage.hasClass('stage--active');
+            if (next === undefined || this.isLoading || !isOnStartPage()) {
+                return;
+            }
+            const oldStyle = document.querySelector('[data-season-style]');
+            if (next === null || next.look === root.dataset.season) {
+                this.next = undefined;
+                if (next === null) {
+                    delete root.dataset.season;
+                    oldStyle?.remove();
+                }
+
+                return;
+            }
+            const style = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: next.stylesheet });
+            style.dataset.seasonStyle = '';
+            this.isLoading = true;
+            style.addEventListener('load', () => {
+                this.isLoading = false;
+                if (this.next !== next || !isOnStartPage()) {
+                    style.remove();
+                    return;
+                }
+                this.next = undefined;
+                root.dataset.season = next.look;
+                oldStyle?.remove();
+            });
+            style.addEventListener('error', () => {
+                this.isLoading = false;
+                style.remove();
+            });
+            (oldStyle ?? document.querySelector('link[href*="framework.css"]')).after(style);
+        }
+    };
+
+    /*
      * The menu of the strip designs, shown before the first photo when there is more than one.
      * Designs of the same group share a card, which then asks for the number of photos.
      */
@@ -528,8 +578,9 @@ const photoBooth = (function () {
 
                     return response.json();
                 })
-                .then(({ designs, seconds }) => {
+                .then(({ designs, seconds, season = null }) => {
                     this.validUntil = Date.now() + seconds * 1000;
+                    api.season.use(season);
                     api.stripDesigns = designs;
                     api.selectStripDesign();
                     this.preload();
@@ -959,7 +1010,12 @@ const photoBooth = (function () {
         startPage.addClass('stage--active');
         api.stripMenu.preload();
         // Normally this is done long before the next guest comes.
-        setInterval(() => api.stripMenu.isBeforeStrip() && api.stripMenu.update(), 30 * 1000);
+        setInterval(() => {
+            if (api.stripMenu.isBeforeStrip()) {
+                api.stripMenu.update();
+            }
+            api.season.apply();
+        }, 30 * 1000);
         if (usesBackgroundPreview) {
             photoboothPreview.startVideo(CameraDisplayMode.BACKGROUND);
             photoboothTools.console.logDev('Preview: core: start video (BACKGROUND) from api.init.');

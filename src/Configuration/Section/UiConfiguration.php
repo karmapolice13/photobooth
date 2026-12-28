@@ -3,6 +3,7 @@
 namespace Photobooth\Configuration\Section;
 
 use Photobooth\Enum\TimezoneEnum;
+use Photobooth\Service\SeasonLookService;
 use Symfony\Component\Config\Definition\Builder\NodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 
@@ -58,6 +59,10 @@ final class UiConfiguration
                     ->values(['classic', 'classic_rounded', 'modern', 'modern_squared'])
                     ->defaultValue('modern_squared')
                     ->end()
+                ->append(self::getSeasonNode('season', [SeasonLookService::OFF, SeasonLookService::AUTO, ...array_merge(...array_values(SeasonLookService::LOOKS))]))
+                ->append(self::getSeasonNode('season_christmas', SeasonLookService::LOOKS['christmas']))
+                ->append(self::getSeasonNode('season_halloween', SeasonLookService::LOOKS['halloween']))
+                ->append(self::getSeasonNode('season_summer', SeasonLookService::LOOKS['summer']))
                 ->integerNode('scale')
                     ->defaultValue(100)
                     ->min(100)
@@ -97,5 +102,22 @@ final class UiConfiguration
                         ->end()
                     ->end()
             ->end();
+    }
+
+    /**
+     * A look that is not known, for example from another version, does not stop the booth. The first value is used.
+     *
+     * @param list<string> $values
+     */
+    private static function getSeasonNode(string $name, array $values): NodeDefinition
+    {
+        $node = (new TreeBuilder($name, 'enum'))->getRootNode();
+        $node->values($values)->defaultValue($values[0])
+            ->beforeNormalization()
+                ->ifTrue(static fn (mixed $value): bool => !in_array($value, $values, true))
+                ->then(static fn (): string => $values[0])
+                ->end();
+
+        return $node;
     }
 }

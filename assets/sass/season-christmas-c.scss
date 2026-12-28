@@ -1,0 +1,103 @@
+// Christmas C: Santa's sleigh under the moon
+@use 'seasons/look' as *;
+
+$red: #641b16;
+
+@function c($file) {
+  @return art('christmas-c', $file);
+}
+
+@include look('christmas-c') {
+  @include start($red, $cream);
+  @include logo-card;
+  @include start-button(#8a2a20, $snow);
+  @include dark-page($red, $snow, #ffffff);
+  @include main-button($cream, $red);
+  @include capture(#ffffff, $red);
+
+  .staff-lock {
+    color: $red;
+  }
+
+  .season-art {
+    // The original logo needs white behind it.
+    &__motif {
+      background: radial-gradient(circle, #ffffff 56vmin, transparent calc(56vmin + 1px));
+    }
+
+    &__words {
+      top: auto;
+      height: 30vw;
+      background-image: c('hills');
+      background-position: 50% 100%;
+      background-size: 100% auto;
+    }
+
+    &__move-1 {
+      background-image: c('snow-far');
+      background-size: cover;
+    }
+
+    &__move-2 {
+      background-image: c('snow-near');
+      background-size: cover;
+    }
+
+    &__move-3 {
+      inset: 9vmin auto auto 5vmin;
+      width: 33vmin;
+      height: 13vmin;
+      background-image: c('sleigh-light');
+    }
+  }
+
+  .stage--designs::before {
+    background-image: c('hills'), c('snow-page');
+    background-position:
+      50% calc(100% + 5vmin),
+      50% 50%;
+    background-size:
+      100% auto,
+      cover;
+  }
+
+  .stage--result::before {
+    background-image: c('snow-result');
+    background-size: cover;
+  }
+
+  // The moon stays behind the strip.
+  .stage-result__picture::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: -1;
+    width: 104vmin;
+    height: 104vmin;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: $cream;
+  }
+
+  @include review-art {
+    background-image:
+      c('sleigh'), radial-gradient(circle at calc(100% - 23vmin) -1vmin, $cream 29vmin, transparent calc(29vmin + 1px)),
+      c('snow-page');
+    background-position:
+      right 5vmin top 7vmin,
+      0 0,
+      50% 50%;
+    background-size:
+      34vmin auto,
+      100% 100%,
+      cover;
+  }
+
+  @media (max-aspect-ratio: 1 / 1) {
+    .stage-result__picture::before,
+    .season-art__move-3 {
+      display: none;
+    }
+  }
+}

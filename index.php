@@ -5,6 +5,7 @@ require_once 'lib/boot.php';
 use Photobooth\Service\ApplicationService;
 use Photobooth\Service\AssetService;
 use Photobooth\Service\ProcessService;
+use Photobooth\Service\SeasonLookService;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\ThemeUtility;
 
@@ -47,6 +48,7 @@ if (
 }
 
 $useGalleryStatusBar = true;
+$season = SeasonLookService::getInstance()->describe($config);
 include PathUtility::getAbsolutePath('template/components/main.head.php');
 ?>
 

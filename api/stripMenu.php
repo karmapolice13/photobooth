@@ -6,9 +6,11 @@ declare(strict_types=1);
 
 require_once '../lib/boot.php';
 
+use Photobooth\Service\SeasonLookService;
 use Photobooth\Service\StripDesignService;
 
-// GET: the strip designs of today, as in api/settings.php, for a page that stayed open over midnight.
+// GET: the strip designs of today, as in api/settings.php, and the seasonal look of today, for a page that
+// stayed open over midnight.
 
 header('Cache-Control: no-store');
 header('Content-Type: application/json');
@@ -25,4 +27,5 @@ $service = StripDesignService::getInstance();
 echo json_encode([
     'designs' => empty($config['collage']['enabled']) ? [] : $service->getMenu(),
     'seconds' => $service->getSecondsUntilTomorrow(),
+    'season' => SeasonLookService::getInstance()->describe($config),
 ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);

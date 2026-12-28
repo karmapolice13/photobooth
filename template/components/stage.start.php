@@ -12,6 +12,15 @@ $isHero = $config['logo']['enabled'] && $config['logo']['position'] === 'center'
 ?>
 <!-- Start Page -->
 <div class="stage stage--start<?= $isHero ? ' stage--hero' : '' ?> rotarygroup" data-stage="start">
+    <!-- Artwork of the seasonal looks, hidden without one -->
+    <div class="season-art" aria-hidden="true">
+        <span class="season-art__back"></span>
+        <span class="season-art__move-1"></span>
+        <span class="season-art__move-2"></span>
+        <span class="season-art__move-3"></span>
+        <span class="season-art__motif"></span>
+        <span class="season-art__words"></span>
+    </div>
     <?php include PathUtility::getAbsolutePath('template/components/start.logo.php'); ?>
     <?php include PathUtility::getAbsolutePath('template/components/start.qr.php'); ?>
     <div class="stage-inner">

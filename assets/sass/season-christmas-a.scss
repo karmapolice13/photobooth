@@ -1,0 +1,115 @@
+// Christmas A: parol, snow, and "Maligayang Pasko"
+@use 'seasons/look' as *;
+
+$red: #8c2a21;
+
+@function a($file) {
+  @return art('christmas-a', $file);
+}
+
+@include look('christmas-a') {
+  @include start($red, $cream);
+  @include logo('logo-cream');
+  @include start-button($cream, #641b16);
+  @include main-button($red, $snow);
+  @include capture(#ffffff, #7a231b);
+
+  .season-art {
+    // The space beside the logo
+    --season-side: calc(50vw - min(21vw, 42.5vmin) - 5vmin);
+
+    &__motif {
+      right: auto;
+      width: var(--season-side);
+      background-image: a('parol');
+      background-position: 50% 0;
+      background-size: min(74%, 44vmin) auto;
+    }
+
+    &__words {
+      right: auto;
+      width: var(--season-side);
+      background-image: a('words');
+      background-position: 50% 84%;
+      background-size: min(62%, 36vmin) auto;
+    }
+
+    &__move-1 {
+      background-image: a('snow-far');
+      background-size: cover;
+    }
+
+    &__move-2 {
+      background-image: a('snow-near');
+      background-size: cover;
+    }
+  }
+
+  .stage--designs::before {
+    right: auto;
+    width: 14vw;
+    background-color: $red;
+    background-image: a('column-menu');
+    background-position: 0 100%;
+    background-size: cover;
+  }
+
+  // Ends before the strip, also when the code for the download takes its place beside it.
+  .stage-result__picture::before {
+    --season-edge: clamp(1rem, 3vmin, 2rem);
+
+    content: '';
+    position: absolute;
+    top: calc(-1 * var(--season-edge));
+    left: calc(-1 * var(--season-edge));
+    z-index: -1;
+    width: min(14vw, calc(50% + var(--season-edge) - 18.5vh));
+    height: 100vh;
+    background: $red;
+    background-image: a('parol'), linear-gradient($cream, $cream), a('snow-column');
+    background-position:
+      50% 24vh,
+      50% 0,
+      50% 0;
+    background-repeat: no-repeat;
+    background-size:
+      88% auto,
+      1.5px 25vh,
+      cover;
+  }
+
+  // Here only the snow has room.
+  @media (max-aspect-ratio: 7 / 4) {
+    .stage--result[data-download='code'] .stage-result__picture::before {
+      background-image: a('snow-column');
+      background-size: cover;
+    }
+  }
+
+  @include review-art {
+    bottom: auto;
+    height: 25vmin;
+    background-color: $red;
+    background-image: a('parol-short'), a('snow-band');
+    background-position:
+      87.5% 0,
+      50% 50%;
+    background-size:
+      auto 23.5vmin,
+      cover;
+  }
+
+  .collage-review__title,
+  .collage-review__title + .collage-review__hint {
+    color: $snow;
+  }
+
+  @media (max-aspect-ratio: 1 / 1) {
+    .season-art__motif,
+    .season-art__words,
+    .stage--designs::before,
+    .stage-result__picture::before {
+      display: none;
+    }
+  }
+}
