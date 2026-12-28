@@ -10,10 +10,10 @@ $menuSessionActive = LoginMenuUtility::isMenuSessionActive($_SESSION);
 
 ?>
 
-<div class="w-full max-w-xl rounded-lg py-8 bg-white flex flex-col shadow-xl relative">
+<div class="qr-card w-full max-w-3xl relative">
 
-    <div class="px-4">
-        <h1 class="text-2xl font-bold text-center mb-6 border-solid border-b border-gray-200 pb-4 text-brand-1">
+    <div>
+        <h1 class="min-h-11 mb-4 px-12 text-center first-letter:uppercase">
 <?php
 echo (isset($_SESSION['auth']) && $_SESSION['auth'] === true) ? 'Admin - ' : '';
 echo $languageService->translate('menu');
@@ -22,14 +22,12 @@ echo $languageService->translate('menu');
     </div>
 
     <?php if (!$config['protect']['index'] || (!$config['protect']['localhost_index'] && (isset($_SERVER['SERVER_ADDR']) && $_SERVER['REMOTE_ADDR'] === $_SERVER['SERVER_ADDR'])) || !$config['login']['enabled'] || (isset($_SESSION['auth']) && $_SESSION['auth'] === true)): ?>
-        <div class="w-12 h-12 bg-white absolute right-4 top-4 rounded-b-l-lg shadow-xls flex items-center justify-center text-brand-1 cursor-pointer">
-            <a href="<?=PathUtility::getPublicPath('')?>" >
-                <i class="!text-2xl <?php echo $config['icons']['close']; ?>"></i>
-            </a>
-        </div>
+        <a href="<?=PathUtility::getPublicPath('')?>" class="qr-button qr-button--plain qr-button--round absolute right-4 top-4" aria-label="<?=htmlspecialchars($languageService->translate('close'), ENT_QUOTES)?>">
+            <i class="<?php echo $config['icons']['close']; ?>" aria-hidden="true"></i>
+        </a>
     <?php endif; ?>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 px-4 ">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 <?php
 
 if (!$config['protect']['admin'] || (!$config['protect']['localhost_admin'] && (isset($_SERVER['SERVER_ADDR']) && $_SERVER['REMOTE_ADDR'] === $_SERVER['SERVER_ADDR'])) || !$config['login']['enabled'] || (isset($_SESSION['auth']) && $_SESSION['auth'] === true)) {

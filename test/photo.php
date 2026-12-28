@@ -207,18 +207,16 @@ include PathUtility::getAbsolutePath('admin/components/head.admin.php');
 include PathUtility::getAbsolutePath('admin/helper/index.php');
 ?>
 
-<div class="w-full h-screen grid place-items-center absolute bg-brand-2 px-6 py-12 overflow-x-hidden overflow-y-auto">
-    <div class="w-full flex items-center justify-center flex-col">
-        <div class="w-full max-w-3xl rounded-lg p-4 sm:p-8 bg-white flex flex-col shadow-xl">
-            <div class="w-full flex flex-col items-center justify-center text-2xl font-bold text-brand-1 mb-2">
-                <?=$languageService->translate('pictureTest')?>
-            </div>
+<div class="qr-setup">
+    <?= getAdminBar($languageService->translate('pictureTest'), PathUtility::getPublicPath('test'), $languageService->translate('testMenu')) ?>
+    <main class="qr-setup__main flex flex-col items-center">
+        <div class="qr-card w-full max-w-3xl">
             <?php
                     if (empty($errorMessage)) {
                         include PathUtility::getAbsolutePath('template/components/test-text-position.php');
                     } else {
                         echo '<div class="flex flex-col gap-2">';
-                        echo '<div class="flex flex-col justify-between p-2 rounded-sm bg-red-300 text-red-800 border-2 border-red-800"><div class="col-span-1">' . htmlspecialchars($errorMessage) . '</div></div>';
+                        echo '<div class="qr-note qr-note--error"><div class="col-span-1">' . htmlspecialchars($errorMessage) . '</div></div>';
                         if (http_response_code() === 409) {
                             echo '<a class="underline" href="' . htmlspecialchars(PathUtility::getPublicPath('test/photo.php')) . '">' . $languageService->translate('reload') . '</a>';
                         }
@@ -227,18 +225,16 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
 ?>
         </div>
 
-        <div class="w-full max-w-xl my-12 border-b border-solid border-white border-opacity-20">
-        </div>
 
-        <div class="w-full max-w-xl rounded-lg py-8 bg-white flex flex-col shadow-xl relative">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 px-4 ">
+        <div class="qr-card w-full max-w-3xl">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <?php
 echo getMenuBtn(PathUtility::getPublicPath('admin'), 'admin_panel', $config['icons']['admin']);
 echo getMenuBtn(PathUtility::getPublicPath('test'), 'testMenu', $config['icons']['admin']);
 ?>
             </div>
         </div>
-    </div>
+    </main>
 </div>
 
 <?php

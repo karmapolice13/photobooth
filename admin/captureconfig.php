@@ -4,6 +4,7 @@
 require_once __DIR__ . '/admin_boot.php';
 
 use Photobooth\Environment;
+use Photobooth\Service\ApplicationService;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\ProcessService;
@@ -37,24 +38,6 @@ try {
 
 // Kill service daemons after config has changed
 ProcessService::getInstance()->shutdown();
-?>
 
-<!DOCTYPE html>
-<html>
-<head>
-    <meta http-equiv="refresh" content="2;url=<?= PathUtility::getPublicPath('admin') ?>">
-    <style>
-        body { font-family: sans-serif; padding: 2rem; }
-        .success { color: green; }
-        .error { color: red; }
-    </style>
-</head>
-<body>
-    <div class="<?= $status ?>">
-        <?= htmlspecialchars($message) ?>
-    </div>
-    <p>Redirecting…</p>
-</body>
-</html>
-<?php
-exit;
+$pageTitle = ApplicationService::getInstance()->getTitle();
+include PathUtility::getAbsolutePath('admin/components/configSaved.php');

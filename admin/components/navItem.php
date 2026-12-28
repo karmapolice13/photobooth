@@ -6,40 +6,27 @@ function getNavItem($label, $hidden)
 {
     $languageService = LanguageService::getInstance();
 
-    $className = '
-            navItem relative
-            w-full h-16 mt-1 px-3
-            flex flex-col justify-center shrink-0
-            rounded-l-2xl text-white
-            hover:bg-content-1 hover:bg-content-1/10 hover:z-10 hover:text-brand-1
-            [&.isActive]:bg-content-1 [&.isActive]:text-brand-1 [&.isActive]:font-bold
-        ';
+    $className = 'adminMenu__item navItem';
     $href = 'href="#' . $label . '"';
     if ($hidden === 'hidden') {
-        $className .= 'hidden';
+        $className .= ' hidden';
         $href = '';
     }
 
-    return '<li class="pb-4 -mt-4 relative">
-                <a id="nav-' . $label . '" class="' . $className . '" ' . $href . '" onclick="toggleAdminNavi()">
-                    <span class="corner w-4 h-4 bg-content-1 absolute -top-[16px] right-0 hidden">
-                        <span class="flex w-4 h-4 rounded-br-full bg-brand-1"></span>
-                    </span>
+    return '<li>
+                <a id="nav-' . $label . '" class="' . $className . '" ' . $href . ' onclick="toggleAdminNavi()">
                     <span class="naviLabel">' . $languageService->translate($label) . '</span>
-                    <span class="corner w-4 h-4 bg-content-1 absolute -bottom-[16px] right-0 hidden">
-                        <span class="flex w-4 h-4 rounded-tr-full bg-brand-1"></span>
-                    </span>
                 </a>
             </li>';
 }
 
-/** A page of its own among the sections of the settings */
-function getNavLink(string $label, string $url): string
+/** A page of its own above the sections of the settings */
+function getNavLink(string $label, string $url, string $page): string
 {
-    return '<li class="pb-4 -mt-4 relative">
-                <a class="relative w-full h-16 mt-1 px-3 flex items-center shrink-0 rounded-l-2xl text-white hover:bg-content-1/10" href="' . $url . '">
+    return '<li>
+                <a class="adminMenu__item" href="' . $url . '" data-admin-page="' . $page . '">
                     <span>' . LanguageService::getInstance()->translate($label) . '</span>
-                    <span class="fa fa-arrow-right ml-auto text-sm text-white/60"></span>
+                    <span class="fa fa-arrow-right" aria-hidden="true"></span>
                 </a>
             </li>';
 }

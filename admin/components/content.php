@@ -13,20 +13,20 @@ $languageService = LanguageService::getInstance();
       data-save-error="<?=htmlspecialchars($languageService->translate('saveerror'))?>">
     <input type="hidden" name="configuration_revision" value="<?=htmlspecialchars(ConfigurationService::getInstance()->getConfigurationRevision())?>">
     <input type="hidden" name="theme_caption_settings" value="">
-    <div class="adminContent w-full flex flex-1 flex-col py-5 overflow-x-hidden overflow-y-auto">
+    <div class="adminContent w-full min-h-0 flex flex-1 flex-col pb-4 overflow-x-hidden overflow-y-auto">
         <?php include PathUtility::getAbsolutePath('admin/components/_getSettings.php'); ?>
     </div>
 
-    <div class="adminMessage mx-4 lg:mx-8" id="admin-message" role="alert" tabindex="-1" hidden>
+    <div class="adminMessage mb-3 mx-4 lg:mx-6" id="admin-message" role="alert" tabindex="-1" hidden>
         <p></p>
         <button type="button" aria-label="<?=htmlspecialchars($languageService->translate('close'))?>"><i class="fa fa-times" aria-hidden="true"></i></button>
     </div>
 
-    <div class="pt-5 pb-5 mx-4 lg:mx-8 flex flex-wrap items-center justify-end gap-3">
+    <div class="shrink-0 px-4 lg:px-6 py-3 bg-white border-t border-gray-200 flex flex-wrap items-center justify-end gap-3">
         <button type="button" id="discard-admin-btn" class="<?=ADMIN_SECONDARY_BUTTON_CLASSES?>">
             <?=htmlspecialchars($languageService->translate('configuration_discard_changes'))?>
         </button>
-        <div class="w-44">
+        <div class="w-36 sm:w-44">
             <?php echo AdminInput::renderCta('save', 'save-admin-btn'); ?>
         </div>
     </div>

@@ -19,6 +19,18 @@ $(function () {
         mark(id);
     };
 
+    // For the search: a section, or one setting in the middle of the window
+    window.openAdminSetting = function (target) {
+        const section = target.closest('.adminSection');
+        if (target === section) {
+            choose(section.id);
+            return;
+        }
+        target.scrollIntoView({ block: 'center' });
+        chosenPosition = content.scrollTop;
+        mark(section.id);
+    };
+
     $('.navItem').on('click', function (event) {
         event.preventDefault();
         choose(this.id.replace('nav-', ''));

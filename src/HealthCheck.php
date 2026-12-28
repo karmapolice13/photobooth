@@ -46,26 +46,24 @@ class HealthCheck
     {
         $content = [];
 
-        $content[] = '<div class="w-full p-5 mx-auto mt-2 rounded-lg ' . ($this->healthStatus ? 'bg-green-500' : 'bg-red-500') . ' text-white text-center">';
-        $content[] = '<h3 class="font-bold uppercase underline pb-2">' . $this->languageService->translate('healthStatus') . '</h3>';
-        $content[] = '<p>';
-        $content[] = $this->languageService->translate('currentPhpVersion') . ' ' . self::phpVersion() . '<br>';
-        if (version_compare(self::phpVersion(), self::MINIMUM_PHP_VERSION, '>=')) {
-            $content[] = '<i class="fa fa-check mr-2"></i> ' . $this->languageService->translate('phpVersionOk');
-        } else {
-            $content[] = '<i class="fa fa-times mr-2"></i> ' . $this->languageService->translate('phpVersionError') . '<br>';
-            $content[] = $this->languageService->translate('phpVersionWarning');
-            $content[] = $this->languageService->translate('phpUpdateRequired');
+        $line = static fn (bool $isGood, string $text): string => '<li><i class="fa ' . ($isGood ? 'fa-check' : 'fa-times') . '" aria-hidden="true"></i><span>' . $text . '</span></li>';
+
+        $content[] = '<div class="adminReport">';
+        $content[] = '<h2>' . $this->languageService->translate('healthStatus') . '</h2>';
+        $content[] = '<p class="qr-note my-3' . ($this->healthStatus ? '' : ' qr-note--error') . '"><b>' . $this->languageService->translate($this->healthStatus ? 'healthGood' : 'healthError') . '</b></p>';
+        $content[] = '<ul>';
+        $isSupported = version_compare(self::phpVersion(), self::MINIMUM_PHP_VERSION, '>=');
+        $text = $this->languageService->translate('currentPhpVersion') . ' ' . self::phpVersion() . '<br>'
+            . $this->languageService->translate($isSupported ? 'phpVersionOk' : 'phpVersionError');
+        if (!$isSupported) {
+            $text .= '<br>' . $this->languageService->translate('phpVersionWarning') . ' ' . $this->languageService->translate('phpUpdateRequired');
         }
-        $content[] = '</p>';
+        $content[] = $line($isSupported, $text);
         foreach (self::REQUIRED_PHP_EXTENSIONS as $extension) {
-            $content[] = '<p>';
-            $content[] = extension_loaded($extension)
-                ? '<i class="fa fa-check mr-2"></i> ' . sprintf($this->languageService->translate('php-extension-enabled'), $extension)
-                : '<i class="fa fa-times mr-2"></i> ' . sprintf($this->languageService->translate('php-extension-disabled'), $extension);
-            $content[] = '</p>';
+            $isLoaded = extension_loaded($extension);
+            $content[] = $line($isLoaded, sprintf($this->languageService->translate($isLoaded ? 'php-extension-enabled' : 'php-extension-disabled'), $extension));
         }
-        $content[] = '<p><b>' . ($this->healthStatus ? $this->languageService->translate('healthGood') : $this->languageService->translate('healthError')) . '</b></p>';
+        $content[] = '</ul>';
         $content[] = '</div>';
 
         return implode('', $content);
