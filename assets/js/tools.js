@@ -893,31 +893,6 @@ const photoboothTools = (function () {
         });
     };
 
-    api.refreshGalleryAiCount = function () {
-        const counter = $('#gallery-ai-count');
-        if (!counter.length) {
-            return;
-        }
-        $.ajax({
-            method: 'GET',
-            url: environment.publicFolders.api + '/ai/themes.php',
-            cache: false,
-            success: (data) => {
-                const usage = data && data.usage;
-                if (!usage || typeof usage.maxJobsPerEvent !== 'number' || usage.maxJobsPerEvent <= 0) {
-                    return;
-                }
-                counter.find('.gallery-ai-count-value').text(String(usage.eventCount ?? '–'));
-                counter
-                    .toggleClass('error', usage.limitReached === true)
-                    .toggleClass('warning', usage.eventCount === null);
-            },
-            error: () => {
-                counter.addClass('warning').removeClass('error');
-            }
-        });
-    };
-
     // Prints a finished 4x6 inch sheet. With --kiosk-printing the browser skips its print dialog.
     api.printSheet = async function (sheet, print = (page) => page.print()) {
         document.querySelector('.print-sheet')?.remove();

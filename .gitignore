@@ -24,7 +24,6 @@ var/
 bower_components/
 digicamcontrol/
 node_modules/
-scripts/rembg_venv/
 tools/*/vendor
 venv/
 yarn.lock

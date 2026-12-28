@@ -16,7 +16,6 @@ const staffPanel = (function () {
     let elements = {};
     let idleTimer = null;
     let cameraWasIdle = false;
-    let sending = false;
 
     const translate = (key) => photoboothTools.getTranslation(key);
 
@@ -114,16 +113,6 @@ const staffPanel = (function () {
         select.value = current?.deviceId ?? '';
     };
 
-    const showOutbox = ({ enabled, pending, failed }) => {
-        elements.outbox.hidden = !enabled && pending + failed === 0;
-        elements.outboxState.textContent =
-            translate('staff_outbox_waiting') +
-            ' ' +
-            pending +
-            (failed > 0 ? ' · ' + translate('staff_outbox_failed') + ' ' + failed : '');
-        elements.retry.disabled = sending || pending + failed === 0;
-    };
-
     const showPhotos = (photos) => {
         elements.photos.replaceChildren(
             ...photos.map(({ name, thumb, time }) => {
@@ -143,24 +132,6 @@ const staffPanel = (function () {
         if (photos.length === 0) {
             elements.photos.append(create('p', '', translate('staff_photos_empty')));
         }
-    };
-
-    const update = (data) => {
-        if (panel) {
-            showOutbox(data.outbox);
-            showPhotos(data.photos);
-        }
-    };
-
-    const handleFailure = (xhr) => {
-        if (!panel) {
-            return;
-        }
-        // After a server restart or a long pause the PIN is needed again.
-        if (xhr.status === 403) {
-            api.close();
-        }
-        showError('error');
     };
 
     // The page shows print messages below every dialog, so the panel makes room for them.
@@ -191,29 +162,6 @@ const staffPanel = (function () {
             }
         };
         photoboothTools.printImage(name, copies, finish, { staff: true });
-    };
-
-    const sendOutbox = async () => {
-        sending = true;
-        elements.retry.disabled = true;
-        elements.outboxState.textContent = translate('staff_outbox_sending');
-        try {
-            const { busy } = await request('retry');
-            if (busy) {
-                elements.outboxState.textContent = translate('staff_outbox_busy');
-                await new Promise((resolve) => setTimeout(resolve, ERROR_MS));
-            } else {
-                // A failed request shows up as items that still wait.
-                await photoBooth.sendOutbox().catch(() => null);
-            }
-            sending = false;
-            if (panel) {
-                update(await request('status'));
-            }
-        } catch (xhr) {
-            sending = false;
-            handleFailure(xhr);
-        }
     };
 
     const reload = async () => {
@@ -260,12 +208,6 @@ const staffPanel = (function () {
         elements.photos = create('div', 'staff-panel__photos');
         photos.append(create('h3', '', translate('staff_photos')), elements.photos);
 
-        elements.outbox = create('section', 'staff-panel__outbox');
-        elements.outboxState = create('p');
-        elements.outboxState.setAttribute('role', 'status');
-        elements.retry = createButton('staff_outbox_retry', 'fa fa-paper-plane', sendOutbox);
-        elements.outbox.append(create('h3', '', translate('staff_outbox')), elements.outboxState, elements.retry);
-        photos.append(elements.outbox);
         content.append(photos);
 
         const buttons = create('div', 'dialog-buttonbar');
@@ -320,7 +262,7 @@ const staffPanel = (function () {
         }
 
         build();
-        update(data);
+        showPhotos(data.photos);
         show();
         if (usesBrowserCamera()) {
             cameraWasIdle = photoboothPreview.state.status === 'idle';

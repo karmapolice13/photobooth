@@ -354,7 +354,7 @@ class Image
 
     private static function isFilenameTaken(string $name): bool
     {
-        foreach ([FolderEnum::IMAGES, FolderEnum::TEMP, FolderEnum::KEYING] as $folder) {
+        foreach ([FolderEnum::IMAGES, FolderEnum::TEMP] as $folder) {
             // A collage has only numbered files until it is processed.
             if (glob($folder->absolute() . DIRECTORY_SEPARATOR . $name . '[.-]*')) {
                 return true;
@@ -1006,9 +1006,9 @@ class Image
     }
 
     /** @return array{GdImage, ?int} */
-    public function resizeForPhotoEffects(GdImage $image, ?ImageFilterEnum $filter, bool $removeBackground, int $processSize): array
+    public function resizeForPhotoEffects(GdImage $image, ?ImageFilterEnum $filter, int $processSize): array
     {
-        if ($filter === ImageFilterEnum::PLAIN && !$removeBackground) {
+        if ($filter === ImageFilterEnum::PLAIN) {
             return [$image, null];
         }
 

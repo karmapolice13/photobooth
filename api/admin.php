@@ -11,8 +11,6 @@ use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
-use Photobooth\Service\MailService;
-use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Service\ThemeService;
 use Photobooth\Service\ProcessService;
@@ -73,85 +71,51 @@ if ($action === 'reset') {
     $resetOptions = [
         'remove_media' => (bool) ($data['reset']['remove_media'] ?? false),
         'remove_print_db' => (bool) ($data['reset']['remove_print_db'] ?? false),
-        'remove_ai_usage' => (bool) ($data['reset']['remove_ai_usage'] ?? false),
-        'remove_ai_theme_usage' => (bool) ($data['reset']['remove_ai_theme_usage'] ?? false),
-        'remove_mail_db' => (bool) ($data['reset']['remove_mail_db'] ?? false),
         'remove_config' => (bool) ($data['reset']['remove_config'] ?? false),
     ];
     $logger->info('Resetting Photobooth.', $resetOptions);
 
     // Remove images, videos and database
     if ($resetOptions['remove_media']) {
-        \Photobooth\Ai\AiRuntime::store()->resetMedia(static function () use ($logger): void {
-            $logger->info('Remove media.');
-            $imageFolders = [
-                FolderEnum::IMAGES->absolute(),
-                FolderEnum::KEYING->absolute(),
-                FolderEnum::PRINT->absolute(),
-                FolderEnum::QR->absolute(),
-                FolderEnum::TEST->absolute(),
-                FolderEnum::THUMBS->absolute(),
-                FolderEnum::TEMP->absolute(),
-            ];
-            $filesystem = (new Filesystem());
-            $finder = (new Finder())
-                ->files()
-                ->in($imageFolders)
-                ->name(['*.jpg', '*.mp4', '*.gif']);
-            foreach ($finder as $file) {
-                $logger->info($file->getRealPath() . ' deleted.');
-                $filesystem->remove($file->getRealPath());
-            }
-            $filesystem->remove(glob(FolderEnum::TEST->absolute() . DIRECTORY_SEPARATOR . '*-text.png') ?: []);
+        $logger->info('Remove media.');
+        $imageFolders = [
+            FolderEnum::IMAGES->absolute(),
+            FolderEnum::PRINT->absolute(),
+            FolderEnum::QR->absolute(),
+            FolderEnum::TEST->absolute(),
+            FolderEnum::THUMBS->absolute(),
+            FolderEnum::TEMP->absolute(),
+        ];
+        // Copies of the photos that versions with a green screen made
+        if (is_dir(PathUtility::getAbsolutePath('data/keying'))) {
+            $imageFolders[] = PathUtility::getAbsolutePath('data/keying');
+        }
+        $filesystem = (new Filesystem());
+        $finder = (new Finder())
+            ->files()
+            ->in($imageFolders)
+            ->name(['*.jpg', '*.mp4', '*.gif']);
+        foreach ($finder as $file) {
+            $logger->info($file->getRealPath() . ' deleted.');
+            $filesystem->remove($file->getRealPath());
+        }
+        $filesystem->remove(glob(FolderEnum::TEST->absolute() . DIRECTORY_SEPARATOR . '*-text.png') ?: []);
 
-            $aiJobsDir = FolderEnum::VAR->absolute() . DIRECTORY_SEPARATOR . 'ai-jobs';
-            if (is_dir($aiJobsDir)) {
-                foreach (['ai_*.tmp', 'ai_*_in.jpg'] as $pattern) {
-                    $filesystem->remove(glob($aiJobsDir . DIRECTORY_SEPARATOR . $pattern) ?: []);
-                }
-            }
+        // delete db.txt under lock and remove lock file
+        $database = DatabaseManagerService::getInstance();
+        if ($database->clearDB()) {
+            $logger->debug($database->databaseFile . ' deleted.');
+        }
 
-            // delete db.txt under lock and remove lock file
-            $database = DatabaseManagerService::getInstance();
-            if ($database->clearDB()) {
-                $logger->debug($database->databaseFile . ' deleted.');
-            }
-
-            // Clear gallery image metadata cache as media has been removed
-            ImageMetadataCacheService::getInstance()->clear();
-            $logger->debug('Image metadata cache cleared.');
-        });
-    }
-
-    // Without the photos there is nothing left to send
-    if ($resetOptions['remove_media']) {
-        OutboxService::getInstance()->clear([OutboxService::TYPE_UPLOAD, OutboxService::TYPE_MAIL]);
+        // Clear gallery image metadata cache as media has been removed
+        ImageMetadataCacheService::getInstance()->clear();
+        $logger->debug('Image metadata cache cleared.');
     }
 
     // Remove print database
     if ($resetOptions['remove_print_db']) {
         $logger->info('Remove print database.');
         PrintManagerService::getInstance()->resetPrint();
-    }
-
-    // Reset AI usage counters (preserves per-theme sort statistics)
-    if ($resetOptions['remove_ai_usage']) {
-        $logger->info('Reset AI usage counters.');
-        \Photobooth\Ai\AiRuntime::store()->resetUsageCounters();
-    }
-
-    // Reset AI theme usage statistics
-    if ($resetOptions['remove_ai_theme_usage']) {
-        $logger->info('Reset AI theme usage statistics.');
-        \Photobooth\Ai\AiRuntime::store()->resetThemeUsage();
-    }
-
-    // Remove mail database
-    if ($resetOptions['remove_mail_db']) {
-        $logger->info('Remove mail database.');
-        $mailService = MailService::getInstance();
-        $mailService->resetDatabase();
-        OutboxService::getInstance()->clear([OutboxService::TYPE_MAIL]);
     }
 
     // Remove personal config
@@ -214,7 +178,6 @@ if ($action === 'reset') {
     $newConfig['collage']['frame']       = $normalizePath($newConfig['collage']['frame'] ?? null);
     $newConfig['background']['defaults'] = $normalizePath($newConfig['background']['defaults'] ?? null);
     $newConfig['background']['admin']    = $normalizePath($newConfig['background']['admin'] ?? null);
-    $newConfig['background']['chroma']   = $normalizePath($newConfig['background']['chroma'] ?? null);
     $newConfig['collage']['placeholderpath'] = $normalizePath($newConfig['collage']['placeholderpath'] ?? null);
     $newConfig['screensaver']['image_source']   = $normalizePath($newConfig['screensaver']['image_source'] ?? null);
     $newConfig['screensaver']['video_source']   = $normalizePath($newConfig['screensaver']['video_source'] ?? null);
@@ -281,10 +244,6 @@ if ($action === 'reset') {
 
     if (isset($newConfig['database']['file']) && empty($newConfig['database']['file'])) {
         $newConfig['database']['file'] = 'db';
-    }
-
-    if (isset($newConfig['mail']['file']) && empty($newConfig['mail']['file'])) {
-        $newConfig['mail']['file'] = 'mail-adresses';
     }
 
     if ($newConfig['get_request']['countdown'] || $newConfig['get_request']['processed']) {
@@ -398,17 +357,6 @@ if ($action === 'reset') {
             unset($newConfig['textonpicture']['relative_position']);
         }
         $newConfig['textoncollage']['layout_text_positions'] = ThemeService::mergeCollageTextPositions($config['textoncollage']['layout_text_positions'], $captionSettings);
-        foreach (['cached_models', 'cached_model_details', 'cached_models_provider', 'cached_models_base_url'] as $aiCacheKey) {
-            $newConfig['ai'][$aiCacheKey] = $config['ai'][$aiCacheKey];
-        }
-        if (!\Photobooth\Configuration\Section\AiConfiguration::isAutoApplySelectionValid(is_array($newConfig['ai'] ?? null) ? $newConfig['ai'] : [])) {
-            http_response_code(422);
-            echo json_encode([
-                'status' => 'error',
-                'message' => LanguageService::getInstance()->translate('ai:auto_apply_single_theme_required'),
-            ]);
-            exit;
-        }
         if (!$configurationService->update($newConfig, $expectedRevision)) {
             http_response_code(409);
             echo json_encode([
@@ -416,15 +364,6 @@ if ($action === 'reset') {
                 'message' => LanguageService::getInstance()->translate('configurationChangedReload'),
             ]);
             exit;
-        }
-        try {
-            $configurationService->load();
-            \Photobooth\Ai\AiRuntime::autoThemeService()->triggerIfNeeded($configurationService->getConfiguration());
-        } catch (\Throwable $exception) {
-            // Never block saving admin settings if background auto-theme trigger fails.
-            $logger->warning('Background auto-theme trigger failed.', [
-                'error' => $exception->getMessage(),
-            ]);
         }
         $logger->debug('New config saved.');
         echo json_encode([

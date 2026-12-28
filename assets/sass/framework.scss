@@ -19,7 +19,6 @@
 @use 'components/shutter';
 @use 'components/buzzer';
 @use 'components/gallery';
-@use 'components/chroma';
 @use 'components/form';
 @use 'components/modal';
 @use 'components/dialog';
@@ -30,7 +29,6 @@
 @use 'components/start-qr';
 @use 'components/background';
 @use 'components/viewer';
-@use 'components/ai';
 
 // Experiments
 @use 'experiments/video-capture-animation';

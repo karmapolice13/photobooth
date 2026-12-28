@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Photobooth\Tests\Unit\Service;
 
-use Photobooth\Ai\GalleryPublisher;
 use Photobooth\Collage;
 use Photobooth\Configuration\PhotoboothConfiguration;
 use Photobooth\Enum\ImageFilterEnum;
@@ -391,30 +390,6 @@ final class StripDesignServiceTest extends TestCase
         $this->add('test-4');
         imagepng(imagecreatetruecolor(600, 1800), $directory . '/overlay.png');
         self::assertCount(0, $this->service()->getDesigns());
-    }
-
-    public function testAiPicturesOfAStripKeepItsDesign(): void
-    {
-        $this->add('test-3');
-        $this->service()->forStrip('a.jpg', 'test-3', true);
-        (new Filesystem())->remove($this->root . '/private/strips');
-
-        $settings = GalleryPublisher::collageSettings('1x4-02', 'a.jpg');
-        self::assertSame([3, 'strip:test-3'], [$settings['limit'] ?? null, $settings['layout'] ?? null]);
-
-        $photos = array_map(static function (int $color): string {
-            $image = imagecreatetruecolor(300, 200);
-            imagefill($image, 0, 0, $color);
-            ob_start();
-            imagepng($image);
-
-            return (string) ob_get_clean();
-        }, [self::RED, self::GREEN, self::BLUE]);
-        // The artwork belongs to the strip, also when frames are off for AI pictures.
-        $strip = GalleryPublisher::assembleCollageFromBytes($photos, false, null, 'a.jpg');
-        self::assertNotNull($strip);
-        self::assertColor(self::RED, $strip, 300, 1290);
-        self::assertColor(0x2F6F73, $strip, 10, 10);
     }
 
     public function testPhotosGoToTheirNumberAndTheOverlayIsOnTop(): void

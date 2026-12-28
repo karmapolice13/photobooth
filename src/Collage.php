@@ -503,7 +503,7 @@ class Collage
                     if (!$preview) {
                         throw new \InvalidArgumentException('In-memory GdImage frames are only supported for renderCollagePreview().');
                     }
-                    // Accept in-memory GdImage frames so AI collage previews/assembly avoid writing temp files.
+                    // Accept in-memory GdImage frames so previews avoid writing temp files.
                     $editImages[] = $srcImagePaths[$srcIndex];
                     continue;
                 }

@@ -52,7 +52,6 @@ class FileUploader
         $this->typeChecker = [
             'data/tmp' => $images,
             'private/images/background' => $images,
-            'private/images/keyingBackgrounds' => $images,
             'private/images/frames' => $images,
             'private/images/logo' => $images,
             'private/images/placeholder' => $images,

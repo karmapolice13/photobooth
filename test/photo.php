@@ -30,7 +30,6 @@ try {
     $vars['imageFilter'] = $config['filters']['defaults'];
     $vars['isCollage'] = false;
     $vars['editSingleCollage'] = false;
-    $vars['isChroma'] = false;
     $vars['srcImages'] = [];
     $vars['srcImages'][] = $vars['fileName'];
     $vars['singleImageFile'] = $vars['fileName'];

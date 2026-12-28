@@ -1,12 +1,11 @@
 /* eslint n/no-unsupported-features/node-builtins: "off" */
-/* globals initPhotoSwipeFromDOM initRemoteBuzzerFromDOM processChromaImage remoteBuzzerClient rotaryController globalGalleryHandle photoboothTools photoboothPreview virtualKeyboard csrf */
+/* globals initPhotoSwipeFromDOM initRemoteBuzzerFromDOM remoteBuzzerClient rotaryController globalGalleryHandle photoboothTools photoboothPreview csrf */
 
 /* global createScreensaver staffPanel */
 const photoBooth = (function () {
     const PhotoStyle = {
             PHOTO: 'photo',
             COLLAGE: 'collage',
-            CHROMA: 'chroma',
             VIDEO: 'video',
             CUSTOM: 'custom'
         },
@@ -92,11 +91,10 @@ const photoBooth = (function () {
         collagePhotoVersions = {},
         // Files of the current collage by their place in it
         collagePhotos = [],
-        chromaFile = '',
         currentCollageFile = '',
         imgFilter = config.filters.defaults,
         isProcessingEffects = false,
-        // The finished picture is printed by itself only once, also after a filter, an AI style, or a deletion.
+        // The finished picture is printed by itself only once, also after a filter or a deletion.
         autoPrint = { done: false, deleted: null },
         command,
         startTime,
@@ -105,7 +103,6 @@ const photoBooth = (function () {
 
     api.takingPic = false;
     api.nextCollageNumber = 0;
-    api.chromaimage = '';
     api.filename = '';
     api.photoStyle = '';
     api.collageLayout = config.collage.layout;
@@ -517,7 +514,7 @@ const photoBooth = (function () {
         intercept: function (photoStyle) {
             if (!this.isOpen) {
                 const isNewStrip =
-                    photoStyle === PhotoStyle.COLLAGE && !currentCollageFile && !api.nextCollageNumber && !chromaFile;
+                    photoStyle === PhotoStyle.COLLAGE && !currentCollageFile && !api.nextCollageNumber;
                 if (!isNewStrip || api.isStripDesignChosen || api.stripDesigns.length < 2 || designsPage.length === 0) {
                     return false;
                 }
@@ -796,7 +793,7 @@ const photoBooth = (function () {
         if (
             event.key === 'Escape' &&
             api.shot.cancelButton &&
-            !document.querySelector('dialog[open], .modal:not(.hidden, .is-hidden)')
+            !document.querySelector('dialog[open], .modal:not(.hidden)')
         ) {
             event.preventDefault();
             api.shot.cancel();
@@ -810,8 +807,6 @@ const photoBooth = (function () {
     });
 
     let galleryCloseTimeout;
-    let pendingMailRequests = 0;
-    let outboxTimer = null;
     const galleryAutoCloseEvents = ['click', 'touchstart', 'pointerdown', 'keydown', 'input', 'wheel', 'scroll'];
     const maxGalleryAutoCloseSeconds = 2147483;
 
@@ -823,7 +818,6 @@ const photoBooth = (function () {
     const isGalleryBusy = function () {
         return (
             Boolean(photoboothTools.isPrinting) ||
-            pendingMailRequests > 0 ||
             Boolean(typeof globalGalleryHandle !== 'undefined' && globalGalleryHandle?.isSlideshowRunning?.()) ||
             photoboothTools.overlay?.element?.dataset?.type === 'progress'
         );
@@ -872,7 +866,7 @@ const photoBooth = (function () {
         loaderMessage.removeClass('stage-message--error');
         api.shot.hideCancel();
         api.filmstrip.hide();
-        resultPage.removeAttr('style data-img data-style');
+        resultPage.removeAttr('style data-img');
         resultPage.removeClass('stage--active');
         stopGalleryAutoClose();
         gallery.removeClass('gallery--open');
@@ -888,21 +882,8 @@ const photoBooth = (function () {
         photoboothTools.modal.close();
     };
 
-    // The server sends uploads and e-mails while this request runs, so guests never wait for it.
-    api.sendOutbox = function () {
-        clearTimeout(outboxTimer);
-
-        return photoboothTools
-            .ajaxWithCsrf({ method: 'POST', url: environment.publicFolders.api + '/outbox.php', dataType: 'json' })
-            .always((data) => {
-                clearTimeout(outboxTimer);
-                outboxTimer = setTimeout(api.sendOutbox, data?.pending === 0 ? 5 * 60 * 1000 : 30 * 1000);
-            });
-    };
-
     api.init = function () {
         api.reset();
-        api.sendOutbox();
         startPage.addClass('stage--active');
         api.stripMenu.preload();
         if (usesBackgroundPreview) {
@@ -1349,9 +1330,6 @@ const photoBooth = (function () {
                 photoStyle = PhotoStyle.COLLAGE;
             }
 
-            if (chromaFile) {
-                photoStyle = PhotoStyle.CHROMA;
-            }
             api.photoStyle = photoStyle;
             photoboothTools.console.log('PhotoStyle: ' + api.photoStyle);
 
@@ -1577,10 +1555,6 @@ const photoBooth = (function () {
                 data.stripDesign = api.stripDesign;
             }
 
-            if (api.photoStyle === PhotoStyle.CHROMA) {
-                data.file = chromaFile;
-            }
-
             loader.css('--stage-background', 'var(--background-countdown-color)');
 
             api.shot.uploading = true;
@@ -1796,9 +1770,6 @@ const photoBooth = (function () {
                             rotaryController.focusSet(loader);
                             api.collageIdle.start();
                         }
-                    } else if (result.success === PhotoStyle.CHROMA) {
-                        chromaFile = result.file;
-                        api.processPic(result, shutter);
                     } else {
                         currentCollageFile = '';
                         api.nextCollageNumber = 0;
@@ -2024,7 +1995,6 @@ const photoBooth = (function () {
 
         send()
             .done(async (data) => {
-                api.sendOutbox();
                 try {
                     await animation;
                     api.clearLoaderImage();
@@ -2044,10 +2014,8 @@ const photoBooth = (function () {
 
                     if (data.error) {
                         api.errorPic(data);
-                    } else if (api.photoStyle === PhotoStyle.CHROMA) {
-                        api.renderChroma(data.file);
                     } else {
-                        api.renderPic(data.file, data.images, { collageLayout });
+                        api.renderPic(data.file, data.images);
                     }
                 } catch (error) {
                     photoboothTools.console.log('processPic.success: unexpected error:', error);
@@ -2144,152 +2112,6 @@ const photoBooth = (function () {
             });
     };
 
-    api.renderChroma = function (filename) {
-        api.filename = filename;
-
-        if (config.keying.show_all) {
-            api.addImage(filename);
-        }
-
-        startPage.removeClass('stage--active');
-        loader.removeClass('stage--active');
-        resultPage.addClass('stage--active');
-
-        const chromaimage = environment.publicFolders.keying + '/' + filename;
-        processChromaImage(chromaimage, true, filename);
-        rotaryController.focusSet(resultPage);
-
-        api.takingPic = false;
-        remoteBuzzerClient.inProgress(false);
-        photoboothTools.console.logDev('Taking picture in progress: ' + api.takingPic);
-
-        api.resetTimeOut();
-    };
-
-    api.showMailForm = function (image) {
-        photoboothTools.modal.open('mail');
-        const body = photoboothTools.modal.element.querySelector('.modal-body');
-        const buttonbar = photoboothTools.modal.element.querySelector('.modal-buttonbar');
-
-        // Text
-        const text = document.createElement('p');
-        text.textContent = config.mail.send_all_later
-            ? photoboothTools.getTranslation('insertMailToDB')
-            : photoboothTools.getTranslation('insertMail');
-        body.appendChild(text);
-
-        // Form
-        const form = document.createElement('form');
-        form.id = 'send-mail-form';
-        form.classList.add('form');
-        form.addEventListener('submit', (event) => {
-            event.preventDefault();
-            const existingMessage = form.querySelector('#send-mail-message');
-            if (existingMessage) {
-                existingMessage.remove();
-            }
-            const message = document.createElement('div');
-            message.id = 'send-mail-message';
-            message.classList.add('form-message');
-            form.appendChild(message);
-            if (submitButton && submitButton.isConnected) {
-                submitButton.disabled = true;
-            }
-            const fd = new FormData(form);
-            if (typeof csrf !== 'undefined') {
-                fd.append(csrf.key, csrf.token);
-            }
-            pendingMailRequests++;
-            fetch(environment.publicFolders.api + '/sendPic.php', {
-                method: 'post',
-                body: fd
-            })
-                .then((response) => response.json())
-                .then((data) => {
-                    if (data.success) {
-                        if (data.queued) {
-                            api.sendOutbox();
-                        }
-                        if (recipientInput && recipientInput.isConnected) {
-                            recipientInput.value = '';
-                        }
-                        if (message && message.isConnected) {
-                            message.classList.add('text-success');
-                            if (data.saved) {
-                                message.textContent = photoboothTools.getTranslation('mailSaved');
-                            } else if (data.queued) {
-                                message.textContent = photoboothTools.getTranslation('mailQueued');
-                            } else {
-                                message.textContent = photoboothTools.getTranslation('mailSent');
-                            }
-                        }
-                    } else if (message && message.isConnected) {
-                        message.classList.add('text-danger');
-                        message.textContent = data.error;
-                    }
-                })
-                .catch(() => {
-                    if (message && message.isConnected) {
-                        message.classList.add('text-danger');
-                        message.textContent = photoboothTools.getTranslation('mailError');
-                    }
-                })
-                .finally(() => {
-                    pendingMailRequests = Math.max(0, pendingMailRequests - 1);
-                    if (submitButton && submitButton.isConnected) {
-                        submitButton.disabled = false;
-                    }
-                });
-        });
-        body.appendChild(form);
-
-        // Image
-        const imageInput = document.createElement('input');
-        imageInput.type = 'hidden';
-        imageInput.name = 'image';
-        imageInput.value = image;
-        form.appendChild(imageInput);
-
-        // Recipient
-        const recipientInput = document.createElement('input');
-        recipientInput.classList.add('form-input');
-        recipientInput.id = 'send-mail-recipient';
-        recipientInput.type = 'text';
-        recipientInput.name = 'recipient';
-        recipientInput.addEventListener('focusin', (event) => {
-            // workaround for photoswipe blocking input
-            event.stopImmediatePropagation();
-        });
-        form.appendChild(recipientInput);
-
-        if (config.mail.virtualKeyboard) {
-            virtualKeyboard.initialize(config.mail.keyboardLayout, '#send-mail-recipient', '#send-mail-form');
-        }
-
-        // Submit
-        const submitLabel = config.mail.send_all_later
-            ? photoboothTools.getTranslation('add')
-            : photoboothTools.getTranslation('send');
-        const submitButton = photoboothTools.button.create(submitLabel, 'fa fa-check', 'primary', 'modal-');
-        submitButton.id = 'send-mail-submit';
-        submitButton.addEventListener('click', (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-
-            if (typeof form.requestSubmit === 'function') {
-                form.requestSubmit();
-            } else {
-                const tmpSubmit = document.createElement('button');
-                tmpSubmit.type = 'submit';
-                tmpSubmit.style.display = 'none';
-                form.appendChild(tmpSubmit);
-                tmpSubmit.click();
-                form.removeChild(tmpSubmit);
-            }
-        });
-        buttonbar.insertBefore(submitButton, buttonbar.firstChild);
-    };
-
     api.showQrCode = function (filename) {
         if (!config.qr.enabled) {
             return;
@@ -2368,21 +2190,12 @@ const photoBooth = (function () {
 
     document.addEventListener('photobooth:print', ({ detail }) => api.printLimit.show(detail));
 
-    api.renderPic = function (filename, files, options = {}) {
+    api.renderPic = function (filename, files) {
         api.filename = filename;
 
-        const aiBar = document.querySelector('[data-ai-theme-bar]');
-        const aiAutoForStyle =
-            aiBar !== null &&
-            aiBar.getAttribute('data-auto-apply') === '1' &&
-            ((api.photoStyle === 'collage' && aiBar.getAttribute('data-enable-collage') === '1') ||
-                ((api.photoStyle === '' || api.photoStyle === 'photo') &&
-                    aiBar.getAttribute('data-enable-picture') !== '0'));
-        const deferAutoPrintForAi = !options.fromAi && aiAutoForStyle && !photoboothTools.isVideoFile(filename);
-
-        const shouldAutoPrint = config.print.auto && !options.skipAutoPrint && !photoboothTools.isVideoFile(filename);
+        const shouldAutoPrint = config.print.auto && !photoboothTools.isVideoFile(filename);
         const currentAutoPrint = autoPrint;
-        const printResult = (printFile = filename) => {
+        const printResult = () => {
             if (currentAutoPrint.done) {
                 return;
             }
@@ -2390,14 +2203,14 @@ const photoBooth = (function () {
             // Leaving the page waits for this job.
             photoboothTools.printJob = new Promise((resolve) => {
                 setTimeout(() => {
-                    if (currentAutoPrint.deleted === printFile) {
+                    if (currentAutoPrint.deleted === filename) {
                         resolve();
 
                         return;
                     }
-                    const isLeft = api.filename !== filename && api.filename !== printFile;
+                    const isLeft = api.filename !== filename;
                     resolve(
-                        photoboothTools.printImage(printFile, 1, () => remoteBuzzerClient.inProgress(false), {
+                        photoboothTools.printImage(filename, 1, () => remoteBuzzerClient.inProgress(false), {
                             // Guests may already be posing for the next strip.
                             quiet: api.takingPic || isLeft
                         })
@@ -2405,7 +2218,7 @@ const photoBooth = (function () {
                 }, config.print.auto_delay);
             });
         };
-        if (shouldAutoPrint && !deferAutoPrintForAi) {
+        if (shouldAutoPrint) {
             printResult();
         }
 
@@ -2440,7 +2253,7 @@ const photoBooth = (function () {
             .off('click')
             .on('click', async (ev) => {
                 ev.preventDefault();
-                if (deletePending || api.resultDeletePending) {
+                if (deletePending) {
                     return;
                 }
                 deletePending = true;
@@ -2456,47 +2269,22 @@ const photoBooth = (function () {
                     return;
                 }
                 autoPrint.deleted = filename;
-                if (options.onDeleted) {
-                    api.resultDeletePending = true;
-                    api.resetTimeOut();
-                    api.deleteImage(
-                        filename,
-                        (data) => {
-                            deletePending = false;
-                            api.resultDeletePending = false;
-                            if (data.success || data.deletedImages?.includes(filename)) {
-                                const href = new URL(
-                                    environment.publicFolders.images + '/' + filename,
-                                    document.baseURI
-                                ).href;
-                                galimages
-                                    .children('a')
-                                    .filter((_, tile) => tile.href === href)
-                                    .remove();
-                                options.onDeleted();
-                            }
-                        },
-                        { stayOnPage: true }
-                    );
-                } else {
-                    files.forEach(function (file, index, array) {
-                        photoboothTools.console.logDev('Index:', index);
-                        photoboothTools.console.logDev('Array:', array);
-                        api.deleteImage(file, () => {
-                            return;
-                        });
+                files.forEach(function (file, index, array) {
+                    photoboothTools.console.logDev('Index:', index);
+                    photoboothTools.console.logDev('Array:', array);
+                    api.deleteImage(file, () => {
+                        return;
                     });
-                    setTimeout(function () {
-                        photoboothTools.reloadPage(false, { endPrintSession: true });
-                    }, notificationTimeout);
-                }
+                });
+                setTimeout(function () {
+                    photoboothTools.reloadPage(false, { endPrintSession: true });
+                }, notificationTimeout);
             });
 
         const isVideo = photoboothTools.isVideoFile(filename);
-        const cacheQuery = options.cacheKey ? '&v=' + encodeURIComponent(options.cacheKey) : '';
         const imageUrl = isVideo
             ? environment.publicFolders.api + '/qrcode.php?filename=' + filename
-            : environment.publicFolders.images + '/' + filename + '?filter=' + imgFilter + cacheQuery;
+            : environment.publicFolders.images + '/' + filename + '?filter=' + imgFilter;
 
         const preloadImage = new Image();
         preloadImage.onload = () => {
@@ -2507,11 +2295,7 @@ const photoBooth = (function () {
             resultPage.css({
                 '--stage-background-image': `url(${imageUrl})`
             });
-            api.resultFiles = files;
-            api.resultCollageLayout = options.collageLayout;
-            api.resultAiAutoPrint = shouldAutoPrint && deferAutoPrintForAi ? printResult : null;
             resultPage.attr('data-img', filename);
-            resultPage.attr('data-style', api.photoStyle || '');
             resultPage.addClass('stage--active');
             api.printLimit.update();
 
@@ -2546,12 +2330,12 @@ const photoBooth = (function () {
                 }
             }
 
-            if (!$('.sidenav.sidenav--open').length && !$('#aiThemeModal:not(.is-hidden)').length) {
+            if (!$('.sidenav.sidenav--open').length) {
                 rotaryController.focusSet(resultPage);
             }
 
             if (!isVideo) {
-                api.addImage(filename, preloadImage, options.cacheKey);
+                api.addImage(filename, preloadImage);
             }
         };
 
@@ -2571,34 +2355,24 @@ const photoBooth = (function () {
             photoboothPreview.startVideo(CameraDisplayMode.INIT);
         }
 
-        if (config.commands.post_photo && !options.skipPostCommand) {
+        if (config.commands.post_photo) {
             api.shellCommand('post-command', filename);
         }
 
         api.screensaver.resetTimer();
     };
 
-    api.addImage = function (imageName, loadedImage, cacheKey, onComplete) {
+    api.addImage = function (imageName, loadedImage) {
         if (!config.gallery.enabled) {
-            onComplete?.(null);
             return;
         }
         const imageUrl = environment.publicFolders.images + '/' + imageName;
         const useThumb = config.gallery.use_thumb;
-        const version = cacheKey ? '?v=' + encodeURIComponent(cacheKey) : '';
-        const imageLoadUrl = imageUrl + version;
-        const thumbUrl = useThumb ? environment.publicFolders.thumbs + '/' + imageName + version : imageLoadUrl;
+        const thumbUrl = useThumb ? environment.publicFolders.thumbs + '/' + imageName : imageUrl;
         const load = Symbol();
         pendingGalleryImages.set(imageName, load);
 
-        if (loadedImage) {
-            loadThumbnail(loadedImage);
-        } else {
-            const image = new Image();
-            image.addEventListener('load', () => loadThumbnail(image), { once: true });
-            image.addEventListener('error', handleLoadError, { once: true });
-            image.src = imageLoadUrl;
-        }
+        loadThumbnail(loadedImage);
 
         function finishLoad() {
             if (pendingGalleryImages.get(imageName) !== load) {
@@ -2606,11 +2380,6 @@ const photoBooth = (function () {
             }
             pendingGalleryImages.delete(imageName);
             return true;
-        }
-
-        function handleLoadError() {
-            finishLoad();
-            onComplete?.(null);
         }
 
         function loadThumbnail(image) {
@@ -2621,13 +2390,12 @@ const photoBooth = (function () {
 
             const thumbnail = new Image();
             thumbnail.addEventListener('load', () => appendGalleryImage(image, thumbnail), { once: true });
-            thumbnail.addEventListener('error', handleLoadError, { once: true });
+            thumbnail.addEventListener('error', finishLoad, { once: true });
             thumbnail.src = thumbUrl;
         }
 
         function appendGalleryImage(image, thumbnail) {
             if (!finishLoad()) {
-                onComplete?.(null);
                 return;
             }
             let bigSizeW = image.width;
@@ -2665,9 +2433,6 @@ const photoBooth = (function () {
             linkElement.attr('data-pswp-width', bigSizeW);
             linkElement.attr('data-pswp-height', bigSizeH);
             linkElement.attr('href', imageUrl);
-            if (version) {
-                linkElement.attr('data-pswp-src', imageUrl + version);
-            }
             linkElement.attr('data-med', thumbUrl);
             linkElement.attr('data-med-size', thumbnail.width + 'x' + thumbnail.height);
 
@@ -2683,7 +2448,6 @@ const photoBooth = (function () {
             }
 
             galimages.children().not('a').remove();
-            onComplete?.(linkElement[0]);
         }
     };
 
@@ -2694,7 +2458,6 @@ const photoBooth = (function () {
 
         gallery.addClass('gallery--open');
         photoboothTools.refreshGalleryPrintCount();
-        photoboothTools.refreshGalleryAiCount();
 
         startGalleryAutoClose();
 
@@ -2751,7 +2514,6 @@ const photoBooth = (function () {
                 if (data.success) {
                     const msg = data.file + ' ' + photoboothTools.getTranslation('deleted_successfully') + reloadMsg;
                     photoboothTools.console.log('Deleted ' + data.file);
-                    api.sendOutbox();
                     photoboothTools.overlay.showSuccess(msg);
                 } else {
                     photoboothTools.console.log('Error while deleting ' + data.file);
@@ -2854,13 +2616,6 @@ const photoBooth = (function () {
         api.closeGallery();
     });
 
-    $('.mailbtn').on('click touchstart', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        const img = resultPage.attr('data-img');
-        api.showMailForm(img);
-    });
-
     resultPage.on('click', function () {
         if (!filternav.hasClass('sidenav--open')) {
             rotaryController.focusSet(resultPage);
@@ -2920,7 +2675,6 @@ const photoBooth = (function () {
                 $(this).addClass('hidden');
                 if (gallery.hasClass('gallery--open')) {
                     photoboothTools.refreshGalleryPrintCount();
-                    photoboothTools.refreshGalleryAiCount();
                 }
             } else {
                 photoboothTools.overlay.showError(photoboothTools.getTranslation('error'));
@@ -2967,7 +2721,7 @@ const photoBooth = (function () {
             return;
         }
 
-        if (typeof onStandaloneGalleryView === 'undefined' && typeof onCaptureChromaView === 'undefined') {
+        if (typeof onStandaloneGalleryView === 'undefined') {
             if (
                 (config.picture.key && parseInt(config.picture.key, 10) === ev.keyCode) ||
                 (config.collage.key && parseInt(config.collage.key, 10) === ev.keyCode) ||
@@ -3046,7 +2800,6 @@ const photoBooth = (function () {
 
     if (
         typeof onStandaloneGalleryView === 'undefined' &&
-        typeof onCaptureChromaView === 'undefined' &&
         config.collage.enabled &&
         config.collage.allow_selection
     ) {

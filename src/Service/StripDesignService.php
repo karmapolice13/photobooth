@@ -208,7 +208,7 @@ class StripDesignService
      */
     public function isTwoUpSheet(string $photo): bool
     {
-        // AI pictures are named after their strip.
+        // Versions with AI styles named the changed pictures after their strip.
         $photo = (string) preg_replace('/_ai_[a-z0-9-]+(?=\.\w+$)/D', '', $photo);
 
         return ($this->recall($photo)['sheetMode'] ?? null) === self::TWO_UP_SHEET;

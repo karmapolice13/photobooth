@@ -68,9 +68,7 @@
             selfie_mode: false,
             delete: { no_request: false },
             qr: { enabled: false },
-            mail: { enabled: false },
             download: { enabled: false },
-            keying: { enabled: false },
             get_request: {}
         };
         const environment = { publicFolders: { api: '/api', images: '/images', thumbs: '/thumbs' } };
@@ -119,8 +117,7 @@
                 }
             },
             getTranslation: (k) => k,
-            refreshGalleryPrintCount() {},
-            refreshGalleryAiCount() {}
+            refreshGalleryPrintCount() {}
         };
         const photoboothPreview = { startVideo() {}, stopPreview() {} };
         const rotaryController = { focusSet() {} };
@@ -246,86 +243,7 @@
                 fireTimer(findTimersByMs(10000)[0][0]);
                 assert(!galleryEl.classList.contains('gallery--open'), 'Must close once slideshow stops');
 
-                // Case 8: Defer close while sendPic.php fetch is in flight and guard removed modal DOM.
-                timers.clear();
-                let resolveFetch;
-                window.fetch = () =>
-                    new Promise((resolve) => {
-                        resolveFetch = resolve;
-                    });
-                photoBooth.openGallery();
-                photoBooth.showMailForm('test.jpg');
-                const recipient = document.querySelector('#send-mail-recipient');
-                recipient.value = 'test@example.com';
-                const form = document.querySelector('#send-mail-form');
-                form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-                fireTimer(findTimersByMs(10000)[0][0]);
-                assert(galleryEl.classList.contains('gallery--open'), 'Must stay open while mail send is in flight');
-                assert(findTimersByMs(10000).length === 1, 'Must reschedule auto-close while mail send is in flight');
-                // Simulate modal removal before fetch resolves (must not throw).
-                photoboothTools.modal.close();
-                resolveFetch({ json: async () => ({ success: true, saved: false }) });
-                await new Promise((r) => origSetTimeout(r, 0));
-                fireTimer(findTimersByMs(10000)[0][0]);
-                assert(!galleryEl.classList.contains('gallery--open'), 'Must close after mail send finishes');
-
-                // Case 9: Overlapping mail requests keep busy guard active and isolate modal B DOM.
-                timers.clear();
-                const resolvers = [];
-                window.fetch = () =>
-                    new Promise((resolve) => {
-                        resolvers.push(resolve);
-                    });
-                photoBooth.openGallery();
-
-                photoBooth.showMailForm('a.jpg');
-                const recipientA = document.querySelector('#send-mail-recipient');
-                recipientA.value = 'a@example.com';
-                document
-                    .querySelector('#send-mail-form')
-                    .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-                photoboothTools.modal.close();
-
-                photoBooth.showMailForm('b.jpg');
-                const recipientB = document.querySelector('#send-mail-recipient');
-                const submitB = document.querySelector('#send-mail-submit');
-                recipientB.value = 'b@example.com';
-                document
-                    .querySelector('#send-mail-form')
-                    .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-                const messageB = document.querySelector('#send-mail-message');
-
-                assert(resolvers.length === 2, 'Expected two overlapping mail fetch calls');
-                assert(submitB.disabled === true, 'Modal B submit button must be disabled while B is in flight');
-
-                // Resolve request A before B finishes.
-                resolvers[0]({ json: async () => ({ success: true, saved: false }) });
-                await new Promise((r) => origSetTimeout(r, 0));
-
-                fireTimer(findTimersByMs(10000)[0][0]);
-                assert(
-                    galleryEl.classList.contains('gallery--open'),
-                    'Must stay open while request B is still in flight after A resolves'
-                );
-                assert(
-                    recipientB.value === 'b@example.com',
-                    'Request A response must not clear modal B recipient input'
-                );
-                assert(messageB.textContent === '', 'Request A response must not overwrite modal B message');
-                assert(submitB.disabled === true, 'Request A response must not re-enable modal B submit button');
-
-                // Now resolve request B.
-                resolvers[1]({ json: async () => ({ success: true, saved: true }) });
-                await new Promise((r) => origSetTimeout(r, 0));
-
-                assert(recipientB.value === '', 'Request B response must clear modal B recipient input');
-                assert(messageB.classList.contains('text-success'), 'Request B response must update modal B message');
-                assert(submitB.disabled === false, 'Request B response must re-enable modal B submit button');
-
-                fireTimer(findTimersByMs(10000)[0][0]);
-                assert(!galleryEl.classList.contains('gallery--open'), 'Must close after request B finishes');
-
-                result.textContent = 'PASS: all 9 gallery auto-close checks passed';
+                result.textContent = 'PASS: all 7 gallery auto-close checks passed';
             } catch (error) {
                 result.textContent = 'FAIL: ' + error.message;
                 throw error;

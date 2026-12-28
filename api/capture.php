@@ -90,9 +90,6 @@ try {
                 $captureHandler->collageNumber = intval($number);
                 $captureHandler->collageLimit = $config['collage']['limit'];
                 break;
-            case 'chroma':
-                $captureHandler->style = 'chroma';
-                break;
             case 'custom':
                 $captureHandler->style = 'image';
                 break;

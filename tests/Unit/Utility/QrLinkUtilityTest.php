@@ -32,7 +32,8 @@ final class QrLinkUtilityTest extends TestCase
     {
         return [
             'qr' => ['url' => $url, 'address' => $address, 'append_filename' => $append],
-            'ftp' => ['enabled' => false, 'useForQr' => false],
+            // Earlier versions could link to an online gallery
+            'ftp' => ['enabled' => true, 'useForQr' => true, 'website' => 'https://gallery.example'],
         ];
     }
 

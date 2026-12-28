@@ -15,7 +15,6 @@ final class FrontendConfiguration
     private const PUBLIC_SECTIONS = [
         'background',
         'button',
-        'chromaCapture',
         'collage',
         'colors',
         'custom',
@@ -28,7 +27,6 @@ final class FrontendConfiguration
         'gallery',
         'get_request',
         'icons',
-        'keying',
         'logo',
         'picture',
         'preview',
@@ -47,12 +45,9 @@ final class FrontendConfiguration
     ];
 
     private const PUBLIC_SETTINGS = [
-        'ai' => ['enabled', 'gallery_button'],
-        'mail' => ['enabled', 'send_all_later', 'virtualKeyboard', 'keyboardLayout'],
         'print' => [
             'from_result',
             'from_gallery',
-            'from_chromakeying',
             'auto',
             'auto_delay',
             'time',

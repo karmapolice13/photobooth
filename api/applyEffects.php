@@ -6,7 +6,6 @@ require_once '../lib/boot.php';
 
 use Photobooth\Image;
 use Photobooth\Collage;
-use Photobooth\Rembg;
 use Photobooth\Enum\FolderEnum;
 use Photobooth\Enum\ImageFilterEnum;
 use Photobooth\Processor\ImageProcessor;
@@ -14,8 +13,6 @@ use Photobooth\Service\CaptureResultService;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
-use Photobooth\Service\OutboxService;
-use Photobooth\Service\RemoteStorageService;
 use Photobooth\Service\StripDesignService;
 use Photobooth\Utility\FileLock;
 use Photobooth\Utility\ImageUtility;
@@ -45,7 +42,7 @@ try {
         throw new \Exception('Invalid file name provided');
     }
 
-    if (!isset($_POST['style']) || !in_array($_POST['style'], ['photo', 'collage', 'custom', 'chroma'])) {
+    if (!isset($_POST['style']) || !in_array($_POST['style'], ['photo', 'collage', 'custom'])) {
         throw new \Exception('Invalid or missing style parameter');
     }
 
@@ -87,7 +84,6 @@ try {
 
 $vars['isCollage'] = $_POST['style'] === 'collage';
 $vars['editSingleCollage'] = false;
-$vars['isChroma'] = $_POST['style'] === 'chroma';
 
 $vars['srcImages'] = [];
 $vars['srcImages'][] = $vars['fileName'];
@@ -108,8 +104,7 @@ if ($vars['isCollage']) {
 $canProcess = array_filter($sources, is_file(...)) === $sources;
 $repeatedResult = $captureResults->findProcessed($requestedFile, $processRequest, (float) $_SERVER['REQUEST_TIME_FLOAT'], $canProcess);
 if ($repeatedResult !== null) {
-    $folder = $vars['isChroma'] ? FolderEnum::KEYING : FolderEnum::IMAGES;
-    if (is_file($folder->absolute() . DIRECTORY_SEPARATOR . $vars['fileName'])) {
+    if (is_file(FolderEnum::IMAGES->absolute() . DIRECTORY_SEPARATOR . $vars['fileName'])) {
         $logger->debug('Repeated request, returning the first result.', $repeatedResult);
         echo json_encode($repeatedResult);
         exit();
@@ -157,7 +152,6 @@ try {
     foreach ($vars['srcImages'] as $vars['singleImageFile']) {
         $imageHandler->imageModified = false;
         $vars['resultFile'] = FolderEnum::IMAGES->absolute() . DIRECTORY_SEPARATOR . $vars['singleImageFile'];
-        $vars['keyingFile'] = FolderEnum::KEYING->absolute() . DIRECTORY_SEPARATOR . $vars['singleImageFile'];
         $vars['tmpFile'] = FolderEnum::TEMP->absolute() . DIRECTORY_SEPARATOR . $vars['singleImageFile'];
         $vars['thumbFile'] = FolderEnum::THUMBS->absolute() . DIRECTORY_SEPARATOR . $vars['singleImageFile'];
 
@@ -174,84 +168,79 @@ try {
         if ($processor !== null && method_exists($processor, 'preImageProcessing')) {
             [$imageHandler, $vars, $config, $imageResource] = $processor->preImageProcessing($imageHandler, $vars, $config, $imageResource);
         }
-        if (!$vars['isChroma']) {
-            if ($vars['isCollage'] && $vars['fileName'] != $vars['singleImageFile']) {
-                $vars['editSingleCollage'] = true;
-                $imageHandler->framePath = PathUtility::getPublicPath($config['collage']['take_frame'] === 'always' ? $config['collage']['frame'] : $config['picture']['frame']);
-            } else {
-                $vars['editSingleCollage'] = false;
-                $imageHandler->framePath = PathUtility::getPublicPath($config['picture']['frame']);
-            }
+        if ($vars['isCollage'] && $vars['fileName'] != $vars['singleImageFile']) {
+            $vars['editSingleCollage'] = true;
+            $imageHandler->framePath = PathUtility::getPublicPath($config['collage']['take_frame'] === 'always' ? $config['collage']['frame'] : $config['picture']['frame']);
+        } else {
+            $vars['editSingleCollage'] = false;
+            $imageHandler->framePath = PathUtility::getPublicPath($config['picture']['frame']);
+        }
 
-            if (!$vars['isCollage'] || $vars['editSingleCollage']) {
-                [$imageResource, $originalWidth] = $imageHandler->resizeForPhotoEffects($imageResource, $vars['imageFilter'], $config['rembg']['enabled'], (int) ($config['filters']['process_size'] ?? 0));
+        if (!$vars['isCollage'] || $vars['editSingleCollage']) {
+            [$imageResource, $originalWidth] = $imageHandler->resizeForPhotoEffects($imageResource, $vars['imageFilter'], (int) ($config['filters']['process_size'] ?? 0));
 
-                // apply filter (optionally downscale first for performance)
-                if ($vars['imageFilter'] !== null && $vars['imageFilter'] !== ImageFilterEnum::PLAIN) {
-                    try {
-                        ImageUtility::applyFilter($vars['imageFilter'], $imageResource);
-                        $imageHandler->imageModified = true;
-                    } catch (\Exception $e) {
-                        throw new \Exception('Error applying image filter.');
-                    }
-
-                }
-
-                if ($config['picture']['flip'] !== 'off') {
-                    try {
-                        if ($config['picture']['flip'] === 'flip-horizontal') {
-                            imageflip($imageResource, IMG_FLIP_HORIZONTAL);
-                        } elseif ($config['picture']['flip'] === 'flip-vertical') {
-                            imageflip($imageResource, IMG_FLIP_VERTICAL);
-                        } elseif ($config['picture']['flip'] === 'flip-both') {
-                            imageflip($imageResource, IMG_FLIP_BOTH);
-                        }
-                        $imageHandler->imageModified = true;
-                    } catch (\Exception $e) {
-                        throw new \Exception('Error flipping image.');
-                    }
-                }
-
-                if ((int)$config['picture']['rotation'] !== 0) {
-                    $imageResource = $imageHandler->rotateResizeImage(
-                        image: $imageResource,
-                        degrees: (int)$config['picture']['rotation'],
-                    );
-                    if (!$imageResource instanceof \GdImage) {
-                        throw new \Exception('Error resizing resource.');
-                    }
-                }
-
-                // Apply rembg
-                [$imageHandler, $imageResource] = Rembg::process($imageHandler, $vars, $config['rembg'], $imageResource);
-
-                if ($config['picture']['polaroid_effect']) {
-                    $imageHandler->polaroidRotation = $config['picture']['polaroid_rotation'];
-                    $imageResource = $imageHandler->effectPolaroid($imageResource);
-                    if (!$imageResource instanceof \GdImage) {
-                        throw new \Exception('Error applying polaroid effect.');
-                    }
-                }
-
-                if (($config['picture']['take_frame'] && !$vars['isCollage']) || ($vars['editSingleCollage'] && ($config['collage']['take_frame'] === 'always' || $config['picture']['take_frame']))) {
-                    if (!$vars['isCollage'] || $config['collage']['take_frame'] !== 'always') {
-                        $imageHandler->frameExtend = $config['picture']['extend_by_frame'];
-                        if ($config['picture']['extend_by_frame']) {
-                            $imageHandler->frameExtendLeft = $config['picture']['frame_left_percentage'];
-                            $imageHandler->frameExtendRight = $config['picture']['frame_right_percentage'];
-                            $imageHandler->frameExtendBottom = $config['picture']['frame_bottom_percentage'];
-                            $imageHandler->frameExtendTop = $config['picture']['frame_top_percentage'];
-                        }
-                    } else {
-                        $imageHandler->frameExtend = false;
-                    }
-                    $imageResource = $imageHandler->applyFrame($imageResource);
-                    if (!$imageResource instanceof \GdImage) {
-                        throw new \Exception('Error applying frame to image resource.');
-                    }
+            // apply filter (optionally downscale first for performance)
+            if ($vars['imageFilter'] !== null && $vars['imageFilter'] !== ImageFilterEnum::PLAIN) {
+                try {
+                    ImageUtility::applyFilter($vars['imageFilter'], $imageResource);
+                    $imageHandler->imageModified = true;
+                } catch (\Exception $e) {
+                    throw new \Exception('Error applying image filter.');
                 }
 
             }
+
+            if ($config['picture']['flip'] !== 'off') {
+                try {
+                    if ($config['picture']['flip'] === 'flip-horizontal') {
+                        imageflip($imageResource, IMG_FLIP_HORIZONTAL);
+                    } elseif ($config['picture']['flip'] === 'flip-vertical') {
+                        imageflip($imageResource, IMG_FLIP_VERTICAL);
+                    } elseif ($config['picture']['flip'] === 'flip-both') {
+                        imageflip($imageResource, IMG_FLIP_BOTH);
+                    }
+                    $imageHandler->imageModified = true;
+                } catch (\Exception $e) {
+                    throw new \Exception('Error flipping image.');
+                }
+            }
+
+            if ((int)$config['picture']['rotation'] !== 0) {
+                $imageResource = $imageHandler->rotateResizeImage(
+                    image: $imageResource,
+                    degrees: (int)$config['picture']['rotation'],
+                );
+                if (!$imageResource instanceof \GdImage) {
+                    throw new \Exception('Error resizing resource.');
+                }
+            }
+
+            if ($config['picture']['polaroid_effect']) {
+                $imageHandler->polaroidRotation = $config['picture']['polaroid_rotation'];
+                $imageResource = $imageHandler->effectPolaroid($imageResource);
+                if (!$imageResource instanceof \GdImage) {
+                    throw new \Exception('Error applying polaroid effect.');
+                }
+            }
+
+            if (($config['picture']['take_frame'] && !$vars['isCollage']) || ($vars['editSingleCollage'] && ($config['collage']['take_frame'] === 'always' || $config['picture']['take_frame']))) {
+                if (!$vars['isCollage'] || $config['collage']['take_frame'] !== 'always') {
+                    $imageHandler->frameExtend = $config['picture']['extend_by_frame'];
+                    if ($config['picture']['extend_by_frame']) {
+                        $imageHandler->frameExtendLeft = $config['picture']['frame_left_percentage'];
+                        $imageHandler->frameExtendRight = $config['picture']['frame_right_percentage'];
+                        $imageHandler->frameExtendBottom = $config['picture']['frame_bottom_percentage'];
+                        $imageHandler->frameExtendTop = $config['picture']['frame_top_percentage'];
+                    }
+                } else {
+                    $imageHandler->frameExtend = false;
+                }
+                $imageResource = $imageHandler->applyFrame($imageResource);
+                if (!$imageResource instanceof \GdImage) {
+                    throw new \Exception('Error applying frame to image resource.');
+                }
+            }
+
         }
 
         if ($processor !== null && method_exists($processor, 'postImageProcessing')) {
@@ -260,24 +249,7 @@ try {
 
         // Resizing the copies below must not count as a change of the photo.
         $isModified = $imageHandler->imageModified;
-        if ($config['keying']['enabled'] || $vars['isChroma']) {
-            $chroma_size = intval(substr($config['keying']['size'], 0, -2));
-            $chromaCopyResource = $imageHandler->resizeImage($imageResource, $chroma_size);
-            if ($chromaCopyResource instanceof \GdImage) {
-                $imageHandler->jpegQuality = $config['jpeg_quality']['chroma'];
-                if (!$imageHandler->saveJpeg($chromaCopyResource, $vars['keyingFile'])) {
-                    $imageHandler->addErrorData('Warning: Failed to save chroma image copy.');
-                }
-            } else {
-                $imageHandler->addErrorData('Warning: Failed to resize chroma resource.');
-            }
-            if ($chromaCopyResource instanceof \GdImage) {
-                unset($chromaCopyResource);
-            }
-        }
-        $imageHandler->imageModified = $isModified;
-
-        if ($config['textonpicture']['enabled'] && (!$vars['isCollage'] && !$vars['isChroma'] || $vars['editSingleCollage'])) {
+        if ($config['textonpicture']['enabled'] && (!$vars['isCollage'] || $vars['editSingleCollage'])) {
             $scale = isset($originalWidth) ? imagesx($imageResource) / $originalWidth : 1.0;
             $imageResource = $imageHandler->applyPhotoText($imageResource, $config['textonpicture'], $scale);
             if (!$imageResource instanceof \GdImage) {
@@ -344,19 +316,7 @@ try {
 
         // insert into database
         if ($config['database']['enabled']) {
-            if (($vars['isChroma'] && $config['keying']['show_all'] === true) || !$vars['isChroma']) {
-                $database->appendContentToDB($vars['singleImageFile']);
-            }
-        }
-
-        // Store images on remote storage
-        if ($config['ftp']['enabled']) {
-            if ($vars['isChroma'] && $config['keying']['show_all'] === false) {
-                // The local copy is removed below, so this one cannot wait in the outbox.
-                RemoteStorageService::getInstance()->uploadPhoto($vars['singleImageFile'], $vars['resultFile'], $vars['thumbFile']);
-            } else {
-                OutboxService::getInstance()->addUpload($vars['singleImageFile']);
-            }
+            $database->appendContentToDB($vars['singleImageFile']);
         }
 
         // Change permissions
@@ -365,22 +325,10 @@ try {
             $imageHandler->addErrorData('Warning: Failed to change picture permissions.');
         }
 
-        $aiKeepTmp = !empty($config['ai']['enabled']) && (
-            ($vars['isCollage'] && !empty($config['ai']['enable_collage']))
-            || (!$vars['isCollage'] && !$vars['isChroma'] && (!array_key_exists('enable_picture', $config['ai']) || !empty($config['ai']['enable_picture'])))
-        );
-        if (!$config['picture']['keep_original'] && !$aiKeepTmp) {
+        if (!$config['picture']['keep_original']) {
             $processedFiles[] = $vars['tmpFile'];
         }
 
-        if ($_POST['style'] === 'chroma' && $config['keying']['show_all'] === false) {
-            if (!unlink($vars['resultFile'])) {
-                $imageHandler->addErrorData('Warning: Failed to remove photo.');
-            }
-            if (!unlink($vars['thumbFile'])) {
-                $imageHandler->addErrorData('Warning: Failed to remove thumbnail.');
-            }
-        }
     }
 
     // Only now, so a collage can be made again if one of its photos could not be saved
