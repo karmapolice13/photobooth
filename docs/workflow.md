@@ -469,6 +469,76 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 - **Unchanged:** the names of the settings in the files, saved values, `api/admin.php`, saving, resetting, themes, the views (Basic, Advanced, Expert), and the logo.
 - Touch targets have at least 44 x 44 px, everything can be reached with the keyboard, and texts keep their contrast.
 
+## Contract: event mode
+
+**Next, for 1.5.0.** Staff start an event with one tap and end it with one tap. The [plan](roadmap-phases.md#event-mode) has the reasons.
+
+### Data
+
+`private/events/<id>/event.json`, so backups include it and updates keep it. The ID is random (8 hex characters). It is part of file names and online addresses, so it never holds the names of the hosts.
+
+| Field | Values |
+| --- | --- |
+| `version` | `1` |
+| `name` | 1 to 60 characters. Staff and the USB folder see it, guests never do |
+| `kind` | `wedding`, `baptism`, `birthday`, `other` |
+| `date` | `YYYY-MM-DD` |
+| `designs` | IDs of strip designs, at least one. Their season dates do not count during the event |
+| `screen` | `off` or one look, own screens too. Never `auto` |
+| `animations` | The values of the [animation menu](#contract-animation-menu), or empty for those of the shop |
+| `print_limit`, `guest_limit` | 0 to 9999 sheets, 0 has no limit |
+| `start_page` | The first four [start page switches](#contract-start-page-switches). Strip or single photo stays on |
+| `download` | QR download on or off. On needs a working connection test in the shop setup |
+| `host_line` | Text on the start page, up to 120 characters. Empty shows nothing |
+
+`private/events/running.json` holds the ID of the running event and when it began. It survives a restart and an update. If this file or the event is missing or damaged, the booth runs with the shop setup, and the admin panel says so.
+
+### Settings
+
+- The values of the event are laid over the shop settings when a page or an endpoint reads them. `config/my.config.inc.php` never changes through an event.
+- **Everything that saves settings reads and writes the shop settings without the event.** This includes the admin panel, **Strip Designs**, **Booth Screens**, and **QR Download**. While an event runs, these pages say that changes count for the shop.
+- Only the fields above can differ. Camera, printer, alignment, login, and all other settings are always those of the shop.
+- A change of the running event counts from the next visit, never in the middle of one.
+
+### Start and end
+
+- Only with the admin login, and only by hand. The staff panel shows the running event but cannot start or end it.
+- Not possible during a visit, a print, or an update. Staff see why, and can try again.
+- An unfinished strip is ended first. The booth reloads its start page by itself.
+- Before the start, the page shows what guests will see, and names every problem: a design that is missing or broken, a screen that is missing, or another date. A missing design blocks the start if no other is left. Another date only asks.
+- An event can be started again, for example after it was ended by mistake. Its photos and counts go on.
+- The running event cannot be deleted.
+
+### Photos and counts
+
+- Each event has its own photo list, `event-<id>`, and its photos start with this name. The list of a photo follows from its file name, never from the event that runs when the request arrives. So a late request can't put it in the wrong list.
+- Gallery, screensaver, slideshow, last strips of the staff panel, and strips to continue show only photos of the running event, and in the shop only those of the shop. This holds without a photo list (`database.enabled` off), too.
+- Links to a photo and QR codes that were already given out keep working.
+- **Limits:** prints of the event have their own counter and lock. The shop's counter and lock are as before when it ends.
+- **Counts:** strips, printed sheets, and retakes of the event as a whole, from its first start, also past midnight. Daily summary and paper counter go on as before.
+- Waiting uploads are sent after the event ended, too, and also when the next event has the download off.
+
+### Keeping and deleting
+
+- Photos of an event stay until staff delete them. The [photo cleanup](#contract-photo-cleanup) leaves them alone. After 30 days, **Events** reminds staff.
+- **Delete photos** says how many there are, and if they were copied to a USB stick. It asks once more if they were not.
+- Counts stay when the photos are deleted. An event can only be deleted when it has no photos.
+- Strips online keep their own number of days.
+
+## Contract: USB copy for the host
+
+**Next, for 1.5.0.** For Windows, without extra programs or internet, and only with the admin login.
+
+- Staff choose the event, the stick, and **Strips**, **Single photos**, or both. The page names each stick with its letter, name, and free space. Only USB drives are offered, never the disk of the booth or a network drive. The server checks that again for every step.
+- **Folder:** `<date> <name>` with `Strips` and `Photos` in it. Characters that Windows does not allow are replaced. Print sheets, thumbnails, and temporary files are not copied.
+- **It only adds.** Nothing on the stick is changed or deleted. A file with the same name and content is skipped. With other content, the new file gets a number.
+- The free space is checked first. FAT32, exFAT, and NTFS work.
+- Each file is copied under a temporary name, read back and compared, and then renamed. A file with its final name is always complete.
+- In small steps, so a visit or a print never waits. It stops for them and goes on by itself.
+- If the stick is pulled out or full, the page says so. The next copy goes on with the missing files.
+- At the end, the page says how many files are on the stick, and that it can be removed only after **Eject** in Windows.
+- The event remembers when it was copied and what. New photos after that count as not copied.
+
 ## Contract: design files
 
 **Built for 1.3.0.** The [plan](roadmap-phases.md#designs-and-screens-as-files) has the reasons.
