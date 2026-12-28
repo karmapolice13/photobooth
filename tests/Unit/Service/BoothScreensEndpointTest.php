@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Photobooth\Tests\Unit\Service;
 
 use Photobooth\Utility\DesignPackage;
+use Photobooth\Utility\MotionUtility;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -149,10 +150,22 @@ final class BoothScreensEndpointTest extends TestCase
         self::assertSame([200, false, 'summer-c'], [$status, $state['animations'], $state['season']]);
         self::assertFalse($this->readConfig()['ui']['animations']);
 
+        // The animation menu: one moment, or a set for all
+        self::assertSame(MotionUtility::SETS['calm'], $state['motion']);
+        foreach ([['motion_start', 'spin'], ['motion_start', 'snow'], ['motion_other', 'fade'], ['motion_', 'fade'], ['motion_set', 'loud'], ['motion_set', '']] as [$name, $value]) {
+            self::assertSame(400, $this->choose($name, $value)[0], $name . ' ' . $value);
+        }
+        [$status, $state] = $this->choose('motion_scene', 'petals');
+        self::assertSame([200, ['scene' => 'petals'] + MotionUtility::SETS['calm'], false, 'summer-c'], [$status, array_replace(['scene' => ''], $state['motion']), $state['animations'], $state['season']]);
+        [$status, $state] = $this->choose('motion_set', 'playful');
+        self::assertSame([200, MotionUtility::SETS['playful']], [$status, $state['motion']]);
+        self::assertSame('confetti', $this->readConfig()['ui']['motion_scene']);
+
         // The booth asks for it, without a login.
         $this->cookie = '';
         [$status, $menu] = $this->send('stripMenu.php');
         self::assertSame([200, 'summer-c', false], [$status, $menu['season']['look'], $menu['animations']]);
+        self::assertSame(MotionUtility::SETS['playful'], $menu['motion']);
         self::assertStringContainsString('season-summer-c.css', $menu['season']['stylesheet']);
     }
 
@@ -232,6 +245,7 @@ final class BoothScreensEndpointTest extends TestCase
         $this->choose('season', 'summer-c');
         $this->choose('season_halloween', 'halloween-c');
         $this->choose('animations', 'off');
+        $this->choose('motion_strip', 'develop');
         $revision = (string) hash_file('sha256', $this->root . '/config/my.config.inc.php');
         [$status, $answer] = $this->send('admin.php', [
             'type' => 'config',
@@ -243,6 +257,6 @@ final class BoothScreensEndpointTest extends TestCase
         ]);
         self::assertSame([200, 'success'], [$status, $answer['status'] ?? null], (string) json_encode($answer));
         $ui = $this->readConfig()['ui'];
-        self::assertSame(['modern', 'summer-c', 'halloween-c', false], [$ui['style'], $ui['season'], $ui['season_halloween'], $ui['animations']]);
+        self::assertSame(['modern', 'summer-c', 'halloween-c', false, 'develop'], [$ui['style'], $ui['season'], $ui['season_halloween'], $ui['animations'], $ui['motion_strip']]);
     }
 }

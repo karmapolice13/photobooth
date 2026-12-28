@@ -12,6 +12,7 @@ use Photobooth\Service\LanguageService;
 use Photobooth\Service\ScreenDesignService;
 use Photobooth\Service\SeasonLookService;
 use Photobooth\Utility\DesignPackage;
+use Photobooth\Utility\MotionUtility;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\StripTemplateUtility;
 
@@ -33,6 +34,11 @@ $settings = [
     'menuLabel' => $languageService->translate('strip_design_title'),
     'printLabel' => $languageService->translate('print'),
     'motions' => ScreenDesignService::MOTIONS,
+    // The animation menu
+    'motionValues' => MotionUtility::VALUES,
+    'motionSets' => MotionUtility::SETS,
+    'shapes' => $assetService->getUrl('resources/img/motion/scenes.svg'),
+    'guests' => $assetService->getUrl('resources/img/motion/guests.svg'),
     'maxLayers' => ScreenDesignService::MAX_LAYERS,
     'minContrast' => ScreenDesignService::MIN_CONTRAST,
     'maxBytes' => $getLimit(StripTemplateUtility::MAX_FILE_BYTES),
@@ -83,6 +89,7 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
                     <span class="qr-switch__value" aria-hidden="true"></span>
                 </button>
             </div>
+            <div class="motion-menu" id="screens-motion"></div>
         </section>
 
         <section aria-labelledby="screens-own">
@@ -145,5 +152,6 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
 
 <?php
 include PathUtility::getAbsolutePath('admin/components/footer.scripts.php');
+echo '<script src="' . $assetService->getUrl('resources/js/admin/motion-menu.js') . '"></script>';
 echo '<script src="' . $assetService->getUrl('resources/js/admin/screens.js') . '"></script>';
 include PathUtility::getAbsolutePath('admin/components/footer.admin.php');

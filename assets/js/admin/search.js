@@ -63,6 +63,10 @@ const ADMIN_SEARCH_WORDS = [
         'camera webcam mirror live dslr',
         ['preview:preview_mode', 'preview:preview_flip', 'pictures:picture_flip', 'commands:take_picture_cmd']
     ],
+    [
+        'animation animations effect motion move countdown flash confetti stars bubbles hearts petals bounce glow',
+        ['page/screens']
+    ],
     ['shutter animation circle flash', ['userinterface:ui_shutter_animation', 'userinterface:ui_shutter_cheese_img']],
     ['sound music voice mute volume noise audio', ['sound:sound_enabled', 'sound:sound_voice']],
     ['language english tagalog filipino translation', ['general:ui_language', 'general:translate']],

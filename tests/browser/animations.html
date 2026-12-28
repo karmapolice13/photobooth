@@ -26,6 +26,17 @@
             <span class="season-art__motif"></span>
             <span class="season-art__words"></span>
         </div>
+        <div class="motion-scene" data-shapes="../../resources/img/motion/scenes.svg" aria-hidden="true">
+            <i
+                ><svg viewBox="0 0 24 24"><use></use></svg
+            ></i>
+            <i
+                ><svg viewBox="0 0 24 24"><use></use></svg
+            ></i>
+            <i
+                ><svg viewBox="0 0 24 24"><use></use></svg
+            ></i>
+        </div>
         <div class="logo"><img src="../../resources/img/brand/logo.png" alt="" /></div>
         <div class="stage-inner">
             <button type="button" class="button button--primary button--start takeCollage">Tap to start</button>
@@ -403,11 +414,182 @@
                 check(root.dataset.animations === 'off' && running().length === 0, 'Everything should stop');
                 photoBooth.season.use(null);
             };
+            // Every choice of the animation menu, as in MotionUtility. The values are the animations that run.
+            const MENU = {
+                start: { fade: 'motion-fade', rise: 'motion-rise', zoom: 'motion-zoom', none: '' },
+                button: {
+                    glow: 'motion-glow',
+                    pulse: 'motion-pulse',
+                    bounce: 'motion-bounce',
+                    shine: 'motion-shine',
+                    none: ''
+                },
+                scene: {
+                    screen: '',
+                    snow: 'scene-fall',
+                    stars: 'scene-twinkle',
+                    confetti: 'scene-tumble',
+                    bubbles: 'scene-fall',
+                    hearts: 'scene-sway',
+                    petals: 'scene-fall',
+                    none: ''
+                },
+                cards: {
+                    rise: 'motion-rise',
+                    fade: 'motion-fade',
+                    slide: 'motion-slide',
+                    flip: 'motion-flip-card',
+                    none: ''
+                },
+                countdown: {
+                    pop: 'motion-pop',
+                    fade: 'motion-fade',
+                    drop: 'motion-drop',
+                    flip: 'motion-flip-number',
+                    none: ''
+                },
+                photo: { flash: 'motion-flash', frame: 'motion-frame', circle: 'motion-circle', none: '' },
+                filmstrip: { glide: 'motion-filmstrip', pop: 'motion-pop', none: '' },
+                strip: { slide: 'motion-strip', develop: 'motion-develop', unroll: 'motion-unroll', none: '' }
+            };
+            const menu = async (hasMotion) => {
+                const isOn = root.dataset.animations === 'on';
+                const still = Object.fromEntries(Object.keys(MENU).map((moment) => [moment, 'none']));
+                const inside = (selector) => running().filter(({ effect }) => effect.target.closest(selector) !== null);
+                const choose = (choices) => {
+                    show('start');
+                    photoBooth.motion.use(isOn, { ...still, ...choices });
+                };
+                const places = {
+                    start: ['start', '.logo'],
+                    button: ['start', '.button--start'],
+                    scene: ['start', '.motion-scene'],
+                    cards: ['designs', '.strip-card'],
+                    countdown: ['loader', '.countdown-number span'],
+                    photo: ['loader', '.shutter'],
+                    filmstrip: ['loader', '.filmstrip__photo'],
+                    strip: ['result', '.stage-result__image']
+                };
+                get('.strip-menu__view').innerHTML = '<button type="button" class="strip-card">Name</button>';
+                for (const [moment, values] of Object.entries(MENU)) {
+                    const [page, selector] = places[moment];
+                    for (const [value, name] of Object.entries(values)) {
+                        const words = moment + ' ' + value;
+                        choose({ [moment]: value });
+                        show('none');
+                        show(page);
+                        let end = null;
+                        const before = performance.now();
+                        if (moment === 'countdown') {
+                            photoBooth.countdown.create();
+                            photoBooth.countdown.showNumber(3);
+                        } else if (moment === 'photo') {
+                            end = photoBooth.shutter.play();
+                        } else if (moment === 'filmstrip') {
+                            photoBooth.filmstrip.show(1);
+                            const photo = document.createElement('span');
+                            photo.className = 'filmstrip__photo filmstrip__photo--arriving';
+                            get('.filmstrip__slot').prepend(photo);
+                        }
+                        await frame();
+                        // The light after a photo only needs the attribute to be missing or on.
+                        const expected =
+                            name !== '' &&
+                            (hasMotion ||
+                                (moment === 'photo' && !isOn && !isReduced && root.dataset.animations !== 'off'));
+                        const found = inside(selector).map(({ animationName }) => animationName);
+                        check(
+                            expected ? found.includes(name) : found.length === 0,
+                            words + ' should play ' + (expected ? name : 'nothing') + ': ' + found
+                        );
+                        checkProperties(words);
+                        check(longest() <= 1500, words + ' should end soon: ' + longest());
+                        if (page === 'start') {
+                            check(isOnTop(start), words + ' should leave the button free');
+                        }
+                        if (moment === 'scene' && expected) {
+                            check(
+                                get('.motion-scene use')
+                                    .getAttribute('href')
+                                    .endsWith('scenes.svg#' + value + '-1'),
+                                words + ' should have its shapes'
+                            );
+                            root.dataset.motion = 'rest';
+                            await frame();
+                            check(!running().some(isEndless), words + ' should rest');
+                            photoBooth.motion.wake();
+                            show('result');
+                            await frame();
+                            check(!running().some(isEndless), words + ' should only move on the start page');
+                        }
+                        if (moment === 'scene') {
+                            check(
+                                (getComputedStyle(get('.motion-scene')).display === 'block') === expected,
+                                words + ' should only be there while it can move'
+                            );
+                        }
+                        if (moment === 'photo') {
+                            await end;
+                            const ms = performance.now() - before;
+                            check(
+                                ms < (expected ? 700 : 100) && !get('.shutter'),
+                                words + ' should not hold the photo: ' + ms
+                            );
+                        }
+                        photoBooth.countdown.destroy();
+                        photoBooth.filmstrip.hide();
+                    }
+                }
+                // The look of the season stays still while another background moves.
+                if (hasMotion) {
+                    choose({ scene: 'petals' });
+                    photoBooth.season.use({
+                        look: 'christmas-c',
+                        stylesheet: '../../resources/css/season-christmas-c.css'
+                    });
+                    while (root.dataset.season !== 'christmas-c') {
+                        await wait(20);
+                    }
+                    await wait(20);
+                    check(
+                        inside('.season-art').length === 0 && inside('.motion-scene').length > 0,
+                        'Only one background should move'
+                    );
+                    check(
+                        getComputedStyle(get('.season-art__move-2')).visibility === 'hidden',
+                        'The snow of the look should make way'
+                    );
+                    photoBooth.motion.use(isOn, { scene: 'screen' });
+                    await frame();
+                    check(
+                        inside('.season-art').length > 0 && inside('.motion-scene').length === 0,
+                        'The look should move again'
+                    );
+                    photoBooth.season.use(null);
+                    // Nothing moves beside a code.
+                    choose({ scene: 'snow' });
+                    const code = document.createElement('div');
+                    code.className = 'start-qr start-qr--top_left';
+                    stage('start').append(code);
+                    const [left, right] = document.querySelectorAll('.motion-scene i');
+                    check(
+                        getComputedStyle(left).display === 'none' && getComputedStyle(right).display !== 'none',
+                        'The side with a code should be free'
+                    );
+                    code.remove();
+                    // Not during a visit
+                    show('designs');
+                    photoBooth.motion.use(isOn, { cards: 'flip' });
+                    check(root.dataset.motionCards === 'none', 'A choice should wait for the start page');
+                }
+                Object.keys(MENU).forEach((moment) => root.removeAttribute('data-motion-' + moment));
+                show('none');
+            };
             try {
                 for (const value of ['on', 'off', null]) {
                     setMotion(value);
                     const hasMotion = value === 'on' && !isReduced;
-                    for (const test of [visit, finished, filmstrip, looks]) {
+                    for (const test of [visit, finished, filmstrip, menu, looks]) {
                         await test(hasMotion).catch((error) => {
                             throw new Error(`${error.message} (animations: ${value})`);
                         });

@@ -12,6 +12,7 @@ use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\ScreenDesignService;
 use Photobooth\Service\SeasonLookService;
+use Photobooth\Utility\MotionUtility;
 
 /*
  * The look of the guest screens and their animations, for the Booth Screens page (admin/screens).
@@ -19,6 +20,8 @@ use Photobooth\Service\SeasonLookService;
  * GET
  * GET  action=download, id, and app ("1" for a look of the app): the design file (ZIP)
  * POST with csrf, name (one of SeasonLookService::SETTINGS), and value: saves one setting
+ * POST with csrf, name (motion_<moment>), and value, both as in MotionUtility: saves one animation
+ * POST with csrf, name=motion_set, and value (one of MotionUtility::SETS): saves the animations of a set
  * POST with csrf, action, and:
  *      picture  file, layer ("1" for a layer): {"picture": {"name", "url"}} for save
  *      package  file: {"package": ...} as ScreenDesignService::readPackage(), for save
@@ -31,7 +34,7 @@ use Photobooth\Service\SeasonLookService;
  * GET, a setting, save, copy, and delete answer with:
  * {"season": "auto", "looks": {"christmas": "christmas-b", ...}, "today": "christmas-b" | "own:party" | "off",
  *  "dates": {"christmas": [{"from": "11-16", "to": "01-06"}], ...}, "isCameraBehind": false,
- *  "animations": true, "own": [own screens as ScreenDesignService::list()], "saved": "party"}
+ *  "animations": true, "motion": {"start": "fade", ...}, "own": [own screens as ScreenDesignService::list()], "saved": "party"}
  * "saved" is the ID after save and copy.
  *
  * Errors have "error" for the log and "reason" for the page: a constant of ScreenDesignException,
@@ -125,6 +128,10 @@ try {
     } elseif ($action === '') {
         $name = $_POST['name'] ?? null;
         $value = $_POST['value'] ?? null;
+        $motions = $name === 'motion_set' && is_string($value) ? MotionUtility::getSetSettings($value) : null;
+        if ($motions === null && is_string($name) && MotionUtility::isValue($name, $value)) {
+            $motions = [$name => $value];
+        }
         $isValue = is_string($name) && is_string($value) && SeasonLookService::isValue($name, $value);
         $id = ScreenDesignService::getOwnId($value);
         if ($isValue && $id !== null) {
@@ -132,10 +139,10 @@ try {
             $screen = $screens->find($id)['screen'] ?? null;
             $isValue = $screen !== null && ($name === 'season' || $name === 'season_' . $screen['season']);
         }
-        if (!$isValue) {
+        if (!$isValue && $motions === null) {
             $fail(400, 'value', 'Unknown look.');
         }
-        $saveSettings([$name => $name === 'animations' ? $value === 'on' : $value]);
+        $saveSettings($motions ?? [$name => $name === 'animations' ? $value === 'on' : $value]);
     } elseif ($action === 'picture') {
         echo json_encode(['picture' => $screens->importPicture($getUpload(), $text('layer') === '1')], JSON_THROW_ON_ERROR);
         exit();

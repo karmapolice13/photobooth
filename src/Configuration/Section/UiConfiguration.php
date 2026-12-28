@@ -4,6 +4,7 @@ namespace Photobooth\Configuration\Section;
 
 use Photobooth\Enum\TimezoneEnum;
 use Photobooth\Service\SeasonLookService;
+use Photobooth\Utility\MotionUtility;
 use Symfony\Component\Config\Definition\Builder\NodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 
@@ -11,7 +12,7 @@ final class UiConfiguration
 {
     public static function getNode(): NodeDefinition
     {
-        return (new TreeBuilder('ui'))->getRootNode()->addDefaultsIfNotSet()
+        $root = (new TreeBuilder('ui'))->getRootNode()->addDefaultsIfNotSet()
             ->ignoreExtraKeys()
             ->children()
                 ->enumNode('language')
@@ -102,6 +103,26 @@ final class UiConfiguration
                         ->end()
                     ->end()
             ->end();
+        foreach (MotionUtility::VALUES as $moment => $values) {
+            $root->append(self::getMotionNode(MotionUtility::PREFIX . $moment, $values[0]));
+        }
+
+        return $root;
+    }
+
+    /**
+     * An animation that is not known, for example from another version, counts as the default.
+     */
+    private static function getMotionNode(string $name, string $default): NodeDefinition
+    {
+        $node = (new TreeBuilder($name, 'scalar'))->getRootNode();
+        $node->defaultValue($default)
+            ->beforeNormalization()
+                ->ifTrue(static fn (mixed $value): bool => !MotionUtility::isValue($name, $value))
+                ->then(static fn (): string => $default)
+                ->end();
+
+        return $node;
     }
 
     /**

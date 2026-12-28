@@ -60,6 +60,11 @@ $brown: #4c371c;
 }
 
 @mixin start-button($background, $color) {
+  // The second color of a moving background, see motion/_choices.scss
+  .motion-scene {
+    --scene-accent: #{$background};
+  }
+
   .button--start {
     @include button($background, $color);
 
@@ -186,6 +191,8 @@ $brown: #4c371c;
   --distance: max(100vh, 56.25vw);
 
   top: calc(-1 * var(--distance));
+  // Another moving background takes its place, see _motion.scss.
+  visibility: var(--season-snow, visible);
   background:
     $near 50% 0 / auto var(--distance) repeat-y,
     $far 50% 0 / auto var(--distance) repeat-y;

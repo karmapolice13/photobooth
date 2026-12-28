@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- Shapes of the moving backgrounds, three for each. Pages show them with <use>, so they take the colors of the screen. -->
+  <defs>
+    <path id="snow-1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.9" d="M12 12L12 22.5M12 17L14.13 18.66M12 17L9.87 18.66M12 19.6L14.13 21.26M12 19.6L9.87 21.26M12 12L2.91 17.25M7.67 14.5L7.29 17.17M7.67 14.5L5.17 13.49M5.42 15.8L5.04 18.47M5.42 15.8L2.91 14.79M12 12L2.91 6.75M7.67 9.5L5.17 10.51M7.67 9.5L7.29 6.83M5.42 8.2L2.91 9.21M5.42 8.2L5.04 5.53M12 12L12 1.5M12 7L9.87 5.34M12 7L14.13 5.34M12 4.4L9.87 2.74M12 4.4L14.13 2.74M12 12L21.09 6.75M16.33 9.5L16.71 6.83M16.33 9.5L18.83 10.51M18.58 8.2L18.96 5.53M18.58 8.2L21.09 9.21M12 12L21.09 17.25M16.33 14.5L18.83 13.49M16.33 14.5L16.71 17.17M18.58 15.8L21.09 14.79M18.58 15.8L18.96 18.47"/>
+    <circle id="snow-2" cx="12" cy="12" r="4" fill="currentColor"/>
+    <path id="snow-3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.1" d="M12 12L12 20M12 16.6L14.05 18.2M12 16.6L9.95 18.2M12 12L5.07 16M8.02 14.3L7.65 16.87M8.02 14.3L5.61 13.33M12 12L5.07 8M8.02 9.7L5.61 10.67M8.02 9.7L7.65 7.13M12 12L12 4M12 7.4L9.95 5.8M12 7.4L14.05 5.8M12 12L18.93 8M15.98 9.7L16.35 7.13M15.98 9.7L18.39 10.67M12 12L18.93 16M15.98 14.3L18.39 13.33M15.98 14.3L16.35 16.87"/>
+    <path id="stars-1" fill="currentColor" d="M12 1C12.8 8.4 15.6 11.2 23 12 15.6 12.8 12.8 15.6 12 23 11.2 15.6 8.4 12.8 1 12 8.4 11.2 11.2 8.4 12 1Z"/>
+    <circle id="stars-2" cx="12" cy="12" r="3.2" style="fill: var(--scene-accent, currentColor)"/>
+    <path id="stars-3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--scene-accent, currentColor)" stroke-width="1" d="M12 3v18M3 12h18M9 9l6 6M15 9l-6 6"/>
+    <rect id="confetti-1" x="9.6" y="2" width="4.8" height="20" rx="1.2" style="fill: var(--scene-accent, currentColor)"/>
+    <circle id="confetti-2" cx="12" cy="12" r="5" fill="currentColor"/>
+    <path id="confetti-3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M7 2.5C14 5.5 14 8 10 11S8.5 17.5 16 21.5"/>
+    <g id="bubbles-1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.8"><circle cx="12" cy="12" r="11"/><path stroke-width="1.1" d="M5 10.2A7.5 7.5 0 0 1 9.6 5"/></g>
+    <circle id="bubbles-2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--scene-accent, currentColor)" stroke-width="1" cx="12" cy="12" r="7"/>
+    <g id="bubbles-3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.9"><circle cx="12" cy="12" r="10.5" fill="currentColor" fill-opacity="0.12"/><path d="M15.5 19A7.8 7.8 0 0 0 19 15.5"/></g>
+    <path id="hearts-1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2" d="M12 20.5C4.6 15.4 2.2 12.2 2.2 8.7 2.2 5.8 4.4 3.8 7 3.8 9.1 3.8 11 5 12 7.1 13 5 14.9 3.8 17 3.8 19.6 3.8 21.8 5.8 21.8 8.7 21.8 12.2 19.4 15.4 12 20.5Z"/>
+    <path id="hearts-2" style="fill: var(--scene-accent, currentColor)" d="M12 20.5C4.6 15.4 2.2 12.2 2.2 8.7 2.2 5.8 4.4 3.8 7 3.8 9.1 3.8 11 5 12 7.1 13 5 14.9 3.8 17 3.8 19.6 3.8 21.8 5.8 21.8 8.7 21.8 12.2 19.4 15.4 12 20.5Z"/>
+    <path id="hearts-3" fill="currentColor" fill-opacity="0.7" d="M12 20.5C4.6 15.4 2.2 12.2 2.2 8.7 2.2 5.8 4.4 3.8 7 3.8 9.1 3.8 11 5 12 7.1 13 5 14.9 3.8 17 3.8 19.6 3.8 21.8 5.8 21.8 8.7 21.8 12.2 19.4 15.4 12 20.5Z"/>
+    <path id="petals-1" fill="currentColor" d="M12 22C5.5 17.5 4 10.5 8.5 2.5 10 4 11 4.6 12.3 5 13.4 4.5 14.6 3.6 15.8 2.5 20 10.5 18.5 17.5 12 22Z"/>
+    <path id="petals-2" style="fill: var(--scene-accent, currentColor)" d="M12 22.5C6.8 16.5 6.8 8.5 12 1.5 17.2 8.5 17.2 16.5 12 22.5Z"/>
+    <path id="petals-3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.1" d="M12 21.5C6 16.5 5.5 9.5 12 2.5 18.5 9.5 18 16.5 12 21.5ZM12 21.5C11.6 16 11.8 12 12 9"/>
+  </defs>
+</svg>

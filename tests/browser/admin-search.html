@@ -173,12 +173,12 @@
                 // Order: name, other words, help
                 let names = type('countdown');
                 check(names.slice(0, 5).join() === 'Countdown before photo 1:,Countdown before the other photos:,Countdown font,Countdown color,Countdown sounds', names.join());
-                check(names.at(-1) === 'Allow strips' && names.length === 6, 'help: ' + names.join());
-                check(list.children[5].textContent.includes('countdown starts'), 'No part of the help text');
+                check(names[5] === 'Booth Screens' && names.at(-1) === 'Allow strips' && names.length === 7, 'help: ' + names.join());
+                check(list.children[6].textContent.includes('countdown starts'), 'No part of the help text');
                 check(list.children[0].children[1].textContent === 'Strips and collages', 'No section');
                 check(menu.hidden && !list.hidden && field.getAttribute('aria-expanded') === 'true', 'The list is closed');
                 await wait(600);
-                check(document.getElementById('admin-search-status').textContent === '6 results', 'The number is not read out');
+                check(document.getElementById('admin-search-status').textContent === '7 results', 'The number is not read out');
 
                 // Common words
                 for (const [word, name] of [
@@ -199,6 +199,9 @@
                     ['canva', 'Strip Designs'],
                     ['snow', 'Booth Screens'],
                     ['own screen', 'Booth Screens'],
+                    ['confetti', 'Booth Screens'],
+                    ['countdown animation', 'Booth Screens'],
+                    ['flash', 'Flash on the screen after each photo'],
                     // Names from before 1.3.0
                     ['shutter animation', 'Flash on the screen after each photo'],
                     ['start screen (title)', 'Start page (title)'],
@@ -208,13 +211,14 @@
                     check(names[0] === name, `${word}: ${names.join()}`);
                 }
                 check(type('strip').includes('Countdown before photo 1:') && type('collage').includes('Countdown before photo 1:'), 'A setting for strips is missing');
+                check(type('flash').includes('Booth Screens'), 'The animation menu has a flash, too');
                 check(!type('copies').includes('Copies for another computer'), 'A setting of another computer is found');
 
                 // Keyboard
                 type('countdown');
                 check(press('ArrowDown') && field.getAttribute('aria-activedescendant') === list.children[0].id, 'Arrow down');
                 press('ArrowUp');
-                check(list.children[5].getAttribute('aria-selected') === 'true', 'Arrow up goes to the last one');
+                check(list.children[6].getAttribute('aria-selected') === 'true', 'Arrow up goes to the last one');
                 press('ArrowDown');
                 press('ArrowDown');
                 check(list.querySelectorAll('[aria-selected="true"]').length === 1, 'More than one is marked');

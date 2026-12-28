@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Photobooth\Service;
 
+use Photobooth\Utility\MotionUtility;
 use Photobooth\Utility\PathUtility;
 
 /**
@@ -120,7 +121,7 @@ class SeasonLookService
      *
      * @param array<string, mixed> $config
      */
-    private static function isCameraBehind(array $config): bool
+    public static function isCameraBehind(array $config): bool
     {
         return !empty($config['preview']['asBackground']) && ($config['preview']['mode'] ?? '') === 'device_cam';
     }
@@ -129,7 +130,7 @@ class SeasonLookService
      * Everything the Booth Screens page shows. api/screens.php describes it.
      *
      * @param array<string, mixed> $config
-     * @return array{season: string, looks: array<string, string>, today: string, dates: \ArrayObject<string, non-empty-list<Season>>, isCameraBehind: bool, animations: bool, own: list<Entry>}
+     * @return array{season: string, looks: array<string, string>, today: string, dates: \ArrayObject<string, non-empty-list<Season>>, isCameraBehind: bool, animations: bool, motion: array<string, string>, own: list<Entry>}
      */
     public function getOverview(array $config): array
     {
@@ -146,6 +147,7 @@ class SeasonLookService
             'dates' => new \ArrayObject($this->getSeasons()),
             'isCameraBehind' => self::isCameraBehind($config),
             'animations' => $config['ui']['animations'] ?? true,
+            'motion' => MotionUtility::getChoices($config),
             'own' => $this->screens->list(),
         ];
     }

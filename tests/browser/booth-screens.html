@@ -65,6 +65,7 @@
                         <span class="qr-switch__value" aria-hidden="true"></span>
                     </button>
                 </div>
+                <div class="motion-menu" id="screens-motion"></div>
             </section>
             <section aria-labelledby="screens-own">
                 <h2 id="screens-own">own</h2>
@@ -305,7 +306,12 @@
             },
             isCameraBehind: false,
             animations: true,
+            motion: { start: 'fade', scene: 'screen', countdown: 'pop' },
             own: []
+        };
+        const sets = {
+            calm: { start: 'fade', scene: 'screen', countdown: 'pop' },
+            playful: { start: 'zoom', scene: 'confetti', countdown: 'drop' }
         };
         const picture = '../../resources/img/seasons/normal/preview.jpg';
         // What is in the uploaded file
@@ -375,7 +381,11 @@
                     return answer(200, { ...server, today: server.season });
                 }
                 posts.push(fields.name + '=' + fields.value);
-                if (fields.name === 'animations') {
+                if (fields.name === 'motion_set') {
+                    server.motion = sets[fields.value];
+                } else if (fields.name.startsWith('motion_')) {
+                    server.motion = { ...server.motion, [fields.name.slice(7)]: fields.value };
+                } else if (fields.name === 'animations') {
                     server.animations = fields.value === 'on';
                 } else if (fields.name === 'season') {
                     server.season = fields.value;
@@ -390,6 +400,7 @@
         };
         // Texts are their keys, with the values behind them.
         const values = [
+            'anim_used',
             'now_title',
             'dates',
             'use_for',
@@ -408,6 +419,14 @@
                 none: null
             },
             motions: ['none', 'sway'],
+            motionValues: {
+                start: ['fade', 'zoom', 'none'],
+                scene: ['screen', 'confetti', 'none'],
+                countdown: ['pop', 'drop', 'none']
+            },
+            motionSets: sets,
+            shapes: '../../resources/img/motion/scenes.svg',
+            guests: '../../resources/img/motion/guests.svg',
             maxLayers: 6,
             minContrast: 4.5,
             maxBytes: 1000,
@@ -417,6 +436,7 @@
             )
         });
     </script>
+    <script src="../../assets/js/admin/motion-menu.js"></script>
     <script src="../../assets/js/admin/screens.js"></script>
     <script>
         $(async function () {
@@ -511,9 +531,77 @@
                         chosen() === 'christmas-a,halloween-a,summer-c',
                     'The switch should turn the animations off'
                 );
+                const menu = byId('motion');
+                check(!menu.querySelector('.qr-note').hidden, 'The menu should say that the animations are off');
                 animations.click();
                 await wait();
                 check(posts.at(-1) === 'animations=on', 'The switch should turn the animations on again');
+                check(menu.querySelector('.qr-note').hidden, 'The menu should not say that the animations are off');
+
+                // The animation menu: one tap saves and plays.
+                menu.querySelector('details').open = true;
+                const option = (moment, value) =>
+                    [...menu.querySelectorAll('.motion-choice')].find((button) =>
+                        button.querySelector(`[data-moment="${moment}"][data-motion-${moment}="${value}"]`)
+                    );
+                const set = (name) =>
+                    [...menu.querySelectorAll('.motion-menu__sets button')].find((button) =>
+                        button.textContent.startsWith('anim_set_' + name)
+                    );
+                const pressed = () =>
+                    [...menu.querySelectorAll('[aria-pressed="true"] .motion-choice__name')]
+                        .map(({ textContent }) => textContent.replace(/^anim_(value_)?/, ''))
+                        .join();
+                const used = () => menu.querySelector('.motion-menu__used').textContent;
+                check(pressed() === 'set_calm,fade,screen,pop', 'The choices should be marked: ' + pressed());
+                option('scene', 'confetti').focus();
+                option('scene', 'confetti').click();
+                check(
+                    option('scene', 'confetti').querySelector('.is-playing') &&
+                        document
+                            .getAnimations()
+                            .some(
+                                ({ animationName, playState }) =>
+                                    animationName === 'scene-tumble' && playState === 'running'
+                            ),
+                    'A tap should play the animation'
+                );
+                await wait();
+                check(
+                    posts.at(-1) === 'motion_scene=confetti' &&
+                        toasts.at(-1) === 'saved' &&
+                        pressed() === 'fade,confetti,pop' &&
+                        used() === 'anim_used anim_set_own',
+                    'A tap should save the animation: ' + pressed() + ' ' + used()
+                );
+                check(document.activeElement === option('scene', 'confetti'), 'The keyboard should stay at the button');
+                const count = posts.length;
+                option('scene', 'confetti').click();
+                await wait();
+                check(posts.length === count, 'The animation in use should only play');
+                set('playful').click();
+                await wait();
+                check(
+                    posts.at(-1) === 'motion_set=playful' && pressed() === 'set_playful,zoom,confetti,drop',
+                    'A set should fill in everything: ' + pressed()
+                );
+
+                // A visit is only a preview until staff use its set.
+                menu.querySelector('.motion-menu__head button').click();
+                const lastButton = () => dialog.querySelector('.qr-dialog__buttons button:last-child');
+                check(dialog.open && lastButton().disabled, 'The visit should begin with the choices in use');
+                dialog.querySelector('[data-set="calm"]').click();
+                check(
+                    dialog.querySelector('.screens-view').dataset.motionStart === 'fade' && posts.length === count + 1,
+                    'Trying a set should not save it'
+                );
+                lastButton().click();
+                await wait();
+                check(posts.at(-1) === 'motion_set=calm' && !dialog.open, 'The set should be used');
+                menu.querySelectorAll('button').forEach((button) => {
+                    const { width, height } = button.getBoundingClientRect();
+                    check(Math.min(width, height) >= 44, button.textContent + ' is too small');
+                });
 
                 // Large
                 card('christmas-c').querySelector('[data-tool="large"]').click();
