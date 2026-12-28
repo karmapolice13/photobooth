@@ -7,7 +7,7 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 | 1 | Guest flow, timing, and print controls | Merged into `dev` |
 | 1b | Desktop folder with icons, and strip designs for guests to choose | Merged into `dev` |
 | 2 | Strip designs page, help buttons, and admin fixes (1.2.0) | Being built |
-| 2b | QR download with mobile data, paper counter, daily summary, date on the strip, and seasonal designs and screens (1.3.0) | Approved, starts after 1.2.0 |
+| 2b | QR download with mobile data, paper counter, daily summary, date on the strip, seasonal designs and screens, and animations (1.3.0) | Approved, starts after 1.2.0 |
 | 2c | Continue after a crash, photo cleanup, and GIF from the strip photos (1.4.0) | Approved, starts after 1.3.0 |
 | 2, later | Start screen options, screen customizer, local event gallery | Planned, needs approval before building |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
@@ -146,6 +146,19 @@ Guests scan one code with their own mobile data. They do not join the shop's Wi-
 - Each design has a version for 3 and one for 4 photos. The owner sees the 3-photo versions before the release.
 - **Seasonal booth screens:** start page, strip menu, capture, review, and result page can wear the same season as the strips, on the same dates. Style is minimal: one motif and one accent color, with today's layout and buttons. Nothing covers the camera picture. Off until staff turn it on. Each season has three looks that match its strips. Staff choose the look, and whether it follows the dates or stays on, in the settings.
 - **Owner:** `print-imaging-hw` for dates and files, `admin-customizer` for the page.
+
+### Animations and transitions
+
+- **Start page:** logo and button fade in, and the button pulses gently.
+- **Between screens:** a short fade.
+- **Strip menu:** the cards rise in one after another, and the chosen card grows slightly.
+- **Countdown:** each number pops in while the ring runs down.
+- **After each photo:** the photo glides into its place in the filmstrip.
+- **Result:** the finished strip slides out from the top.
+- **Seasonal screens:** slow snow for Christmas, twinkling stars for Halloween, and moving waves for Summer. Only on the start page.
+- **Limits:** a change of screens takes about 250 ms and never delays a tap, the countdown, or the capture. Nothing moves over the camera picture except the countdown and the filmstrip. Only `transform` and `opacity` are animated, and nothing keeps running on a hidden page. One setting turns all of it off, and so does the reduced motion setting of Windows.
+- The owner approves a video before the release.
+- **Owner:** `ui-theme-screens`.
 
 ## Phase 2c: recovery, privacy, and GIF (1.4.0)
 
