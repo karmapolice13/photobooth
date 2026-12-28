@@ -58,6 +58,10 @@ const ADMIN_SEARCH_WORDS = [
         ['page/screens', 'userinterface:booth_screens', 'general:theme_manager']
     ],
     ['sales report total money count statistics excel', ['page/summary', 'print:daily_summary', 'print:print_count']],
+    [
+        'delete remove clean cleanup old photos days privacy storage space',
+        ['page/cleanup', 'delete', 'reset:reset_remove_media']
+    ],
     ['retake again repeat redo', ['collage:collage_review', 'collage:collage_review_time']],
     [
         'camera webcam mirror live dslr',

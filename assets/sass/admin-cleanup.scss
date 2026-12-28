@@ -1,0 +1,55 @@
+/* The photo cleanup in the admin panel (admin/cleanup), on top of admin-download.scss */
+.cleanup {
+  &__days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-start;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+
+    .qr-field {
+      flex: 0 1 16rem;
+    }
+
+    input {
+      max-width: 8rem;
+    }
+
+    .qr-button {
+      // Next to the field, below its label
+      @media (min-width: 480px) {
+        margin-top: 1.75rem;
+      }
+    }
+  }
+
+  &__now {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: center;
+    margin-top: 1rem;
+  }
+
+  &__columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: 1rem;
+
+    ul {
+      margin-top: 0.5rem;
+      padding-left: 1.25rem;
+      list-style: disc;
+    }
+
+    li + li {
+      margin-top: 0.375rem;
+    }
+  }
+
+  #cleanup-problem {
+    overflow-wrap: anywhere;
+  }
+}

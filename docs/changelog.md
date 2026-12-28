@@ -13,6 +13,8 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 **Features**
 
+- New page **Photo Cleanup** in the admin panel: the booth deletes the photos of guests with all copies after 1 to 365 days, 30 by default. It is off until you turn it on, and first says how many photos will be deleted and from which days. It works while the start page waits, never during a visit or a print. A wrong clock does not delete photos early: if in doubt, they stay longer. Designs, own pictures, settings, counts, and backups stay. It needs the admin login. See [Photo cleanup](faq/windows-booth.md#photo-cleanup).
+
 ## 1.3.0 (28.12.2026)
 
 **Features**

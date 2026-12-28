@@ -123,6 +123,22 @@ The booth can count the sheets in the printer and warn staff before the paper ru
 - It holds only numbers and the names of designs. The counts stay when photos are deleted, and **Backup Booth** includes them.
 - If a file was damaged, for example by a power cut, the page names the month. The other months are right.
 
+## Photo cleanup
+
+**Photo Cleanup** at the top of the menu in the admin panel deletes the photos of guests by itself after some days. It is off until you turn it on, and it needs the admin login.
+
+1. Enter the number of days, from 1 to 365, and turn on the switch.
+2. The page shows today's date, how many photos will be deleted now, and from which days. Check the date and the number, then agree or choose **Cancel**. The page asks again when you choose fewer days.
+3. The booth deletes a few photos at a time while the start page waits. **Delete now** does it at once after a question.
+
+- Strips, photos, videos, and GIFs go with all copies and their places in the gallery. Designs, screens, your own pictures, settings, counts, and logs stay.
+- Backups stay and can hold photos of guests. Delete old backups yourself.
+- Strips online have their own number of days under **QR Download**. A strip that waits for its upload stays until it is sent or dropped.
+- Photos in use stay for now, for example if they were printed within the last day. A file that Windows holds open is tried again after an hour.
+- If the booth was off for more than two days, or its date jumped, photos stay longer. The page then asks if the date is right. One tap on **The date is right** and the normal question end this.
+- After a backup is copied back, or if the settings were changed in another way, nothing is deleted until you turn it on again on this page. Photos that come back while it is on get the full number of days again.
+- The booth knows photos of guests by their names, for example `20261228_153000.jpg`. Do not keep your own pictures with such names in `data/images`.
+
 ## QR download with mobile data
 
 Guests scan one code on the result page and open their strip with their own mobile data. They do not join your Wi-Fi. The booth uploads each finished strip to a private storage, a Cloudflare R2 bucket in your own account. Photos and prints never wait for it.
@@ -321,6 +337,7 @@ Run it on the real booth with the internet unplugged.
 - [ ] Text is easy to read in the seasonal look you use, also in the light of the shop
 - [ ] Pull the power once. The server, the booth page, the camera, and the printer come back.
 - [ ] Take 50 strips in a row. The booth stays fast.
+- [ ] Before you turn on **Photo Cleanup**, compare the number and the days in its question with your photos. Turn it on, take a strip right away, and check that the booth stays fast and the new strip stays.
 
 ## Sources
 

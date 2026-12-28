@@ -188,6 +188,9 @@ if ($action === 'reset') {
         $newConfig['ui'][MotionUtility::PREFIX . $moment] = $value;
     }
 
+    // Only the Photo Cleanup page may change these, because it asks before photos are deleted.
+    $newConfig['cleanup'] = $config['cleanup'];
+
     $rootPath = PathUtility::getRootPath();
 
     $normalizePath = static function (?string $path) use ($rootPath): ?string {

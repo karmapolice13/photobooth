@@ -1101,16 +1101,40 @@ const photoBooth = (function () {
         photoboothTools.modal.close();
     };
 
-    // The server sends uploads while this request runs, so guests never wait for it.
+    // The server sends uploads and deletes old photos while this request runs, so guests never wait for it.
     api.sendOutbox = function () {
         clearTimeout(outboxTimer);
 
         return photoboothTools
-            .ajaxWithCsrf({ method: 'POST', url: environment.publicFolders.api + '/outbox.php', dataType: 'json' })
+            .ajaxWithCsrf({
+                method: 'POST',
+                url: environment.publicFolders.api + '/outbox.php',
+                data: { waiting: isWaitingForGuest() ? '1' : '0' },
+                dataType: 'json'
+            })
             .always((data) => {
+                const { more = false, deleted = [] } = data?.cleanup ?? {};
+                removeOldPhotos(deleted);
                 clearTimeout(outboxTimer);
-                outboxTimer = setTimeout(api.sendOutbox, data?.pending === 0 ? 5 * 60 * 1000 : 30 * 1000);
+                outboxTimer = setTimeout(api.sendOutbox, data?.pending === 0 && !more ? 5 * 60 * 1000 : 30 * 1000);
             });
+    };
+
+    // The photo cleanup only works during this time.
+    const isWaitingForGuest = () =>
+        startPage.hasClass('stage--active') &&
+        api.stripMenu.isBeforeStrip() &&
+        !gallery.hasClass('gallery--open') &&
+        !document.querySelector('dialog[open]');
+
+    const removeOldPhotos = (names) => {
+        const isOld = (tile) => names.includes(decodeURIComponent(new URL(tile.href).pathname.split('/').pop()));
+        if (names.length > 0) {
+            galimages
+                .children('a')
+                .filter((_, tile) => isOld(tile))
+                .remove();
+        }
     };
 
     api.init = function () {
