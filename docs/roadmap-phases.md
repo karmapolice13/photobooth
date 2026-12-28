@@ -123,6 +123,7 @@ Approved by the owner on 2026-12-28. The contracts go into the [booth workflow](
 - Three designs come with the app: **Christmas**, **Halloween**, and **Summer**. They are new artwork made for this project. The Sulyap Talâ logo is placed as it is, never redrawn or recolored.
 - They are off until staff turn them on. Staff can copy and change them, and an update never overwrites what staff changed.
 - The owner sees and approves the artwork before the release.
+- **Seasonal booth screens:** start page, strip menu, capture, review, and result page can wear the same season as the strips, on the same dates. Style is minimal: one motif and one accent color, with today's layout and buttons. Nothing covers the camera picture. Off until staff turn it on.
 - **Owner:** `print-imaging-hw` for dates and files, `admin-customizer` for the page.
 
 ## Phase 2c: recovery, privacy, and GIF (1.4.0)
