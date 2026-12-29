@@ -45,9 +45,9 @@ It should look like this:
 ```
 
 
-NGINX ignores the `.htaccess` files that Photobooth uses to block internal folders. Add this inside the same `server { }` block, above `location ~ \.php$`. If Photobooth is installed in a subfolder, put the subfolder in front, for example `^/photobooth/(var|config|vendor)/`:
+NGINX ignores the `.htaccess` files that Photobooth uses to block internal folders. Add this inside the same `server { }` block, above `location ~ \.php$`. If Photobooth is installed in a subfolder, put the subfolder in front, for example `^/photobooth/(var|config|vendor|private/events)/`:
 ```
-location ~ ^/(var|config|vendor)/ {
+location ~ ^/(var|config|vendor|private/events)/ {
         deny all;
 }
 ```

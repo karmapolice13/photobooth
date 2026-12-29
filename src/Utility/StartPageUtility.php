@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Photobooth\Utility;
 
+use Photobooth\Service\EventService;
 use Photobooth\Service\LanguageService;
 use Photobooth\Service\SeasonLookService;
 use Photobooth\Service\StaffAccessService;
@@ -54,7 +55,16 @@ final class StartPageUtility
         $isShown = static fn (string $switch): bool => $switch === 'camera' ? SeasonLookService::isCameraBehind($config) : self::isOn($config, $switch);
 
         // The texts of the get ready page come with the page, too.
-        return trim(implode(' ', array_filter(array_keys(self::SWITCHES), $isShown)) . ' ' . ReadyPageUtility::getVersion($config));
+        $version = trim(implode(' ', array_filter(array_keys(self::SWITCHES), $isShown)) . ' ' . ReadyPageUtility::getVersion($config));
+        // So do the words while a photo is taken.
+        $cheese = $config['picture']['cheese_text'] ?? '';
+        if ($cheese !== '') {
+            $version = trim($version . ' cheese-' . substr(hash('sha256', $cheese), 0, 8));
+        }
+        $event = $config[EventService::SECTION]['version'] ?? null;
+
+        // Another event, or none, changes more than the start page, for example the limits and the gallery.
+        return $event === null ? $version : $version . ' event-' . $event;
     }
 
     /**

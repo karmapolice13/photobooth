@@ -66,7 +66,7 @@ const ADMIN_SEARCH_WORDS = [
         ]
     ],
     [
-        'season seasonal christmas halloween summer holiday theme look screen screens background wallpaper animation snow canva own',
+        'season seasonal christmas halloween summer holiday theme look screen screens background wallpaper animation snow canva own random randomize mix',
         ['page/screens', 'userinterface:booth_screens', 'general:theme_manager']
     ],
     [
@@ -94,6 +94,7 @@ const ADMIN_SEARCH_WORDS = [
         'animation animations effect motion move countdown flash confetti stars bubbles hearts petals bounce glow',
         ['page/screens']
     ],
+    ['cheese smile message words text while taking photo', ['pictures:picture_cheese_text', 'video:video_cheese']],
     ['shutter animation circle flash', ['userinterface:ui_shutter_animation', 'userinterface:ui_shutter_cheese_img']],
     ['sound music voice mute volume noise audio', ['sound:sound_enabled', 'sound:sound_voice']],
     ['language english tagalog filipino translation', ['general:ui_language', 'general:translate']],
@@ -122,7 +123,14 @@ const ADMIN_SEARCH_WORDS = [
     ],
     ['gif moving picture animation', ['page/download']],
     ['crash power cut continue unfinished resume', ['collage:collage_resume_minutes']],
-    ['usb stick drive backup', ['synctodrive:synctodrive_enabled', 'synctodrive:synctodrive_target']],
+    [
+        'event events wedding debut baptism christening birthday party celebration host hosts guest limit',
+        ['page/events']
+    ],
+    [
+        'usb stick drive backup copy',
+        ['page/events', 'synctodrive:synctodrive_enabled', 'synctodrive:synctodrive_target']
+    ],
     ['advanced expert basic hidden more', ['general:adminpanel_view']]
 ];
 

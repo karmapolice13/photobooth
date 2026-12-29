@@ -1,3 +1,33 @@
+/* eslint n/no-unsupported-features/node-builtins: "off" */
+
+$(function () {
+    document.querySelectorAll('.adminMenu-toggle').forEach(function (button) {
+        const list = document.getElementById(button.getAttribute('aria-controls'));
+        const storageKey = 'admin.menu.' + list.id;
+        const show = function (isOpen) {
+            button.setAttribute('aria-expanded', String(isOpen));
+            list.hidden = !isOpen;
+        };
+        try {
+            show(window.localStorage.getItem(storageKey) !== 'closed');
+        } catch {
+            // Without storage, the menu starts open.
+        }
+        button.addEventListener('click', function () {
+            const isOpen = list.hidden;
+            show(isOpen);
+            if (isOpen) {
+                list.querySelector('.isActive')?.scrollIntoView({ block: 'nearest' });
+            }
+            try {
+                window.localStorage.setItem(storageKey, isOpen ? 'open' : 'closed');
+            } catch {
+                // It counts until the page is closed.
+            }
+        });
+    });
+});
+
 $(function () {
     const content = document.querySelector('.adminContent');
     if (!content || !document.querySelector('.navItem')) {

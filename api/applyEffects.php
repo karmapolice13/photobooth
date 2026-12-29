@@ -13,12 +13,14 @@ use Photobooth\Service\CaptureResultService;
 use Photobooth\Service\DailySummaryService;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\DownloadService;
+use Photobooth\Service\EventCountService;
 use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\StripDesignService;
 use Photobooth\Service\StripGifService;
 use Photobooth\Service\UnfinishedStripService;
+use Photobooth\Utility\EventList;
 use Photobooth\Utility\FileLock;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\JpegUtility;
@@ -384,6 +386,10 @@ if ($vars['isCollage']) {
     // Once for each strip, also if a filter is chosen later or it has to be made again.
     if (!$captureResults->isDone('strip', $requestedFile) && (new DailySummaryService())->addStrip($stripDesign)) {
         $captureResults->markDone('strip', $requestedFile);
+        $event = EventList::getIdOfFile($requestedFile);
+        if ($event !== null) {
+            (new EventCountService())->addStrip($event, $stripDesign);
+        }
     }
 }
 

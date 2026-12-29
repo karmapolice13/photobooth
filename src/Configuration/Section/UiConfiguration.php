@@ -66,6 +66,7 @@ final class UiConfiguration
                 ->append(self::getSeasonNode('season_christmas'))
                 ->append(self::getSeasonNode('season_halloween'))
                 ->append(self::getSeasonNode('season_summer'))
+                ->booleanNode('season_random')->defaultValue(false)->end()
                 ->integerNode('scale')
                     ->defaultValue(100)
                     ->min(100)

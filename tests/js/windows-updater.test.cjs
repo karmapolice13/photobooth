@@ -320,6 +320,30 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         assert.equal((await show(root)).version, '1.1.0');
     });
 
+    test('takes the newest version from Downloads, not the newest file', async () => {
+        const root = await booth();
+        latest = release('1.0.0');
+        fs.utimesSync(download(root, '1.1.0'), 1e9, 1e9);
+        download(root, '1.0.0');
+        const broken = path.join(root, 'Downloads/photobooth-broken.zip');
+        fs.writeFileSync(broken, 'half a file');
+        fs.utimesSync(broken, 9e8, 9e8);
+        const result = await run(root, 'update', { ...online(), Answers: 'y' });
+        assert.match(result.output, /In your files: 1\.1\.0[^]*Install this file/);
+        assert.equal(result.code, 0, result.output);
+        assert.equal((await show(root)).version, '1.1.0');
+    });
+
+    test('installs a newer version that still has the list of commits of the installed one', async () => {
+        const root = await booth();
+        latest = release('1.0.0');
+        download(root, '1.1.0');
+        fs.writeFileSync(path.join(root, 'Apache24/htdocs/HEAD'), 'commit of 1.1.0');
+        const result = await run(root, 'update', { ...online(), Answers: 'y' });
+        assert.match(result.output, /Install this file/);
+        assert.equal((await show(root)).version, '1.1.0');
+    });
+
     test('puts the old version back when the new one shows an error', async () => {
         for (const [folder, message] of [
             ['page', /The page shows an error[^]*old version is back and works/],

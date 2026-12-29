@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Events page check</title>
+    <link rel="stylesheet" href="../../resources/css/tailwind.admin.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-download.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-screens.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-events.css" />
+    <style>
+        :root {
+            --brand-1: #3d4a00;
+            --brand-2: #efe8d3;
+        }
+        .qr-setup {
+            position: static;
+        }
+    </style>
+    <pre id="result">Running…</pre>
+    <!-- The page of admin/events/index.php. The scripts make everything else. -->
+    <div class="qr-setup events" id="events">
+        <main class="qr-setup__main">
+            <div id="events-usb" hidden></div>
+            <div id="events-list"><p class="qr-card" role="status">events_loading</p></div>
+            <div id="events-form" hidden></div>
+        </main>
+        <dialog class="qr-dialog" id="events-dialog" aria-labelledby="events-dialog-title"></dialog>
+    </div>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const environment = { publicFolders: { api: 'api' } };
+        const csrf = { key: 'csrf', token: 'old' };
+        const toasts = [];
+        const openToast = (message) => toasts.push(message);
+        const photoboothTools = {
+            console: { log() {} },
+            refreshCsrfToken: async () => {
+                csrf.token = 'new';
+
+                return true;
+            }
+        };
+        const TODAY = '2026-12-28';
+        const DEFAULTS = {
+            version: 1,
+            name: '',
+            kind: 'wedding',
+            date: TODAY,
+            designs: [],
+            screen: 'off',
+            animations: {},
+            print_limit: 0,
+            guest_limit: 2,
+            start_page: { strip: true, photo: false, gallery: true, lock: true },
+            download: false,
+            host_line: ''
+        };
+        const NO_PHOTOS = { strips: 0, photos: 0 };
+        const createSummary = (values = {}) => ({
+            strips: 0,
+            sheets: 0,
+            retakes: 0,
+            designs: [],
+            incomplete: false,
+            photos: NO_PHOTOS,
+            copied: null,
+            remind: false,
+            ...values
+        });
+        const createEvent = (id, values = {}) => ({
+            ...DEFAULTS,
+            id,
+            token: 'token-' + id,
+            name: id,
+            designs: ['plain'],
+            reason: null,
+            running: false,
+            started_at: null,
+            ended_at: null,
+            summary: createSummary(),
+            ...values
+        });
+        let events = [];
+        let running = null;
+        let problem = null;
+        let problems = [];
+        let copy = { state: 'none' };
+        let steps = [];
+        let drives = { drives: [], reason: 'none' };
+        // Errors for the next requests of an action
+        const refusals = [];
+        const calls = [];
+        let openSteps = 0;
+        let mostSteps = 0;
+        const slots = [1, 2, 3].map((index) => ({
+            index,
+            x: 40,
+            y: 40 + index * 400,
+            w: 520,
+            h: 390,
+            fit: 'cover',
+            zoom: 1,
+            panX: 0,
+            panY: 0,
+            rotation: 0,
+            flip: 'none'
+        }));
+        const createDesign = (id, isSeasonal = false) => ({
+            id,
+            name: 'Design ' + id,
+            isSeasonal,
+            enabled: false,
+            reason: null,
+            templateUrl: null,
+            data: { canvas: { width: 600, height: 1800 }, slots, renderLayer: 'underlay', shotCount: 3 }
+        });
+        const motion = {
+            start: 'fade',
+            button: 'glow',
+            scene: 'screen',
+            cards: 'rise',
+            countdown: 'pop',
+            photo: 'flash',
+            filmstrip: 'glide',
+            strip: 'slide'
+        };
+        const colors = { background: '#102030', text: '#ffffff', button: '#ffffff', buttonText: '#102030' };
+        const own = {
+            look: 'own:party',
+            name: 'Party',
+            reason: null,
+            data: { colors, logo: 'cream', layers: [] },
+            urls: {}
+        };
+        const drive = { letter: 'E', label: 'HOSTS', free: 8 * 2 ** 30, total: 16 * 2 ** 30, readOnly: false };
+
+        // Behaves like the endpoints of the page
+        window.fetch = async (url, { body }) => {
+            const file = url.replace('api/', '').replace(/\?.*/, '');
+            const sent = { file, ...Object.fromEntries(body ?? []) };
+            calls.push(sent);
+            const json = (answer, status = 200) => new Response(JSON.stringify(answer), { status });
+            const refusal = refusals.findIndex(({ action }) => action === sent.action);
+            if (sent.action && refusal >= 0) {
+                return json({ error: '', ...refusals.splice(refusal, 1)[0].answer }, 409);
+            }
+            if (file === 'strips.php') {
+                return json({ designs: [createDesign('plain'), createDesign('gold'), createDesign('summer-a', true)] });
+            }
+            if (file === 'screens.php') {
+                return json({ own: [own], motion, animations: true });
+            }
+            if (file === 'usbCopy.php') {
+                if (sent.action === 'drives') {
+                    return json(drives);
+                }
+                if (sent.action === 'start') {
+                    copy = {
+                        state: 'copying',
+                        waiting: null,
+                        reason: null,
+                        event: sent.event,
+                        name: events.find(({ id }) => id === sent.event).name,
+                        drive: sent.drive,
+                        label: 'HOSTS',
+                        folder: TODAY + ' Party',
+                        strips: sent.strips === '1',
+                        photos: sent.photos === '1',
+                        files: 10,
+                        copied: 0,
+                        skipped: 0,
+                        missing: 0,
+                        bytes: 1000,
+                        bytesDone: 0,
+                        startedAt: calls.length,
+                        endedAt: null,
+                        remembered: false
+                    };
+                } else if (sent.action === 'step') {
+                    mostSteps = Math.max(mostSteps, ++openSteps);
+                    await new Promise((resolve) => setTimeout(resolve, 20));
+                    openSteps--;
+                    copy = { ...copy, ...steps.shift() };
+                } else if (sent.action === 'cancel') {
+                    copy = { state: 'none' };
+                }
+
+                return json({ copy });
+            }
+            const answer = {};
+            const change = (values) => {
+                events = events.map((event) => (event.id === sent.id ? { ...event, ...values } : event));
+            };
+            if (sent.action === 'problems') {
+                return json({ problems });
+            } else if (sent.action === 'save') {
+                answer.saved = sent.id || 'e' + events.length;
+                const data = JSON.parse(sent.data);
+                if (sent.id) {
+                    change({ ...data, reason: null, token: 'next', summary: createSummary() });
+                } else {
+                    events.push(createEvent(answer.saved, data));
+                }
+            } else if (sent.action === 'copy') {
+                answer.saved = 'copied';
+                events.push(createEvent('copied'));
+            } else if (sent.action === 'delete') {
+                events = events.filter(({ id }) => id !== sent.id);
+            } else if (sent.action === 'start') {
+                running = { id: sent.id, since: 1798460000 };
+                change({ running: true, started_at: running.since });
+            } else if (sent.action === 'end') {
+                events = events.map((event) => ({ ...event, running: false }));
+                running = null;
+                problem = null;
+            } else if (sent.action === 'delete_photos') {
+                const { summary } = events.find(({ id }) => id === sent.id);
+                if (sent.confirmed !== '1') {
+                    const data = { photos: summary.photos, copied: summary.copied };
+
+                    return json({ error: '', reason: 'confirm', field: '', data }, 409);
+                }
+                change({ summary: { ...summary, photos: NO_PHOTOS } });
+                answer.deleted = { deleted: 1, waiting: 0, left: 0 };
+            }
+
+            return json({ ...answer, events, running, problem, defaults: DEFAULTS });
+        };
+    </script>
+    <script>
+        (async function () {
+            const result = document.getElementById('result');
+            const byId = (id) => document.getElementById('events-' + id);
+            const dialog = byId('dialog');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message + ' ' + JSON.stringify(calls.slice(-3)));
+                }
+            };
+            const wait = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
+            const until = async (condition, message, ms = 7000) => {
+                for (const end = Date.now() + ms; !condition(); await wait(20)) {
+                    check(Date.now() < end, message);
+                }
+            };
+            const press = async (button) => {
+                button.click();
+                await wait();
+            };
+            const findButton = (root, label) =>
+                [...root.querySelectorAll('button')].find((button) => button.textContent.trim() === label);
+            const card = (id) => document.querySelector(`[data-event="${id}"]`);
+            const answer = (value) => press(dialog.querySelector(`[data-answer="${value}"]`));
+            const more = async (id, label) => {
+                await press(findButton(card(id), 'More'));
+                await press(findButton(dialog, label));
+            };
+            const sent = (action) => calls.filter((call) => call.action === action);
+            const type = async (id, value) => {
+                byId(id).value = value;
+                byId(id).dispatchEvent(new Event('input'));
+                await wait(0);
+            };
+            const isError = (field) => !byId(field + '-error').hidden;
+            const checkSizes = (root) =>
+                root.querySelectorAll('button, a, input[type=text], label:has(input)').forEach((item) => {
+                    const { width, height } = item.getBoundingClientRect();
+                    const isSmall = height > 0 && !item.matches('label.adminSwitch') && (height < 44 || width < 44);
+                    check(!isSmall, 'Large enough for fingers: ' + item.textContent + ' ' + width + ' x ' + height);
+                });
+
+            try {
+                const { default: texts } = await import('../../resources/lang/en.json', { with: { type: 'json' } });
+                const start = (label) => ({
+                    buttons: label.map((name) => ({ label: name, icon: 'fa fa-camera' })),
+                    message: '',
+                    hasStaffPanel: true,
+                    corner: 'bottom-right',
+                    lockCorner: 'bottom-left'
+                });
+                document.getElementById('events').dataset.settings = JSON.stringify({
+                    loginUrl: 'login',
+                    downloadUrl: 'download',
+                    stripsUrl: 'strips',
+                    timeZone: 'Asia/Manila',
+                    kinds: ['wedding', 'baptism', 'birthday', 'other'],
+                    maxName: 60,
+                    maxHostLine: 120,
+                    maxLimit: 9999,
+                    canDownload: false,
+                    samples: [],
+                    cameraFlip: 'none',
+                    cameraRotation: 0,
+                    looks: [
+                        { look: 'off', group: 'normal', name: 'Normal', picture: '', view: null },
+                        { look: 'summer-a', group: 'summer', name: 'Sun', picture: '', view: { data: own.data, urls: {} } }
+                    ],
+                    starts: {
+                        'strip photo': start(['Photo strip', 'Single photo']),
+                        strip: start(['Tap to start']),
+                        photo: start(['Tap to start'])
+                    },
+                    isCameraBehind: false,
+                    logos: { original: '', cream: '' },
+                    minContrast: 4.5,
+                    startLabel: 'Tap to start',
+                    galleryLabel: 'Gallery',
+                    motionValues: Object.fromEntries(Object.entries(motion).map(([key, value]) => [key, [value, 'none']])),
+                    motionSets: { calm: motion, simple: { ...motion, scene: 'none', button: 'none' } },
+                    shapes: '',
+                    guests: '',
+                    texts
+                });
+                for (const name of ['stripsMath', 'motion-menu', 'event-pictures', 'event-form', 'usb-copy', 'events']) {
+                    const script = document.createElement('script');
+                    script.src = `../../assets/js/admin/${name}.js`;
+                    document.body.append(script);
+                    await new Promise((resolve) => (script.onload = resolve));
+                }
+                await wait();
+
+                // Nothing there yet
+                const first = byId('list').querySelectorAll('button');
+                check(first.length === 1 && byId('list').textContent.includes('No events yet'), 'The empty page');
+
+                // A new event
+                await press(first[0]);
+                const form = byId('form');
+                const save = () => press(form.querySelector('[type=submit]'));
+                check(byId('list').hidden && !form.hidden, 'The form');
+                check(form.querySelector('.screens-view__host-line').textContent.includes('hosts receive'), 'The host line');
+                checkSizes(form);
+                await type('name', '  ');
+                await type('print_limit', '1.5');
+                await save();
+                check(isError('name') && isError('designs') && isError('print_limit'), 'What is missing');
+                check(!isError('date') && !isError('guest_limit') && sent('save').length === 0, 'And only that');
+                check(document.activeElement === byId('name'), 'The first problem has the focus');
+                await type('name', 'Party');
+                check(!isError('name') && isError('designs'), 'The message goes away');
+                await type('print_limit', '100');
+                await press(form.querySelector('[data-design=gold]'));
+                await press(form.querySelector('[data-design=plain]'));
+                check(form.querySelector('[data-design=plain]').textContent.endsWith('2'), 'The order of the designs');
+                await press(form.querySelector('[data-screen="own:party"]'));
+                const view = () => form.querySelector('.events-start .screens-view');
+                check(view().style.getPropertyValue('--view-background') === '#102030', 'The screen in small');
+
+                // Switches
+                const toggle = (name) => form.querySelector(`[data-switch=${name}]`);
+                check(toggle('strip').disabled && toggle('download').disabled, 'These two cannot be changed');
+                await press(toggle('photo'));
+                check(!toggle('strip').disabled && view().textContent.includes('Single photo'), 'Two buttons');
+                await press(toggle('gallery'));
+                check(!view().textContent.includes('Gallery'), 'Without the gallery');
+                await type('host_line', '');
+                await save();
+                check(isError('host_line') && sent('save').length === 0, 'The line needs words');
+                await press(toggle('host'));
+                check(byId('host_line').closest('.qr-field').hidden, 'Or it is off');
+                check(!view().querySelector('.screens-view__host-line'), 'And not on the page');
+                await press(toggle('animations'));
+                await press([...form.querySelectorAll('.motion-choice')].find((item) => item.textContent.startsWith('Simple')));
+
+                // Unsaved changes
+                const leaving = new Event('beforeunload', { cancelable: true });
+                window.dispatchEvent(leaving);
+                check(leaving.defaultPrevented, 'The browser asks before the page closes');
+                await press(findButton(form, 'Cancel'));
+                check(dialog.open && dialog.textContent.includes('Your changes will be lost'), 'It asks');
+                await answer('');
+                check(!form.hidden, 'Still there');
+
+                // The server finds something, too
+                refusals.push(
+                    { action: 'save', answer: { reason: 'csrf' } },
+                    { action: 'save', answer: { reason: 'unknown', field: 'designs', data: { id: 'gold' } } }
+                );
+                await save();
+                check(isError('designs') && sent('save').at(-1).csrf === 'new', 'A design that is gone');
+                await save();
+                const data = JSON.parse(sent('save').at(-1).data);
+                check(data.designs.join() === 'gold,plain' && data.screen === 'own:party', 'Designs and screen');
+                check(data.print_limit === 100 && data.guest_limit === 2 && data.version === 1, 'Limits');
+                check(data.start_page.photo && !data.start_page.gallery && data.host_line === '', 'Start page');
+                check(data.animations.scene === 'none' && data.animations.start === 'fade', 'Animations');
+                check(form.hidden && card('e0').textContent.includes('Party'), 'It is in the list');
+
+                // Changed somewhere else
+                await press(findButton(card('e0'), 'Edit'));
+                refusals.push({ action: 'save', answer: { reason: 'stale' } });
+                await save();
+                check(sent('save').at(-1).token === 'token-e0', 'With its token');
+                check(dialog.textContent.includes('changed somewhere else') && !form.hidden, 'It says so');
+                await answer('back');
+
+                // Start with problems
+                problems = [
+                    { reason: 'design_missing', field: 'designs', detail: 'gold' },
+                    { reason: 'date', field: 'date', detail: '2027-01-09' }
+                ];
+                await press(findButton(card('e0'), 'Start event'));
+                check(dialog.querySelectorAll('.events-problems li').length === 2, 'Every problem has a line');
+                check(dialog.querySelector('.events-start') && !sent('start').length, 'With a preview, before it starts');
+                check(dialog.querySelectorAll('.events-strip').length === 1, 'Only the design that guests will see');
+                check(document.activeElement.textContent === 'Cancel', 'The safe answer has the focus');
+                await answer('');
+                problems = [...problems, { reason: 'design_broken', field: 'designs', detail: 'plain' }];
+                await press(findButton(card('e0'), 'Start event'));
+                check(!dialog.querySelector('[data-answer=start]'), 'Not without a design');
+                await answer('');
+
+                // A guest is there
+                problems = [{ reason: 'date', field: 'date', detail: '2027-01-09' }];
+                refusals.push(
+                    { action: 'start', answer: { reason: 'visit', data: { seconds: 1 } } },
+                    { action: 'start', answer: { reason: 'printing', data: {} } }
+                );
+                await press(findButton(card('e0'), 'Start event'));
+                await answer('start');
+                const again = () => dialog.querySelector('[data-answer=again]');
+                check(dialog.textContent.includes('Wait 0:01') && again().disabled, 'The time that is left');
+                await until(() => !again().disabled, 'Then it can be tried again');
+                check(sent('start').length === 1 && dialog.textContent.includes('try again now'), 'But not by itself');
+                await answer('again');
+                check(dialog.textContent.includes('booth is printing') && !again().disabled, 'A print');
+                await answer('again');
+                check(sent('start').length === 3 && sent('start').at(-1).confirmed === '1', 'Staff know the problems');
+                check(card('e0').matches('.events-card--running') && !dialog.open, 'It runs');
+                check(card('e0').textContent.includes('0 of 100'), 'With its limit');
+
+                // Another one cannot start, and changes count later
+                events.push(createEvent('second'), createEvent('broken', { reason: 'damaged' }));
+                await more('e0', 'Copy event');
+                check(card('copied'), 'Copied');
+                await press(findButton(card('second'), 'Start event'));
+                check(dialog.textContent.includes('End “Party” first') && sent('start').length === 3, 'One at a time');
+                await answer('');
+                await press(findButton(card('e0'), 'Edit'));
+                check(form.textContent.includes('counts from the next visit'), 'Not for the guest who is there');
+                await press(findButton(form, 'Cancel'));
+                check(form.hidden && !dialog.open, 'Nothing changed, so no question');
+
+                // End
+                await press(findButton(card('e0'), 'End event'));
+                await answer('');
+                check(sent('end').length === 0, 'It asks first');
+                refusals.push({ action: 'end', answer: { reason: 'visit', data: { seconds: 90 } } });
+                await press(findButton(card('e0'), 'End event'));
+                await answer('end');
+                check(dialog.textContent.includes('Wait 1:30'), 'Not during a visit');
+                await answer('');
+                const photos = { strips: 2, photos: 8 };
+                events = events.map((event) =>
+                    event.id === 'e0' ? { ...event, summary: createSummary({ strips: 2, photos, remind: true }) } : event
+                );
+                await press(findButton(card('e0'), 'End event'));
+                await answer('end');
+                check(!card('e0').matches('.events-card--running'), 'Ended');
+                check(card('e0').textContent.includes('more than 30 days'), 'The reminder');
+                check(card('e0').textContent.includes('Not copied yet'), 'Not copied');
+                checkSizes(byId('list'));
+
+                // USB: no stick, then one
+                await press(findButton(card('e0'), 'Copy to USB'));
+                check(dialog.textContent.includes('No USB stick found'), 'No stick');
+                check(dialog.querySelector('[data-answer=copy]').disabled, 'Nothing to copy to');
+                drives = { drives: [drive, { ...drive, letter: 'F', readOnly: true }], reason: null };
+                await press(findButton(dialog, 'Look again'));
+                const button = dialog.querySelector('[data-answer=copy]');
+                check(dialog.textContent.includes('8 GB free of 16 GB') && !button.disabled, 'The only one is chosen');
+                check(dialog.querySelector('[value=F]').disabled, 'Not a locked one');
+                dialog.querySelector('[name=strips]').click();
+                dialog.querySelector('[name=photos]').click();
+                check(button.disabled, 'Something has to be chosen');
+                dialog.querySelector('[name=strips]').click();
+                checkSizes(dialog);
+                refusals.push({ action: 'start', answer: { reason: 'full', needed: 9 * 2 ** 30, free: 2 ** 20 } });
+                await answer('copy');
+                check(dialog.textContent.includes('It needs 9 GB, and 1 MB are free'), 'Not enough space');
+                check(!dialog.querySelector('[name=photos]').checked, 'The choice stays');
+
+                // Progress, a visit, and the stick is pulled out
+                const usb = byId('usb');
+                const state = () => usb.firstElementChild.dataset.state;
+                steps = [
+                    { copied: 3, bytesDone: 300 },
+                    { state: 'waiting', waiting: 'visit' }
+                ];
+                await answer('copy');
+                await until(() => state() === 'waiting', 'It waits');
+                const last = sent('start').at(-1);
+                check(last.drive === 'E' && last.strips === '1' && last.photos === '0', 'What was chosen');
+                check(usb.querySelector('progress').value === 300 && usb.textContent.includes('3 of 10'), 'Progress');
+                const count = sent('step').length;
+                await wait(1000);
+                check(sent('step').length === count, 'It asks only now and then while it waits');
+                steps = [{ state: 'stopped', waiting: null, reason: 'gone' }];
+                await until(() => state() === 'stopped', 'Stopped');
+                check(usb.textContent.includes('pulled out'), 'And why');
+                await press(findButton(card('e0'), 'Copy to USB'));
+                check(dialog.querySelector('[data-answer=copy]'), 'Another copy is possible');
+                await answer('');
+
+                // Continue
+                steps = [{ state: 'done', skipped: 3, copied: 6, missing: 1, bytesDone: 1000, remembered: true }];
+                events = events.map((event) => {
+                    const copied = { at: 1798460000, strips: 2, photos: 0, missing_strips: 0, missing_photos: 8 };
+
+                    return event.id === 'e0' ? { ...event, summary: { ...event.summary, copied } } : event;
+                });
+                await press(findButton(usb, 'Continue'));
+                check(sent('start').at(-1).drive === 'E' && sent('start').at(-1).photos === '0', 'The same again');
+                await until(() => state() === 'done', 'Done');
+                await wait();
+                check(usb.textContent.includes('9 files are on the USB stick') && usb.textContent.includes('Eject'), 'Eject');
+                check(usb.textContent.includes('1 file is missing'), 'What is missing');
+                check(mostSteps === 1, 'Never two steps at once');
+                check(card('e0').textContent.includes('Missing: 8 single photos'), 'The list knows it');
+
+                // Delete the photos, with a second question
+                await press(findButton(usb, 'Delete photos'));
+                check(dialog.textContent.includes('2 strips and 8 single photos'), 'How many');
+                await answer('delete');
+                check(dialog.textContent.includes('Delete without a copy?'), 'It asks once more');
+                await answer('');
+                check(!sent('delete_photos').some(({ confirmed }) => confirmed === '1'), 'Nothing is deleted');
+                events[0].summary.copied = { at: 1798460000, strips: 2, photos: 8, missing_strips: 0, missing_photos: 0 };
+                await press(findButton(usb, 'Delete photos'));
+                await answer('delete');
+                await wait();
+                check(!dialog.open && sent('delete_photos').at(-1).confirmed === '1', 'One question when all is copied');
+                check(usb.hidden && sent('cancel').length === 1, 'The card is gone');
+
+                // Delete an event, also with photos and a damaged one
+                await more('second', 'Delete event');
+                await answer('delete');
+                check(!card('second'), 'Deleted');
+                refusals.push({ action: 'delete', answer: { reason: 'photos', data: { count: 5 } } });
+                await press(findButton(card('broken'), 'Delete event'));
+                await answer('delete');
+                check(dialog.textContent.includes('only be deleted after you repair it'), 'Repair it first');
+                check(dialog.textContent.includes('5 photos'), 'How many are there');
+                await answer('repair');
+                await until(() => !form.hidden, 'The form to repair it');
+                await type('name', 'Repaired');
+                await press(form.querySelector('[data-design=plain]'));
+                await save();
+                const repaired = sent('save').at(-1);
+                check(repaired.id === 'broken' && repaired.token === 'token-broken', 'The same event');
+                check(card('broken').textContent.includes('Repaired'), 'Repaired');
+
+                // Started, but it does not run
+                problem = 'event_missing';
+                await more('broken', 'Copy event');
+                check(byId('problem').textContent.includes('not there anymore'), 'The problem');
+                await press(findButton(byId('problem'), 'Stay with the shop setup'));
+                await answer('end');
+                check(!byId('problem'), 'Solved');
+
+                // The login has ended
+                refusals.push({ action: 'copy', answer: { reason: 'login' } });
+                await more('broken', 'Copy event');
+                check(dialog.querySelector('a')?.getAttribute('href') === 'login', 'A link to the login');
+                await answer('');
+
+                result.textContent = 'PASS events';
+            } catch (error) {
+                result.textContent = 'FAIL ' + error.message;
+            }
+        })();
+    </script>
+</html>

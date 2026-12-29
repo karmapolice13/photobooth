@@ -13,6 +13,7 @@ use Photobooth\Utility\StartPageUtility;
 
 // GET: the strip designs of today, as in api/settings.php, and the seasonal look of today and the animations,
 // with the choice for each moment, and what the start page shows, for a page that stayed open.
+// With waiting=1, nobody uses the start page, so the next screen of a random theme may come.
 
 header('Cache-Control: no-store');
 header('Content-Type: application/json');
@@ -25,6 +26,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
 }
 session_write_close();
 
+if (($_GET['waiting'] ?? '') === '1') {
+    SeasonLookService::getInstance()->moveOn($config, $_SERVER);
+}
 $service = StripDesignService::getInstance();
 echo json_encode([
     'designs' => empty($config['collage']['enabled']) ? [] : $service->getMenu(),

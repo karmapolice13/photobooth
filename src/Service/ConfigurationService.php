@@ -7,6 +7,7 @@ use Photobooth\Configuration\PhotoboothConfiguration;
 use Photobooth\Environment;
 use Photobooth\Helper;
 use Photobooth\Utility\ArrayUtility;
+use Photobooth\Utility\EventList;
 use Photobooth\Utility\PathUtility;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\Config\FileLocator;
@@ -22,6 +23,9 @@ class ConfigurationService
     private const REMOVED_SECTIONS = ['ai', 'chromaCapture', 'keying', 'mail', 'rembg'];
 
     protected array $defaultConfiguration;
+    /** Only the settings of the shop */
+    protected array $shopConfiguration;
+    /** With the values of the running event over them */
     protected array $configuration;
     protected array $processedConfiguration;
     private ?string $configurationRevision;
@@ -54,7 +58,9 @@ class ConfigurationService
         }
         $this->removedSections = array_intersect_key($userConfiguration, array_fill_keys(self::REMOVED_SECTIONS, true));
         $this->processedConfiguration = (new Processor())->processConfiguration(new PhotoboothConfiguration(), [$userConfiguration]);
-        $this->configuration = $this->addDefaults($this->processedConfiguration);
+        $this->shopConfiguration = $this->addDefaults($this->processedConfiguration);
+        $event = EventService::getInstance()->getRunning();
+        $this->configuration = $event === null ? $this->shopConfiguration : EventService::applyTo($this->shopConfiguration, $event);
     }
 
     public function getConfigurationRevision(): string
@@ -62,6 +68,9 @@ class ConfigurationService
         return $this->configurationRevision ?? '';
     }
 
+    /**
+     * The settings of the shop as they are in the file. Change these to save them.
+     */
     public function getProcessedConfiguration(): array
     {
         return $this->processedConfiguration;
@@ -84,8 +93,14 @@ class ConfigurationService
         return $this->updateWithRevision($data, $expectedRevision) !== null;
     }
 
+    /**
+     * Refuses settings that have the values of an event over them, because the event would change the shop for good.
+     */
     public function updateWithRevision(array $data, ?string $expectedRevision = null): ?string
     {
+        if (isset($data[EventService::SECTION]) || EventList::getIdOfList((string) ($data['database']['file'] ?? '')) !== null) {
+            throw new \LogicException('The settings of an event cannot be saved as those of the shop.');
+        }
         $data = (new Processor())->processConfiguration(new PhotoboothConfiguration(), [$data]);
         $content = "<?php\n\nreturn " . ArrayUtility::export(ArrayUtility::diffRecursive($data, $this->defaultConfiguration) + $this->removedSections) . ";\n";
         $userConfigurationFile = PathUtility::getAbsolutePath('config/my.config.inc.php');
@@ -360,9 +375,20 @@ class ConfigurationService
         return $this->defaultConfiguration;
     }
 
+    /**
+     * What guests get: the settings of the shop, with the values of the running event over them. Never save these.
+     */
     public function getConfiguration(): array
     {
         return $this->configuration;
+    }
+
+    /**
+     * The settings of the shop without the running event, for the pages that show and save them.
+     */
+    public function getShopConfiguration(): array
+    {
+        return $this->shopConfiguration;
     }
 
     public static function getInstance(): self

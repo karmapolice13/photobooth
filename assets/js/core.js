@@ -812,7 +812,8 @@ const photoBooth = (function () {
             if (document.hidden || !startPage.hasClass('stage--active')) {
                 return;
             }
-            fetch(environment.publicFolders.api + '/stripMenu.php', {
+            // Only while nobody uses the page, the next screen of a random theme may come.
+            fetch(environment.publicFolders.api + '/stripMenu.php' + (isWaitingForGuest() ? '?waiting=1' : ''), {
                 cache: 'no-store',
                 signal: AbortSignal.timeout(3000)
             })
@@ -835,8 +836,7 @@ const photoBooth = (function () {
         apply: function () {
             const root = document.documentElement;
             const next = this.next;
-            const isOnStartPage = () => startPage.hasClass('stage--active');
-            if (next === undefined || this.isLoading || !isOnStartPage()) {
+            if (next === undefined || this.isLoading || !isWaitingForGuest()) {
                 return;
             }
             const oldStyle = document.querySelector('[data-season-style]');
@@ -854,7 +854,7 @@ const photoBooth = (function () {
             this.isLoading = true;
             style.addEventListener('load', () => {
                 this.isLoading = false;
-                if (this.next !== next || !isOnStartPage()) {
+                if (this.next !== next || !isWaitingForGuest()) {
                     style.remove();
                     return;
                 }
@@ -1630,7 +1630,7 @@ const photoBooth = (function () {
             });
     };
 
-    // The photo cleanup only works during this time.
+    // The photo cleanup only works during this time, and the look of the screens only changes then.
     const isWaitingForGuest = () =>
         startPage.hasClass('stage--active') &&
         api.stripMenu.isBeforeStrip() &&
@@ -1869,6 +1869,7 @@ const photoBooth = (function () {
     api.cheese = {
         element: null,
         audioElement: null,
+        getText: () => config.picture.cheese_text || photoboothTools.getTranslation('cheese'),
         create: () => {
             if (api.cheese.audioElement === null) {
                 const audioElement = document.createElement('audio');
@@ -1898,12 +1899,12 @@ const photoBooth = (function () {
                     const countElement = document.createElement('span');
                     countElement.classList.add('cheese-count');
                     countElement.textContent = api.nextCollageNumber + 1 + ' / ' + api.collageLimit;
-                    labelElement.append(photoboothTools.getTranslation('cheese'), countElement);
+                    labelElement.append(api.cheese.getText(), countElement);
                     element.appendChild(labelElement);
                 } else {
                     const labelElement = document.createElement('div');
                     labelElement.classList.add('cheese-label');
-                    labelElement.textContent = photoboothTools.getTranslation('cheese');
+                    labelElement.textContent = api.cheese.getText();
                     element.appendChild(labelElement);
                 }
 

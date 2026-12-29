@@ -45,13 +45,13 @@
             <ul class="adminSearch-results" id="admin-search-results" role="listbox" hidden></ul>
             <p class="adminSearch-empty" id="admin-search-empty" hidden>Nothing found</p>
             <div class="adminSide-menu" id="admin-menu">
-                <div class="adminSide-pages"><h2 class="adminMenu-title">Booth tools</h2><ul class="adminMenu adminMenu--pages">
+                <div class="adminSide-pages"><h2 class="adminMenu-title"><button type="button" class="adminMenu-toggle" aria-expanded="true" aria-controls="admin-menu-tools"><span>Booth tools</span><i class="fa"></i></button></h2><ul class="adminMenu adminMenu--pages" id="admin-menu-tools">
                     <li><a class="adminMenu__item" href="#page-strips" data-admin-page="strips">Strip Designs</a></li>
                     <li><a class="adminMenu__item" href="#page-screens" data-admin-page="screens">Booth Screens</a></li>
                     <li><a class="adminMenu__item" href="#page-download" data-admin-page="download">QR Download</a></li>
                     <li><a class="adminMenu__item" href="#page-summary" data-admin-page="summary">Daily Summary</a></li>
                 </ul></div>
-                <h2 class="adminMenu-title">Settings</h2>
+                <h2 class="adminMenu-title"><button type="button" class="adminMenu-toggle" aria-expanded="true" aria-controls="sections"><span>Settings</span><i class="fa"></i></button></h2>
                 <ul class="adminMenu" id="sections"></ul>
             </div>
         </nav>
@@ -286,6 +286,16 @@
                     check(item.offsetHeight >= 44, item.textContent + ' is small');
                 }
 
+                // The two parts of the menu fold, stay folded, and the search still finds everything
+                type('');
+                for (const toggle of document.querySelectorAll('.adminMenu-toggle')) {
+                    const part = document.getElementById(toggle.getAttribute('aria-controls'));
+                    check(toggle.offsetHeight >= 44 && part.offsetHeight > 0, part.id + ' does not start open');
+                    toggle.click();
+                    check(part.offsetHeight === 0 && toggle.getAttribute('aria-expanded') === 'false', part.id + ' does not fold');
+                    check(localStorage.getItem('admin.menu.' + part.id) === 'closed', part.id + ' is not remembered');
+                }
+
                 // A page and a section
                 type('qr download');
                 press('Enter');
@@ -294,6 +304,9 @@
                 type('collage');
                 press('Enter');
                 check(location.hash === '#collage', 'The section does not open: ' + location.hash);
+                document.querySelectorAll('.adminMenu-toggle').forEach((toggle) => toggle.click());
+                check(document.getElementById('nav-collage').matches('.isActive') && document.getElementById('sections').offsetHeight > 0, 'The menu does not open again');
+                check(localStorage.getItem('admin.menu.sections') === 'open', 'Open is not remembered');
                 check(requests.length === 0, 'A request: ' + requests.join());
                 document.getElementById('result').textContent = 'PASS: Staff find settings, sections, and pages with common words';
             } catch (error) {

@@ -16,6 +16,7 @@ $languageService = LanguageService::getInstance();
       data-revert="<?=htmlspecialchars($languageService->translate('admin_revert'))?>">
     <input type="hidden" name="configuration_revision" value="<?=htmlspecialchars(ConfigurationService::getInstance()->getConfigurationRevision())?>">
     <input type="hidden" name="theme_caption_settings" value="">
+    <?php include PathUtility::getAbsolutePath('admin/components/eventNotice.php'); ?>
     <div class="adminContent w-full min-h-0 flex flex-1 flex-col pb-4 overflow-x-hidden overflow-y-auto">
         <div class="adminSettings">
             <button type="button" class="adminHelpSwitch qr-switch" id="admin-help-switch" role="switch" aria-checked="true">

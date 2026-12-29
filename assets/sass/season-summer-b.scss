@@ -11,6 +11,12 @@ $sea: #4f7f76;
 
 @include look('summer-b') {
   @include start($sand, $brown);
+
+  // On the green circle
+  .host-line {
+    color: #ffffff;
+  }
+
   @include logo('logo-cream');
   @include start-button(#b94a2d, #ffffff);
   @include page($sand);

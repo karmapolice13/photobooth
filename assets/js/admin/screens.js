@@ -56,6 +56,7 @@ $(function () {
 
     const byDate = byId('by-date');
     const animations = byId('animations');
+    const random = byId('random');
     const showSwitch = (element, isOn) => {
         element.disabled = false;
         element.setAttribute('aria-checked', String(isOn));
@@ -168,11 +169,42 @@ $(function () {
     const canChoose = ({ look, group, screen = null }) =>
         state !== null && !screen?.reason && !(state.season === 'auto' && (look === NORMAL || group === null));
     const isChosen = ({ look, group }) => (state.season === 'auto' ? state.looks[group] : state.season) === look;
+    /*
+     * "Randomize theme": the theme is the one of the chosen screen, or with dates each season on its days. The server
+     * says which screens of a theme can be used.
+     */
+    const isMixable = (theme) => (state.random.screens[theme] ?? []).length > 1;
+    const isMixing = () => state.random.on && isMixable(state.random.theme) && !state.isCameraBehind;
+    const isInMix = ({ look, group }) =>
+        state.random.on &&
+        (state.season === 'auto' || group === state.random.theme) &&
+        isMixable(group) &&
+        state.random.screens[group].includes(look);
+    // Why there is nothing to mix, or an empty text
+    const getRandomProblem = () => {
+        const themes = Object.keys(state.random.screens);
+        if (state.season === 'auto' ? themes.some(isMixable) : isMixable(state.random.theme)) {
+            return '';
+        }
+        const isOwn = state.own.some(({ look, season, reason }) => look === state.season && !season && !reason);
+        if (state.season === NORMAL || isOwn) {
+            return text(isOwn ? 'random_no_theme' : 'random_normal');
+        }
+
+        return text('random_one');
+    };
     const getMarks = (item) => {
         if (item.screen?.reason) {
             return [['triangle-exclamation', 'broken']];
         }
         const isToday = state.today === item.look;
+        if (isInMix(item)) {
+            return [
+                ['shuffle', 'random'],
+                ...(isToday ? [['display', 'random_now']] : []),
+                ...(isChosen(item) ? [['check', 'random_chosen']] : [])
+            ];
+        }
         if (state.season !== 'auto') {
             return isChosen(item) ? [['check', 'active']] : [];
         }
@@ -192,6 +224,17 @@ $(function () {
         const isAuto = state.season === 'auto';
         byId('today').textContent = text('now_title', getName(state.today));
         byId('mode').textContent = text(isAuto ? 'by_date_on' : 'by_date_off');
+        const problem = getRandomProblem();
+        random.disabled = problem !== '';
+        random.checked = state.random.on && problem === '';
+        byId('random-text').textContent = problem || text('random_text');
+        if (isMixing()) {
+            const { theme, screens } = state.random;
+            byId('today').textContent = text('random_title', text(theme), screens[theme].length, getName(state.today));
+            byId('mode').textContent = text('random_when') + (isAuto ? ' ' + text('random_by_date') : '');
+        } else if (random.checked && isAuto && !state.isCameraBehind) {
+            byId('mode').textContent += ' ' + text('random_later');
+        }
         byId('camera').hidden = !state.isCameraBehind || state.season === NORMAL;
         showSwitch(byDate, isAuto);
         showSwitch(animations, state.animations);
@@ -259,11 +302,16 @@ $(function () {
 
     const choose = ({ look, group }) => {
         const isAuto = state.season === 'auto';
+        let message = isAuto ? text('saved_season', getName(look), text(group)) : text('saved');
+        if (state.random.on && isMixable(group)) {
+            // The chosen screen is kept for later, or the theme changes.
+            message =
+                isAuto || group === state.random.theme
+                    ? text('random_saved_chosen', getName(look))
+                    : text('random_saved_theme', text(group));
+        }
 
-        return save(
-            { name: isAuto ? 'season_' + group : 'season', value: look },
-            isAuto ? text('saved_season', getName(look), text(group)) : text('saved')
-        );
+        return save({ name: isAuto ? 'season_' + group : 'season', value: look }, message);
     };
 
     // ---------------------------------------------------------------- pictures of own screens
@@ -882,6 +930,14 @@ $(function () {
     byDate.addEventListener('click', () =>
         save({ name: 'season', value: state.season === 'auto' ? NORMAL : 'auto' }, text('saved'))
     );
+
+    random.addEventListener('change', () => {
+        const isOn = random.checked;
+        save({ name: 'season_random', value: isOn ? 'on' : 'off' }, text(isOn ? 'random_saved_on' : 'saved')).finally(
+            // Nothing was saved, so the box goes back.
+            () => state && (random.checked = state.random.on && !random.disabled)
+        );
+    });
 
     animations.addEventListener('click', () =>
         save({ name: 'animations', value: state.animations ? 'off' : 'on' }, text('saved'))

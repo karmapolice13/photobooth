@@ -4,10 +4,18 @@
 require_once '../lib/boot.php';
 
 use Photobooth\Service\ConfigurationService;
+use Photobooth\Service\EventService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\PrintManagerService;
+use Photobooth\Service\UnfinishedStripService;
 
 header('Content-Type: application/json');
+
+// Only the server of the remote buttons calls it, which runs on the booth. It has no login, so nobody else may.
+if (!UnfinishedStripService::isBooth($_SERVER)) {
+    http_response_code(403);
+    die(json_encode(['error' => 'Only the booth can raise the print limit.']));
+}
 
 $loggerService = LoggerService::getInstance();
 $configurationService = ConfigurationService::getInstance();
@@ -29,10 +37,16 @@ if ($increaseCount === null || !filter_var($increaseCount, FILTER_VALIDATE_INT, 
 $increaseCount = (int) $increaseCount;
 
 $logger->debug('Saving Photobooth configuration with new print limit');
-$config['print']['limit'] = ($config['print']['limit'] ?? 0) + $increaseCount;
 
 try {
-    $configurationService->update($config);
+    $event = EventService::getInstance()->getRunning();
+    if ($event !== null) {
+        EventService::getInstance()->addToPrintLimit($event['id'], $increaseCount);
+    } else {
+        $data = $configurationService->getProcessedConfiguration();
+        $data['print']['limit'] = ($data['print']['limit'] ?? 0) + $increaseCount;
+        $configurationService->update($data);
+    }
     $printManager->unlockPrint();
     $logger->debug('New config saved.');
     echo json_encode([

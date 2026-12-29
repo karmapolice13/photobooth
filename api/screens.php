@@ -33,11 +33,13 @@ use Photobooth\Utility\StartPageUtility;
  *      copy     id, app, name (or empty)
  *      delete   id, token
  *
- * Animations and the start page have the values "on" and "off". An own screen has the value "own:<id>".
+ * Animations, season_random, and the start page have the values "on" and "off". An own screen has the value "own:<id>".
  *
  * GET, a setting, save, copy, and delete answer with:
  * {"season": "auto", "looks": {"christmas": "christmas-b", ...}, "today": "christmas-b" | "own:party" | "off",
  *  "dates": {"christmas": [{"from": "11-16", "to": "01-06"}], ...}, "isCameraBehind": false,
+ *  "random": {"on": true, "theme": "christmas" | null, "screens": {"christmas": ["christmas-a", "own:party"], ...}}, the
+ *  theme of now and the screens of each theme that can take part,
  *  "animations": true, "motion": {"start": "fade", ...}, "own": [own screens as ScreenDesignService::list()],
  *  "start": {...} as StartPageUtility::describe(), "view": {"data", "urls"} of the look of the app today or null, "saved": "party"}
  * "saved" is the ID after save and copy.
@@ -49,6 +51,8 @@ use Photobooth\Utility\StartPageUtility;
 
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
+// The page shows and saves the setup of the shop, also while an event runs.
+$config = ConfigurationService::getInstance()->getShopConfiguration();
 
 $fail = static function (int $status, string $reason, string $message, string $detail = ''): never {
     http_response_code($status);
@@ -170,7 +174,10 @@ try {
         if ($isSwitch) {
             $saveStartPage($switch, $value === 'on');
         } else {
-            $saveSettings($motions ?? [$name => $name === 'animations' ? $value === 'on' : $value]);
+            $saveSettings($motions ?? [$name => SeasonLookService::isSwitch($name) ? $value === 'on' : $value]);
+            if ($name === 'season_random') {
+                SeasonLookService::getInstance()->restartRandom();
+            }
         }
     } elseif ($action === 'picture') {
         echo json_encode(['picture' => $screens->importPicture($getUpload(), $text('layer') === '1')], JSON_THROW_ON_ERROR);

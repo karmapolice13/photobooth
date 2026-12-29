@@ -2,6 +2,7 @@
 
 namespace Photobooth\Configuration\Section;
 
+use Photobooth\Utility\ReadyPageUtility;
 use Symfony\Component\Config\Definition\Builder\NodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 
@@ -73,6 +74,13 @@ final class PictureConfiguration
                         ->then(function (string $value): int {
                             return intval($value);
                         })
+                        ->end()
+                    ->end()
+                // The words on the camera while a photo is taken. Empty uses the default in the language of the booth.
+                ->scalarNode('cheese_text')
+                    ->defaultValue('')
+                    ->beforeNormalization()
+                        ->always(static fn (mixed $value): string => ReadyPageUtility::normalizeCheese(is_scalar($value) ? (string) $value : ''))
                         ->end()
                     ->end()
                 ->enumNode('flip')

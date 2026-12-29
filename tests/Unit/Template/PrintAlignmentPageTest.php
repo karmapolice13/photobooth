@@ -33,7 +33,7 @@ final class PrintAlignmentPageTest extends TestCase
 
     public function testThePageIsInTheMenuAndNextToTheSettings(): void
     {
-        self::assertStringContainsString("'print_alignment' => 'print'", $this->read('admin/components/sidebar.php'));
+        self::assertStringContainsString("'print_alignment:title' => 'print'", $this->read('admin/components/sidebar.php'));
         self::assertStringContainsString("'alignment' => ['print_alignment', 'print_offset_x'", $this->read('lib/settingsgroups.inc.php'));
         self::assertStringContainsString("window.open('../admin/print')", $this->read('assets/js/admin/buttons.js'));
         self::assertStringContainsString("'page/print'", $this->read('assets/js/admin/search.js'));

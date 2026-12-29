@@ -312,6 +312,33 @@
                 photoBooth.season.apply();
                 await until(() => root.dataset.season === 'halloween-a', 'The look should change later');
 
+                // A random theme: the next screen may only come while nobody uses the start page.
+                const realFetch = window.fetch;
+                const asked = [];
+                window.fetch = async (url) => {
+                    asked.push(url.split('/').pop());
+                    return Response.json({
+                        season: { look: 'summer-b', stylesheet: '../../resources/css/season-summer-b.css?v=1' }
+                    });
+                };
+                const question = document.body.appendChild(document.createElement('dialog'));
+                question.showModal();
+                photoBooth.season.refresh();
+                await new Promise((resolve) => setTimeout(resolve, 200));
+                check(asked.join() === 'stripMenu.php', 'The booth is in use: ' + asked);
+                check(root.dataset.season === 'halloween-a', 'The look changed behind a question');
+                question.remove();
+                photoBooth.season.refresh();
+                await until(() => root.dataset.season === 'summer-b', 'The next screen should come');
+                check(asked.at(-1) === 'stripMenu.php?waiting=1', 'The start page waits: ' + asked);
+                show('designs');
+                photoBooth.season.refresh();
+                check(asked.length === 2, 'Nothing should be asked during a visit');
+                show('start');
+                window.fetch = realFetch;
+                change('halloween-a');
+                await until(() => root.dataset.season === 'halloween-a', 'The look should be back');
+
                 // A look that cannot be loaded keeps the old one.
                 photoBooth.season.use({ look: 'summer-a', stylesheet: '/unreachable/season.css' });
                 await until(() => !photoBooth.season.isLoading, 'Loading should end');

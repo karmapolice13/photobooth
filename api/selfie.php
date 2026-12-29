@@ -9,6 +9,7 @@ use Photobooth\Image;
 use Photobooth\Enum\FolderEnum;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\LoggerService;
+use Photobooth\Utility\EventList;
 
 header('Content-Type: application/json');
 
@@ -57,7 +58,10 @@ if (isset($_FILES['images'])) {
 
         foreach ($uploadedFiles as $imageName) {
             $tmp = FolderEnum::TEMP->absolute() . DIRECTORY_SEPARATOR . $imageName;
-            $imageNewName = Image::createUniqueFilename($config['picture']['naming']);
+            $imageNewName = Image::createUniqueFilename(
+                $config['picture']['naming'],
+                prefix: EventList::getIdOfList($config['database']['file']) === null ? '' : $config['database']['file'] . '_'
+            );
             $filename_photo = FolderEnum::IMAGES->absolute() . DIRECTORY_SEPARATOR . $imageNewName;
             $filename_tmp = FolderEnum::TEMP->absolute() . DIRECTORY_SEPARATOR . $imageNewName;
             $filename_thumb = FolderEnum::THUMBS->absolute() . DIRECTORY_SEPARATOR . $imageNewName;

@@ -88,7 +88,7 @@ use Photobooth\Utility\QrLinkUtility;
 
 $configurationService = ConfigurationService::getInstance();
 $defaultConfig = $configurationService->getDefaultConfiguration();
-$config = $configurationService->getConfiguration();
+$config = $configurationService->getShopConfiguration();
 $appVersion = ApplicationService::getInstance()->getVersion();
 
 $mediaCounts = [
@@ -99,7 +99,8 @@ $mediaCounts = [
     'videos' => PathUtility::countFilesInDirectory(PathUtility::getAbsolutePath('private/videos')),
 ];
 $printManager = PrintManagerService::getInstance();
-$printUsage = $printManager->getUsage($config['print'], null);
+// The counter and the limit that count now, so those of the event while it runs
+$printUsage = $printManager->getUsage($configurationService->getConfiguration()['print'], null);
 $printDbCount = $printUsage['count'];
 $languageService = LanguageService::getInstance();
 $printers = PrintManagerService::getPrinters();
@@ -738,6 +739,14 @@ return [
             'range_max' => 10,
             'range_step' => 1,
             'unit' => 'seconds',
+        ],
+        'picture_cheese_text' => [
+            'view' => 'basic',
+            'type' => 'input',
+            'name' => 'picture[cheese_text]',
+            'placeholder' => LanguageService::getInstance()->translate('cheese'),
+            'value' => htmlentities($config['picture']['cheese_text']),
+            'attributes' => ['maxlength' => ReadyPageUtility::CHEESE_LIMIT],
         ],
         'picture_cheese_time' => [
             'view' => 'advanced',

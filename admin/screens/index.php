@@ -61,6 +61,7 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
     <?= getAdminBar($languageService->translate('screens:title'), PathUtility::getPublicPath('admin') . '#userinterface', $languageService->translate('screens:back_to_settings'), '<button type="button" class="qr-button" data-action="upload" disabled><i class="fa fa-upload" aria-hidden="true"></i> ' . $t('upload') . '</button>') ?>
 
     <main class="qr-setup__main">
+        <?php include PathUtility::getAbsolutePath('admin/components/eventNotice.php'); ?>
         <p><?= $t('intro') ?></p>
 
         <section class="qr-card qr-status" aria-labelledby="screens-today">
@@ -74,6 +75,13 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
                     <span class="qr-switch__track" aria-hidden="true"></span>
                     <span class="qr-switch__value" aria-hidden="true"></span>
                 </button>
+            </div>
+            <div class="screens-random">
+                <label class="screens-random__label">
+                    <input type="checkbox" id="screens-random" aria-describedby="screens-random-text" disabled>
+                    <span><?= $t('random') ?></span>
+                </label>
+                <p id="screens-random-text"><?= $t('random_text') ?></p>
             </div>
             <p class="qr-note screens__note"><i class="fa fa-circle-info" aria-hidden="true"></i> <?= $t('apply_note') ?></p>
             <p class="qr-note qr-note--error" id="screens-camera" hidden><?= $t('camera_behind') ?></p>

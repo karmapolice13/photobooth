@@ -13,7 +13,7 @@ Both features share the same USB device identifier (Adminpanel → **USB Sync �
 
 ## Prerequisites
 
-- **Linux only** — Windows is not supported.
+- **Linux only** — Windows is not supported. On a Windows booth, copy the photos of an [event](events.md#copy-the-photos-to-a-usb-stick) instead.
 - **rsync** must be installed (`sudo apt install rsync`).
 - A **USB stick** formatted as **FAT32** or **exFAT** (recommended for cross-platform compatibility). The volume label should match the identifier configured in the admin panel (default: `photobooth`).
 - Mount permissions for the `www-data` user (see [Permissions setup](#permissions-setup) below).

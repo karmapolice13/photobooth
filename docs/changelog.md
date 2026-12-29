@@ -9,6 +9,25 @@ An updated FAQ can always be found at [localhost/faq](http://localhost/faq) (or 
 Please read the license notice [here](https://github.com/PhotoboothProject/photobooth/blob/dev/LICENSE_NOTICE).
 <hr>
 
+## 1.5.0 (29.12.2026)
+
+**Features**
+
+- New page **Events** in the admin panel, for weddings, baptisms, and parties: prepare an event with its own strip designs, screen, animations, start page, and print limits, start it with one tap, and end it with one tap. The shop setup never changes and is back when the event ends. Before the start, the page shows what guests will see and names every problem. Photos of an event stay until you delete them, with a reminder after 30 days. It needs the admin login. See [Events](faq/events.md).
+- Each event has its own gallery, counts, and print limits. Guests see no photos of the shop or of another event, and the name of the event is only for staff.
+- **Copy to USB** for the hosts, on Windows: strips, single photos, or both. The booth only adds files, checks each one, waits for guests, and goes on with the missing files if the stick was pulled out.
+- While an event runs, the start page can show a line of the hosts, for example that they receive a copy of all photos. The picture after 3 minutes is the logo with the screen of the event, without the opening hours of the shop.
+- The staff panel says which event is running, or "Shop". The settings, **Strip Designs**, **Booth Screens**, and **QR Download** say that changes count for the shop while an event runs.
+- The words "Cheeeeeeeese!" on the camera picture can be changed: **Pictures**, **Message while a photo is taken**, up to 40 characters.
+- The two parts of the menu in the admin panel, **Booth tools** and **Settings**, can be folded, and every entry has an icon.
+- **Randomize theme** on the page **Booth Screens**: the booth shows all screens of the chosen theme in random order, also your own screens of that theme. The next one comes after each visit, or after 10 minutes without one. Off by default, and an event always shows its one screen.
+
+**Bugfixes**
+
+- The button **Guide**, the FAQ in the menu, and every link between the guides work on Windows. Before, they showed "Forbidden".
+- **Update Booth** takes the ZIP with the newest version from **Downloads**. Before, it took the one with the newest file date, so it could miss a new version if an older ZIP was there, too. It also no longer calls a newer test build "already installed" when both builds carry the same list of commits.
+- Only the booth itself can raise the print limit with the remote button. Before, every device in the network could do it without a login.
+
 ## 1.4.0 (28.12.2026)
 
 **Features**

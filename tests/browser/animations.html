@@ -289,7 +289,28 @@
                 await wait(600);
                 check(running().length === 0, 'Nothing should move after leaving: ' + names());
             };
+            const cheese = () => {
+                for (const style of ['photo', 'collage']) {
+                    for (const [text, expected] of [
+                        ['', 'cheese'],
+                        [undefined, 'cheese'],
+                        ['<b>Say</b> Tala!', '<b>Say</b> Tala!'],
+                        ['W'.repeat(40), 'W'.repeat(40)]
+                    ]) {
+                        config.picture.cheese_text = text;
+                        photoBooth.photoStyle = style;
+                        photoBooth.cheese.create();
+                        const label = get('.cheese-label');
+                        check(label.firstChild.textContent === expected, style + ' should show: ' + expected);
+                        check(!!get('.cheese-count') === (style === 'collage'), 'Only strips have a number: ' + style);
+                        check(label.scrollWidth <= label.clientWidth, 'The words should fit: ' + style);
+                        photoBooth.cheese.destroy();
+                    }
+                }
+                delete config.picture.cheese_text;
+            };
             const filmstrip = async (hasMotion) => {
+                cheese();
                 show('loader');
                 document.getElementById('review')?.remove();
                 photoBooth.filmstrip.show(1);

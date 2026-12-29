@@ -50,6 +50,8 @@ if (
 }
 
 $useGalleryStatusBar = true;
+// The next guests get the next screen of a random theme at once, so they never see the old one.
+SeasonLookService::getInstance()->moveOn($config, $_SERVER);
 $season = SeasonLookService::getInstance()->describe($config);
 $isCameraBehind = SeasonLookService::isCameraBehind($config);
 include PathUtility::getAbsolutePath('template/components/main.head.php');

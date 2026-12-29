@@ -7,7 +7,8 @@ require_once __DIR__ . '/../lib/boot.php';
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Utility\PathUtility;
 
-$config = ConfigurationService::getInstance()->getConfiguration();
+// Admin pages show and save the settings of the shop, also while an event runs.
+$config = ConfigurationService::getInstance()->getShopConfiguration();
 
 // Make sure CSRF helper is available even if only admin_boot is required
 if (!function_exists('checkCsrfOrFail')) {
