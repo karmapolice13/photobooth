@@ -47,7 +47,7 @@ IDLE ──tap──> SELECT ──design chosen──> CAPTURE ──last photo
 | Get ready | Built | Start now, or Back | Countdown after `collage.ready_seconds` (15 s). At 0, start page after 60 s |
 | Capture | Built | Last photo, or X | `collage.idle_timeout` while the camera is missing or a question is open |
 | Review | Built | Looks good, Start over, or one photo | Continues after `collage.review_time` (20 s) |
-| Look | Built for 1.6.0 | Make my strip, or Back to photos | Continues after `collage.review_time` with the look that is chosen |
+| Look | Built for 1.7.0 | Make my strip, or Back to photos | Continues after `collage.review_time` with the look that is chosen |
 | Process | Built | Strip is ready, or an error | None, the server always answers or the request fails |
 | Result | Built | Done, Retake, or Delete | `picture.time_to_live` (90 s) |
 
@@ -480,7 +480,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 
 ## Contract: looks for guests
 
-**Built for 1.6.0.** Approved by the owner on 2026-12-29.
+**Built for 1.7.0.** Approved by the owner on 2026-12-29.
 
 - **When:** after the review of the photos, or after the last photo if the review is off. Also after a single photo. Not for videos.
 - **Choices:** the original and the looks that are on. `ImageFilterEnum::forGuests()` is the only place that decides it, also for the menu on the last page. **Dreamy blur** is off at first, because it can blur people at the edge of a group photo.
