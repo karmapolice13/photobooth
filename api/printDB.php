@@ -54,8 +54,7 @@ if ($action !== 'getPrintCount') {
     try {
         $success = PrintManagerService::getInstance()->unlockPrintWithPin(
             is_string($userPin) ? $userPin : '',
-            $config['login']['rental_pin'],
-            $config['login']['pin']
+            StaffAccessService::getPrintPins($config['login'])
         );
         echo json_encode(['success' => $success, 'action' => $action]);
     } catch (\DomainException $e) {

@@ -467,9 +467,13 @@ class PrintManagerService
         }
     }
 
-    public function unlockPrintWithPin(string $userPin, ?string $rentalPin, ?string $adminPin): bool
+    /**
+     * @param list<string> $pins From StaffAccessService::getPrintPins(). Without one, no PIN is needed.
+     * @throws \DomainException With the HTTP status as its code
+     */
+    public function unlockPrintWithPin(string $userPin, array $pins): bool
     {
-        if (($rentalPin ?? '') === '') {
+        if ($pins === []) {
             return $this->unlockPrint();
         }
         if (!preg_match('/\A[0-9]{4}\z/', $userPin)) {
@@ -494,7 +498,7 @@ class PrintManagerService
             if ($attempts['count'] >= 10) {
                 throw new \DomainException('print_unlock_pin_throttled', 429);
             }
-            if (AdminKeypad::isValidPin($userPin, $rentalPin) || AdminKeypad::isValidPin($userPin, $adminPin)) {
+            if (array_any($pins, static fn (string $pin): bool => AdminKeypad::isValidPin($userPin, $pin))) {
                 return $this->unlockPrint();
             }
 

@@ -44,6 +44,18 @@ final class StaffAccessServiceTest extends TestCase
         }
     }
 
+    public function testStaffRentalAndAdminPinsEndThePrintLock(): void
+    {
+        ['pin' => $admin, 'rental_pin' => $rental, 'staff_pin' => $staff] = $this->login;
+
+        self::assertSame([$rental, $staff, $admin], StaffAccessService::getPrintPins($this->login));
+        self::assertSame([$staff, $admin], StaffAccessService::getPrintPins(['rental_pin' => null] + $this->login));
+        self::assertSame([$staff], StaffAccessService::getPrintPins(['rental_pin' => '', 'pin' => ''] + $this->login));
+        self::assertSame([$rental, $admin], StaffAccessService::getPrintPins(['staff_panel' => false] + $this->login));
+        self::assertSame([], StaffAccessService::getPrintPins(['rental_pin' => '', 'staff_pin' => ''] + $this->login), 'As before, without a PIN');
+        self::assertSame([], StaffAccessService::getPrintPins([]));
+    }
+
     public function testOnlyStaffAndAdminPinsOpenThePanel(): void
     {
         self::assertSame(403, $this->unlock('3333'), 'Rental PIN');

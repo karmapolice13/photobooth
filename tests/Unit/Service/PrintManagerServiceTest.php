@@ -23,13 +23,13 @@ final class PrintManagerServiceTest extends TestCase
             $adminPin = password_hash('2184', PASSWORD_DEFAULT);
             self::assertTrue($manager->lockPrint());
 
-            self::assertTrue($manager->unlockPrintWithPin('', null, $adminPin));
+            self::assertTrue($manager->unlockPrintWithPin('', []));
             self::assertFalse($manager->isPrintLocked());
             self::assertTrue($manager->lockPrint());
 
             foreach (['', '5930'] as $pin) {
                 try {
-                    $manager->unlockPrintWithPin($pin, $rentalPin, $adminPin);
+                    $manager->unlockPrintWithPin($pin, [$rentalPin, $adminPin]);
                     self::fail('Unlock should reject a missing or incorrect PIN.');
                 } catch (\DomainException $e) {
                     self::assertSame(403, $e->getCode());
@@ -38,21 +38,21 @@ final class PrintManagerServiceTest extends TestCase
             }
 
             foreach (['0173', '2184'] as $validPin) {
-                self::assertTrue($manager->unlockPrintWithPin($validPin, $rentalPin, $adminPin));
+                self::assertTrue($manager->unlockPrintWithPin($validPin, [$rentalPin, $adminPin]));
                 self::assertFalse($manager->isPrintLocked());
                 self::assertTrue($manager->lockPrint());
             }
 
             for ($i = 1; $i < 10; $i++) {
                 try {
-                    $manager->unlockPrintWithPin('5930', '0173', '2184');
+                    $manager->unlockPrintWithPin('5930', ['0173', '2184']);
                     self::fail('Incorrect PIN should never unlock printing.');
                 } catch (\DomainException $e) {
                     self::assertSame(403, $e->getCode());
                 }
             }
             try {
-                $manager->unlockPrintWithPin('0173', $rentalPin, $adminPin);
+                $manager->unlockPrintWithPin('0173', [$rentalPin, $adminPin]);
                 self::fail('Unlock attempts should be limited.');
             } catch (\DomainException $e) {
                 self::assertSame(429, $e->getCode());

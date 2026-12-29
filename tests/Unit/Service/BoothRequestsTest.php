@@ -987,6 +987,19 @@ final class BoothRequestsTest extends TestCase
         self::assertSame([], $answer['data']['turnedOff']);
     }
 
+    public function testGuestsCannotUnlockPrintingWithoutTheStaffPin(): void
+    {
+        $this->configure(['login' => ['staff_panel' => true, 'staff_pin' => password_hash('2468', PASSWORD_DEFAULT)]]);
+        touch($this->root . '/data/print.lock');
+        $unlock = fn (array $data): array => $this->send([['printDB.php', ['action' => 'unlockPrint'] + $data]])[0];
+
+        self::assertSame(403, $unlock([])['status']);
+        self::assertSame(403, $unlock(['pin' => '1357'])['status']);
+        self::assertFileExists($this->root . '/data/print.lock');
+        self::assertTrue($unlock(['pin' => '2468'])['data']['success']);
+        self::assertFileDoesNotExist($this->root . '/data/print.lock');
+    }
+
     public function testUnlockingIsASuccessWhenNothingWasLocked(): void
     {
         self::assertTrue($this->send([['admin.php', ['type' => 'unlockPrint']]])[0]['data']['success']);

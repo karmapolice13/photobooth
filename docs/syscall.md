@@ -354,7 +354,7 @@ The answer also has `count`, `remaining`, and with `print.method` on `browser` a
 | `getPrintCount` (GET) | `csrf`, `staff` | `count`, `locked`, `remaining`, `reason`. 429 after 30 requests in a minute. |
 | `endSession` | | `success`. The next guest starts with a full limit. |
 | `printFailed` | `id` | `success` |
-| `unlockPrint` | `pin` | `success`, 403 for a wrong PIN, 429 after 10 attempts in 5 minutes |
+| `unlockPrint` | `pin`, if `StaffAccessService::getPrintPins()` has one | `success`, 403 for a wrong PIN, 429 after 10 attempts in 5 minutes |
 
 `api/printLimit.php` with `increaseCount` raises the limit. Only programs on the booth PC may call it, for remote buttons.
 
@@ -469,12 +469,12 @@ Reasons of `PhotoCleanupException`: `days`, `question`, `more`, `changed`. `aske
 | --- | --- | --- | --- |
 | Admin | `login.pin` | `api/controller.php` with `controller=keypadLogin` and `pin`: `state`, `blocked`, `retry_after`, always HTTP 200 | The rental PIN, with `login.rental_keypad` |
 | Staff | `login.staff_pin` | `api/staff.php` with `unlock` and `pin`: 403 for a wrong PIN, 429 when blocked, 404 while the staff panel is off | The admin PIN, with `login.keypad` |
-| Rental | `login.rental_pin` | `api/printDB.php` with `unlockPrint`: 403 and 429 | The admin PIN |
+| Rental | `login.rental_pin` | `api/printDB.php` with `unlockPrint`: 403 and 429 | The staff PIN, while the staff panel is on, and the admin PIN |
 
 Each allows 10 attempts in 5 minutes. For `unlockPrint`, all browsers share them.
 
 - `api/staff.php`: `unlock`, `status`, `retry`, `lock`. It answers with `event`, `event_problem`, `paper`, `outbox`, and `photos`. `lock` only answers with `success`. The panel stays open for 10 minutes after the last request. It never opens the admin pages.
-- **Print lock:** set by the server at `print.limit`. `unlockPrint` ends it, with the PIN in `api/printDB.php` if `login.rental_pin` is set, or with the login in `api/admin.php`.
+- **Print lock:** set by the server at `print.limit`. `unlockPrint` ends it, with a PIN in `api/printDB.php` if a staff or rental PIN is set, or with the login in `api/admin.php`.
 - `api/shellCommand.php` with `mode`: `pre-command` and `post-command` around a photo, `reboot` and `shutdown` for the PC. `post-command` also needs `filename`. The last two need `sudo`, which is for Linux. A refusal is HTTP 200 with `success` as the **text** `"false"`, so compare it with `=== true`.
 
 ## 6. Windows Mini PC and launcher hooks

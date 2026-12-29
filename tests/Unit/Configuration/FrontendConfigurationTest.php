@@ -29,6 +29,8 @@ final class FrontendConfigurationTest extends TestCase
 
         self::assertStringNotContainsString($secret, (string)json_encode($public));
         self::assertTrue($public['print']['unlock_requires_pin']);
+        self::assertTrue(FrontendConfiguration::create(array_replace_recursive($config, ['login' => ['rental_pin' => '']]))['print']['unlock_requires_pin'], 'Staff PIN');
+        self::assertFalse(FrontendConfiguration::create(array_replace_recursive($config, ['login' => ['rental_pin' => '', 'staff_pin' => '']]))['print']['unlock_requires_pin']);
         self::assertTrue($public['staff_panel']);
         self::assertTrue($public['commands']['preview']);
         self::assertFalse($public['commands']['post_photo']);

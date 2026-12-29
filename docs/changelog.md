@@ -12,6 +12,7 @@
 
 **Bugfixes**
 
+- Guests can no longer unlock printing after the print limit: the unlock button on the start page asks for the **staff PIN** now, also if no rental PIN is set.
 - The connection test of the older FTP upload needs the admin login now, like the rest of the admin panel.
 
 ## 1.7.0 (29.12.2026)

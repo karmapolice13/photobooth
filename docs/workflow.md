@@ -113,7 +113,7 @@ Today the app has a simpler selection of built-in layouts in a pop-up (`collage.
 
 - Calm cream page with the strip and a large **Print** button.
 - **Copies:** guests choose if `print.max_multi` is above 1. The server refuses more.
-- **Limits:** `print.session_limit` per guest and `print.limit` per event. The server counts. At the guest's limit, **Print** is off and a message points to the staff. At the event limit, printing is locked until staff unlock it.
+- **Limits:** `print.session_limit` per guest and `print.limit` per event. The server counts. At the guest's limit, **Print** is off and a message points to the staff. At the event limit, printing is locked until staff unlock it with the staff PIN, the rental PIN, or the admin PIN. Without a staff or rental PIN, the button on the start page needs none.
 - **A session** ends with Done, X, Start over, Delete, or an automatic return to the start. It does not end with a reload or **Retake**.
 - **Automatic print:** with `print.auto`, each strip prints once, with the look that guests chose before. A look from the last page is not on this print.
 - **Print sheet:** 1200 x 1800 px at 300 DPI with two identical 600 x 1800 px strips. `PrintSheetUtility` is the only place that builds it, and prints are never repeated automatically.

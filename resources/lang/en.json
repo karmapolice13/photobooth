@@ -1027,7 +1027,7 @@
   "manual:print:print_thanks_text": "Your message to guests, for example your page name or your opening hours. Up to 200 characters and 8 lines. A long text is shown smaller, so it fits on the screen. Leave it empty to use the text shown in gray.",
   "manual:print:print_thanks_title": "The large text of the thank you page, up to 40 characters. Leave it empty for \"Thank you!\" in the language of the booth.",
   "manual:print:print_time": "How long the message about the print stays on the screen, in milliseconds. 1000 is one second, and 5000 is a good value.",
-  "manual:print:print_unlock_notice": "Text shown before unlocking printing on the start page, for example to explain possible extra charges. Leave this blank to skip the notice.",
+  "manual:print:print_unlock_notice": "Text shown before unlocking printing on the start page, for example to explain possible extra charges. Leave this blank to skip the notice. The button also asks for the staff PIN or the rental PIN, if one of them is set. The admin PIN works, too.",
   "manual:print:printer": "The printer for the print command. When \"This browser\" prints, this is not used. Then make the photo printer the default printer in Windows.",
   "manual:print:printer_strips": "Sends photo strips to another printer than single photos. Only used with the print command. This booth does not need it, so leave it on \"Same printer\".",
   "manual:print:textonprint_enabled": "If enabled, you can print some text onto your pictures.",
