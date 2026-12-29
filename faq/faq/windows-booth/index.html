@@ -138,6 +138,8 @@
         <ul>
     <li class="toctree-l3"><a class="reference internal" href="#get-ready-page">Get ready page</a>
     </li>
+    <li class="toctree-l3"><a class="reference internal" href="#words-while-a-photo-is-taken">Words while a photo is taken</a>
+    </li>
     <li class="toctree-l3"><a class="reference internal" href="#if-the-booth-stops-in-the-middle-of-a-strip">If the booth stops in the middle of a strip</a>
     </li>
         </ul>
@@ -175,6 +177,8 @@
     <li class="toctree-l2"><a class="reference internal" href="#sources">Sources</a>
     </li>
     </ul>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../events/">Events: weddings, baptisms, parties</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../hide-cursor/">Hide cursor & screen blanking</a>
                   </li>
@@ -610,6 +614,8 @@ New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -
 <li><strong>Title</strong>, <strong>message</strong>, and <strong>text on the button</strong> are yours. Up to 40, 200, and 24 characters fit, and the message can have 8 lines. A long text is shown smaller. An empty field uses the normal text.</li>
 </ul>
 <p>The seconds begin when the camera picture is visible, or after 5 seconds without one. They stop while staff enter their PIN. A booth on the start page shows new texts within half a minute.</p>
+<h3 id="words-while-a-photo-is-taken">Words while a photo is taken</h3>
+<p>The camera picture says "Cheeeeeeeese!" at the moment of each photo. For your own words, open <strong>Pictures</strong> in the admin panel and change <strong>Message while a photo is taken</strong>. Up to 40 characters fit. An empty field uses the normal words. Strips and single photos have the same message.</p>
 <h3 id="if-the-booth-stops-in-the-middle-of-a-strip">If the booth stops in the middle of a strip</h3>
 <p>After a crash, a power cut, or a reload, the start page asks: "Continue your strip? 2 of 4 photos are taken."</p>
 <ul>
@@ -626,6 +632,7 @@ New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -
 <ul>
 <li><strong>One look every day:</strong> tap its picture. It is saved at once and marked <em>In use</em>. <strong>View large</strong> shows it in large first.</li>
 <li><strong>Change by date:</strong> turn on the switch, then tap one look for each season. The page shows the dates and which look guests see today. Outside of the seasons, the booth shows the normal screens.</li>
+<li><strong>Randomize theme:</strong> tick the box, and the booth shows all screens of the chosen theme in random order, instead of one. With <strong>Change by date</strong>, the theme is the season of today. Your own screens of that theme take part, too. The next screen comes after each visit, or after 10 minutes without one, and each screen comes once before one comes again. The normal screens have nothing to mix. Open the booth with <code>http://localhost</code>, as in the command above, because phones and other computers never change the screen. An event always shows its one screen.</li>
 </ul>
 <p>When guests see it:</p>
 <ul>
@@ -694,7 +701,7 @@ New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -
 </ul>
 <p>Turn the switch off if the screen stutters. If nothing moves although the switch is on, look in Windows under <strong>Settings &gt; Accessibility &gt; Visual effects &gt; Animation effects</strong>. The booth follows this setting as well.</p>
 <h2 id="settings-in-the-admin-panel">Settings in the admin panel</h2>
-<p>The settings are one long list. The menu on the left has the <strong>Booth tools</strong>, such as <strong>Strip Designs</strong>, at the top, and all sections of the <strong>Settings</strong> below them. The green entry shows where you are.</p>
+<p>The settings are one long list. The menu on the left has the <strong>Booth tools</strong>, such as <strong>Strip Designs</strong>, at the top, and all sections of the <strong>Settings</strong> below them. Tap <strong>Booth tools</strong> or <strong>Settings</strong> to fold that part of the menu, and tap again to open it. This computer remembers it. The green entry shows where you are.</p>
 <ul>
 <li><strong>Find a setting:</strong> type a word into <strong>Search settings</strong>. The page opens the section and marks the setting.</li>
 <li><strong>Descriptions:</strong> the gray text below a name says what the setting does. <strong>More</strong> shows the rest. When you know the settings, turn off <strong>Show descriptions</strong> at the top for a shorter list. This computer remembers it.</li>
@@ -785,7 +792,7 @@ New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -
           </div><footer>
     <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
         <a href="../kiosk-mode/" class="btn btn-neutral float-left" title="Kiosk mode"><span class="icon icon-circle-arrow-left"></span> Previous</a>
-        <a href="../hide-cursor/" class="btn btn-neutral float-right" title="Hide cursor & screen blanking">Next <span class="icon icon-circle-arrow-right"></span></a>
+        <a href="../events/" class="btn btn-neutral float-right" title="Events: weddings, baptisms, parties">Next <span class="icon icon-circle-arrow-right"></span></a>
     </div>
 
   <hr/>
@@ -815,7 +822,7 @@ New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -
       <span><a href="../kiosk-mode/" style="color: #fcfcfc">&laquo; Previous</a></span>
     
     
-      <span><a href="../hide-cursor/" style="color: #fcfcfc">Next &raquo;</a></span>
+      <span><a href="../events/" style="color: #fcfcfc">Next &raquo;</a></span>
     
   </span>
 </div>

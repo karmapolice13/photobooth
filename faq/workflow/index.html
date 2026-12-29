@@ -94,6 +94,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../faq/windows-booth/">Windows booth with Canon and HiTi</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/events/">Events: weddings, baptisms, parties</a>
+                  </li>
                   <li class="toctree-l1"><a class="reference internal" href="../faq/hide-cursor/">Hide cursor & screen blanking</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../faq/screensaver/">Screensaver</a>
@@ -178,7 +180,7 @@
 <h2 id="where-the-booth-is-used">Where the booth is used</h2>
 <ul>
 <li><strong>In the shop:</strong> the daily use, Tuesday to Sunday, 12PM to 7PM. This page describes it.</li>
-<li><strong>At events (planned):</strong> the owner also wants to offer the booth for weddings, baptisms, birthdays, and similar events. Asked for on 2026-12-28.</li>
+<li><strong>At events:</strong> the owner also wants to offer the booth for weddings, baptisms, birthdays, and similar events. Asked for on 2026-12-28.</li>
 </ul>
 <p>The guest flow stays the same at events. Everything must work there without internet. Only the QR download waits until a connection is back.</p>
 <table>
@@ -203,7 +205,7 @@
 </tr>
 <tr>
 <td>Number of strips and prints</td>
-<td>Built for 1.3.0: <strong>Daily Summary</strong>, by day. For each event: approved for 1.5.0</td>
+<td>Built for 1.3.0: <strong>Daily Summary</strong>, by day. For each event, built for 1.5.0: <strong>Events</strong></td>
 </tr>
 <tr>
 <td>Buttons on the start page for the event</td>
@@ -211,11 +213,11 @@
 </tr>
 <tr>
 <td>Photos of the event for its guests or its host</td>
-<td>Approved for 1.5.0: copy on a USB stick for the host. Later, if needed: gallery in the booth's Wi-Fi</td>
+<td>Built for 1.5.0: <a href="#contract-usb-copy-for-the-host">copy on a USB stick</a> for the host. Later, if needed: gallery in the booth's Wi-Fi</td>
 </tr>
 <tr>
 <td>One step to change between shop and event, and back</td>
-<td>Approved for 1.5.0: <a href="../roadmap-phases/#event-mode">event mode</a></td>
+<td>Built for 1.5.0: <a href="#contract-event-mode">event mode</a></td>
 </tr>
 </tbody>
 </table>
@@ -287,6 +289,7 @@
 <ul>
 <li>Cream background, unchanged Sulyap Talâ logo, and one large <strong>Tap to start</strong> button, or two buttons if single photos are on, too.</li>
 <li>After 3 minutes the attract picture appears: the whole brand banner with the opening hours, Tuesday to Sunday, 12PM to 7PM. The hours are part of the artwork. A tap returns to the start.</li>
+<li>During an event, the attract picture is the logo with the screen of the event and the line of the hosts, without the hours of the shop.</li>
 <li>Staff enter through a small, quiet lock in the corner, or six taps on the hidden corner. Both ask for the staff PIN while <code>login.staff_panel</code> is on. The lock can be hidden, see <a href="#contract-start-page-switches">start page switches</a>.</li>
 <li>The camera closes 3 minutes after the last photo.</li>
 </ul>
@@ -657,6 +660,12 @@
 <li><strong>Dates:</strong> a design may have <code>"season": {"from": "MM-DD", "to": "MM-DD"}</code>. Both days count, every year, in the time zone of the booth. <code>from</code> after <code>to</code> goes past New Year. Without it, a design is offered all year. An own design can have dates, too.</li>
 <li><strong>During a strip</strong> nothing changes. The dates count when a guest opens the menu. A page that stays open over midnight gets the designs of the new day from <code>api/stripMenu.php</code>. If no design is left, the booth uses <code>collage.layout</code> as without designs.</li>
 <li><strong>Screens:</strong> a setting has the values <code>off</code>, <code>auto</code>, one look (<code>christmas-a</code> to <code>summer-c</code>), or an own screen (<code>own:&lt;id&gt;</code>). With <code>auto</code>, the look follows the dates of the season, and staff choose the look for each season. The server decides and writes it as <code>data-season</code> on <code>&lt;html&gt;</code>. <code>off</code> is the default and changes nothing.</li>
+<li><strong>Randomize theme</strong> (built for 1.5.0): <code>ui.season_random</code>, a tick box on <strong>Booth Screens</strong>, off by default. The booth then shows all screens of the chosen theme in random order, instead of one. The theme is that of the chosen screen, or with <code>auto</code> the season of today. Own screens of that theme take part, broken or missing ones do not. The normal screens and own screens without a theme have nothing to mix, so the box is off and says why.<ul>
+<li>The screen changes after each visit, and after 10 minutes without one. It never changes during a visit, and the same screen never comes twice in a row if there is another. Each screen is shown once before one comes again.</li>
+<li>The server decides, so a reload, another page, or a phone in the network does not change it. If that fails, guests see the chosen screen.</li>
+<li>The chosen screen stays saved for when the box is turned off. An event shows its one screen, never a random one.</li>
+</ul>
+</li>
 <li><strong>Animations:</strong> <code>ui.animations</code> is on by default. It turns all movement of the guest screens and the flash after a photo on or off. Nothing waits for an animation, and nothing moves around the QR code while it is shown.</li>
 </ul>
 <h2 id="contract-date-on-the-strip">Contract: date on the strip</h2>
@@ -919,6 +928,7 @@
 <ul>
 <li><strong>Place:</strong> after the strip menu, and directly after the start if there is only one design. Before the first photo only: not before later photos, retakes, or a strip that continues after a crash. Single photos and videos do not have it.</li>
 <li><strong>Settings:</strong> in <strong>Strips and collages</strong>, group <strong>Get ready page</strong>: <code>collage.ready_page</code> (on by default), <code>collage.ready_seconds</code> (15 by default, 5 to 60, or 0 to wait for the tap), <code>collage.ready_title</code> (up to 40 characters), <code>collage.ready_text</code> (up to 200 characters, line breaks allowed), and <code>collage.ready_button</code> (up to 24 characters). An empty text uses the default in the language of the booth.</li>
+<li><strong>Words during the photo</strong> are not part of this page: <code>picture.cheese_text</code> (up to 40 characters, plain text) replaces "Cheeeeeeeese!" for strips and single photos. Asked for by the owner on 2026-12-28 for 1.5.0.</li>
 <li><strong>Defaults:</strong> "Get your props ready!", "Pick a hat, glasses, or a sign, and get close together.", and "Start now".</li>
 <li><strong>Texts are plain text.</strong> HTML is shown as text and never run.</li>
 <li><strong>Live picture:</strong> the camera picture of the guests is large and clear, mirrored and rotated like the preview before a photo. Texts, button, and seconds stand beside or below it, or on a calm bar at its edge, and never over faces in the middle. The frame of a design is not shown. Without a camera picture, for example with another camera program, the page works without it.</li>
@@ -937,10 +947,114 @@
 <li><strong>Groups:</strong> settings that belong together stand together under a small heading, for example the title of the start page with its switch, the subtitle with its switch, and the details in the log files with the button of the Debug Panel. A setting without a group stays visible at the end of its section, so nothing can get lost.</li>
 <li><strong>Help:</strong> a short gray text below the name instead of the round <strong>?</strong> button. The switch <strong>Show descriptions</strong> at the top turns all of them on or off and is remembered on this computer. Long texts show their first sentence and <strong>More</strong>. A screen reader gets the text with the control, also when it is hidden.</li>
 <li><strong>THEME</strong> stays as a small, quiet mark beside the name.</li>
-<li><strong>Menu:</strong> two parts with headings, <strong>Booth tools</strong> (Strip Designs, Print Alignment, Booth Screens, QR Download, Daily Summary, Photo Cleanup, and later pages of the owner) and <strong>Settings</strong> (all sections). Only one entry is marked as active, and it follows while the page scrolls. The search works as before and finds old names, too.</li>
+<li><strong>Menu:</strong> two parts with headings, <strong>Booth tools</strong> (Strip Designs, Print Alignment, Booth Screens, QR Download, Daily Summary, Photo Cleanup, and later pages of the owner) and <strong>Settings</strong> (all sections). Since 1.5.0, a tap on a heading folds its part, and the computer remembers it. Each entry has a vector icon in front. Only one entry is marked as active, and it follows while the page scrolls. The search works as before and finds old names, too.</li>
 <li><strong>Footer:</strong> <strong>Discard changes</strong> and <strong>Save</strong> stay at the bottom. It says how many settings are changed and not saved yet. Leaving the page with changes asks first.</li>
 <li><strong>Unchanged:</strong> the names of the settings in the files, saved values, <code>api/admin.php</code>, saving, resetting, themes, the views (Basic, Advanced, Expert), and the logo.</li>
 <li>Touch targets have at least 44 x 44 px, everything can be reached with the keyboard, and texts keep their contrast.</li>
+</ul>
+<h2 id="contract-event-mode">Contract: event mode</h2>
+<p><strong>Built for 1.5.0.</strong> Staff start an event with one tap and end it with one tap. The <a href="../roadmap-phases/#event-mode">plan</a> has the reasons.</p>
+<h3 id="data">Data</h3>
+<p><code>private/events/&lt;id&gt;/event.json</code>, so backups include it and updates keep it. The ID is random (8 hex characters). It is part of file names and online addresses, so it never holds the names of the hosts.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version</code></td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>1 to 60 characters. Staff and the USB folder see it, guests never do</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td><code>wedding</code>, <code>baptism</code>, <code>birthday</code>, <code>other</code></td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td><code>YYYY-MM-DD</code></td>
+</tr>
+<tr>
+<td><code>designs</code></td>
+<td>IDs of strip designs, at least one. Their season dates do not count during the event</td>
+</tr>
+<tr>
+<td><code>screen</code></td>
+<td><code>off</code> or one look, own screens too. Never <code>auto</code></td>
+</tr>
+<tr>
+<td><code>animations</code></td>
+<td>The values of the <a href="#contract-animation-menu">animation menu</a>, or empty for those of the shop</td>
+</tr>
+<tr>
+<td><code>print_limit</code>, <code>guest_limit</code></td>
+<td>0 to 9999 sheets, 0 has no limit</td>
+</tr>
+<tr>
+<td><code>start_page</code></td>
+<td>The first four <a href="#contract-start-page-switches">start page switches</a>. Strip or single photo stays on</td>
+</tr>
+<tr>
+<td><code>download</code></td>
+<td>QR download on or off. On needs a working connection test in the shop setup</td>
+</tr>
+<tr>
+<td><code>host_line</code></td>
+<td>Text on the start page, up to 120 characters. Empty shows nothing</td>
+</tr>
+</tbody>
+</table>
+<p><code>private/events/running.json</code> holds the ID of the running event and when it began. It survives a restart and an update. If this file or the event is missing or damaged, the booth runs with the shop setup, and the admin panel says so.</p>
+<h3 id="settings">Settings</h3>
+<ul>
+<li>The values of the event are laid over the shop settings when a page or an endpoint reads them. <code>config/my.config.inc.php</code> never changes through an event.</li>
+<li><strong>Everything that saves settings reads and writes the shop settings without the event.</strong> This includes the admin panel, <strong>Strip Designs</strong>, <strong>Booth Screens</strong>, and <strong>QR Download</strong>. While an event runs, these pages say that changes count for the shop.</li>
+<li>Only the fields above can differ. Camera, printer, alignment, login, and all other settings are always those of the shop.</li>
+<li>A change of the running event counts from the next visit, never in the middle of one.</li>
+</ul>
+<h3 id="start-and-end">Start and end</h3>
+<ul>
+<li>Only with the admin login, and only by hand. The staff panel shows the running event but cannot start or end it.</li>
+<li>Not possible until 2 minutes after the last photo or print, or during an update. Staff see why, and can try again.</li>
+<li>An unfinished strip is ended first. The booth reloads its start page by itself.</li>
+<li>Before the start, the page shows what guests will see, and names every problem: a design that is missing or broken, a screen that is missing, or another date. A missing design blocks the start if no other is left. Another date only asks.</li>
+<li>An event can be started again, for example after it was ended by mistake. Its photos and counts go on.</li>
+<li>The running event cannot be deleted.</li>
+</ul>
+<h3 id="photos-and-counts">Photos and counts</h3>
+<ul>
+<li>Each event has its own photo list, <code>event-&lt;id&gt;</code>, and its photos start with this name. The list of a photo follows from its file name, never from the event that runs when the request arrives. So a late request can't put it in the wrong list.</li>
+<li>Gallery, screensaver, slideshow, last strips of the staff panel, and strips to continue show only photos of the running event, and in the shop only those of the shop. This holds without a photo list (<code>database.enabled</code> off), too.</li>
+<li>Links to a photo and QR codes that were already given out keep working.</li>
+<li><strong>Limits:</strong> prints of the event have their own counter and lock. The shop's counter and lock are as before when it ends.</li>
+<li><strong>Counts:</strong> strips, printed sheets, and retakes of the event as a whole, from its first start, also past midnight. Daily summary and paper counter go on as before.</li>
+<li>Waiting uploads are sent after the event ended, too, and also when the next event has the download off.</li>
+</ul>
+<h3 id="keeping-and-deleting">Keeping and deleting</h3>
+<ul>
+<li>Photos of an event stay until staff delete them. The <a href="#contract-photo-cleanup">photo cleanup</a> leaves them alone. After 30 days, <strong>Events</strong> reminds staff.</li>
+<li><strong>Delete photos</strong> says how many there are, and if they were copied to a USB stick. It asks once more if they were not.</li>
+<li>Counts stay when the photos are deleted. An event can only be deleted when it has no photos.</li>
+<li>Strips online keep their own number of days.</li>
+</ul>
+<h2 id="contract-usb-copy-for-the-host">Contract: USB copy for the host</h2>
+<p><strong>Built for 1.5.0.</strong> The owner copied to a real stick on 2026-12-29. For Windows, without extra programs or internet, and only with the admin login.</p>
+<ul>
+<li>Staff choose the event, the stick, and <strong>Strips</strong>, <strong>Single photos</strong>, or both. The page names each stick with its letter, name, and free space. Only USB drives are offered, never the disk of the booth or a network drive. The server checks that again for every step.</li>
+<li><strong>Folder:</strong> <code>&lt;date&gt; &lt;name&gt;</code> with <code>Strips</code> and <code>Photos</code> in it. Characters that Windows does not allow are replaced. Print sheets and thumbnails are not copied. Single photos of a strip are the originals without a filter, unless <code>collage.keep_single_images</code> is on.</li>
+<li><strong>It only adds.</strong> Nothing on the stick is changed or deleted. A file with the same name and content is skipped. With other content, the new file gets a number.</li>
+<li>The free space is checked first. FAT32, exFAT, and NTFS work.</li>
+<li>Each file is copied under a temporary name, read back and compared, and then renamed. A file with its final name is always complete.</li>
+<li>In small steps, so a visit or a print never waits. It stops for them and goes on by itself.</li>
+<li>If the stick is pulled out or full, the page says so. The next copy goes on with the missing files.</li>
+<li>At the end, the page says how many files are on the stick, and that it can be removed only after <strong>Eject</strong> in Windows.</li>
+<li>The event remembers when it was copied and what. New photos after that count as not copied.</li>
 </ul>
 <h2 id="contract-design-files">Contract: design files</h2>
 <p><strong>Built for 1.3.0.</strong> The <a href="../roadmap-phases/#designs-and-screens-as-files">plan</a> has the reasons.</p>

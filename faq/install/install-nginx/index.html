@@ -96,6 +96,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../faq/windows-booth/">Windows booth with Canon and HiTi</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../faq/events/">Events: weddings, baptisms, parties</a>
+                  </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../faq/hide-cursor/">Hide cursor & screen blanking</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../faq/screensaver/">Screensaver</a>
@@ -202,8 +204,8 @@ sudo sed -i '/.*fastcgi_pass unix:\/run\/php\//,// { /}/s/^\(\s*\)#/\1/g; }' /et
         #       fastcgi_pass 127.0.0.1:9000;
         }
 </code></pre>
-<p>NGINX ignores the <code>.htaccess</code> files that Photobooth uses to block internal folders. Add this inside the same <code>server { }</code> block, above <code>location ~ \.php$</code>. If Photobooth is installed in a subfolder, put the subfolder in front, for example <code>^/photobooth/(var|config|vendor)/</code>:</p>
-<pre><code>location ~ ^/(var|config|vendor)/ {
+<p>NGINX ignores the <code>.htaccess</code> files that Photobooth uses to block internal folders. Add this inside the same <code>server { }</code> block, above <code>location ~ \.php$</code>. If Photobooth is installed in a subfolder, put the subfolder in front, for example <code>^/photobooth/(var|config|vendor|private/events)/</code>:</p>
+<pre><code>location ~ ^/(var|config|vendor|private/events)/ {
         deny all;
 }
 </code></pre>

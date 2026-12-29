@@ -79,6 +79,8 @@
     <ul class="current">
     <li class="toctree-l2"><a class="reference internal" href="#upcoming-photobooth-release">Upcoming Photobooth release</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#150-29122026">1.5.0 (29.12.2026)</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#140-28122026">1.4.0 (28.12.2026)</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#130-28122026">1.3.0 (28.12.2026)</a>
@@ -218,6 +220,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../faq/windows-booth/">Windows booth with Canon and HiTi</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../faq/events/">Events: weddings, baptisms, parties</a>
+                  </li>
                   <li class="toctree-l1"><a class="reference internal" href="../faq/hide-cursor/">Hide cursor & screen blanking</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../faq/screensaver/">Screensaver</a>
@@ -298,6 +302,24 @@ An updated FAQ can always be found at <a href="http://localhost/faq">localhost/f
 <p>Please read the license notice <a href="https://github.com/PhotoboothProject/photobooth/blob/dev/LICENSE_NOTICE">here</a>.</p>
 <hr>
 
+<h2 id="150-29122026">1.5.0 (29.12.2026)</h2>
+<p><strong>Features</strong></p>
+<ul>
+<li>New page <strong>Events</strong> in the admin panel, for weddings, baptisms, and parties: prepare an event with its own strip designs, screen, animations, start page, and print limits, start it with one tap, and end it with one tap. The shop setup never changes and is back when the event ends. Before the start, the page shows what guests will see and names every problem. Photos of an event stay until you delete them, with a reminder after 30 days. It needs the admin login. See <a href="../faq/events/">Events</a>.</li>
+<li>Each event has its own gallery, counts, and print limits. Guests see no photos of the shop or of another event, and the name of the event is only for staff.</li>
+<li><strong>Copy to USB</strong> for the hosts, on Windows: strips, single photos, or both. The booth only adds files, checks each one, waits for guests, and goes on with the missing files if the stick was pulled out.</li>
+<li>While an event runs, the start page can show a line of the hosts, for example that they receive a copy of all photos. The picture after 3 minutes is the logo with the screen of the event, without the opening hours of the shop.</li>
+<li>The staff panel says which event is running, or "Shop". The settings, <strong>Strip Designs</strong>, <strong>Booth Screens</strong>, and <strong>QR Download</strong> say that changes count for the shop while an event runs.</li>
+<li>The words "Cheeeeeeeese!" on the camera picture can be changed: <strong>Pictures</strong>, <strong>Message while a photo is taken</strong>, up to 40 characters.</li>
+<li>The two parts of the menu in the admin panel, <strong>Booth tools</strong> and <strong>Settings</strong>, can be folded, and every entry has an icon.</li>
+<li><strong>Randomize theme</strong> on the page <strong>Booth Screens</strong>: the booth shows all screens of the chosen theme in random order, also your own screens of that theme. The next one comes after each visit, or after 10 minutes without one. Off by default, and an event always shows its one screen.</li>
+</ul>
+<p><strong>Bugfixes</strong></p>
+<ul>
+<li>The button <strong>Guide</strong>, the FAQ in the menu, and every link between the guides work on Windows. Before, they showed "Forbidden".</li>
+<li><strong>Update Booth</strong> takes the ZIP with the newest version from <strong>Downloads</strong>. Before, it took the one with the newest file date, so it could miss a new version if an older ZIP was there, too. It also no longer calls a newer test build "already installed" when both builds carry the same list of commits.</li>
+<li>Only the booth itself can raise the print limit with the remote button. Before, every device in the network could do it without a login.</li>
+</ul>
 <h2 id="140-28122026">1.4.0 (28.12.2026)</h2>
 <p><strong>Features</strong></p>
 <ul>
