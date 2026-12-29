@@ -96,6 +96,8 @@
         <ul>
     <li class="toctree-l3"><a class="reference internal" href="#get-ready-page">Get ready page</a>
     </li>
+    <li class="toctree-l3"><a class="reference internal" href="#looks-for-the-photos">Looks for the photos</a>
+    </li>
     <li class="toctree-l3"><a class="reference internal" href="#words-while-a-photo-is-taken">Words while a photo is taken</a>
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#if-the-booth-stops-in-the-middle-of-a-strip">If the booth stops in the middle of a strip</a>
@@ -537,6 +539,15 @@ New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -
 <li><strong>Title</strong>, <strong>message</strong>, and <strong>text on the button</strong> are yours. Up to 40, 200, and 24 characters fit, and the message can have 8 lines. A long text is shown smaller. An empty field uses the normal text.</li>
 </ul>
 <p>The seconds begin when the camera picture is visible, or after 5 seconds without one. They stop while staff enter their PIN. A booth on the start page shows new texts within half a minute.</p>
+<h3 id="looks-for-the-photos">Looks for the photos</h3>
+<p>After the photos, guests choose a look on the page <strong>Choose your look</strong>. They see their own photos in it before the strip is made. The print, the download, and the moving picture get it. Your strip design does not change.</p>
+<p>Change it in the admin panel under <strong>Pictures</strong>, <strong>Looks for guests</strong>:</p>
+<ul>
+<li><strong>Guests choose a look for their photos</strong> turns the page on or off.</li>
+<li>Each look has its own switch. <strong>Dreamy blur</strong> is off at first, because in a group photo it can also blur people at the edge.</li>
+<li><strong>Look that is chosen first</strong> is for guests who choose nothing.</li>
+</ul>
+<p>Paper can look different from the screen, so print each look once before you use it.</p>
 <h3 id="words-while-a-photo-is-taken">Words while a photo is taken</h3>
 <p>The camera picture says "Cheeeeeeeese!" at the moment of each photo. For your own words, open <strong>Pictures</strong> in the admin panel and change <strong>Message while a photo is taken</strong>. Up to 40 characters fit. An empty field uses the normal words. Strips and single photos have the same message.</p>
 <h3 id="if-the-booth-stops-in-the-middle-of-a-strip">If the booth stops in the middle of a strip</h3>
