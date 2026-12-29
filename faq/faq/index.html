@@ -3,28 +3,23 @@
 <head>
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="author" content="Photobooth Team" /><link rel="canonical" href="https://photoboothproject.github.io/faq/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="canonical" href="http://localhost/faq/faq/" />
       <link rel="shortcut icon" href="../img/favicon.ico" />
-    <title>FAQ - Photobooth Project</title>
+    <title>Questions and answers - Sulyap Talâ</title>
     <link rel="stylesheet" href="../css/theme.css" />
     <link rel="stylesheet" href="../css/theme_extra.css" />
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
         <link href="../assets/css/extra.css" rel="stylesheet" />
     
       <script>
         // Current page data
-        var mkdocs_page_name = "FAQ";
+        var mkdocs_page_name = "Questions and answers";
         var mkdocs_page_input_path = "faq/index.md";
-        var mkdocs_page_url = "/faq/";
+        var mkdocs_page_url = "/faq/faq/";
       </script>
     
     <!--[if lt IE 9]>
       <script src="../js/html5shiv.min.js"></script>
-    <![endif]-->
-      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/yaml.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/rust.min.js"></script>
-      <script>hljs.highlightAll();</script> 
+    <![endif]--> 
 </head>
 
 <body class="wy-body-for-nav" role="document">
@@ -33,7 +28,8 @@
     <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
     <div class="wy-side-scroll">
       <div class="wy-side-nav-search">
-          <a href=".." class="icon icon-home"> Photobooth Project
+          <a href="..">
+          <img src="../assets/img/logo.png" class="logo" alt="Logo"/>
         </a><div role="search">
   <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
       <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
@@ -46,186 +42,78 @@
                 <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
                 </li>
               </ul>
+              <p class="caption"><span class="caption-text">Use the booth</span></p>
               <ul>
-                <li class="toctree-l1"><a class="reference internal" href="../news/">News & Releases</a>
-                </li>
-              </ul>
-              <p class="caption"><span class="caption-text">Install & Setup</span></p>
-              <ul>
-                  <li class="toctree-l1"><a class="reference internal" href="../install/">Overview</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../install/prerequisites/">Prerequisites</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../install/supported_platformscand_cameras/">Supported Platforms and Cameras</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../install/setup_wizard/">Photobooth Setup Wizard</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../install/install-debian/">Install on Debian</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../install/install-nginx/">Enable PHP in nginx</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../install/install-windows/">Install on Windows</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../install/windows-kiosk-setup/">Set up the Windows booth</a>
-                  </li>
-              </ul>
-              <p class="caption"><span class="caption-text">Upgrade & Maintenance</span></p>
-              <ul>
-                  <li class="toctree-l1"><a class="reference internal" href="../update/">Overview</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../update/update-linux/">Update on Linux</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../changelog/">Changelog</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../security/">Security Policy</a>
-                  </li>
-              </ul>
-              <p class="caption"><span class="caption-text">Troubleshooting & Tutorials</span></p>
-              <ul class="current">
-                  <li class="toctree-l1 current"><a class="reference internal current" href="#">FAQ</a>
-    <ul class="current">
-    <li class="toctree-l2"><a class="reference internal" href="#is-my-camera-supported">Is my Camera supported?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#is-pi-camera-supported">Is Pi Camera supported?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-do-i-use-the-booth-at-a-wedding-or-a-party">How do I use the booth at a wedding or a party?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#ive-found-a-bug-how-can-i-report">I've found a bug, how can I report?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#ive-a-white-page-after-updating-to-latest-source-how-can-i-solve-this">I've a white page after updating to latest Source, how can I solve this?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-do-i-change-the-configuration">How do I change the configuration?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#what-happens-when-the-webcam-is-unplugged-or-blocked">What happens when the webcam is unplugged or blocked?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-can-staff-fix-the-booth-without-the-admin-password">How can staff fix the booth without the admin password?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-do-i-set-up-the-screensaver">How do I set up the screensaver?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-to-change-the-language">How to change the language?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-to-update-or-add-translations">How to update or add translations?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-can-i-test-my-current-photo-settings">How can I test my current photo settings?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-can-i-test-my-current-collage-settings">How can I test my current collage settings?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-can-setup-a-custom-collage-design">How can setup a custom collage design?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-to-keep-pictures-on-my-camera-using-gphoto2">How to keep pictures on my Camera using gphoto2?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#my-external-flash-is-not-working-after-using-the-live-preview">My external flash is not working after using the live preview</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#can-i-use-hardware-button-to-take-a-picture">Can I use Hardware Button to take a Picture?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-do-i-enable-kiosk-mode-to-automatically-start-photobooth-in-full-screen">How do I enable Kiosk Mode to automatically start Photobooth in full screen?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-to-hide-the-mouse-cursor-disable-screen-blanking-and-screen-saver">How to hide the mouse cursor, disable screen blanking and screen saver?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-to-use-a-live-stream-as-background-at-countdown">How to use a live stream as background at countdown?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#can-i-use-a-video-as-background">Can I use a video as background?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#can-i-use-a-live-stream-as-background">Can I use a live stream as background?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-to-only-open-the-gallery-to-avoid-people-taking-pictures">How to only open the gallery to avoid people taking pictures?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-to-adjust-the-phpini-file">How to adjust the php.ini file?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#usb-sync-move2usb-syncing-pictures-to-a-usb-stick">USB Sync &amp; Move2USB — syncing pictures to a USB stick</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#raspberry-touchpanel-dsi-simultaneously-with-hdmi">Raspberry Touchpanel DSI simultaneously with HDMI</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-does-the-connection-to-the-ftp-server-work">How does the connection to the FTP server work?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#what-happens-to-uploads-when-the-internet-is-down">What happens to uploads when the internet is down?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#i-get-the-error-message-something-went-wrong-while-taking-a-picure-what-can-i-do">I get the error message "Something went wrong." while taking a picure, what can i do?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-to-upload-pictures-to-a-remote-server-after-picture-has-been-taken">How to upload pictures to a remote server after picture has been taken?</a>
-        <ul>
-    <li class="toctree-l3"><a class="reference internal" href="#goal">Goal:</a>
-    </li>
-    <li class="toctree-l3"><a class="reference internal" href="#usecase">Usecase:</a>
-    </li>
-    <li class="toctree-l3"><a class="reference internal" href="#how-to">How to:</a>
-    </li>
-        </ul>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-do-i-use-qr-codes-for-downloads">How do I use QR codes for downloads?</a>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-to-use-the-image-randomizer">How to use the image randomizer</a>
-        <ul>
-    <li class="toctree-l3"><a class="reference internal" href="#use-for-picture-frames">Use for PICTURE FRAMES:</a>
-    </li>
-    <li class="toctree-l3"><a class="reference internal" href="#use-for-collage-frames">Use for COLLAGE FRAMES:</a>
-    </li>
-    <li class="toctree-l3"><a class="reference internal" href="#use-for-backgrounds">Use for BACKGROUNDS:</a>
-    </li>
-        </ul>
-    </li>
-    <li class="toctree-l2"><a class="reference internal" href="#how-do-i-reset-keypad-login-attempts">How do I reset keypad login attempts?</a>
-    </li>
-    </ul>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="preview/">Preview and live background</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="pi-camera/">Pi Camera setup</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="custom-collage/">Custom collage design</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="kiosk-mode/">Kiosk mode</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="windows-booth/">Windows booth with Canon and HiTi</a>
+                  <li class="toctree-l1"><a class="reference internal" href="../instructions/">User manual</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="events/">Events: weddings, baptisms, parties</a>
                   </li>
-                  <li class="toctree-l1"><a class="reference internal" href="hide-cursor/">Hide cursor & screen blanking</a>
+                  <li class="toctree-l1"><a class="reference internal" href="strip-designs/">Strip designs</a>
                   </li>
-                  <li class="toctree-l1"><a class="reference internal" href="screensaver/">Screensaver</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="tutorials/">Tutorials</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="remote-button/">Remote Buttons</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="usb-sync/">USB Sync & Move2USB</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="printer-troubleshooting/">Printer Troubleshooting</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="gphoto2-troubleshooting/">gphoto2 Troubleshooting</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="go2rtc-troubleshooting/">GO2RTC Troubleshooting</a>
+                  <li class="toctree-l1"><a class="reference internal" href="windows-booth/">Booth in detail</a>
                   </li>
               </ul>
-              <p class="caption"><span class="caption-text">Customize & Extend</span></p>
-              <ul>
-                  <li class="toctree-l1"><a class="reference internal" href="../customizing/">Overview</a>
+              <p class="caption"><span class="caption-text">Help</span></p>
+              <ul class="current">
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Questions and answers</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#the-booth">The booth</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#how-do-i-leave-the-full-screen">How do I leave the full screen?</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#how-can-staff-fix-a-problem-without-the-owners-password">How can staff fix a problem without the owner's password?</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#what-happens-when-the-camera-is-unplugged">What happens when the camera is unplugged?</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#what-do-guests-see-when-nobody-uses-the-booth">What do guests see when nobody uses the booth?</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#does-the-booth-need-the-internet">Does the booth need the internet?</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#photos-and-phones">Photos and phones</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#how-do-guests-get-their-strip-on-the-phone">How do guests get their strip on the phone?</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#what-happens-to-the-qr-download-when-the-internet-is-down">What happens to the QR download when the internet is down?</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#where-are-the-photos-on-the-pc">Where are the photos on the PC?</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#are-the-photos-deleted-by-themselves">Are the photos deleted by themselves?</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#settings">Settings</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#where-do-i-find-a-setting">Where do I find a setting?</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#how-do-i-change-the-language">How do I change the language?</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#how-can-i-look-at-a-strip-without-taking-photos">How can I look at a strip without taking photos?</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#i-forgot-the-staff-pin">I forgot the staff PIN</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#if-something-goes-wrong">If something goes wrong</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#something-went-wrong-appears-after-a-photo">"Something went wrong" appears after a photo</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#can-i-open-the-booth-to-the-internet">Can I open the booth to the internet?</a>
+    </li>
+        </ul>
+    </li>
+    </ul>
                   </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../customizing/sounds/">Sounds</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../customizing/themes/">Themes</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../customizing/styles/">CSS styles</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../scripts/">Scripts</a>
+                  <li class="toctree-l1"><a class="reference internal" href="webcam/">Webcam recovery</a>
                   </li>
               </ul>
-              <p class="caption"><span class="caption-text">Community</span></p>
+              <p class="caption"><span class="caption-text">Install and update</span></p>
               <ul>
-                  <li class="toctree-l1"><a class="" href="https://t.me/PhotoboothGroup">Chat on Telegram</a>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/windows-kiosk-setup/">Set up the booth</a>
                   </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../code_of_conduct/">Contributor Covenant Code of Conduct</a>
+                  <li class="toctree-l1"><a class="reference internal" href="../changelog/">What is new</a>
                   </li>
-                  <li class="toctree-l1"><a class="" href="https://crowdin.com/project/photobooth">Translate Photobooth</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../contributing/">Contribute to Photobooth</a>
-                  </li>
-                  <li class="toctree-l1"><a class="reference internal" href="../contributing-docs/">Contribute to the docs</a>
-                  </li>
-              </ul>
-              <ul>
-                <li class="toctree-l1"><a class="reference internal" href="../donation/">Donation</a>
-                </li>
               </ul>
       </div>
     </div>
@@ -234,17 +122,16 @@
     <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
       <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
           <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="..">Photobooth Project</a>
+          <a href="..">Sulyap Talâ</a>
         
       </nav>
       <div class="wy-nav-content">
         <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
   <ul class="wy-breadcrumbs">
     <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
-          <li class="breadcrumb-item">Troubleshooting & Tutorials</li>
-      <li class="breadcrumb-item active">FAQ</li>
+          <li class="breadcrumb-item">Help</li>
+      <li class="breadcrumb-item active">Questions and answers</li>
     <li class="wy-breadcrumbs-aside">
-          <a href="https://github.com/PhotoboothProject/photobooth/blob/dev/docs/faq/index.md" class="icon icon-github"> Edit on GitHub</a>
     </li>
   </ul>
   <hr/>
@@ -252,378 +139,58 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
             <div class="section" itemprop="articleBody">
               
-                <h1 id="faq-frequently-asked-questions">FAQ - Frequently asked questions</h1>
-<p>FAQ on <a href="https://photoboothproject.github.io/">https://photoboothproject.github.io/</a> always matches latest development version of Photobooth. Some options might not be available on older version or might be handled different.</p>
-<p>An FAQ matching your installed version can be found at <a href="http://localhost/faq">http://localhost/faq</a> (or <a href="http://localhost/photobooth/faq">http://localhost/photobooth/faq</a> ).</p>
-<h2 id="is-my-camera-supported">Is my Camera supported?</h2>
-<p>Some DSLR and Compact Cameras are not supported by this project. Please check for your specific model <a href="http://gphoto.org/proj/libgphoto2/support.php">here</a>.</p>
-<hr />
-<h2 id="is-pi-camera-supported">Is Pi Camera supported?</h2>
-<p>Yes. See the dedicated steps in <a href="pi-camera/">Pi Camera setup</a>.</p>
-<hr />
-<h2 id="how-do-i-use-the-booth-at-a-wedding-or-a-party">How do I use the booth at a wedding or a party?</h2>
-<p>Prepare it on the page <strong>Events</strong> of the admin panel. See <a href="events/">Events</a>.</p>
-<hr />
-<h2 id="ive-found-a-bug-how-can-i-report">I've found a bug, how can I report?</h2>
-<p>Please take a look at the issue page <a href="https://github.com/PhotoboothProject/photobooth/issues">here</a>, if your bug isn't mentioned already you can create a new issue. Please give informations detailed as possible to reproduce and analyse the problem.</p>
-<hr />
-<h2 id="ive-a-white-page-after-updating-to-latest-source-how-can-i-solve-this">I've a white page after updating to latest Source, how can I solve this?</h2>
-<p>If you updated from v1.9.0 or older and get a white page, your old <code>admin/config.json</code> may be incompatible. Remove the legacy file and retry; current versions store changes in <code>config/my.config.inc.php</code>:</p>
-<pre><code>sudo rm /var/www/html/admin/config.json
-</code></pre>
-<hr />
-<h2 id="how-do-i-change-the-configuration">How do I change the configuration?</h2>
-<p>Open <a href="http://localhost/admin">http://localhost/admin</a> (
-or <a href="http://localhost/photobooth/admin">http://localhost/photobooth/admin</a>) in your Webbrowser and change the configuration for your personal needs.
-Changed options are stored inside <code>config/my.config.inc.php</code> to prevent sharing personal data on Github by accident and to make an update of Photobooth easier.</p>
-<hr />
-<h2 id="what-happens-when-the-webcam-is-unplugged-or-blocked">What happens when the webcam is unplugged or blocked?</h2>
-<p>See <a href="webcam/">Webcam recovery</a> for the messages, the camera picker, and how to allow the camera permanently on a Windows kiosk.</p>
-<hr />
-<h2 id="how-can-staff-fix-the-booth-without-the-admin-password">How can staff fix the booth without the admin password?</h2>
-<p>Turn on <strong>Staff panel</strong> under <strong>Admin → Login</strong> and set a <strong>Staff PIN</strong> with 4 digits. Then tap the small lock on the start page and enter the PIN. You can also tap the hidden corner of the start page six times within five seconds.</p>
-<p>Staff can restart or choose the device camera, print one of the last eight photos again, count the paper, send waiting uploads at once, and reload the booth. The PIN does not open the admin panel, but <strong>Settings</strong> leads to the login page, so also turn on <strong>Login enabled</strong> with a password.</p>
+                <h1 id="questions-and-answers">Questions and answers</h1>
+<h2 id="the-booth">The booth</h2>
+<h3 id="how-do-i-leave-the-full-screen">How do I leave the full screen?</h3>
+<p>Press <strong>Alt+F4</strong> on a keyboard. To go back to guests, close all Chrome windows and open <strong>Photo Booth</strong>.</p>
+<h3 id="how-can-staff-fix-a-problem-without-the-owners-password">How can staff fix a problem without the owner's password?</h3>
+<p>With the staff panel. Tap the small lock on the start page and enter the staff PIN. See <a href="../install/windows-kiosk-setup/#staff-panel">Staff panel</a>.</p>
+<h3 id="what-happens-when-the-camera-is-unplugged">What happens when the camera is unplugged?</h3>
+<p>The booth shows a message and goes on by itself when the camera is back. The photos already taken for the strip stay. See <a href="webcam/">Webcam recovery</a> for all messages.</p>
+<h3 id="what-do-guests-see-when-nobody-uses-the-booth">What do guests see when nobody uses the booth?</h3>
+<p>After 3 minutes, the booth shows a picture. You can change it under <strong>Screensaver</strong> in the settings.</p>
+<h3 id="does-the-booth-need-the-internet">Does the booth need the internet?</h3>
+<p>No. Photos, strips, and prints work without it. Only <strong>QR Download</strong>, <strong>Update Booth</strong>, and links to other websites need it.</p>
+<h2 id="photos-and-phones">Photos and phones</h2>
+<h3 id="how-do-guests-get-their-strip-on-the-phone">How do guests get their strip on the phone?</h3>
 <ul>
-<li>The <a href="windows-booth/#paper-counter">paper counter</a> shows how many sheets are left. The lock gets a small dot when the paper runs low.</li>
-<li>The hidden corner is set with <strong>Admin Shortcut position</strong> under <strong>Admin → Frontpage</strong>. While the lock is shown, <strong>Show Admin Shortcut</strong> (in <em>Expert View</em>) must be on for the corner. If you hide the lock on the page <strong>Booth Screens</strong>, the corner always works.</li>
-<li>The panel closes after two minutes without a touch. The PIN prompt closes after 30 seconds.</li>
-<li>After ten wrong PINs, a device has to wait up to five minutes. To reset this at once, delete <code>var/run/staff_attempts.php</code>.</li>
+<li><strong>With mobile data:</strong> guests scan a code and open the strip with their own mobile data. The booth needs the internet. See <a href="windows-booth/#qr-download-with-mobile-data">QR download with mobile data</a>.</li>
+<li><strong>In the Wi-Fi of the booth:</strong> this works without the internet. See <a href="windows-booth/#qr-codes-without-internet">QR codes without internet</a>.</li>
 </ul>
-<hr />
-<h2 id="how-do-i-set-up-the-screensaver">How do I set up the screensaver?</h2>
-<p>Open <strong>Screensaver</strong> in the admin panel and follow <a href="screensaver/">Screensaver function</a> for modes, file locations, and timing tips.</p>
-<hr />
-<h2 id="how-to-change-the-language">How to change the language?</h2>
-<p>Open <a href="http://localhost/admin">http://localhost/admin</a> (
-or <a href="http://localhost/photobooth/admin">http://localhost/photobooth/admin</a>) in your Webbrowser and change the configuration for your personal needs.</p>
-<hr />
-<h2 id="how-to-update-or-add-translations">How to update or add translations?</h2>
-<p>Photobooth joined Crowdin as localization manager, <a href="https://crowdin.com/project/photobooth">join here</a> to translate Photobooth.</p>
-<p>Crowdin gives a nice webinterface to make translating easy as possible. If there's different translations for a string, translator can use the vote function on suggested translations.</p>
-<p>With Crowdin and your help translating we're able to get high-quality translations for all supported languages. Also it's easy to support a wider range of languages!</p>
-<p>Your language is missing? Don't worry, create a <a href="https://github.com/PhotoboothProject/photobooth/issues/new/choose">localization request here</a> and we'll add it to the project.</p>
-<hr />
-<h2 id="how-can-i-test-my-current-photo-settings">How can I test my current photo settings?</h2>
-<p>Open <a href="http://localhost/test/photo.php">http://localhost/test/photo.php</a> (or <a href="http://localhost/photobooth/test/photo.php">http://localhost/photobooth/test/photo.php</a>) in your Webbrowser and you can find a photo that is created with your current settings.</p>
-<p>The text position, font size, and line spacing use pixels of the rendered preview, including any resizing for filters and extension by the frame. Saving from the test page preserves the text position and scales the typography to the final image size. Text that fits in the preview keeps its relative distance from the image edges. Existing absolute positions apply until saved from the test page.</p>
-<hr />
-<h2 id="how-can-i-test-my-current-collage-settings">How can I test my current collage settings?</h2>
-<p>Open <a href="http://localhost/test/collage.php">http://localhost/test/collage.php</a> (or <a href="http://localhost/photobooth/test/collage.php">http://localhost/photobooth/test/collage.php</a>) in your Webbrowser and you can find a collage that is created with your current settings.</p>
-<hr />
-<h2 id="how-can-setup-a-custom-collage-design">How can setup a custom collage design?</h2>
-<p>See the detailed walkthrough in <a href="custom-collage/">Custom collage design</a>.</p>
-<hr />
-<h2 id="how-to-keep-pictures-on-my-camera-using-gphoto2">How to keep pictures on my Camera using gphoto2?</h2>
-<p>Add <code>--keep</code> (or <code>--keep-raw</code> to keep only the raw version on camera) option for gphoto2 via admin panel:</p>
-<pre><code>gphoto2 --capture-image-and-download --keep --filename=%s
-</code></pre>
-<p>On some cameras you also need to define the capturetarget because Internal RAM is used to store captured picture. To do this use <code>--set-config capturetarget=X</code> option for gphoto2 (replace "X" with the target of your choice):</p>
-<pre><code>gphoto2 --set-config capturetarget=1 --capture-image-and-download --keep --filename=%s
-</code></pre>
-<p>To know which capturetarget needs to be defined you need to run:</p>
-<pre><code>gphoto2 --get-config capturetarget
-</code></pre>
-<p>Example:</p>
-<pre><code>pi@raspberrypi:~ $ gphoto2 --get-config capturetarget
-Label: Capture Target
-Readonly: 0
-Type: RADIO
-Current: Internal RAM
-Choice: 0 Internal RAM
-Choice: 1 Memory card
-</code></pre>
-<hr />
-<h2 id="my-external-flash-is-not-working-after-using-the-live-preview">My external flash is not working after using the live preview</h2>
-<p>The reason for this might be that the camera is still in PC mode.</p>
-<p>Try setting the output setting to <code>Off</code> in your capture command,
-for example like this:</p>
-<pre><code class="language-bash">gphoto2 --set-config output=Off --capture-image-and-download
-</code></pre>
-<hr />
-<h2 id="can-i-use-hardware-button-to-take-a-picture">Can I use Hardware Button to take a Picture?</h2>
-<p>Yes. See the dedicated page <a href="remote-button/">Remote Buttons &amp; Triggers</a> for:</p>
-<ul>
-<li>Browser hotkeys (HID to focused browser)</li>
-<li>Direct USB HID on the Photobooth host (no browser focus)</li>
-<li>Socket.io triggers</li>
-<li>Simple HTTP triggers and example devices (ESP, Pico, myStrom, Shelly)</li>
-<li>Troubleshooting tips</li>
-</ul>
-<hr />
-<h2 id="how-do-i-enable-kiosk-mode-to-automatically-start-photobooth-in-full-screen">How do I enable Kiosk Mode to automatically start Photobooth in full screen?</h2>
-<p>Use the <a href="kiosk-mode/">kiosk mode guide</a>.</p>
-<hr />
-<h2 id="how-to-hide-the-mouse-cursor-disable-screen-blanking-and-screen-saver">How to hide the mouse cursor, disable screen blanking and screen saver?</h2>
-<p>See <a href="hide-cursor/">Hide cursor, screen blanking and screen saver</a> for Pi OS-specific steps.</p>
-<hr />
-<h2 id="how-to-use-a-live-stream-as-background-at-countdown">How to use a live stream as background at countdown?</h2>
-<p>See the dedicated <a href="preview/">Preview and live background</a> guide.</p>
-<hr />
-<h2 id="can-i-use-a-video-as-background">Can I use a video as background?</h2>
-<p>Yes you can. Using the file uploader you can add your video into the <code>/private/videos/background</code> folder.</p>
-<p>Once done go to <a href="http://localhost/admin/#userinterface">User interface</a> (or <a href="http://localhost/photobooth/admin/#userinterface">User interface</a>), switch from <code>image</code> to <code>video</code> as background and choose
-your video in "Background video path".</p>
-<p>You can also use a youtube video/livestream!</p>
-<p>In the background video path put the link pulled from youtube. Note that the link should be in the following format: <code>https://www.youtube.com/embed/&lt;video_id&gt;</code>.</p>
-<p>To get a link like that you have to choose your youtube video/livestream and click on the "share" button. Then by choosing "incorporate" it will be shown an HTML code <code>&lt;iframe /&gt;</code> you have to copy the content of the "src" property from the start till the first question mark <code>?</code> in order to resemble the format.</p>
-<hr />
-<h2 id="can-i-use-a-live-stream-as-background">Can I use a live stream as background?</h2>
-<p>Yes you can. There's different ways depending on your needs and personal setup:</p>
-<ol>
-<li>
-<p>On Photobooth v2.4.0 and newer you can use the option "Use preview from device cam as background" inside admin panel.</p>
-<ul>
-<li>If enabled, a stream from your device cam is used as background on start screen. It's still possible to use preview from your device cam as background on countdown. It is <strong>not possible</strong> capturing via <code>raspistill</code> / <code>libcamera-still</code> / <code>rpicam-still</code> for Pi Camera.</li>
-</ul>
-</li>
-<li>
-<p>You need to change the background URL path via config or admin panel. Replace <code>url(../img/bg.jpg)</code> with your IP-Adress and port (if needed) as URL.
-   Example:</p>
-</li>
-</ol>
-<p>Use <code>http://192.168.0.2:8081</code> (or your own stream URL) in place of <code>/img/bg.jpg</code>.</p>
-<pre><code>To use an DSLR or an Raspberry Pi Camera module see _Setting up a preview stream from your DSLR or PiCamera_ above.
-</code></pre>
-<hr />
-<h2 id="how-to-only-open-the-gallery-to-avoid-people-taking-pictures">How to only open the gallery to avoid people taking pictures?</h2>
-<p>Open <a href="http://localhost/gallery">http://localhost/gallery</a> (or <a href="http://localhost/photobooth/gallery">http://localhost/photobooth/gallery</a>) in your browser (you can replace <code>localhost</code> with your IP adress).</p>
-<hr />
-<h2 id="how-to-adjust-the-phpini-file">How to adjust the <code>php.ini</code> file?</h2>
-<p>Open <a href="http://localhost/test/phpinfo.php">http://localhost/test/phpinfo.php</a> (or <a href="http://localhost/photobooth/test/phpinfo.php">http://localhost/photobooth/test/phpinfo.php</a>) in your browser.</p>
-<p>Take a look for "Loaded Configuration File" to get the path of your php.ini, you need <em>sudo</em> rights to edit the file.</p>
-<hr />
-<h2 id="usb-sync-move2usb-syncing-pictures-to-a-usb-stick">USB Sync &amp; Move2USB — syncing pictures to a USB stick</h2>
-<p>Photobooth can <strong>automatically sync</strong> new pictures and videos to a USB stick at regular intervals (<strong>USB Sync</strong>), or you can trigger a <strong>one-time copy or move</strong> of all media via HTTP/socket.io/hardware button (<strong>Move2USB</strong>).</p>
-<p>Both features require mount permissions for <code>www-data</code> (Polkit + sudoers). Use the <a href="https://photoboothproject.github.io/install/setup_wizard">Photobooth Setup Wizard</a> → <strong>Permissions → USB Sync policy</strong> to set them up.</p>
-<p>See the full guide: <strong><a href="usb-sync/">USB Sync &amp; Move2USB</a></strong> — setup, configuration, mount strategy, and troubleshooting.</p>
-<p>Debugging: Check the server logs for errors at the Debug panel: <a href="http://localhost/admin/debug">http://localhost/admin/debug</a> (
-or <a href="http://localhost/photobooth/admin/debug">http://localhost/photobooth/admin/debug</a>).</p>
-<hr />
-<h2 id="raspberry-touchpanel-dsi-simultaneously-with-hdmi">Raspberry Touchpanel DSI simultaneously with HDMI</h2>
-<p>When using a touchscreen on DSI and an HDMI screen simultaneously, the touch input is offset. This is because both monitors are recognized as one screen.</p>
-<p>The remedy is the following:</p>
-<pre><code>xinput list
-</code></pre>
-<p>remember the device id=[X] of the touchscreen.</p>
-<pre><code>xinput list-props &quot;Device Name&quot;
-</code></pre>
-<p>Get the ID in brackets (Y) of Coordinate Transformation Matrix</p>
-<pre><code>xinput set-prop [X] --type=float [Y] c0 0 c1 0 c2 c3 0 0 1
-</code></pre>
-<p>adjust the coding c0 0 c1 0 c2 c3 0 0 1 with your own data.</p>
-<p>You can get the values of your screens with the following command:</p>
-<pre><code>xrandr | grep \* # xrandr uses &quot;*&quot;
-</code></pre>
-<p>to identify the screen being used</p>
-<pre><code>c0 = touch_area_width / total_width
-(width of touch screen divided by width of both screens)
-c2 = touch_area_height / total_height
-(height touch screen divided by height of both screens)
-c1 = touch_area_x_offset / total_width
-c3 = touch_area_y_offset / total_height
-</code></pre>
-<p>and execute the above command again with your own coding!</p>
-<p>Example:</p>
-<pre><code>xinput set-prop 6 --type=float 136 0.3478260869565217 0 0 0.55555555555556 0 0 0 1
-</code></pre>
-<p>Now unfortunately the settings are only valid for the current session. So create the following desktop startup file with your own values:</p>
-<pre><code>nano ~/.config/autostart/touch.desktop
-</code></pre>
-<p>Example:</p>
-<pre><code>[Desktop Entry]
-Name=TouchSettingsAutostart
-Comment=Set up touch screen setting when starting desktop
-Type=Application
-## Adapt command to own values
-Exec=xinput set-prop 6 --type=float 136 0.3478260869565217 0 0 0 0.55555555555556 0 0 0 1
-Terminal=false
-</code></pre>
-<p>If you want to use the touchscreen as photobooth and the second monitor for the standalone slideshow for example, open the autostart file:</p>
-<pre><code>sudo nano /etc/xdg/lxsession/LXDE-pi/autostart
-</code></pre>
-<p>and enter/adjust the @chromium-browser entries as followed (adjust the value <em>1920</em> to your own resolution and URL if necessary):</p>
-<pre><code>@chromium-browser --new-window --start-fullscreen --kiosk http://localhost --window-position=1920,0 --user-data-dir=Default
-@chromium-browser --new-window --start-fullscreen --kiosk http://localhost/photobooth --window-position=1920,0 --user-data-dir=Default
-@chromium-browser --new-window --start-fullscreen --kiosk http://localhost/slideshow/ --window-position=0,0 --user-data-dir='Profile 1'
-@chromium-browser --new-window --start-fullscreen --kiosk http://localhost/photobooth/slideshow/ --window-position=0,0 --user-data-dir='Profile 1'
-</code></pre>
-<hr />
-<h2 id="how-does-the-connection-to-the-ftp-server-work">How does the connection to the FTP server work?</h2>
-<p>The connection to the FTP server needs 4 distinct properties.</p>
-<ul>
-<li><code>baseURL</code> which is the url where all requests will be made</li>
-<li><code>port</code> for ssl connection (the default value is 21)</li>
-<li><code>username</code> the username of the user authorized to interact to the FTP server</li>
-<li><code>password</code> the password of the user</li>
-</ul>
-<p>With these four variables you can test the connection to the FTP server to check if everything is alright.</p>
-<p>The next variables are for the place where you want the pictures to be stored:</p>
-<ul>
-<li><code>baseFolder</code> is the folder of your website (if you have multiple websites living on the server with this property you can choose on which of these the file should be stored)</li>
-<li><code>folder</code> the folder dedicated to the upload of the files</li>
-<li><code>title</code> if you are doing an event you can set the title of the event to create another folder (the system will slugify the string)</li>
-</ul>
-<p>In the end the processed picture, and the thumbnails, will be uploaded in the folder according to these variables.</p>
-<p>If you have a website, you can use the following variables to generate the qr codes that will point to the photos uploaded to the ftp server</p>
-<ul>
-<li><code>useForQr</code> to enable this functionality</li>
-<li><code>website</code> accessible from the internet, it will be the base of the qr code link</li>
-<li><code>urlTemplate</code> starting from the previous set of variables, you have to define the template which will be used to generate the qrcode link (each variable should be written whit '%' before e.g. %website/%folder/%date)</li>
-</ul>
-<p>Last but not least you can upload a php file on the <code>title</code> folder on the FTP server to create an online gallery which is updated with every new picture (and collage) taken.
-The variable to manage this feature are the following:</p>
-<ul>
-<li><code>create_webpage</code> to enable this functionality</li>
-<li><code>template_location</code> which is the location of the index.php file, which is formatted with the title of the current event and uploaded to the FTP server</li>
-</ul>
-<p>In the end you can enable the <code>delete</code> functionality that will delete photos (and collages) from the ftp server when they are deleted from the photobooth gallery (no admin reset)</p>
-<hr />
-<h2 id="what-happens-to-uploads-when-the-internet-is-down">What happens to uploads when the internet is down?</h2>
-<p>They wait in the outbox on the Photobooth server. This is the same for uploads to your website (FTP) and for <a href="windows-booth/#qr-download-with-mobile-data">QR Download</a>. Guests can keep taking photos, and the result screen does not wait for the upload. This also works after a restart.</p>
-<ul>
-<li>The booth sends new photos right away. After a failure it tries again after 30 seconds, then less often, and at least about every 5 minutes.</li>
-<li>The start page has to stay open on the booth, because it starts the sending. Keep the Photobooth server running until the outbox is empty, for example after an event at a place without internet.</li>
-<li><code>Debug panel</code> &gt; <code>Outbox</code> in the admin panel shows what is waiting and the last error. For example, a wrong FTP password shows up here. Correct the setting and the outbox continues by itself. For QR Download, its own page in the admin panel also says what is wrong.</li>
-<li>A photo that is deleted before it was sent is not sent. An admin reset with <code>Delete images and videos</code> also removes the waiting uploads. The reset page shows how many are waiting.</li>
-<li>A QR code that points to your website works only after the photo was uploaded. With QR Download, guests can scan the code at once and open the strip after the upload.</li>
-</ul>
-<hr />
-<h2 id="i-get-the-error-message-something-went-wrong-while-taking-a-picure-what-can-i-do">I get the error message "Something went wrong." while taking a picure, what can i do?</h2>
-<p>There's different reasons if you get the error "Something went wrong. Please try it again. Photobooth reloads automatically." while taking an image.</p>
-<p>First of all, please set <strong>Details in the log files</strong> to <strong>2</strong> via admin panel (GENERAL section, <a href="http://localhost/admin">http://localhost/admin</a>
-or <a href="http://localhost/photobooth/admin">http://localhost/photobooth/admin</a>) and try again. You'll still see the error message, but we make sure to log enough information to see what's wrong.</p>
-<p>Now open the Debug panel (<a href="http://localhost/admin/debug">http://localhost/admin/debug</a> or <a href="http://localhost/photobooth/admin/debug">http://localhost/photobooth/admin/debug</a>) and
-check the Photobooth log for error messages. You should see something like this:</p>
-<pre><code>2023-01-03T08:34:37+01:00:
-Array
-(
-    [error] =&gt; Take picture command returned an error code
-    [cmd] =&gt; gphoto2 --capture-image-and-download --filename=/var/www/html/data/tmp/20230103_083437.jpg 2&gt;&amp;1
-    [returnValue] =&gt; 1
-    [output] =&gt; Array
-        (
-            [0] =&gt;
-            [1] =&gt; *** Error ***
-            [2] =&gt; Could not detect any camera
-            [3] =&gt; *** Error (-105: 'Unknown model') ***
-            [4] =&gt;
-            [5] =&gt; For debugging messages, please use the --debug option.
-            [6] =&gt; Debugging messages may help finding a solution to your problem.
-            [7] =&gt; If you intend to send any error or debug messages to the gphoto
-            [8] =&gt; developer mailing list , please run
-            [9] =&gt; gphoto2 as follows:
-            [10] =&gt;
-            [11] =&gt;     env LANG=C gphoto2 --debug --debug-logfile=my-logfile.txt --capture-image-and-download --filename=/var/www/html/testa/data/tmp/20230103_083437.jpg
-            [12] =&gt;
-            [13] =&gt; Please make sure there is sufficient quoting around the arguments.
-            [14] =&gt;
-        )
-
-    [php] =&gt; takePic.php
-)
-</code></pre>
-<p>Most of the time the error messages are self explained (in our case no camera was detected, the cable wasn't plugged in), if you're still having trouble you can check the troubleshooting section.</p>
-<hr />
-<h2 id="how-to-upload-pictures-to-a-remote-server-after-picture-has-been-taken">How to upload pictures to a remote server after picture has been taken?</h2>
-<h3 id="goal">Goal:</h3>
-<p>After a picture is taken with the photobox upload it automatically to a remote server.</p>
-<h3 id="usecase">Usecase:</h3>
-<p>You have a remote server (e.g. with your website on it) or another Raspberry Pi to which you’d like instantly synchronizing your taken pictures. Also you could upload the pictures to a remote server and make them available through the QR code over the internet. By this you would not require people to access a local Wifi to download the picture from your local device which is running your Photobox.</p>
-<h3 id="how-to">How to:</h3>
-<ul>
-<li>You should have a remote server with an SSH login. Know your username and password: (e.g.: <code>[username.strato-hosting.eu]@ssh.strato.de</code>)</li>
-<li>We will be using the Post-photo script / command of the Photobox which you can find in the admin panel in the section Commands.</li>
-<li>The command is being executed after the picture has been taken and gets the picture’s name as an attribute.</li>
-<li>Command (adjust path if needed):</li>
-</ul>
-<pre><code>scp /var/www/html/data/images/%s [username@remotehost]:/[path_to_where_you_want_to_store_the_pictures_on_the_remote_host]
-</code></pre>
-<ul>
-<li>
-<p>If we keep it like that the remote server would require the source server to type in a password each time a picture is being copied to the remote server. An SSH connection using a private/public SSH key needs to be established:</p>
-</li>
-<li>
-<p>Create a public/private key-pair for the <strong>www-data</strong> user on the source machine (why for that user? The www-data user is executing the Post-photo script/command in the background) – Do not enter a passphrase when prompted.</p>
-</li>
-</ul>
-<pre><code>sudo -u www-data ssh-keygen -t rsa
-</code></pre>
-<ol>
-<li>Copy the public key to the remote (destination) server</li>
-</ol>
-<pre><code>sudo -u www-data ssh-copy-id [username@remotehost]
-</code></pre>
-<ol>
-<li>You can now manually test whether the connection works. Try to copy anything to the remote server and change the file in the below example to a file that you actually have on your source machine. You shouldn’t be prompted with a password, but the copy and transfer should complete successfully just with the following command. If that is going to be successful, copying your pictures automatically should work now.</li>
-</ol>
-<pre><code>sudo -u www-data scp /var/www/html/data/images/20230129_125148.jpg [username@remotehost]:/[path_to_where_you_want_to_store_the_pictures]
-</code></pre>
-<p>You can now use the URL with which you can access your remote server from the internet and paste it into the QR code field in the Photobox admin panel. Now using the QR code your pictures can be downloaded from your remote server.</p>
-<h2 id="how-do-i-use-qr-codes-for-downloads">How do I use QR codes for downloads?</h2>
-<p>There are two ways:</p>
-<ul>
-<li><strong>With mobile data:</strong> guests open their strip with their own mobile data and do not join your Wi-Fi. The booth needs internet and uploads each strip to your own online storage. Set it up under <strong>QR Download</strong> in the admin panel. See <a href="windows-booth/#qr-download-with-mobile-data">QR download with mobile data</a>.</li>
-<li><strong>In the same Wi-Fi:</strong> guests join the Wi-Fi of the booth and open the photo from the booth itself. This works without internet. See <a href="windows-booth/#qr-codes-without-internet">QR codes without internet</a>.</li>
-</ul>
-<p>With <strong>QR Download</strong> on, new strips get the code for mobile data. The settings below are for all other photos.</p>
-<ul>
-<li>Touch-friendly viewer page: <code>view.php?image=&lt;filename&gt;</code> shows the photo/video with a large download button.</li>
-<li>Direct file download (no UI): <code>api/download.php?image=&lt;filename&gt;</code>.</li>
-<li>Set the QR target in the admin config under <code>qr[url]</code>; a good default is <code>view.php?image=</code> so guests open the viewer after scanning.</li>
-<li>If the booth runs on <code>localhost</code>, enter its <strong>Network address</strong> in the QR settings. It is used for every QR URL that does not start with <code>http</code>.</li>
-<li><strong>Show a QR code to join the Wi-Fi</strong> adds a second code to the QR window.</li>
-<li>Network reminder: guests must reach the URL in the QR. Either put them on the same Wi-Fi/LAN as the Photobooth (no internet needed) or point the QR to a public endpoint that serves the image.</li>
-</ul>
-<h2 id="how-to-use-the-image-randomizer">How to use the image randomizer</h2>
-<p>To use the image randomizer images must be placed inside <code>private/images/{folderName}</code>.
-For hassle-free (ssh/sftp-free) upload, you may want to use the integrated images uploader: <a href="http://localhost/admin/upload">http://localhost/admin/upload</a> (
-or <a href="http://localhost/photobooth/admin/upload">http://localhost/photobooth/admin/upload</a>).</p>
-<h3 id="use-for-picture-frames">Use for PICTURE FRAMES:</h3>
-<ol>
-<li>Upload / Copy all the (transparent) frames you want to <code>private/images/{FrameFolder}</code></li>
-<li>Enable picture_take_frame</li>
-<li>specify picture_frame url : <code>http://localhost/api/randomImg.php?dir=private/images/{FrameFolder}</code> (or <code>http://localhost/photobooth/api/randomImg.php?dir=private/images/{FrameFolder}</code>)</li>
-</ol>
-<h3 id="use-for-collage-frames">Use for COLLAGE FRAMES:</h3>
-<ol>
-<li>Upload / Copy all the (transparent) frames you want to <code>private/images/{FrameFolder}</code></li>
-<li>Enable collage_take_frame (always or once)</li>
-<li>specify collage_frame url : <code>http://localhost/api/randomImg.php?dir=private/images/{FrameFolder}</code> (or <code>http://localhost/photobooth/api/randomImg.php?dir=private/images/{FrameFolder}</code>)</li>
-</ol>
-<h3 id="use-for-backgrounds">Use for BACKGROUNDS:</h3>
-<ol>
-<li>Upload / Copy all the backgrounds you want to <code>private/images/{BgFolder}</code></li>
-<li>specify collage_background url : <code>http://localhost/api/randomImg.php?dir=private/images/{BgFolder}</code> (or <code>http://localhost/photobooth/api/randomImg.php?dir=private/images/{BgFolder}</code>)</li>
-</ol>
-<p><strong>NOTES:</strong></p>
-<ul>
-<li>Replace <em>"localhost"</em> with your IP-Adress.</li>
-<li>Same thing can be applied for collage_placeholderpath so a random holder image takes place.</li>
-<li>You can specify a diffrent {FrameFolder} for collage frames if needed.</li>
-</ul>
-<hr />
-<h2 id="how-do-i-reset-keypad-login-attempts">How do I reset keypad login attempts?</h2>
-<p>If the keypad is blocked after too many wrong PINs, clear the throttle file to reset attempts:</p>
-<ol>
-<li>Open a shell on the photobooth host.</li>
-<li>Delete the throttle JSON that stores attempt counts:</li>
-</ol>
-<p>Path may vary based on your installation:</p>
-<p><code>rm /var/www/html/photobooth/var/run/login_throttle.json</code></p>
-<p>or</p>
-<p><code>rm /var/www/html/var/run/login_throttle.json</code></p>
+<h3 id="what-happens-to-the-qr-download-when-the-internet-is-down">What happens to the QR download when the internet is down?</h3>
+<p>The strips wait on the booth and are sent when the internet is back. Guests keep taking photos, and the code that they scanned works after that. The start page has to stay open. The staff panel and the page <strong>QR Download</strong> show how many wait.</p>
+<h3 id="where-are-the-photos-on-the-pc">Where are the photos on the PC?</h3>
+<p>In <code>C:\Apache24\htdocs\data\images</code>. Do not rename or move them there. To get copies, use <strong>Backup Booth</strong>, or <strong>Copy to USB</strong> on the page <strong>Events</strong> for the photos of an event.</p>
+<h3 id="are-the-photos-deleted-by-themselves">Are the photos deleted by themselves?</h3>
+<p>Only if you turn on <a href="windows-booth/#photo-cleanup">Photo Cleanup</a>. Strips online are deleted after the number of days under <strong>QR Download</strong>.</p>
+<h2 id="settings">Settings</h2>
+<h3 id="where-do-i-find-a-setting">Where do I find a setting?</h3>
+<p>Type a word into <strong>Search settings</strong> at the top of the menu in the admin panel.</p>
+<h3 id="how-do-i-change-the-language">How do I change the language?</h3>
+<p>In the admin panel, search for <strong>language</strong>.</p>
+<h3 id="how-can-i-look-at-a-strip-without-taking-photos">How can I look at a strip without taking photos?</h3>
+<p>Open <strong>Strip Designs</strong> in the admin panel, open a design, and choose <strong>Finished picture</strong>.</p>
+<h3 id="i-forgot-the-staff-pin">I forgot the staff PIN</h3>
+<p>Log in to the admin panel and enter a new one under <strong>Login</strong>. After ten wrong PINs, wait five minutes.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<h3 id="something-went-wrong-appears-after-a-photo">"Something went wrong" appears after a photo</h3>
+<p>Tap <strong>Restart camera</strong> in the staff panel, then take a test strip. If it comes again, open the admin panel, choose <strong>Debug panel</strong>, and look at the last lines of the log. They say what failed.</p>
+<h3 id="can-i-open-the-booth-to-the-internet">Can I open the booth to the internet?</h3>
+<p>No. The booth is made for its own PC and your own network. Never let people reach it from the internet, for example with a port forward in the router. <strong>QR Download</strong> does not need that.</p>
+<p>More problems and answers are under <a href="../install/windows-kiosk-setup/#troubleshooting">Troubleshooting</a>.</p>
               
             </div>
           </div><footer>
     <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
-        <a href="../security/" class="btn btn-neutral float-left" title="Security Policy"><span class="icon icon-circle-arrow-left"></span> Previous</a>
-        <a href="preview/" class="btn btn-neutral float-right" title="Preview and live background">Next <span class="icon icon-circle-arrow-right"></span></a>
+        <a href="windows-booth/" class="btn btn-neutral float-left" title="Booth in detail"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="webcam/" class="btn btn-neutral float-right" title="Webcam recovery">Next <span class="icon icon-circle-arrow-right"></span></a>
     </div>
 
   <hr/>
 
   <div role="contentinfo">
     <!-- Copyright etc -->
+      <p>Based on Photobooth, © 2016 Andre Rinas and contributors, MIT License</p>
   </div>
 
   Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
@@ -639,15 +206,11 @@ or <a href="http://localhost/photobooth/admin/upload">http://localhost/photoboot
   <div class="rst-versions" role="note" aria-label="Versions">
   <span class="rst-current-version" data-toggle="rst-current-version">
     
-        <span>
-          <a href="https://github.com/PhotoboothProject/photobooth" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
-        </span>
+    
+      <span><a href="windows-booth/" style="color: #fcfcfc">&laquo; Previous</a></span>
     
     
-      <span><a href="../security/" style="color: #fcfcfc">&laquo; Previous</a></span>
-    
-    
-      <span><a href="preview/" style="color: #fcfcfc">Next &raquo;</a></span>
+      <span><a href="webcam/" style="color: #fcfcfc">Next &raquo;</a></span>
     
   </span>
 </div>

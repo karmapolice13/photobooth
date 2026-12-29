@@ -1,187 +1,39 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
-         <loc>https://photoboothproject.github.io/</loc>
+         <loc>http://localhost/faq/</loc>
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
-         <loc>https://photoboothproject.github.io/changelog/</loc>
+         <loc>http://localhost/faq/changelog/</loc>
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
-         <loc>https://photoboothproject.github.io/code_of_conduct/</loc>
+         <loc>http://localhost/faq/instructions/</loc>
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
-         <loc>https://photoboothproject.github.io/contributing-docs/</loc>
+         <loc>http://localhost/faq/faq/</loc>
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
-         <loc>https://photoboothproject.github.io/contributing/</loc>
+         <loc>http://localhost/faq/faq/events/</loc>
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
-         <loc>https://photoboothproject.github.io/copy-schema-audit/</loc>
+         <loc>http://localhost/faq/faq/strip-designs/</loc>
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
-         <loc>https://photoboothproject.github.io/donation/</loc>
+         <loc>http://localhost/faq/faq/webcam/</loc>
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
-         <loc>https://photoboothproject.github.io/feature-benchmark/</loc>
+         <loc>http://localhost/faq/faq/windows-booth/</loc>
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
-         <loc>https://photoboothproject.github.io/news/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/performance-audit/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/roadmap-phases/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/security/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/workflow/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/customizing/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/customizing/branding/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/customizing/sounds/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/customizing/styles/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/customizing/themes/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/faq/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/faq/custom-collage/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/faq/events/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/faq/go2rtc-troubleshooting/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/faq/gphoto2-troubleshooting/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/faq/hide-cursor/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/faq/kiosk-mode/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/faq/pi-camera/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/faq/preview/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/faq/printer-troubleshooting/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/faq/remote-button/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/faq/screensaver/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/faq/tutorials/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/faq/usb-sync/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/faq/webcam/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/faq/windows-booth/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/install/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/install/install-debian/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/install/install-nginx/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/install/install-windows/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/install/prerequisites/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/install/setup_wizard/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/install/supported_platformscand_cameras/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/install/windows-kiosk-setup/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/scripts/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/scripts/auto-copy-to-usb-ntfs/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/update/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://photoboothproject.github.io/update/update-linux/</loc>
+         <loc>http://localhost/faq/install/windows-kiosk-setup/</loc>
          <lastmod>2026-12-29</lastmod>
     </url>
 </urlset>
