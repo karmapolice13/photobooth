@@ -265,7 +265,7 @@
                 find('#strips-date-color').value = '#123456';
                 find('#strips-date-color').dispatchEvent(new Event('input', { bubbles: true }));
                 same(shown().style.fill, 'rgb(18, 52, 86)', 'An own color');
-                check(!all('.strips-swatch').some((button) => button.getAttribute('aria-pressed') === 'true'), 'No brand color');
+                check(!all('#strips-date-colors [aria-pressed="true"]').length, 'No brand color');
 
                 // The text stays in its box.
                 for (const format of ['long', 'short', 'day']) {
