@@ -24,6 +24,24 @@ If the server stops, the login ends, or the browser is closed, your unsaved work
 
 A deleted design stays in `private/strips/.deleted` for 30 days. To bring it back, move its folder to `private/strips/` and remove the numbers and letters before its ID from the name. The old version of a design that you replaced with a design file or with **Replace picture** is there, too. To bring that back, delete the new one first.
 
+## Make a design from blank
+
+The **Template Editor** makes a design in the booth, without Canva and without the internet. On the **Strip Designs** page, tap **Create from blank**.
+
+1. Choose the paper and the number of photos. A **strip** is printed twice on each sheet. With **two different strips**, you design the whole sheet, and the printer cuts it in the middle.
+2. Add items on the left: photo boxes, pictures, the logo, text, the date, rectangles, circles, and QR codes. The QR code always opens the link that you type. It is not the code for the download.
+3. Tap an item to move it, pull the squares to change its size, and pull the round handle to turn it. The settings of the item are on the right.
+4. **Preview** shows what the booth prints. From there, you can send a **Test print**.
+5. Give the design a name, turn on **Guests can choose it**, tap **Save**, and reload the booth. To choose this setting, first tap beside the design, so no item is selected.
+
+**Layers** on the left lists all items. The first one is in front. Drag a layer by its dots, or use the arrows above the list. The eye hides an item, also on the print. The lock keeps it from being moved by accident.
+
+- Photo boxes with the same number show the same photo. Photos lie on each other by their number, and the date is always in front.
+- For a picture as background, add a picture, make it as large as the design, and put its layer at the bottom.
+- **Snap** helps to line things up. Hold **Alt** to move freely. **Ctrl+Z** undoes a step, **Ctrl+D** duplicates an item, and the arrow keys move it.
+- Your own fonts need a license that allows prints for customers. They are kept in `private/fonts`. On another booth, add the font there too before you change the text.
+- Only designs from this editor can be opened in it. **Edit** opens the right editor for each design.
+
 ## Download, change, and upload
 
 **Download** on each design offers two files. For the seasonal designs, it offers both for the versions with 3 and 4 photos.

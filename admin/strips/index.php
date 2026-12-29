@@ -81,7 +81,8 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
             $languageService->translate('strips:title'),
             PathUtility::getPublicPath('admin') . '#collage',
             $languageService->translate('strips:back_to_settings'),
-            '<button type="button" class="qr-button" data-action="import"><i class="fa fa-upload" aria-hidden="true"></i> ' . $t('import') . '</button>'
+            '<a class="qr-button qr-button--plain" href="' . PathUtility::getPublicPath('admin/templates') . '"><i class="fa fa-pen-ruler" aria-hidden="true"></i> ' . $t('create') . '</a>'
+            . '<button type="button" class="qr-button" data-action="import"><i class="fa fa-upload" aria-hidden="true"></i> ' . $t('import') . '</button>'
         ) ?>
         <main class="strips-list">
             <?php include PathUtility::getAbsolutePath('admin/components/eventNotice.php'); ?>
@@ -123,6 +124,7 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                     <li><span class="strips-shape strips-shape--sheet"></span><span><strong><?= $t('size_sheet') ?></strong><br>1200 × 1800 px</span></li>
                 </ul>
                 <button type="button" class="strips-button" data-action="import"><i class="fa fa-upload"></i> <?= $t('import') ?></button>
+                <a class="strips-button strips-button--plain" href="<?= PathUtility::getPublicPath('admin/templates') ?>"><i class="fa fa-pen-ruler" aria-hidden="true"></i> <?= $t('create') ?></a>
                 <p class="strips-hint"><?= $t('drop_hint') ?> <span id="strips-limit"></span></p>
             </section>
         </main>

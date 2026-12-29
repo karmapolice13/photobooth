@@ -16,6 +16,7 @@ use Photobooth\Utility\FileUtility;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\SlugUtility;
+use Photobooth\Utility\StripArtwork;
 use Photobooth\Utility\StripTemplateUtility;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -39,7 +40,7 @@ use Symfony\Component\Filesystem\Filesystem;
  * @phpstan-import-type SuggestedSlot from StripTemplateUtility
  * @phpstan-import-type Suggestion from StripTemplateUtility
  * @phpstan-type Picture array{name: string, url: string, original: string, originalUrl: string, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, shotCount: int, slots: list<SuggestedSlot>, source: ?string, problem: ?string, front: string, cutLine: array{top: int, bottom: int, isStraight: bool, isCentered: bool}|null}
- * @phpstan-type Entry array{id: string, name: string, enabled: bool, used: bool, isSeasonal: bool, isToday: bool, season: ?Season, reason: ?string, token: string, data: array<string, mixed>|null, templateUrl: ?string, original: ?string, originalUrl: ?string}
+ * @phpstan-type Entry array{id: string, name: string, enabled: bool, used: bool, isSeasonal: bool, isToday: bool, season: ?Season, reason: ?string, token: string, data: array<string, mixed>|null, templateUrl: ?string, original: ?string, originalUrl: ?string, artworkUrls: array<string, string>}
  * @phpstan-type Upload array{data: array<string, mixed>, existing: array{id: string, name: string, token: string, enabled: bool, isSeasonal: bool}|null, newName: string, isCovered: bool}
  */
 class StripDesignEditorService
@@ -125,6 +126,44 @@ class StripDesignEditorService
     }
 
     /**
+     * Keeps a copy of an uploaded picture for the Template Editor.
+     *
+     * @param string $file Path of the upload. The caller made sure that it is one.
+     * @return array{name: string, url: string, width: int, height: int} "name" is for the artwork of save()
+     * @throws StripDesignException picture_type, picture_damaged, picture_too_large, storage
+     */
+    public function importArtworkPicture(string $file): array
+    {
+        $picture = StripTemplateUtility::openAny($file, StripArtwork::MAX_SIDE);
+        $isPng = $picture['extension'] === 'png';
+        // Always saved again, so nothing else in the file is kept, for example the place of a photo.
+        $name = $this->addPicture(
+            static fn (string $temporary): bool => $isPng ? StripTemplateUtility::savePng($picture['image'], $temporary) : @imagejpeg($picture['image'], $temporary, 95),
+            'art-',
+            $picture['extension']
+        );
+
+        return ['name' => $name, 'url' => $this->getUrl($this->getPictureDirectory(), $name), 'width' => imagesx($picture['image']), 'height' => imagesy($picture['image'])];
+    }
+
+    /**
+     * Fonts that staff have uploaded, for the Template Editor.
+     *
+     * @return array<string, string> Name of the file and its address
+     */
+    public function getOwnFonts(): array
+    {
+        $fonts = [];
+        foreach (self::scan(PathUtility::getAbsolutePath('private/fonts')) as $name) {
+            if (preg_match('/\.ttf$/Di', $name) === 1) {
+                $fonts[$name] = PathUtility::getPublicPath('private/fonts/' . rawurlencode($name));
+            }
+        }
+
+        return $fonts;
+    }
+
+    /**
      * A design as a file: a ZIP with strip.json and the template, or only the template to change it in another program.
      *
      * The ZIP has nothing that belongs to this booth: the design is off, and a seasonal one has its original dates.
@@ -153,10 +192,19 @@ class StripDesignEditorService
         if ($inspection['isSeasonal']) {
             $design['season'] = is_array($inspection['data']) && isset($inspection['data']['season']) ? StripDesignService::checkSeason($inspection['data']['season']) : null;
         }
+        $artwork = $design['artwork'] === null || $isForOlderVersion ? null : StripArtwork::check($design['artwork']);
+        $design['artwork'] = $artwork;
         $data = StripDesignService::toData($design, false);
+        $pictures = [];
         if ($content !== null) {
             // Pictures that were added by hand can have names that a design file does not allow.
             $data['templateImage'] = 'template.' . $extension;
+            $pictures[$data['templateImage']] = $content;
+        }
+        foreach ($artwork === null ? [] : StripArtwork::getPictures($artwork) as $picture) {
+            $file = @file_get_contents($this->getFolder($id, $inspection['isSeasonal']) . DIRECTORY_SEPARATOR . $picture);
+            self::assert($file !== false, StripDesignException::PICTURE_MISSING, 'A picture of the design is missing: ' . $picture);
+            $pictures[$picture] = $file;
         }
         if ($isForOlderVersion) {
             $data = self::withoutNewFields($data);
@@ -165,7 +213,7 @@ class StripDesignEditorService
         return [
             'name' => 'strip-' . $id . '.zip',
             'type' => 'application/zip',
-            'content' => DesignPackage::create(self::FILE, self::withoutDefaults($data), $content === null ? [] : [$data['templateImage'] => $content]),
+            'content' => DesignPackage::create(self::FILE, self::withoutDefaults($data), $pictures),
         ];
     }
 
@@ -186,7 +234,7 @@ class StripDesignEditorService
      */
     public function readPackage(string $file): array
     {
-        $package = DesignPackage::open($file, self::FILE, 3);
+        $package = DesignPackage::open($file, self::FILE, 4);
         $data = $package->data;
         if (($data['schemaVersion'] ?? null) === 1) {
             $data = array_replace($data, ['schemaVersion' => 2, 'sheetMode' => StripDesignService::SINGLE_STRIP, 'renderLayer' => StripDesignService::OVERLAY]);
@@ -197,7 +245,16 @@ class StripDesignEditorService
         }
         $picture = $data['templateImage'] ?? null;
         self::assert($picture === null || is_string($picture), StripDesignException::INVALID, 'templateImage must be the name of a PNG or JPG file.');
-        $package->expectPictures($picture === null ? [] : [$picture]);
+        $artwork = isset($data['artwork']) ? StripArtwork::check($data['artwork']) : null;
+        $artworkPictures = $artwork === null ? [] : StripArtwork::getPictures($artwork);
+        $package->expectPictures([...($picture === null ? [] : [$picture]), ...$artworkPictures]);
+        if ($artwork !== null) {
+            $names = [];
+            foreach ($artworkPictures as $name) {
+                $names[$name] = $this->unpack($package, $name, fn (string $file): string => $this->importArtworkPicture($file)['name']);
+            }
+            $data['artwork'] = StripArtwork::renamePictures($artwork, $names);
+        }
         if ($picture !== null) {
             $data['templateImage'] = $this->savePictureAgain($package, $picture);
         }
@@ -236,7 +293,9 @@ class StripDesignEditorService
         $canvas = $inspection['design']['canvas'];
         self::assert([imagesx($image), imagesy($image)] === array_values($canvas), StripDesignException::PICTURE_FORMAT, 'The picture must be ' . $canvas['width'] . ' x ' . $canvas['height'] . ' px.');
         unset($image);
-        $data = array_replace(StripDesignService::toData($inspection['design'], $inspection['enabled']), ['templateImage' => $picture]);
+        // The items of the Template Editor do not belong to another picture.
+        $before = array_replace($inspection['design'], ['artwork' => null]);
+        $data = array_replace(StripDesignService::toData($before, $inspection['enabled']), ['templateImage' => $picture]);
         ['design' => $design, 'isCovered' => $isCovered] = $this->fitLayer($data, $id, dirname($path));
 
         return ['data' => StripDesignService::toData($design, $inspection['enabled']), 'isCovered' => $isCovered];
@@ -367,9 +426,9 @@ class StripDesignEditorService
     }
 
     /**
-     * Adds or replaces a design. Files with version 1 become version 2, or 3 if the design needs it.
+     * Adds or replaces a design. Files with version 1 become version 2, or a later one if the design needs it.
      *
-     * @param mixed $data Content of a strip.json with version 2 or 3. Without an ID, a new design gets one from its name.
+     * @param mixed $data Content of a strip.json with version 2 to 4. Without an ID, a new design gets one from its name.
      * @param string|null $token "token" of the design as it was opened, or null for a new design
      * @param bool $isOldKept True to keep the old version for 30 days, like a deleted design
      * @return Entry
@@ -379,7 +438,10 @@ class StripDesignEditorService
     {
         self::assert(is_array($data), StripDesignException::INVALID, 'The design must be an object.');
         $data += ['schemaVersion' => 3];
-        self::assert(in_array($data['schemaVersion'], [2, 3], true), StripDesignException::INVALID, 'schemaVersion must be 2 or 3.');
+        self::assert(in_array($data['schemaVersion'], [2, 3, 4], true), StripDesignException::INVALID, 'schemaVersion must be 2, 3, or 4.');
+        if (isset($data['artwork'])) {
+            $data['artwork'] = StripArtwork::check($data['artwork']);
+        }
         if ($token === null || $isOldKept) {
             $this->removeOldFiles();
         }
@@ -400,14 +462,15 @@ class StripDesignEditorService
             $source = $this->findFolderOf($data, $token === null ? '' : $id);
             $design = $this->designs->validate($data, $id, $source);
             $json = self::encode(StripDesignService::toData($design, $data['enabled'] ?? true));
-            $pictures = $design['template'] === null ? [] : $this->getRelatedPictures(basename($design['template']), $source);
+            self::assert(strlen($json) <= StripDesignService::MAX_JSON_BYTES, StripDesignException::INVALID, 'The design has too many items.');
+            $pictures = $this->getFiles($design, $source, $token === null ? '' : $id);
             if ($token === null) {
-                $this->createFolder($id, $json, $source, $pictures);
+                $this->createFolder($id, $json, $pictures);
             } else {
                 if ($isOldKept) {
                     $this->keepOldVersion($id);
                 }
-                $this->replaceContent($id, $json, $source, $pictures);
+                $this->replaceContent($id, $json, $pictures);
             }
 
             return $this->get($id);
@@ -438,8 +501,7 @@ class StripDesignEditorService
             $design['group'] = $inspection['isSeasonal'] ? $design['name'] : $design['group'];
             $data = StripDesignService::toData($design, false);
             $this->designs->validate($data, $design['id'], $source);
-            $pictures = $design['template'] === null ? [] : $this->getRelatedPictures(basename($design['template']), $source);
-            $this->createFolder($design['id'], self::encode($data), $source, $pictures);
+            $this->createFolder($design['id'], self::encode($data), $this->getFiles($design, $source, $id));
 
             return $this->get($design['id']);
         });
@@ -586,15 +648,26 @@ class StripDesignEditorService
      */
     private function savePictureAgain(DesignPackage $package, string $name): string
     {
+        $image = $this->unpack($package, $name, static fn (string $file): \GdImage => StripTemplateUtility::open($file)['image']);
+
+        return $this->addPicture(static fn (string $temporary): bool => StripTemplateUtility::savePng($image, $temporary), 'template-', 'png');
+    }
+
+    /**
+     * @template T
+     * @param \Closure(string): T $read Gets the path of the unpacked picture, which is deleted afterwards
+     * @return T
+     */
+    private function unpack(DesignPackage $package, string $name, \Closure $read): mixed
+    {
         $file = $this->getPictureDirectory() . DIRECTORY_SEPARATOR . bin2hex(random_bytes(8)) . '.tmp';
         try {
             $package->extract($name, $file);
-            $image = StripTemplateUtility::open($file)['image'];
+
+            return $read($file);
         } finally {
             @unlink($file);
         }
-
-        return $this->addPicture(static fn (string $temporary): bool => StripTemplateUtility::savePng($image, $temporary), 'template-', 'png');
     }
 
     /**
@@ -608,6 +681,10 @@ class StripDesignEditorService
         $folder = $this->getFolder($id, $inspection['isSeasonal']);
         $template = $design === null || $design['template'] === null ? null : basename($design['template']);
         $original = $template === null ? null : $this->findOriginal($template, $folder);
+        $artworkUrls = [];
+        foreach (($design['artwork'] ?? null) === null ? [] : array_filter(self::scan($folder), StripArtwork::isPicture(...)) as $picture) {
+            $artworkUrls[$picture] = $this->getUrl($folder, $picture);
+        }
 
         return [
             'id' => $id,
@@ -623,6 +700,7 @@ class StripDesignEditorService
             'templateUrl' => $template === null ? null : $this->getUrl($folder, $template),
             'original' => $original,
             'originalUrl' => $original === null ? null : $this->getUrl($folder, $original),
+            'artworkUrls' => $artworkUrls,
         ];
     }
 
@@ -670,7 +748,13 @@ class StripDesignEditorService
 
         return PathUtility::getPublicPath($parent . '/' . basename($folder) . '/' . rawurlencode($picture))
             // The name of an own picture already changes with its content.
-            . (self::getOriginalHash($picture) === null ? '?v=' . @filemtime($file) . '-' . @filesize($file) : '');
+            . (!self::isHashed($picture) ? '?v=' . @filemtime($file) . '-' . @filesize($file) : '');
+    }
+
+    /** True if the name of a picture has a hash of its content, so this app made it */
+    private static function isHashed(string $picture): bool
+    {
+        return self::getOriginalHash($picture) !== null || StripArtwork::isPicture($picture);
     }
 
     /** Part of the names of a picture and everything that was cut from it, or null for pictures added by hand */
@@ -699,6 +783,27 @@ class StripDesignEditorService
         }
 
         return array_values(array_unique($result));
+    }
+
+    /**
+     * Everything that belongs to a design beside its strip.json.
+     *
+     * @param Design $design
+     * @param string $source Folder with the template
+     * @param string $id Design that may have the pictures of the artwork, or empty
+     * @return list<string> Paths
+     */
+    private function getFiles(array $design, string $source, string $id): array
+    {
+        $names = $design['template'] === null ? [] : $this->getRelatedPictures(basename($design['template']), $source);
+        $files = array_map(static fn (string $name): string => $source . DIRECTORY_SEPARATOR . $name, $names);
+        if ($design['artwork'] !== null) {
+            foreach (StripArtwork::getPictures(StripArtwork::check($design['artwork'])) as $name) {
+                $files[] = $this->findPicture($name, $id) . DIRECTORY_SEPARATOR . $name;
+            }
+        }
+
+        return $files;
     }
 
     private function getPictureDirectory(): string
@@ -805,16 +910,16 @@ class StripDesignEditorService
     }
 
     /**
-     * @param list<string> $pictures
+     * @param list<string> $pictures Paths
      */
-    private function createFolder(string $id, string $json, string $source, array $pictures): void
+    private function createFolder(string $id, string $json, array $pictures): void
     {
         // Guests see the design only when it is complete.
         $folder = $this->directory . DIRECTORY_SEPARATOR . '.new-' . bin2hex(random_bytes(6));
         FileUtility::createDirectory($folder);
         try {
             foreach ($pictures as $picture) {
-                $this->copyPicture($source . DIRECTORY_SEPARATOR . $picture, $folder);
+                $this->copyPicture($picture, $folder);
             }
             $this->replaceFile($folder . DIRECTORY_SEPARATOR . 'strip.json', $json);
             self::move($folder, $this->directory . DIRECTORY_SEPARATOR . $id);
@@ -825,25 +930,31 @@ class StripDesignEditorService
     }
 
     /**
-     * @param list<string> $pictures
+     * @param list<string> $pictures Paths
      */
-    private function replaceContent(string $id, string $json, string $source, array $pictures): void
+    private function replaceContent(string $id, string $json, array $pictures): void
     {
         $folder = $this->directory . DIRECTORY_SEPARATOR . $id;
-        $before = $this->designs->inspect(true)[$id]['design']['template'] ?? null;
+        $before = $this->designs->inspect(true)[$id]['design'] ?? null;
+        $oldPictures = [];
+        if ($before !== null) {
+            $oldPictures = $before['template'] === null ? [] : $this->getRelatedPictures(basename($before['template']), $folder);
+            $oldPictures = [...$oldPictures, ...array_filter(self::scan($folder), StripArtwork::isPicture(...))];
+        }
         foreach ($pictures as $picture) {
-            $this->copyPicture($source . DIRECTORY_SEPARATOR . $picture, $folder);
+            $this->copyPicture($picture, $folder);
         }
         $this->replaceFile($folder . DIRECTORY_SEPARATOR . 'strip.json', $json);
+        $pictures = array_map(basename(...), $pictures);
 
         // Open pages and strips that begin right now may still ask for the old pictures, so they stay for a day.
-        foreach ($before === null ? [] : array_diff($this->getRelatedPictures(basename($before), $folder), $pictures) as $picture) {
-            if (self::getOriginalHash($picture) !== null) {
+        foreach (array_diff($oldPictures, $pictures) as $picture) {
+            if (self::isHashed($picture)) {
                 @touch($folder . DIRECTORY_SEPARATOR . $picture);
             }
         }
         foreach (array_diff(self::scan($folder), $pictures) as $name) {
-            if (self::getOriginalHash($name) !== null || str_ends_with($name, '.tmp')) {
+            if (self::isHashed($name) || str_ends_with($name, '.tmp')) {
                 self::removeIfOlder($folder . DIRECTORY_SEPARATOR . $name, self::DAY);
             }
         }
@@ -920,7 +1031,7 @@ class StripDesignEditorService
     {
         $pictures = $this->directory . DIRECTORY_SEPARATOR . self::PICTURES;
         foreach (self::scan($pictures) as $name) {
-            if (self::getOriginalHash($name) !== null || str_ends_with($name, '.tmp')) {
+            if (self::isHashed($name) || str_ends_with($name, '.tmp')) {
                 self::removeIfOlder($pictures . DIRECTORY_SEPARATOR . $name, self::PICTURE_DAYS * self::DAY);
             }
         }
@@ -1043,7 +1154,7 @@ class StripDesignEditorService
      */
     private static function withoutDefaults(array $data): array
     {
-        if (in_array($data['schemaVersion'] ?? null, [2, 3], true) && is_array($data['slots'] ?? null)) {
+        if (in_array($data['schemaVersion'] ?? null, [2, 3, 4], true) && is_array($data['slots'] ?? null)) {
             $defaults = StripDesignService::SLOT_DEFAULTS + StripDesignService::SLOT_LINKS;
             $data['slots'] = array_map(
                 static fn (mixed $slot): mixed => is_array($slot)
@@ -1076,7 +1187,7 @@ class StripDesignEditorService
         $data['schemaVersion'] = 2;
         $data['slots'] = array_map(static fn (array $slot): array => array_diff_key($slot, StripDesignService::SLOT_LINKS), $data['slots']);
 
-        return array_diff_key($data, ['cutGuide' => 0, 'printCalibration' => 0]);
+        return array_diff_key($data, ['cutGuide' => 0, 'printCalibration' => 0, 'artwork' => 0]);
     }
 
     /**

@@ -157,7 +157,7 @@ final class StripDesignServiceTest extends TestCase
         $slot = static fn (array $changes): array => ['slots' => array_replace($slots, [1 => array_replace($slots[1], $changes)])];
 
         return [
-            'other version' => [['schemaVersion' => 4], 'schemaVersion'],
+            'other version' => [['schemaVersion' => 5], 'schemaVersion'],
             'version as text' => [['schemaVersion' => '1'], 'schemaVersion'],
             'other id' => [['id' => 'other'], 'folder name'],
             'path as id' => [['id' => '../a'], 'id must have'],

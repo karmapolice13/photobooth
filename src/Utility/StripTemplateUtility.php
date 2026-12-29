@@ -85,6 +85,21 @@ final class StripTemplateUtility
         return ['image' => $image, 'width' => $width, 'height' => $height, 'isUnchanged' => $isUnchanged, 'extension' => $isPng ? 'png' : 'jpg'];
     }
 
+    /**
+     * Opens a picture in any size and shape. If it is larger than this, it is scaled down.
+     *
+     * @return array{image: \GdImage, width: int, height: int, isUnchanged: bool, extension: 'jpg'|'png'} As openAs()
+     * @throws StripDesignException
+     */
+    public static function openAny(string $file, int $maxSide): array
+    {
+        return self::openAs($file, static function (int $width, int $height) use ($maxSide): array {
+            $scale = min(1, $maxSide / max($width, $height));
+
+            return ['width' => max(1, (int) round($width * $scale)), 'height' => max(1, (int) round($height * $scale))];
+        });
+    }
+
     public static function getSheetMode(int $width, int $height): ?string
     {
         foreach (StripDesignService::CANVAS as $sheetMode => $canvas) {

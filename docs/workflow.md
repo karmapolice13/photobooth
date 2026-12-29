@@ -198,6 +198,7 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 | `slots[].filter` | Optional, one of the filters of the app. This slot keeps it, even if guests choose another filter. |
 | `season` | Optional. When the design is offered, see [seasons](#contract-seasons). |
 | `dates` | Optional. Boxes for the date, see [date on the strip](#contract-date-on-the-strip). |
+| `artwork` | Optional, version 4. The items of the [Template Editor](#contract-template-editor). |
 
 - Unknown fields are refused, so typing mistakes are noticed. `strip.json` may have 64 KB and each picture 10 MB.
 - With an `overlay`, at least a tenth of each slot must be see-through.
@@ -226,6 +227,21 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 - **Date:** place the date of the visit on the strip.
 - **Files:** download a design as a ZIP or as a picture, upload it again, or replace only its picture. See [design files](#contract-design-files).
 - **Artwork:** an imported picture is never redrawn or recolored.
+
+## Contract: Template Editor
+
+**Built.** A page (`admin/templates`) to make a strip design from blank. The result is a normal strip design. The booth, events, and prints do not know that it came from here.
+
+- `strip.json` has version 4 with `artwork`: `background` (a color) and `items`, from the back to the front. Up to 60 items with the types `photo`, `picture`, `text`, `rect`, `ellipse`, `qr`, and `date`. The fields and limits are in `src/Utility/StripArtwork.php`. Every field is required, and unknown ones are refused. A design without `artwork` keeps version 2 or 3.
+- **Who draws:** the browser draws the template with see-through places for the photos (`assets/js/admin/templateDraw.js`) and sends it as an imported picture. `renderLayer` is `overlay`. The booth uses only `templateImage`, `slots`, and `dates`. It never reads `artwork`, so it is not part of the version of a design.
+- **Photos:** a turned photo box becomes an upright slot around it with the same `rotation`. Slots stay inside their strip. On a sheet, they never cross the cut.
+- **Date:** written by the booth in front of the template, one for each strip, not turned.
+- **Pictures** of items are `art-<16 characters>.png` or `.jpg` in the folder of the design, up to 2400 px. Copies and design files include them. Pictures that no item uses are removed when the design is saved.
+- **Fonts:** 14 fonts with the SIL Open Font License in `resources/fonts/templates`, and TTF files of the shop in `private/fonts`.
+- **Layers:** the list shows the item in front first. Staff can drag layers, hide, lock, duplicate, and delete them. A hidden photo box is not taken.
+- **Another picture:** if a design file or picture from another program replaces the template, `artwork` is dropped, because it no longer matches.
+- Work that is not saved stays in the browser (`photobooth-template-draft`).
+- The whole sheet without a cut is not offered yet. It needs the second saved printer.
 
 ## Contract: QR download with mobile data
 
