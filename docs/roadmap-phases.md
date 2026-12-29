@@ -9,7 +9,8 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 | 2 | Strip designs page, help buttons, and admin fixes (1.2.0) | Released on 2026-12-28 |
 | 2b | QR download with mobile data, paper counter, daily summary, date on the strip, seasonal designs and screens, and animations (1.3.0) | Released on 2026-12-28 |
 | 2c | Continue after a crash, photo cleanup, GIF from the strip photos, start screen switches, Canva sheets, print alignment, get ready page, and settings as a list (1.4.0) | Released on 2026-12-28. Camera and printer are not tested yet |
-| 2d | Event mode, a USB copy for the host, and random screens of a theme (1.5.0) | Built, waits for tests on the laptop |
+| 2d | Event mode, a USB copy for the host, and random screens of a theme (1.5.0) | Released on 2026-12-29. The owner tested the USB copy on the laptop. |
+| 2e | User manual and **Restore Booth** (1.5.1) | Built, waits for tests on the laptop |
 | 2, later | Screen customizer, local event gallery | Planned, needs approval before building |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
 
@@ -87,7 +88,7 @@ A small lock icon on the start page opens the PIN window of the staff panel. It 
 
 ### Desktop folder and icons (`print-imaging-hw`)
 
-- The shortcuts move into one folder on the desktop, **Sulyap Talâ Booth**: **Photo Booth**, **Booth Setup**, **Update Booth**, and **Backup Booth**. The automatic start stays as it is.
+- The shortcuts move into one folder on the desktop, **Sulyap Talâ Booth**: **Photo Booth**, **Booth Setup**, **Update Booth**, and **Backup Booth**. Since 1.5.1 also **Restore Booth**. The automatic start stays as it is.
 - Each has its own icon from `resources/windows/icons/`. Without the file, Windows shows its normal icon.
 - Existing installations get the folder with the next update. Only shortcuts that the setup made itself are removed from the desktop.
 

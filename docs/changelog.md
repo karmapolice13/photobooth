@@ -14,6 +14,7 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 **Features**
 
 - There is a [user manual](instructions.md) for every day, events, updates, backups, and moving the booth to another PC. It is also in the guide of the booth.
+- New shortcut **Restore Booth** on Windows: it brings a backup back with a double-click, on the same PC or on another one, with or without the photos. The files from before are kept, and come back by themselves if something goes wrong.
 
 ## 1.5.0 (29.12.2026)
 

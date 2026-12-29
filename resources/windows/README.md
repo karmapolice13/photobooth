@@ -28,6 +28,7 @@ If a file is missing, the script shows its link and stops before it changes anyt
 | `start-booth.cmd` | Starts the booth for guests (shortcut **Photo Booth**) |
 | `setup-booth.cmd` | Opens the admin panel and the camera test (shortcut **Booth Setup**) |
 | `backup-booth.cmd` | Copies photos, settings, and private files to a USB drive (shortcut **Backup Booth**) |
+| `restore-booth.cmd` | Brings a backup back, here or on another PC (shortcut **Restore Booth**) |
 | `update-booth.cmd` | Looks for a new version and installs it (shortcut **Update Booth**) |
 | `previous-booth.cmd` | Goes back to the version before the last update |
 | `php.ini` | PHP settings of the booth |
@@ -48,20 +49,21 @@ The setup copies all `.cmd` files and `setup-sulyaptala.ps1` to `C:\photobooth`,
 | `C:\photobooth` | Launchers, icons, Chrome profile, `setup.log`, `backup`, and `update` |
 | Windows | Service `Apache2.4`, shortcuts, and power settings. During an update, also a task that repairs an interrupted update. |
 
-Your settings in `config`, photos in `data`, and files in `private` are never replaced. Before every update, `config` and `private` are copied to `C:\photobooth\backup`. Photos are not copied, because they stay on the PC. These copies hold passwords, and they are never deleted by themselves. Remove old ones to free space.
+Your settings in `config`, photos in `data`, and files in `private` are never replaced by the setup or an update. Only **Restore Booth** replaces them, and it keeps the old ones. Before every update, `config` and `private` are copied to `C:\photobooth\backup`. Photos are not copied, because they stay on the PC. These copies hold passwords, and they are never deleted by themselves. Remove old ones to free space.
 
 If you changed `php.ini` or a launcher, for example to use Edge, the setup replaces it and puts your version in the same backup folder.
 
 ## Shortcuts
 
-The folder **Sulyap Talâ Booth** on the desktop holds four shortcuts:
+The folder **Sulyap Talâ Booth** on the desktop holds five shortcuts:
 
 | Shortcut | Icon | Use |
 |---|---|---|
 | **Photo Booth** | Camera | For guests |
 | **Booth Setup** | Gear | Admin panel and camera test |
 | **Update Booth** | Two arrows | Installs a new version |
-| **Backup Booth** | Drive with an arrow | Copies photos and settings to a USB drive |
+| **Backup Booth** | Drive with an arrow down | Copies photos and settings to a USB drive |
+| **Restore Booth** | Drive with an arrow up | Brings a backup back |
 
 **Photo Booth** also starts with Windows. That shortcut is in the folder that opens with **Win+R** and `shell:startup`.
 
@@ -119,6 +121,19 @@ Photos and settings stay. The folder on the desktop now has **Update Booth**, an
 Double-click **Backup Booth** in the folder on the desktop and enter the drive, for example `E:\`. It copies photos, settings, and private files.
 
 The keys of **QR Download** are not in the backup. Keep them in a safe place, or create a new token at Cloudflare after moving to another PC.
+
+## Restore
+
+Double-click **Restore Booth** in the folder on the desktop, choose a backup, and choose if photos come back, too. It works on the same PC and on another one with the same or a newer version.
+
+- It finds folders named `booth-backup-…` on all drives. You can also type another folder that has `config` inside.
+- The backup is copied to drive C first and compared. Only then the booth stops for a moment.
+- The folders from before go to `C:\photobooth\backup`. After a restore with photos, this folder has guest photos. Delete it when you do not need them any more.
+- If the booth does not work with the backup, or the power fails, the folders from before come back by themselves.
+- A backup of a newer version is refused. Start **Update Booth** first.
+- Uploads that are still waiting would lose their photos. The window says so before it changes anything.
+
+**Restore Booth** was only checked on Linux with replacements for Windows itself.
 
 ## Windows warnings
 

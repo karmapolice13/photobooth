@@ -2,7 +2,7 @@
 
 How to use the booth every day, change its look, prepare an event, and move it to another PC. No computer knowledge is needed.
 
-**On the booth PC,** open the folder **Sulyap Talâ Booth** on the desktop. It has four shortcuts:
+**On the booth PC,** open the folder **Sulyap Talâ Booth** on the desktop. It has five shortcuts:
 
 | Shortcut | Use |
 |---|---|
@@ -10,6 +10,7 @@ How to use the booth every day, change its look, prepare an event, and move it t
 | **Booth Setup** | Opens the settings, called the admin panel. Log in with the owner's name and password. |
 | **Update Booth** | Installs a new version |
 | **Backup Booth** | Copies photos and settings to a USB drive |
+| **Restore Booth** | Brings a backup back, on this PC or on another one |
 
 ## Every day
 
@@ -98,6 +99,19 @@ Do this every week, and before an event.
 
 The backup has photos of guests and passwords, so keep the drive safe. The keys of **QR Download** are not in it.
 
+### Bring a backup back
+
+Everything on the booth becomes as it was in the backup. The booth keeps the settings and photos from before in `C:\photobooth\backup`.
+
+1. End a running event and close the booth. Plug in the USB drive.
+2. Double-click **Restore Booth** and click **Yes** when Windows asks.
+3. Enter the number of the backup. The newest one is at the top.
+4. Enter **1** for everything, or **2** for only the settings, designs, and events.
+5. Read what will be replaced, press **Y** and Enter, and wait until it is finished.
+6. Take a test strip.
+
+If the booth does not work with the backup, or the power fails, the settings and photos from before come back by themselves.
+
 ## Install the booth on another PC
 
 You need a PC with Windows 10 or 11 (64-bit). Copying the folder of the booth from one PC to another does not work, because Windows also needs the web server, the service, and the shortcuts. The setup does all of this.
@@ -126,15 +140,12 @@ From now on, **Update Booth** gets new versions from the internet on this PC, to
 Without these steps, the new PC starts with the normal settings and no photos.
 
 1. On the old PC, end a running event, close the booth, and run **Backup Booth**.
-2. On the new PC, close the booth. Install the same version as on the old PC, or a newer one.
-3. On the USB drive, open the folder `booth-backup-…`. Copy its folders `config`, `data`, and `private` to `C:\Apache24\htdocs`, and choose to replace the files.
-4. Restart Windows.
-5. In **Booth Setup**, choose the camera, enter the keys under **QR Download** again, and turn on **Photo Cleanup** again if you use it.
-6. Set up the printer in Windows and take a test strip.
+2. On the new PC, double-click **Update Booth**, so it has the same version as the old one, or a newer one.
+3. Plug in the USB drive and double-click **Restore Booth**. See [Bring a backup back](#bring-a-backup-back). For a second booth, choose **2**, so the photos of your guests stay on the old PC.
+4. In **Booth Setup**, choose the camera, enter the keys under **QR Download** again, and turn on **Photo Cleanup** again if you use it.
+5. Set up the printer in Windows and take a test strip.
 
-To use only the same settings and designs on a second booth, leave out the folder `data`. It has the photos of your guests.
-
-Bringing a backup to another PC was not tested on Windows yet. Keep the old PC until the new one works.
+**Restore Booth** was not tested on Windows yet. Keep the old PC until the new one works.
 
 More: [Step-by-step setup](install/windows-kiosk-setup.md)
 

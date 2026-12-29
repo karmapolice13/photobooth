@@ -195,7 +195,7 @@ Close one before you open the other. Both share the same Chrome profile, and Chr
 
 To check automatic start, press **Win+R**, type `shell:startup`, and press Enter. **Photo Booth** must be in the folder.
 
-The setup script also adds **Update Booth**, **Backup Booth**, and an [icon for each shortcut](https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md#shortcuts).
+The setup script also adds **Update Booth**, **Backup Booth**, **Restore Booth**, and an [icon for each shortcut](https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md#shortcuts).
 
 **Edge instead of Chrome:** replace the last line of `start-booth.cmd` with this one. Edge starts a private session, so it uses the first camera it finds.
 
@@ -391,6 +391,8 @@ foreach ($folder in "data", "config", "private") {
 ```
 
 The backup contains guest photos and passwords, so keep the drive safe. The keys of **QR Download** are not in it. Keep them in a safe place, or create a new token at Cloudflare if you ever need them again.
+
+To bring a backup back, here or on another PC, double-click **Restore Booth**. See the [user manual](../instructions.md#bring-a-backup-back).
 
 **Update:** open the folder **Sulyap Talâ Booth** on the desktop and double-click **Update Booth**. It looks for a new version and asks before it installs anything. Your photos and settings stay, and the old version comes back if the new one does not work.
 
