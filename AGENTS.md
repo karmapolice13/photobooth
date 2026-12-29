@@ -10,7 +10,7 @@ Follow this guide. If [AGENTS.local.md](AGENTS.local.md) exists, read and follow
 
 ## Local workflow
 
-- See [README.md](README.md) for setup, Docker, watchers, and callback helpers.
+- See [development](docs/development.md) for setup, Docker, watchers, and callback helpers.
 - For host setup, use `npm install` and `php bin/composer install`. Check [package.json](package.json) and [composer.json](composer.json) for runtime requirements and scripts.
 - Source JS and Sass live in `assets/js/` and `assets/sass/`. Rebuild with `npm run build:gulp`. Leave generated `resources/js/` and `resources/css/` untouched. Translation JSON lives in `resources/lang/`. Sort English changes with `npm run format:lang`.
 - Preserve user data and private files. Keep credentials and private keys out of Git and logs.

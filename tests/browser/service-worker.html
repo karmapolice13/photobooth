@@ -53,7 +53,7 @@
                 await load(logo + '?v=2');
                 check(String(await stored()) === logo + '?v=2', 'Only the newest version should be kept');
 
-                for (const url of ['/api/csrf.php', '/private/README.md', '/admin/index.php', '/README.md']) {
+                for (const url of ['/api/csrf.php', '/private/README.md', '/admin/index.php', '/AGENTS.md']) {
                     await load(url);
                 }
                 await load('/resources/missing.png?v=1');

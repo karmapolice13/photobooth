@@ -15,7 +15,7 @@ Profile and pinpoint anything that makes the photobooth feel sluggish on a **Win
 
 - **Inspect (read-only):** Entire repo (PHP, JS, Sass, manifest, `resources/img/brand/`, collage templates, and build outputs). The PHP server usually runs on the same Mini PC, so its image processing counts too.
 - **Modify (owned):** `docs/performance-audit.md` only.
-- **Do NOT touch:** Application runtime files, artwork or templates, `.github/workflows/`, or `README.md`.
+- **Do NOT touch:** Application runtime files, artwork or templates, or `.github/workflows/`.
 
 ## Core audit areas
 

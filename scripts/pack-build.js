@@ -79,7 +79,6 @@ function createArchive(fileName, archive) {
     // Gives the addresses of files in node_modules a version, so browsers can keep them.
     archive.file('package-lock.json');
     archive.file('private/README.md');
-    archive.file('README.md');
     archive.file('view.php');
     archive.file('welcome/index.php');
     archive.directory('node_modules/@fortawesome/fontawesome-free/');

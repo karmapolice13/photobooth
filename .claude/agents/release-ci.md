@@ -17,7 +17,7 @@ Keep the fork safely releasable with verified service-worker versioning, lightwe
 - **Modify (owned):**
   - `.github/workflows/`, linter/build configs, `.gitignore`
   - Shared test harness and automated smoke-test scripts, with `tests/smoke/links.cjs` for the packed ZIP
-  - `README.md` and `docs/` (architecture, queue schema, camera fallbacks, PWA kiosk install guide)
+  - `docs/` (architecture, queue schema, camera fallbacks, PWA kiosk install guide)
 - **Do NOT touch:** Runtime PHP/JS/CSS/SW logic. Route any defects back to the owning agent.
 
 ## Core tasks
@@ -25,7 +25,7 @@ Keep the fork safely releasable with verified service-worker versioning, lightwe
 1. Verify root and subdirectory installs: asset paths, manifest `start_url` / `scope`, and service-worker registration path (HTTPS/localhost constraints). Check that the docs site still builds.
 2. Add or verify a **SW cache-version bump check** and lightweight CI checks (syntax/lint, broken asset links, valid JSON/manifest). Run `tests/js` and `tests/browser`. `frontend_tests.yml` runs both.
 3. Audit static asset sizes (overlays, frames, sample images, icons) and flag oversized files hurting first-load / offline install speed.
-4. Update `README.md` and `docs/` with:
+4. Update `docs/` with:
    - End-to-end architecture and offline queue schema
    - Camera fallback states and opt-in upload flag
    - Installed PWA kiosk setup and operator gesture instructions
