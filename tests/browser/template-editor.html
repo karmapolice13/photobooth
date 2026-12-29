@@ -187,8 +187,8 @@
             // The view of the editor: white boxes with a number, or sample photos
             const viewed = document.createElement('canvas');
             const white = { background: '#ffffff', items: [items[0]] };
-            const look = (samples) => {
-                templateDraw.drawAll(viewed, white, STRIP, { ...assets, dates: {}, samples }, 1);
+            const look = (samples, boxColor = '#ffffff') => {
+                templateDraw.drawAll(viewed, white, STRIP, { ...assets, dates: {}, samples, boxColor }, 1);
                 const view = viewed.getContext('2d');
 
                 return (x, y, w = 1, h = 1) => [...view.getImageData(x, y, w, h).data];
@@ -201,6 +201,9 @@
                 'The number is in the middle'
             );
             same([boxes(61, 200)[0] < 230, boxes(57, 200)[0]], [true, 255], 'A line inside the box shows where it is');
+            const dark = look([], '#102030');
+            same(dark(80, 80), [16, 32, 48, 255], 'A box with another color');
+            same(dark(250, 180, 100, 120).some((value, at) => at % 4 === 0 && value > 180), true, 'A light number');
             const sample = document.createElement('canvas');
             [sample.width, sample.height] = [30, 20];
             const paint = sample.getContext('2d');

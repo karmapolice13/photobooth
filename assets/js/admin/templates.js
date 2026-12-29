@@ -15,6 +15,7 @@ $(function () {
     const items = templateItems;
     const API = environment.publicFolders.api + '/strips.php';
     const DRAFT = 'photobooth-template-draft';
+    const BOXES = 'photobooth-template-boxes';
     const SAFE_ZONE = 24;
     const COLORS = ['#4c371c', '#3c4806', '#df7b3a', '#d9b36a', '#efe8d3', '#ffffff', '#000000', '#b3202a'];
     const ICONS = {
@@ -270,7 +271,6 @@ $(function () {
     let scale = 1;
     let isSnapOn = true;
     let areGuidesOn = true;
-    let arePhotosOn = false;
 
     const getItem = () => editor.state.items.find(({ id }) => id === editor.selected) ?? null;
     const getContent = () =>
@@ -288,6 +288,17 @@ $(function () {
             // Without storage, only the open page has the work.
         }
     };
+    /** How this browser shows the photo boxes. It is never part of a design. */
+    const boxes = { color: '#ffffff', photos: false };
+    try {
+        const stored = JSON.parse(localStorage.getItem(BOXES));
+        if (/^#[\da-f]{6}$/i.test(stored?.color)) {
+            boxes.color = stored.color;
+        }
+        boxes.photos = stored?.photos === true;
+    } catch {
+        // White boxes
+    }
     const readDraft = () => {
         try {
             const draft = JSON.parse(localStorage.getItem(DRAFT));
@@ -351,7 +362,7 @@ $(function () {
                     canvas,
                     editor.state,
                     editor.sheetMode,
-                    { ...assets, samples: arePhotosOn ? samples : [] },
+                    { ...assets, samples: boxes.photos ? samples : [], boxColor: boxes.color },
                     Math.min(1, scale * window.devicePixelRatio)
                 );
             }
@@ -970,6 +981,9 @@ $(function () {
             editor.enabled = enabled.checked;
             refresh();
         });
+        const photos = create('input');
+        photos.type = 'checkbox';
+        photos.addEventListener('change', () => setBoxes({ photos: photos.checked }));
         const content = [
             create('h2', '', text('design')),
             create('p', '', text('design_text')),
@@ -982,6 +996,16 @@ $(function () {
                     'background'
                 ),
                 create('p', 'strips-hint', text('background_text'))
+            ),
+            createGroup(
+                text('boxes'),
+                createColor(
+                    text('color'),
+                    () => boxes.color,
+                    (color) => setBoxes({ color, photos: false })
+                ),
+                addField(text('photos'), photos, () => boxes.photos, 'template-field--check'),
+                create('p', 'strips-hint', text('boxes_text'))
             )
         ];
         if (editor.sheetMode === items.SHEET) {
@@ -1037,6 +1061,22 @@ $(function () {
             }
         });
     };
+
+    const showBoxes = () => {
+        find('[data-action="photos"]').setAttribute('aria-pressed', String(boxes.photos));
+        draw();
+    };
+    const setBoxes = (changes) => {
+        Object.assign(boxes, changes);
+        try {
+            localStorage.setItem(BOXES, JSON.stringify(boxes));
+        } catch {
+            // Only until the page is closed
+        }
+        showBoxes();
+        drawPanel();
+    };
+    showBoxes();
 
     // ---------------------------------------------------------------- new items
 
@@ -1498,11 +1538,7 @@ $(function () {
             currentTarget.setAttribute('aria-pressed', String(areGuidesOn));
             drawGuides();
         },
-        photos: ({ currentTarget }) => {
-            arePhotosOn = !arePhotosOn;
-            currentTarget.setAttribute('aria-pressed', String(arePhotosOn));
-            draw();
-        },
+        photos: () => setBoxes({ photos: !boxes.photos }),
         save,
         preview,
         close

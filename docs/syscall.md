@@ -144,7 +144,7 @@ Rules:
 - What the owner makes goes to `private/`, settings to `config/`, photos and counts to `data/`, and what may be lost to `var/`. A file anywhere else can be gone after an update.
 - Write to a new file and rename it, so a power cut never leaves half a file. `ProtectedJsonFile` and `PrivateJsonFile` do that or lock the file. Do not write JSON with your own code.
 - `FileLock` protects what belongs together: `FileLock::acquireForPhoto()` for the files of a photo or strip, and named locks such as `print`, `camera`, `events`, and `downloads`. While you hold another lock, only try the lock of a photo with `FileLock::tryAcquireForPhoto()`. Waiting for it could stop both requests.
-- `localStorage` holds only small choices of one browser: the camera, open menus, and drafts of the editors. Never photos.
+- `localStorage` holds only small choices of one browser: the camera, open menus, the look of the photo boxes in the Template Editor, and drafts of the editors. Never photos.
 
 ## 2. Camera and media calls
 

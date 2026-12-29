@@ -6,7 +6,7 @@
 
 **Changes**
 
-- The **Template Editor** shows white boxes with a number in place of the sample photos. The new button **Sample photos** below the design shows them again, for example to set the zoom or the filter. **Preview** still shows the finished picture with sample photos.
+- The **Template Editor** shows white boxes with a number in place of the sample photos. Choose another color for them under **Photo boxes**, next to the background. The new button **Sample photos** below the design brings the photos back, for example to set the zoom or the filter. The editor remembers your choice on this PC, and the color is never printed. **Preview** still shows the finished picture with sample photos.
 
 ## 1.8.0 (29.12.2026)
 

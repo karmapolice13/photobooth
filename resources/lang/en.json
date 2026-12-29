@@ -2563,6 +2563,8 @@
   "template:background_text": "For a picture as background, add a picture, make it as large as the design, and drag its layer to the bottom of the list.",
   "template:backward": "One layer back",
   "template:bold": "Bold",
+  "template:boxes": "Photo boxes",
+  "template:boxes_text": "Only for you while you edit. The color is never printed.",
   "template:color": "Color",
   "template:copy_right": "Make the right strip like the left one",
   "template:copy_right_text": "This replaces everything on the right strip. You can undo it.",

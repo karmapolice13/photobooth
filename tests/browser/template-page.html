@@ -165,7 +165,12 @@
                 check(photos.getAttribute('aria-pressed') === 'false', 'White boxes at first');
                 photos.click();
                 check(photos.getAttribute('aria-pressed') === 'true', 'Sample photos');
-                photos.click();
+                const getBoxes = () => JSON.parse(localStorage.getItem('photobooth-template-boxes'));
+                check(getBoxes().photos === true, 'Remembered');
+                root.querySelectorAll('.template-color')[1].querySelector('button').click();
+                check(photos.getAttribute('aria-pressed') === 'false', 'A color replaces the photos');
+                check(getBoxes().color !== '#ffffff' && !getBoxes().photos, 'The color is remembered');
+                check($$('#template-saved').textContent === words['template:saved'], 'The design is the same');
 
                 // A code with a link, moved with the keys
                 $$('[data-add="qr"]').click();
