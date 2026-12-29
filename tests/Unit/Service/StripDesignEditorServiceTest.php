@@ -894,7 +894,7 @@ final class StripDesignEditorServiceTest extends TestCase
             'version 0' => [['schemaVersion' => 0], StripDesignException::INVALID],
             'other picture' => [['templateImage' => '../template.png'], DesignPackageException::MISSING_FILE],
             'no picture' => [['templateImage' => null], DesignPackageException::EXTRA_FILE],
-            'newer' => [['schemaVersion' => 4], DesignPackageException::NEWER],
+            'newer' => [['schemaVersion' => 5], DesignPackageException::NEWER],
         ];
     }
 

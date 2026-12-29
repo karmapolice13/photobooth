@@ -57,4 +57,20 @@ class QrCodeUtility
             roundBlockSizeMode: RoundBlockSizeMode::Margin
         ))->build();
     }
+
+    /**
+     * The code without its quiet zone, for programs that draw it themselves.
+     *
+     * @return list<string> One text for each row, with "1" for dark
+     */
+    public static function getRows(string $text): array
+    {
+        $matrix = (new MatrixFactory())->create(new QrCode($text, new Encoding('UTF-8'), ErrorCorrectionLevel::Medium, 1000));
+        $positions = range(0, $matrix->getBlockCount() - 1);
+
+        return array_map(static fn (int $row): string => implode('', array_map(
+            static fn (int $column): string => $matrix->getBlockValue($row, $column) === 1 ? '1' : '0',
+            $positions
+        )), $positions);
+    }
 }

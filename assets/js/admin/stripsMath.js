@@ -30,6 +30,43 @@ const stripsMath = (function () {
     // Holes of a template may differ by a few pixels.
     const TOLERANCE = 4;
 
+    // Only for the view with the boxes. The preview shows the real filter.
+    const FILTERS = {
+        antique: 'sepia(0.4) contrast(1.1)',
+        aqua: 'hue-rotate(150deg) saturate(0.8)',
+        blue: 'sepia(1) hue-rotate(180deg) saturate(2)',
+        blur: 'blur(6px)',
+        cool: 'saturate(0.9) hue-rotate(10deg)',
+        dreamy: 'blur(2px)',
+        everglow: 'sepia(0.3) brightness(1.05)',
+        film: 'saturate(0.7) contrast(0.8) brightness(1.1)',
+        fresh: 'hue-rotate(10deg) saturate(0.9)',
+        glow: 'brightness(1.1) contrast(0.9)',
+        golden: 'sepia(0.45) brightness(1.05)',
+        grayscale: 'grayscale(1)',
+        green: 'sepia(1) hue-rotate(70deg) saturate(2)',
+        mono: 'grayscale(1) contrast(1.1)',
+        negate: 'invert(1)',
+        noir: 'grayscale(1) contrast(1.4)',
+        'old-photo': 'sepia(0.4) saturate(0.7) brightness(0.9)',
+        pink: 'sepia(1) hue-rotate(280deg) saturate(2)',
+        red: 'sepia(1) hue-rotate(310deg) saturate(3)',
+        retro: 'grayscale(0.6) sepia(0.3)',
+        rosy: 'sepia(0.2) hue-rotate(-30deg)',
+        'selective-blur': 'blur(2px)',
+        sepia: 'sepia(0.9)',
+        'sepia-dark': 'sepia(1) brightness(0.8)',
+        'sepia-light': 'sepia(0.8) contrast(0.75) brightness(1.25)',
+        smooth: 'blur(1px)',
+        'soft-mono': 'grayscale(1) contrast(0.85) brightness(1.05)',
+        summer: 'saturate(1.4) sepia(0.2)',
+        vintage: 'sepia(0.5) contrast(0.9)',
+        vivid: 'saturate(1.2) contrast(1.15)',
+        warm: 'sepia(0.25)',
+        washed: 'contrast(0.8) brightness(1.15)',
+        yellow: 'sepia(1) saturate(2)'
+    };
+
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
     const getHalf = ({ x }) => (x >= HALF ? 1 : 0);
     const createSlot = (values) => ({ ...PHOTO_DEFAULTS, ...values });
@@ -705,6 +742,7 @@ const stripsMath = (function () {
         MAX_SHOTS,
         MAX_SLOTS,
         PHOTO_DEFAULTS,
+        FILTERS,
         DATE_LIMITS,
         clampBox,
         getHalf,

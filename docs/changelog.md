@@ -2,7 +2,15 @@
 
 **Update Booth** installs the newest version. How it works is in the [user manual](instructions.md#update-the-booth).
 
-## 1.5.1 (not released yet)
+## 1.7.0 (not released yet)
+
+**Features**
+
+- New **Template Editor**: make a strip design in the booth, from blank, without Canva and without the internet. Open **Strip Designs** and tap **Create from blank**. Start with a strip or with a sheet of two different strips, then add photo boxes, pictures, the logo, text, the date, shapes, and QR codes. Items can be dragged, resized, turned, locked, hidden, and put in front of each other in the list of layers. There are 14 free fonts, and you can add your own. See [Make a design from blank](faq/strip-designs.md#make-a-design-from-blank).
+- New page **Choose your look**: after the photos, guests see them in 13 looks, for example **Black & white**, **Warm**, **Vintage**, or **Soft glow**, and choose one with a tap. The print, the download, and the moving picture get it. The frame and the logo of the design never change. Turn the page or single looks off under **Pictures**, **Looks for guests**.
+- The button **Filter** on the last page has the same looks. The older, stronger filters are only for the photos of a strip design now.
+
+## 1.5.1 (29.12.2026)
 
 **Features**
 

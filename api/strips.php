@@ -8,12 +8,15 @@ require_once '../lib/boot.php';
 
 use Photobooth\Exception\DesignPackageException;
 use Photobooth\Exception\StripDesignException;
+use Photobooth\FileUploader;
 use Photobooth\Service\DailySummaryService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\PaperCounterService;
 use Photobooth\Service\StripDesignEditorService;
 use Photobooth\Service\StripDesignService;
 use Photobooth\Utility\PrintSheetUtility;
+use Photobooth\Utility\QrCodeUtility;
+use Photobooth\Utility\StripArtwork;
 
 /*
  * The Strip Designs page of the admin panel. StripDesignEditorService does the work and checks everything.
@@ -24,6 +27,7 @@ use Photobooth\Utility\PrintSheetUtility;
  *      cut (picture, boxes, mode, radius, tolerance, id), preview (data, sheet), printed, save (data, token, keep),
  *      duplicate (id, name), enable (id, enabled, token), season (id, season, token),
  *      seasonal (ids, and enabled or season), delete (id, token)
+ *      For the Template Editor: art (file "template", a picture of any shape), font (file "template", a TTF), qr (link)
  *
  * "data", "boxes", "ids", and "season" are JSON. An empty "season" stands for all year. Without a token, "save" adds
  * a new design. With "keep", the old version of a replaced design is kept like a deleted one. "package" (a design file) and "propose" (another picture for a design) only answer with "data" for
@@ -75,7 +79,7 @@ if ($method === 'GET') {
         $fail(403, 'csrf', 'Invalid CSRF token');
     }
     $input = $_POST;
-    $actions = ['import', 'package', 'propose', 'suggest', 'cut', 'preview', 'printed', 'save', 'duplicate', 'enable', 'season', 'seasonal', 'delete'];
+    $actions = ['import', 'package', 'propose', 'suggest', 'cut', 'preview', 'printed', 'save', 'duplicate', 'enable', 'season', 'seasonal', 'delete', 'art', 'font', 'qr'];
 } else {
     header('Allow: GET, POST');
     $fail(405, 'method', 'Method not allowed.');
@@ -124,6 +128,8 @@ try {
             // no break
         case 'import':
         case 'package':
+        case 'art':
+        case 'font':
             $upload = $_FILES['template'] ?? null;
             $error = is_array($upload) && is_int($upload['error'] ?? null) ? $upload['error'] : UPLOAD_ERR_NO_FILE;
             if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
@@ -133,9 +139,27 @@ try {
                 LoggerService::getInstance()->getLogger('main')->error('Upload of a strip template failed.', ['code' => $error]);
                 $fail(400, 'upload_failed', 'The file did not arrive.');
             }
-            $respond($action === 'package'
-                ? ['package' => $editor->readPackage($upload['tmp_name'])]
-                : ['picture' => $editor->importTemplate($upload['tmp_name'])]);
+            if ($action === 'font') {
+                $uploader = new FileUploader('private/fonts', array_map(static fn (mixed $value): array => [$value], $upload), LoggerService::getInstance()->getLogger('main'));
+                $result = $uploader->uploadFiles();
+                $isThere = in_array('upload_file_already_exists', $result['failedFiles'], true);
+                if (!$result['success'] && !$isThere) {
+                    $fail(422, 'font', 'The file is not a font that can be used.');
+                }
+                $respond(['fonts' => $editor->getOwnFonts(), 'name' => $result['uploadedFiles'][0] ?? null]);
+            }
+            $respond(match ($action) {
+                'package' => ['package' => $editor->readPackage($upload['tmp_name'])],
+                'art' => ['picture' => $editor->importArtworkPicture($upload['tmp_name'])],
+                default => ['picture' => $editor->importTemplate($upload['tmp_name'])],
+            });
+            // no break
+        case 'qr':
+            $link = $text('link');
+            if ($link === '' || strlen($link) > StripArtwork::MAX_LINK) {
+                $fail(422, 'invalid', 'The link must have 1 to ' . StripArtwork::MAX_LINK . ' characters.');
+            }
+            $respond(['rows' => QrCodeUtility::getRows($link)]);
             // no break
         case 'suggest':
             $respond($editor->suggestSlots($text('picture'), $text('id')));

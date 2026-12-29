@@ -344,6 +344,25 @@ final class StripDesignsEndpointTest extends TestCase
         self::assertNull($this->post('season', ['id' => $copy['id'], 'season' => '', 'token' => $dated['token']])[1]['design']['season']);
     }
 
+    public function testTemplateEditor(): void
+    {
+        self::assertRefused(401, 'login', $this->post('qr', ['link' => 'https://example.com']));
+        $this->send('test-login');
+        $rows = $this->post('qr', ['link' => 'https://example.com'])[1]['rows'];
+        self::assertMatchesRegularExpression('/^[01]{21,}$/', $rows[0]);
+        self::assertRefused(422, 'invalid', $this->post('qr', ['link' => '']));
+
+        // Any shape, but only pictures and fonts
+        $picture = $this->send('strips.php', ['action' => 'art', 'csrf' => $this->csrf, 'template' => new \CURLFile($this->root . '/private/images/demo/1.png')])[1]['picture'];
+        self::assertSame([300, 200], [$picture['width'], $picture['height']]);
+        self::assertRefused(422, 'picture_type', $this->send('strips.php', ['action' => 'art', 'csrf' => $this->csrf, 'template' => new \CURLFile($this->root . '/package.json')]));
+        $font = new \CURLFile($this->root . '/resources/fonts/dosis/Dosis-SemiBold.ttf');
+        $answer = $this->send('strips.php', ['action' => 'font', 'csrf' => $this->csrf, 'template' => $font])[1];
+        self::assertSame(['Dosis-SemiBold.ttf', ['Dosis-SemiBold.ttf']], [$answer['name'], array_keys($answer['fonts'])]);
+        self::assertNull($this->send('strips.php', ['action' => 'font', 'csrf' => $this->csrf, 'template' => $font])[1]['name'], 'The same file again');
+        self::assertRefused(422, 'font', $this->send('strips.php', ['action' => 'font', 'csrf' => $this->csrf, 'template' => new \CURLFile($this->root . '/package.json')]));
+    }
+
     public function testHolesAreCutAndFound(): void
     {
         $this->send('test-login');

@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
  * @phpstan-type PrintCalibration array{offsetX: int, offsetY: int, bleedScale: int|float}
  * @phpstan-type Season array{from: string, to: string}
  * @phpstan-type DateBox array{x: int, y: int, w: int, h: int, font: string, color: string, align: string, format: string}
- * @phpstan-type Design array{schemaVersion: int, id: string, name: string, group: ?string, season: ?Season, shotCount: int, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, slots: list<Slot>, dates: list<DateBox>, cutGuide: array{safeZone: int}, printCalibration: PrintCalibration, day: ?string, template: ?string, templateHash: ?string, version: string}
+ * @phpstan-type Design array{schemaVersion: int, id: string, name: string, group: ?string, season: ?Season, shotCount: int, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, slots: list<Slot>, dates: list<DateBox>, cutGuide: array{safeZone: int}, printCalibration: PrintCalibration, day: ?string, artwork: ?array<mixed>, template: ?string, templateHash: ?string, version: string}
  * @phpstan-type Inspection array{enabled: bool, token: string, data: mixed, design: ?Design, reason: ?string, isSeasonal: bool, isToday: bool}
  */
 class StripDesignService
@@ -71,7 +71,7 @@ class StripDesignService
     /** For DateTimeInterface::format(), which always writes English month names */
     public const DATE_FORMATS = ['long' => 'F j, Y', 'short' => 'm.d.Y', 'day' => 'j M Y'];
 
-    private const MAX_JSON_BYTES = 65536;
+    public const MAX_JSON_BYTES = 65536;
     private const MAX_CHECKED = 200;
     private const MAX_AGE_SECONDS = 30 * 86400;
 
@@ -534,7 +534,7 @@ class StripDesignService
     }
 
     /**
-     * The design as the content of a strip.json with version 3 and all fields. StripDesignEditorService leaves out
+     * The design as the content of a strip.json with version 3, or 4 with artwork, and all fields. StripDesignEditorService leaves out
      * what is not needed, and writes version 2 if a design has nothing new.
      *
      * @param Design $design
@@ -543,7 +543,7 @@ class StripDesignService
     public static function toData(array $design, bool $enabled): array
     {
         return [
-            'schemaVersion' => 3,
+            'schemaVersion' => $design['artwork'] === null ? 3 : 4,
             'id' => $design['id'],
             'name' => $design['name'],
             'enabled' => $enabled,
@@ -557,7 +557,7 @@ class StripDesignService
         ] + ($design['dates'] === [] ? [] : ['dates' => $design['dates']]) + [
             'cutGuide' => $design['cutGuide'],
             'printCalibration' => $design['printCalibration'],
-        ];
+        ] + ($design['artwork'] === null ? [] : ['artwork' => $design['artwork']]);
     }
 
     /**
@@ -581,18 +581,20 @@ class StripDesignService
         self::assert(is_array($data) && !array_is_list($data), 'strip.json is not a valid JSON object.');
         self::assert(array_key_exists('schemaVersion', $data), 'schemaVersion is missing.');
         $schemaVersion = $data['schemaVersion'];
-        self::assert(in_array($schemaVersion, [1, 2, 3], true), 'schemaVersion must be 1, 2, or 3.');
+        self::assert(in_array($schemaVersion, [1, 2, 3, 4], true), 'schemaVersion must be 1, 2, 3, or 4.');
         $isFirstVersion = $schemaVersion === 1;
         $pictureField = $isFirstVersion ? 'overlayPng' : 'templateImage';
         self::checkFields(
             $data,
             ['schemaVersion', 'id', 'name', 'shotCount', 'canvas', 'slots', ...($isFirstVersion ? [] : ['sheetMode', 'renderLayer'])],
-            ['enabled', 'group', 'season', 'dates', $pictureField, ...($schemaVersion < 3 ? [] : ['cutGuide', 'printCalibration'])],
+            ['enabled', 'group', 'season', 'dates', $pictureField, ...($schemaVersion < 3 ? [] : ['cutGuide', 'printCalibration']), ...($schemaVersion < 4 ? [] : ['artwork'])],
             ''
         );
         self::assert(is_string($data['id']) && preg_match('/^[a-z0-9-]{1,40}$/D', $data['id']) === 1, 'id must have 1 to 40 characters: a-z, 0-9, and -.');
         self::assert($data['id'] === $id, 'id must be the same as the folder name.');
         self::assert(is_bool($data['enabled'] ?? true), 'enabled must be true or false.');
+        // The booth does not draw the items of the Template Editor, so StripArtwork checks them only before they are saved.
+        self::assert(is_array($data['artwork'] ?? []), 'artwork must be an object.');
         foreach (['name', 'group'] as $field) {
             self::assert(
                 !array_key_exists($field, $data) || (is_string($data[$field]) && trim($data[$field]) !== '' && preg_match('/^[^\p{Cc}]{1,40}$/Du', $data[$field]) === 1),
@@ -650,6 +652,7 @@ class StripDesignService
             'cutGuide' => $cutGuide,
             'printCalibration' => $printCalibration,
             'day' => null,
+            'artwork' => $data['artwork'] ?? null,
             'template' => $template,
             'templateHash' => $templateHash,
             'version' => substr(hash('sha256', json_encode($content, JSON_THROW_ON_ERROR)), 0, 16),
@@ -1096,6 +1099,7 @@ class StripDesignService
                 // Prints use the design as it is then, see getPrintCalibration().
                 'printCalibration' => self::PRINT_CALIBRATION,
                 'day' => $day,
+                'artwork' => null,
                 'template' => $hash === null ? null : (string) ($record['template'] ?? ''),
                 'templateHash' => $hash,
                 'version' => $record['version'],
@@ -1115,7 +1119,7 @@ class StripDesignService
         $this->removeExpired();
         if ($design !== null) {
             // Drawing needs nothing of version 3, and so the version of the booth before can finish this strip.
-            $design = array_replace($design, ['schemaVersion' => min(2, $design['schemaVersion']), 'cutGuide' => self::CUT_GUIDE, 'printCalibration' => self::PRINT_CALIBRATION]);
+            $design = array_replace($design, ['schemaVersion' => min(2, $design['schemaVersion']), 'cutGuide' => self::CUT_GUIDE, 'printCalibration' => self::PRINT_CALIBRATION, 'artwork' => null]);
             $design['slots'] = array_map(static fn (array $slot): array => array_replace($slot, self::SLOT_LINKS), $design['slots']);
         }
         if ($design !== null && $design['template'] !== null) {
@@ -1131,7 +1135,7 @@ class StripDesignService
             touch($copy);
             $design['template'] = $copy;
         }
-        $record = $design === null ? null : array_diff_key($design, ['cutGuide' => 0, 'printCalibration' => 0]);
+        $record = $design === null ? null : array_diff_key($design, ['cutGuide' => 0, 'printCalibration' => 0, 'artwork' => 0]);
         if ($record !== null) {
             $record['slots'] = self::withoutLinks($design['slots']);
         }

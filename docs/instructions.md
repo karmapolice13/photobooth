@@ -25,7 +25,8 @@ How to use the booth every day, change its look, prepare an event, and move it t
 1. Tap the start button and choose a strip design. With only one design, the booth goes straight on.
 2. Get ready. The photos start after 15 seconds, or at once with **Start now**.
 3. Look at the photos. Tap one to take it again, or tap **Looks good**.
-4. Print the strip, and scan the QR code to get it on the phone, if QR download is on.
+4. Choose a look, for example **Black & white** or **Warm**, and tap **Make my strip**.
+5. Print the strip, and scan the QR code to get it on the phone, if QR download is on.
 
 ### Close the shop
 
@@ -56,6 +57,7 @@ Press **Alt+F4** to leave the full screen, then open **Booth Setup**. To go back
 | You want to | Open in the menu | More |
 |---|---|---|
 | Add or change a strip design, also from Canva | **Strip Designs** | [Strip designs](faq/windows-booth.md#strip-designs-from-canva) |
+| Make a strip design from blank, without Canva | **Strip Designs**, **Create from blank** | [Make a design from blank](faq/strip-designs.md#make-a-design-from-blank) |
 | Change the look for Christmas, Halloween, or summer | **Booth Screens** | [Booth screens](faq/windows-booth.md#booth-screens) |
 | Change the animations or the get ready page | **Booth Screens** | [Animations](faq/windows-booth.md#animations) |
 | Prepare a wedding or a party | **Events** | [Events](faq/events.md) |

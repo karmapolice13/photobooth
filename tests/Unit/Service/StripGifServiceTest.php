@@ -161,4 +161,40 @@ final class StripGifServiceTest extends TestCase
         $this->expectExceptionMessage('A photo was deleted or changed.');
         $this->gifs->create($strip, static fn (): bool => true);
     }
+
+    public function testLooksShowThePhotosAsOnTheStrip(): void
+    {
+        $photos = [$this->createPhoto(0, 0xFF0000, 0x0000FF), $this->createPhoto(1, 0x00FF00, 0xFFFFFF)];
+        $config = $this->configure([
+            ['index' => 1, 'w' => 300, 'h' => 200, 'flip' => 'horizontal'],
+            ['index' => 2, 'w' => 200, 'h' => 200, 'filter' => 'grayscale'],
+        ]);
+        $files = scandir(FolderEnum::TEMP->absolute());
+
+        $looks = $this->gifs->createLooks($config, $photos, [ImageFilterEnum::PLAIN, ImageFilterEnum::MONO]);
+
+        self::assertSame(['plain', 'mono'], array_keys($looks));
+        $colors = [];
+        foreach ($looks as $look => $pictures) {
+            self::assertCount(2, $pictures);
+            foreach ($pictures as $number => $data) {
+                $picture = imagecreatefromstring($data);
+                self::assertNotFalse($picture);
+                self::assertSame([480, $number === 0 ? 320 : 480], [imagesx($picture), imagesy($picture)]);
+                $colors[$look][] = (int) imagecolorat($picture, 20, 100);
+            }
+        }
+        self::assertGreaterThan(200, $colors['plain'][0] & 0xFF, 'The photo is flipped as on the strip');
+        self::assertLessThan(60, $colors['plain'][0] >> 16);
+        self::assertEqualsWithDelta($colors['mono'][0] >> 16, $colors['mono'][0] & 0xFF, 3, 'Black and white');
+        self::assertSame($colors['plain'][1], $colors['mono'][1], 'The filter of the design stays');
+        self::assertSame($files, scandir(FolderEnum::TEMP->absolute()), 'Nothing is stored');
+    }
+
+    public function testAStripWithOnePhotoHasLooks(): void
+    {
+        $config = $this->configure([['index' => 1, 'w' => 300, 'h' => 200]]);
+
+        self::assertCount(1, $this->gifs->createLooks($config, [$this->createPhoto(0, 0, 0)], [ImageFilterEnum::WARM])['warm']);
+    }
 }

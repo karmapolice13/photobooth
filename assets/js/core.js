@@ -213,6 +213,25 @@ const photoBooth = (function () {
         }
     };
 
+    // A page that goes on by itself. Each touch or key starts the time again with page.restart().
+    const startReviewTimer = (page, element, done) => {
+        page.restart = () => {
+            clearInterval(page.timer);
+            const end = performance.now() + config.collage.review_time * 1000;
+            const update = () => {
+                const remaining = Math.ceil((end - performance.now()) / 1000);
+                if (remaining <= 0) {
+                    done();
+                } else {
+                    element.text(photoboothTools.getTranslation('collage_review_timer') + ' ' + remaining);
+                }
+            };
+            page.timer = setInterval(update, 250);
+            update();
+        };
+        page.restart();
+    };
+
     /*
      * All photos of a collage before it is made. Guests can take single photos again. Without
      * a touch the collage is made with these photos, so nothing is lost.
@@ -263,10 +282,8 @@ const photoBooth = (function () {
 
             const done = () => {
                 this.stop();
-                currentCollageFile = '';
-                api.nextCollageNumber = 0;
                 loaderButtonBar.empty();
-                api.processPic(result);
+                api.looks.show(result);
             };
             $('<button type="button" class="button button--primary collageProcess rotaryfocus" id="btnCollageProcess">')
                 .append(
@@ -289,22 +306,10 @@ const photoBooth = (function () {
                 })
                 .appendTo(loaderButtonBar);
 
-            this.restart = () => {
-                clearInterval(this.timer);
-                const end = performance.now() + config.collage.review_time * 1000;
-                const update = () => {
-                    const remaining = Math.ceil((end - performance.now()) / 1000);
-                    if (remaining <= 0) {
-                        done();
-                    } else {
-                        timer.text(photoboothTools.getTranslation('collage_review_timer') + ' ' + remaining);
-                    }
-                };
-                this.timer = setInterval(update, 250);
-                update();
-            };
-            this.restart();
+            startReviewTimer(this, timer, done);
             loaderButtonBar.before(this.element);
+            // They are ready when the guests go on, if no photo is taken again.
+            api.looks.prepare(result);
             // A buzzer or key uses the photos.
             api.nextCollageNumber = api.collageLimit;
             remoteBuzzerClient.collageWaitForProcessing();
@@ -320,7 +325,199 @@ const photoBooth = (function () {
         }
     };
 
-    $(document).on('pointerdown touchstart keydown', () => api.collageReview.restart?.());
+    /*
+     * Guests choose a look for their photos before the picture is made. The server makes the previews with the same
+     * filters as the print. Without them, for example after an error, guests still choose by name.
+     */
+    api.looks = {
+        timer: null,
+        element: null,
+        restart: null,
+        request: null,
+        requested: null,
+        // The menu on the result page has the same looks.
+        getChoices: () =>
+            filternav
+                .find('[data-filter]')
+                .get()
+                .map((item) => ({ value: item.dataset.filter, label: item.textContent.trim() })),
+        isOn: function () {
+            return Boolean(config.filters.page) && this.getChoices().length > 1;
+        },
+        prepare: function (result) {
+            if (!this.isOn()) {
+                return;
+            }
+            this.requested = result;
+            this.request = photoboothTools
+                .ajaxWithCsrf({
+                    method: 'POST',
+                    url: environment.publicFolders.api + '/looks.php',
+                    data: {
+                        file: result.file,
+                        style: api.photoStyle,
+                        collageLayout: api.collageLayout,
+                        stripDesign: api.stripDesign
+                    },
+                    timeout: 20000
+                })
+                .then((data) => data.looks);
+        },
+        show: async function (result, animation = Promise.resolve()) {
+            const isCollage = api.photoStyle === PhotoStyle.COLLAGE;
+            const finish = () => {
+                this.stop();
+                currentCollageFile = '';
+                api.nextCollageNumber = 0;
+                loaderButtonBar.empty();
+                api.processPic(result, animation);
+            };
+            if (!this.isOn()) {
+                finish();
+                return;
+            }
+            if (this.requested !== result) {
+                this.prepare(result);
+            }
+            const { request } = this;
+            this.requested = null;
+            api.collageIdle.stop();
+            await animation;
+
+            this.stop();
+            api.shot.hideCancel();
+            api.filmstrip.hide();
+            api.clearLoaderImage();
+            loaderMessage.empty();
+            loaderButtonBar.empty();
+            videoSensor.hide();
+            previewVideo.hide();
+            loader.addClass('stage--active').css('--stage-background', 'var(--background-countdown-color)');
+
+            const photos = $('<div class="collage-review__photos looks__photos" aria-hidden="true">');
+            const list = $('<div class="looks__list" role="group">').attr(
+                'aria-label',
+                photoboothTools.getTranslation('looks_title')
+            );
+            const timer = $('<p class="collage-review__hint">');
+            const count = isCollage ? api.collageLimit : 1;
+            const files = Array.from({ length: count }, (_, number) =>
+                isCollage ? result.file.replace(/\.jpg$/, '') + '-' + number + '.jpg' : result.file
+            );
+            files.forEach((file) =>
+                $('<img alt="">').addClass(config.picture.flip).attr('src', collagePhotoUrl(file)).appendTo(photos)
+            );
+            photos.css('--looks-photos', count);
+
+            let looks = null;
+            const choose = (value) => {
+                imgFilter = value;
+                filternav.find('[data-filter]').each((_, item) => {
+                    item.classList.toggle('sidenav-list-item--active', item.dataset.filter === value);
+                });
+                list.children().each((_, item) => {
+                    item.setAttribute('aria-pressed', String(item.dataset.look === value));
+                });
+                if (looks?.[value]) {
+                    // They are turned and cropped as on the strip.
+                    photos
+                        .addClass('looks__photos--ready')
+                        .children()
+                        .each((number, image) => {
+                            image.className = '';
+                            image.src = looks[value][number];
+                        });
+                }
+            };
+            this.getChoices().forEach(({ value, label }) => {
+                $('<button type="button" class="looks__item rotaryfocus">')
+                    .attr('data-look', value)
+                    .append($('<span class="looks__picture">'), $('<span class="looks__name">').text(label))
+                    .on('click', (event) => {
+                        event.stopPropagation();
+                        choose(value);
+                    })
+                    .appendTo(list);
+            });
+            // Two rows of about the same length
+            const { length } = list.children();
+            list.css('--looks-columns', length > 7 ? Math.ceil(length / 2) : length);
+            choose(config.filters.defaults);
+
+            this.element = $('<div class="collage-review looks">').append(
+                $('<h2 class="collage-review__title">').text(photoboothTools.getTranslation('looks_title')),
+                $('<p class="collage-review__hint">').text(
+                    photoboothTools.getTranslation(count > 1 ? 'looks_hint' : 'looks_hint_photo')
+                ),
+                photos,
+                list,
+                timer
+            );
+            $('<button type="button" class="button button--primary collageProcess rotaryfocus" id="btnCollageProcess">')
+                .append(
+                    $('<span class="button--icon">').append($('<i class="fa fa-check">')),
+                    $('<span class="button--label">').text(
+                        photoboothTools.getTranslation(isCollage ? 'looks_done' : 'looks_done_photo')
+                    )
+                )
+                .on('click', (event) => {
+                    event.stopPropagation();
+                    finish();
+                })
+                .appendTo(loaderButtonBar);
+            if (isCollage && config.collage.review) {
+                $('<button type="button" class="button button--secondary looks__back rotaryfocus">')
+                    .append(
+                        $('<span class="button--icon">').append($('<i class="fa fa-arrow-left">')),
+                        $('<span class="button--label">').text(photoboothTools.getTranslation('looks_back'))
+                    )
+                    .on('click', (event) => {
+                        event.stopPropagation();
+                        this.stop();
+                        loaderButtonBar.empty();
+                        api.collageReview.show(result);
+                    })
+                    .appendTo(loaderButtonBar);
+            }
+            startReviewTimer(this, timer, finish);
+            loaderButtonBar.before(this.element);
+            // A buzzer or key goes on with the chosen look.
+            api.nextCollageNumber = count;
+            remoteBuzzerClient.collageWaitForProcessing();
+            rotaryController.focusSet(loader);
+
+            const { element } = this;
+            try {
+                const pictures = await request;
+                if (this.element !== element) {
+                    return;
+                }
+                looks = pictures;
+                list.children().each((_, item) => {
+                    const [picture] = looks[item.dataset.look] ?? [];
+                    if (picture) {
+                        $('<img alt="">').attr('src', picture).appendTo($(item).children('.looks__picture'));
+                    }
+                });
+                choose(imgFilter);
+            } catch (error) {
+                photoboothTools.console.log('The looks have no pictures:', error?.responseText ?? error);
+                element.addClass('looks--names');
+            }
+        },
+        stop: function () {
+            clearInterval(this.timer);
+            this.timer = null;
+            this.restart = null;
+            this.element?.remove();
+            this.element = null;
+        }
+    };
+
+    $(document).on('pointerdown touchstart keydown', () => {
+        api.collageReview.restart?.();
+        api.looks.restart?.();
+    });
 
     /*
      * The strip that was not finished before a crash or a reload. The server keeps it and says how many photos
@@ -2429,9 +2626,7 @@ const photoBooth = (function () {
                         }
 
                         if (isLastContinuousShot) {
-                            currentCollageFile = '';
-                            api.nextCollageNumber = 0;
-                            api.processPic(result, shutter);
+                            api.looks.show(result, shutter);
                         } else if (config.collage.continuous) {
                             loaderMessage.append($('<p>').text(photoboothTools.getTranslation('wait_message')));
                             api.shot.later(() => {
@@ -2479,9 +2674,7 @@ const photoBooth = (function () {
                                     event.stopPropagation();
                                     event.preventDefault();
                                     imageUrl = '';
-                                    currentCollageFile = '';
-                                    api.nextCollageNumber = 0;
-                                    api.processPic(result);
+                                    api.looks.show(result);
                                 });
                                 remoteBuzzerClient.collageWaitForProcessing();
                             }
@@ -2530,10 +2723,7 @@ const photoBooth = (function () {
                             api.collageIdle.start();
                         }
                     } else {
-                        currentCollageFile = '';
-                        api.nextCollageNumber = 0;
-
-                        api.processPic(result, shutter);
+                        api.looks.show(result, shutter);
                     }
                 } catch (error) {
                     photoboothTools.console.log('callTakePicApi.done: unexpected error:', error);

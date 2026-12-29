@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Template Editor page check</title>
+    <link rel="stylesheet" href="../../resources/css/admin-strips.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-templates.css" />
+    <style>
+        #page,
+        #template {
+            height: 720px;
+        }
+    </style>
+    <div id="page"></div>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/admin/stripsMath.js"></script>
+    <script src="../../assets/js/admin/templateItems.js"></script>
+    <script src="../../assets/js/admin/templateDraw.js"></script>
+    <script>
+        const environment = { publicFolders: { api: '/mock' } };
+        const csrf = { key: 'csrf', token: 'test' };
+        const photoboothTools = { console: { log() {}, logDev() {} }, refreshCsrfToken: async () => false };
+        const openToast = () => undefined;
+        const requests = [];
+        let refusal = null;
+        const realFetch = window.fetch.bind(window);
+        window.fetch = async (url, options) => {
+            if (!String(url).startsWith('/mock/')) {
+                return realFetch(url, options);
+            }
+            const fields = Object.fromEntries(options?.body ?? new URL(url, location).searchParams);
+            requests.push(fields);
+            if (refusal) {
+                const [status, reason] = refusal;
+                refusal = null;
+
+                return new Response(JSON.stringify({ error: reason, reason }), { status });
+            }
+            const answers = {
+                qr: () => ({ rows: ['10', '01'] }),
+                import: () => ({ picture: { name: 'template-1.png' } }),
+                save: () => {
+                    const data = JSON.parse(fields.data);
+
+                    return { design: { id: 'party', token: 'next', enabled: data.enabled, data } };
+                }
+            };
+            if (fields.action === 'preview') {
+                return realFetch('../../resources/strips/summer-a/template.png');
+            }
+
+            return new Response(JSON.stringify(answers[fields.action]()));
+        };
+    </script>
+    <script>
+        (async () => {
+            const result = document.getElementById('result');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const until = async (condition, message) => {
+                for (let i = 0; i < 100; i++) {
+                    if (condition()) {
+                        return;
+                    }
+                    await new Promise((resolve) => setTimeout(resolve, 30));
+                }
+                throw new Error(message);
+            };
+            try {
+                localStorage.removeItem('photobooth-template-draft');
+                const words = await (await fetch('../../resources/lang/en.json')).json();
+                const source = await (await fetch('../../admin/templates/index.php')).text();
+                const loops = {
+                    "'single-strip'": [['single-strip'], ['two-up-sheet']],
+                    '[0, 1,': [0, 1, 2, 3, 4].map((count) => [count]),
+                    "'photo' =>": ['photo', 'picture', 'logo', 'text', 'date', 'rect', 'ellipse', 'qr'].map((t) => [t]),
+                    "'nw'": ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w', 'turn'].map((handle) => [handle])
+                };
+                // The markup of the page, with its short loops
+                const markup = source
+                    .slice(source.indexOf('<div class="strips template"'), source.lastIndexOf('<?php'))
+                    .replace(/data-settings="[\s\S]*?\?>"/, '')
+                    .replace(
+                        /<\?= \$t\('([\w-]+)'\) \?>/g,
+                        (match, key) => words['template:' + key] ?? 'MISSING ' + key
+                    )
+                    .replace(/<\?= \$tool\(.*?\?>/g, (match) =>
+                        [...match.matchAll(/\$tool\('([\w-]+)'/g)]
+                            .map(([, key]) => `<button type="button" data-action="${key}"></button>`)
+                            .join('')
+                    )
+                    .replace(/<\?php foreach \((\[0, 1,)[\s\S]*?endforeach; \?>/, (loop) => {
+                        const body = loop.slice(loop.indexOf('?>') + 2, loop.lastIndexOf('<?php'));
+
+                        return loops['[0, 1,'].map(([count]) => body.replace(/<\?= \$count \?>/g, count)).join('');
+                    })
+                    .replace(/<\?php foreach \((?:\[|\()[\s\S]*?endforeach; \?>/g, (loop) => {
+                        const list = loops[Object.keys(loops).find((key) => loop.slice(0, 60).includes(key))];
+                        const body = loop.slice(loop.indexOf('?>') + 2, loop.lastIndexOf('<?php'));
+
+                        return list
+                            .map(([value]) => body.replace(/<\?= \$(?:sheetMode|type|handle) \?>/g, value))
+                            .join('');
+                    })
+                    .replace(/<\?(=|php)[\s\S]*?\?>/g, '');
+                check(!markup.includes('MISSING'), 'A text is missing: ' + markup.match(/MISSING [\w-]+/));
+                document.getElementById('page').innerHTML = markup;
+
+                // Every text that the script uses is there.
+                const script = await (await fetch('../../assets/js/admin/templates.js')).text();
+                [...script.matchAll(/text\('([a-z_]+[a-z])'/g), ...script.matchAll(/'(hint_\w+)'/g)].forEach(
+                    ([, key]) => check(words['template:' + key] ?? words['strips:' + key], 'A text is missing: ' + key)
+                );
+
+                const root = document.getElementById('template');
+                root.dataset.settings = JSON.stringify({
+                    samples: [],
+                    dates: { long: { text: 'December 29, 2026', dosis: 1, script: 1 } },
+                    filters: { '': 'The guests choose' },
+                    fonts: { montserrat: { name: 'Montserrat', urls: [] } },
+                    ownFonts: {},
+                    logos: [],
+                    listUrl: '#list',
+                    loginUrl: '#login',
+                    maxText: 200,
+                    maxLink: 300,
+                    texts: words
+                });
+                await new Promise((resolve) => {
+                    const element = document.createElement('script');
+                    element.src = '../../assets/js/admin/templates.js';
+                    element.onload = resolve;
+                    document.body.append(element);
+                });
+                const $$ = (selector) => root.querySelector(selector);
+                const press = (key, options = {}) =>
+                    document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...options }));
+                const type = (element, value, name = 'input') => {
+                    element.value = value;
+                    element.dispatchEvent(new Event(name, { bubbles: true }));
+                };
+                const getLayers = () => [...root.querySelectorAll('#template-layers li')];
+                const getDialog = () => $$('#template-dialog');
+                const answerDialog = async (value) => {
+                    await until(() => getDialog().open, 'No question');
+                    const words = getDialog().textContent;
+                    getDialog().querySelector(`[data-answer="${value}"]`).click();
+
+                    return words;
+                };
+
+                // Start
+                await until(() => root.classList.contains('is-ready'), 'Not ready');
+                check($$('#template-draft').hidden, 'Nothing to continue yet');
+                check(root.querySelectorAll('[data-start]').length === 10, 'All starts');
+                $$('[data-start="single-strip"][data-photos="3"]').click();
+                await until(() => !$$('[data-page="editor"]').hidden, 'The editor opens');
+                check(getLayers().length === 3, 'Three photos');
+                check($$('#template-saved').textContent === words['template:saved'], 'Nothing to save yet');
+
+                // A code with a link, moved with the keys
+                $$('[data-add="qr"]').click();
+                check(!$$('#template-hint').hidden, 'The link is missing');
+                type($$('#template-panel .template-field--wide input'), 'https://example.com', 'change');
+                await until(() => $$('#template-hint').hidden, 'The link is there');
+                check(requests.at(-1).link === 'https://example.com', 'The booth makes the code');
+                const x = Number($$('.template-numbers input').value);
+                press('ArrowRight');
+                press('ArrowRight', { shiftKey: true });
+                check(Number($$('.template-numbers input').value) === x + 11, 'Moved with the keys');
+                press('z', { ctrlKey: true });
+                check(Number($$('.template-numbers input').value) === x, 'The keys are one step for undo');
+
+                // Dragged with a finger or the mouse
+                const point = (target, name, clientX, clientY) =>
+                    target.dispatchEvent(
+                        new PointerEvent(name, { clientX, clientY, pointerId: 1, button: 0, bubbles: true })
+                    );
+                $$('#template-view').setPointerCapture = () => undefined;
+                const box = $$('#template-selection').getBoundingClientRect();
+                const [left, top] = [box.x + box.width / 2, box.y + box.height / 2];
+                point($$('#template-selection'), 'pointerdown', left, top);
+                point($$('#template-view'), 'pointermove', left + 20, top - 60);
+                point($$('#template-view'), 'pointerup', left + 20, top - 60);
+                const moved = $$('#template-selection').getBoundingClientRect();
+                check(moved.y < box.y - 45, 'Dragged');
+
+                // Duplicate, lock, and delete
+                press('d', { ctrlKey: true });
+                check(getLayers().length === 5, 'Duplicated');
+                getLayers()[0].querySelectorAll('button')[2].click();
+                press('Delete');
+                check(getLayers().length === 5, 'A locked item stays');
+                getLayers()[0].querySelectorAll('button')[2].click();
+                press('Delete');
+                check(getLayers().length === 4, 'Deleted');
+
+                // The layers: the first one is in front.
+                const getNames = () => getLayers().map((row) => row.textContent.trim());
+                const before = getNames();
+                const layers = $$('#template-layers');
+                layers.setPointerCapture = () => undefined;
+                const grip = getLayers()[0].querySelector('.template-layers__grip');
+                const last = getLayers().at(-1).getBoundingClientRect();
+                point(grip, 'pointerdown', last.x + 5, getLayers()[0].getBoundingClientRect().y + 5);
+                point(layers, 'pointermove', last.x + 5, last.bottom - 2);
+                check(getLayers().at(-1).classList.contains('is-after'), 'Shows where the layer goes');
+                point(layers, 'pointerup', last.x + 5, last.bottom - 2);
+                check(getNames().join() === [...before.slice(1), before[0]].join(), 'Dragged to the back');
+                check($$('[data-action="back_layer"]').disabled, 'Already at the back');
+                $$('[data-action="forward"]').click();
+                check(getNames().at(-2) === before[0], 'One layer forward');
+                $$('[data-action="front"]').click();
+                check(getNames().join() === before.join(), 'To the front');
+
+                // Without a name, and with a login that has ended
+                $$('[data-action="save"]').click();
+                check((await answerDialog('')).includes(words['template:name_title']), 'Asks for the name');
+                type($$('#template-name'), 'Party');
+                refusal = [401, 'login'];
+                $$('[data-action="save"]').click();
+                check((await answerDialog('')).includes(words['strips:error_login_title']), 'Asks for the login');
+                check($$('#template-saved').textContent === words['template:unsaved'], 'Nothing is lost');
+                const draft = JSON.parse(localStorage.getItem('photobooth-template-draft'));
+                check(draft.name === 'Party' && draft.state.items.length === 4, 'Kept for later');
+
+                $$('[data-action="preview"]').click();
+                await until(() => $$('.template-preview'), 'The booth draws a preview');
+                await answerDialog('');
+                check(!('artwork' in JSON.parse(requests.at(-1).data)), 'The preview needs only the template');
+
+                $$('[data-action="save"]').click();
+                await until(() => $$('#template-saved').textContent === words['template:saved'], 'Saved');
+                const [upload, saved] = requests.slice(-2);
+                check(upload.action === 'import' && upload.template.type === 'image/png', 'The template is sent');
+                const data = JSON.parse(saved.data);
+                check(
+                    data.schemaVersion === 4 &&
+                        data.templateImage === 'template-1.png' &&
+                        data.shotCount === 3 &&
+                        data.slots.length === 3 &&
+                        data.artwork.items.length === 4 &&
+                        data.enabled === false,
+                    'The design: ' + saved.data
+                );
+                check(localStorage.getItem('photobooth-template-draft') === null, 'No draft after saving');
+
+                // The next save changes the same design.
+                type($$('#template-name'), 'Party 2');
+                $$('[data-action="save"]').click();
+                await until(() => $$('#template-saved').textContent === words['template:saved'], 'Saved again');
+                check(
+                    JSON.parse(requests.at(-1).data).id === 'party' && requests.at(-1).token === 'next',
+                    'Same design'
+                );
+
+                // Leaving with changes is asked.
+                type($$('#template-name'), 'Party 3');
+                $$('[data-action="close"]').click();
+                check(
+                    (await answerDialog('')).includes(words['template:leave_title'] ?? words['strips:leave_title']),
+                    'Asks'
+                );
+                check(!$$('[data-page="editor"]').hidden, 'Stays');
+                localStorage.removeItem('photobooth-template-draft');
+                result.textContent = 'PASS: Staff make a design from blank, preview, and save it';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message + '\n' + error.stack;
+            }
+        })();
+    </script>
+</html>

@@ -35,29 +35,6 @@ $(function () {
     };
     // Drawing takes longer on a slow computer. Then staff ask for the preview themselves.
     const SLOW_PREVIEW = 4000;
-    // Only for the view with the boxes. The preview shows the real filter.
-    const FILTERS = {
-        antique: 'sepia(0.4) contrast(1.1)',
-        aqua: 'hue-rotate(150deg) saturate(0.8)',
-        blue: 'sepia(1) hue-rotate(180deg) saturate(2)',
-        blur: 'blur(6px)',
-        cool: 'saturate(0.9) hue-rotate(10deg)',
-        everglow: 'sepia(0.3) brightness(1.05)',
-        grayscale: 'grayscale(1)',
-        green: 'sepia(1) hue-rotate(70deg) saturate(2)',
-        negate: 'invert(1)',
-        pink: 'sepia(1) hue-rotate(280deg) saturate(2)',
-        red: 'sepia(1) hue-rotate(310deg) saturate(3)',
-        retro: 'grayscale(0.6) sepia(0.3)',
-        'selective-blur': 'blur(2px)',
-        'sepia-dark': 'sepia(1) brightness(0.8)',
-        'sepia-light': 'sepia(0.8) contrast(0.75) brightness(1.25)',
-        smooth: 'blur(1px)',
-        summer: 'saturate(1.4) sepia(0.2)',
-        vintage: 'sepia(0.5) contrast(0.9)',
-        washed: 'contrast(0.8) brightness(1.15)',
-        yellow: 'sepia(1) saturate(2)'
-    };
 
     const nothing = () => undefined;
     const find = (selector) => root.querySelector(selector);
@@ -440,7 +417,7 @@ $(function () {
                 height: sample.h * scale + 'px',
                 left: slot.w / 2 + 'px',
                 top: slot.h / 2 + 'px',
-                filter: FILTERS[slot.filter] ?? '',
+                filter: math.FILTERS[slot.filter] ?? '',
                 transform:
                     `translate(-50%, -50%) rotate(${slot.rotation}deg) translate(${place.x}px, ${place.y}px) ` +
                     `${mirror(slot.flip)} rotate(${-settings.cameraRotation}deg) ${mirror(settings.cameraFlip)}`
@@ -642,7 +619,8 @@ $(function () {
         });
 
     /** True if booths before version 1.4.0 cannot read the design file */
-    const isNewer = ({ slots, cutGuide = CUT_GUIDE, printCalibration = PRINT_CALIBRATION }) =>
+    const isNewer = ({ artwork, slots, cutGuide = CUT_GUIDE, printCalibration = PRINT_CALIBRATION }) =>
+        artwork !== undefined ||
         slots.some(({ id }) => id) ||
         cutGuide.safeZone !== CUT_GUIDE.safeZone ||
         Object.entries(PRINT_CALIBRATION).some(([field, value]) => printCalibration[field] !== value);
@@ -815,6 +793,9 @@ $(function () {
 
     // ---------------------------------------------------------------- own designs
 
+    /** Designs with items that can be changed one by one, see templates.js */
+    const openTemplateEditor = (id) => location.assign('../templates/?id=' + encodeURIComponent(id));
+
     const createCard = (design) => {
         const { id, name, enabled, token, data, season } = design;
         const card = create('article', 'strips-card');
@@ -822,7 +803,7 @@ $(function () {
         const preview = create('button', 'strips-card__preview');
         preview.type = 'button';
         preview.setAttribute('aria-label', text('edit') + ': ' + name);
-        const edit = () => openDesign(design);
+        const edit = () => (data.artwork ? openTemplateEditor(id) : openDesign(design));
         if (data) {
             preview.append(createPreview(design));
             preview.addEventListener('click', edit);
@@ -882,7 +863,8 @@ $(function () {
         }
         if (data) {
             actions.append(createButton(text('download'), 'fa-download', () => askDownload(name, [design])));
-            if (data.templateImage) {
+            // The picture of the Template Editor belongs to its items.
+            if (data.templateImage && !data.artwork) {
                 actions.append(
                     createButton(text('replace_picture'), 'fa-image', () =>
                         chooseFile((file) => replaceTemplate(design, file))
