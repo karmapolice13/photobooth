@@ -236,6 +236,7 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 - `strip.json` has version 4 with `artwork`: `background` (a color) and `items`, from the back to the front. Up to 60 items with the types `photo`, `picture`, `text`, `rect`, `ellipse`, `qr`, and `date`. The fields and limits are in `src/Utility/StripArtwork.php`. Every field is required, and unknown ones are refused. A design without `artwork` keeps version 2 or 3.
 - **Who draws:** the browser draws the template with see-through places for the photos (`assets/js/admin/templateDraw.js`) and sends it as an imported picture. `renderLayer` is `overlay`. The booth uses only `templateImage`, `slots`, and `dates`. It never reads `artwork`, so it is not part of the version of a design.
 - **Photos:** a turned photo box becomes an upright slot around it with the same `rotation`. Slots stay inside their strip. On a sheet, they never cross the cut.
+- **While editing,** photo boxes are white with the number of their photo, so nothing distracts from the design. **Sample photos** shows photos in them, off by default. The preview always has them.
 - **Date:** written by the booth in front of the template, one for each strip, not turned.
 - **Pictures** of items are `art-<16 characters>.png` or `.jpg` in the folder of the design, up to 2400 px. Copies and design files include them. Pictures that no item uses are removed when the design is saved.
 - **Fonts:** 14 fonts with the SIL Open Font License in `resources/fonts/templates`, and TTF files of the shop in `private/fonts`.

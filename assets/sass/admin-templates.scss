@@ -539,6 +539,14 @@
     grid-template-columns: 14.5rem minmax(0, 1fr) 16rem;
   }
 
+  .template-tools {
+    gap: 0.25rem;
+
+    .template-tool {
+      padding: 0 0.5rem;
+    }
+  }
+
   .template-field {
     input,
     select {

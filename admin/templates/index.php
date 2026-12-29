@@ -23,7 +23,7 @@ $samples = [];
 try {
     $samples = array_map(PathUtility::getPublicPath(...), ImageUtility::getDemoImages(StripDesignService::MAX_SHOTS, random: false));
 } catch (\Exception) {
-    // The photo boxes stay gray. The page still works.
+    // The photo boxes only show their numbers. The page still works.
 }
 $dates = [];
 foreach (array_keys(StripDesignService::DATE_FORMATS) as $format) {
@@ -131,6 +131,7 @@ $tool = static fn (string $action, string $icon): string => '<button type="butto
                 <div class="template-tools" role="toolbar" aria-label="<?= $t('view') ?>">
                     <button type="button" class="template-tool" data-action="snap" aria-pressed="true" title="<?= $t('snap') ?>"><i class="fa fa-magnet" aria-hidden="true"></i> <?= $t('snap') ?></button>
                     <button type="button" class="template-tool" data-action="guides" aria-pressed="true" title="<?= $t('guides') ?>"><i class="fa fa-border-none" aria-hidden="true"></i> <?= $t('guides') ?></button>
+                    <button type="button" class="template-tool" data-action="photos" aria-pressed="false" title="<?= $t('photos') ?>"><i class="fa fa-image" aria-hidden="true"></i> <?= $t('photos') ?></button>
                     <?= $tool('zoom-out', 'fa-magnifying-glass-minus') ?>
                     <output id="template-zoom">100 %</output>
                     <?= $tool('zoom-in', 'fa-magnifying-glass-plus') ?>

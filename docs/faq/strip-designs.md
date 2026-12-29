@@ -30,7 +30,7 @@ The **Template Editor** makes a design in the booth, without Canva and without t
 
 1. Choose the paper and the number of photos. A **strip** is printed twice on each sheet. With **two different strips**, you design the whole sheet, and the printer cuts it in the middle. A **whole 4 x 6 print**, upright or sideways, is not cut. It needs [a second printer in Windows](windows-booth.md#whole-4x6-prints-without-a-cut).
 2. Add items on the left: photo boxes, pictures, the logo, text, the date, rectangles, circles, and QR codes. The QR code always opens the link that you type. It is not the code for the download.
-3. Tap an item to move it, pull the squares to change its size, and pull the round handle to turn it. The settings of the item are on the right.
+3. Tap an item to move it, pull the squares to change its size, and pull the round handle to turn it. The settings of the item are on the right. Photo boxes are white with the number of their photo. To see the zoom or the filter of a photo, turn on **Sample photos** below the design.
 4. **Preview** shows what the booth prints. From there, you can send a **Test print**.
 5. Give the design a name, turn on **Guests can choose it**, tap **Save**, and reload the booth. To choose this setting, first tap beside the design, so no item is selected.
 

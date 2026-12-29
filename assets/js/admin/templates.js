@@ -225,7 +225,7 @@ $(function () {
             image.src = url;
         });
     const samples = [];
-    const assets = { pictures, codes, samples, dates: settings.dates };
+    const assets = { pictures, codes, dates: settings.dates };
     let { ownFonts } = settings;
     const updateFonts = () =>
         templateDraw.setFonts({
@@ -270,6 +270,7 @@ $(function () {
     let scale = 1;
     let isSnapOn = true;
     let areGuidesOn = true;
+    let arePhotosOn = false;
 
     const getItem = () => editor.state.items.find(({ id }) => id === editor.selected) ?? null;
     const getContent = () =>
@@ -350,7 +351,7 @@ $(function () {
                     canvas,
                     editor.state,
                     editor.sheetMode,
-                    assets,
+                    { ...assets, samples: arePhotosOn ? samples : [] },
                     Math.min(1, scale * window.devicePixelRatio)
                 );
             }
@@ -779,6 +780,7 @@ $(function () {
             ),
             createGroup(
                 text('photo_inside'),
+                create('p', 'strips-hint', text('photo_inside_text')),
                 createSlider(text('photo_zoom'), 'zoom', 1, 4, 0.05),
                 createSlider(text('photo_x'), 'panX', -100, 100),
                 createSlider(text('photo_y'), 'panY', -100, 100),
@@ -1495,6 +1497,11 @@ $(function () {
             areGuidesOn = !areGuidesOn;
             currentTarget.setAttribute('aria-pressed', String(areGuidesOn));
             drawGuides();
+        },
+        photos: ({ currentTarget }) => {
+            arePhotosOn = !arePhotosOn;
+            currentTarget.setAttribute('aria-pressed', String(arePhotosOn));
+            draw();
         },
         save,
         preview,

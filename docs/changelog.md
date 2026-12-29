@@ -2,7 +2,13 @@
 
 **Update Booth** installs the newest version. How it works is in the [user manual](instructions.md#update-the-booth).
 
-## 1.8.0 (not released yet)
+## 1.8.1 (not released yet)
+
+**Changes**
+
+- The **Template Editor** shows white boxes with a number in place of the sample photos. The new button **Sample photos** below the design shows them again, for example to set the zoom or the filter. **Preview** still shows the finished picture with sample photos.
+
+## 1.8.0 (29.12.2026)
 
 **Features**
 

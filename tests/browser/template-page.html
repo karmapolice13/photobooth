@@ -161,6 +161,12 @@
                 check(getLayers().length === 3, 'Three photos');
                 check($$('#template-saved').textContent === words['template:saved'], 'Nothing to save yet');
 
+                const photos = $$('[data-action="photos"]');
+                check(photos.getAttribute('aria-pressed') === 'false', 'White boxes at first');
+                photos.click();
+                check(photos.getAttribute('aria-pressed') === 'true', 'Sample photos');
+                photos.click();
+
                 // A code with a link, moved with the keys
                 $$('[data-add="qr"]').click();
                 check(!$$('#template-hint').hidden, 'The link is missing');

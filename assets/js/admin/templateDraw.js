@@ -207,6 +207,32 @@ const templateDraw = (function () {
 
     // ---------------------------------------------------------------- the finished picture, as the booth draws it
 
+    /** A white box with the number of the photo, so nothing distracts from the design. */
+    const drawNumber = (context, { x, y, w, h, index }) => {
+        context.save();
+        context.fillStyle = '#fff';
+        context.fillRect(x, y, w, h);
+        context.font = `600 ${Math.min(w, h) * 0.45}px "Strip Dosis", sans-serif`;
+        context.textAlign = 'center';
+        context.textBaseline = 'alphabetic';
+        const { actualBoundingBoxAscent: top, actualBoundingBoxDescent: bottom } = context.measureText(index);
+        context.fillStyle = '#8b8574';
+        context.fillText(index, x + w / 2, y + h / 2 + (top - bottom) / 2);
+        context.restore();
+    };
+    /** A thin line at the edge, so a white box can also be seen on a white design. The template hides its outer half. */
+    const drawEdge = (context, item) => {
+        const { x, y } = templateItems.getCenter(item);
+        context.save();
+        context.translate(x, y);
+        context.rotate((item.rotation * Math.PI) / 180);
+        tracePath(context, item);
+        context.lineWidth = 6;
+        context.strokeStyle = '#c9c4b5';
+        context.stroke();
+        context.restore();
+    };
+
     const drawPhoto = (context, slot, photo) => {
         context.save();
         context.beginPath();
@@ -215,14 +241,12 @@ const templateDraw = (function () {
         context.translate(slot.x + slot.w / 2, slot.y + slot.h / 2);
         context.fillStyle = '#c9c4b5';
         context.fillRect(-slot.w / 2, -slot.h / 2, slot.w, slot.h);
-        if (photo) {
-            const place = stripsMath.placePhoto({ w: photo.naturalWidth, h: photo.naturalHeight }, slot);
-            context.rotate((slot.rotation * Math.PI) / 180);
-            context.translate(place.x, place.y);
-            context.scale(isMirrored(slot.flip, 'horizontal') ? -1 : 1, isMirrored(slot.flip, 'vertical') ? -1 : 1);
-            context.filter = stripsMath.FILTERS[slot.filter] ?? 'none';
-            context.drawImage(photo, -place.w / 2, -place.h / 2, place.w, place.h);
-        }
+        const place = stripsMath.placePhoto({ w: photo.naturalWidth, h: photo.naturalHeight }, slot);
+        context.rotate((slot.rotation * Math.PI) / 180);
+        context.translate(place.x, place.y);
+        context.scale(isMirrored(slot.flip, 'horizontal') ? -1 : 1, isMirrored(slot.flip, 'vertical') ? -1 : 1);
+        context.filter = stripsMath.FILTERS[slot.filter] ?? 'none';
+        context.drawImage(photo, -place.w / 2, -place.h / 2, place.w, place.h);
         context.restore();
     };
 
@@ -251,7 +275,7 @@ const templateDraw = (function () {
 
     /**
      * @param {HTMLCanvasElement} canvas Gets the size of the picture in this scale
-     * @param {{samples: HTMLImageElement[], dates: object}} assets Also "pictures" and "codes" as for drawTemplate()
+     * @param {{samples: HTMLImageElement[], dates: object}} assets Without samples, the boxes show their numbers. Also "pictures" and "codes" as for drawTemplate()
      */
     const drawAll = (canvas, artwork, sheetMode, assets, scale) => {
         const { width, height } = templateItems.CANVAS[sheetMode];
@@ -264,7 +288,14 @@ const templateDraw = (function () {
         context.setTransform(scale, 0, 0, scale, 0, 0);
         context.fillStyle = '#fff';
         context.fillRect(0, 0, width, height);
-        slots.forEach((slot) => drawPhoto(context, slot, assets.samples[(slot.index - 1) % assets.samples.length]));
+        if (assets.samples.length > 0) {
+            slots.forEach((slot) => drawPhoto(context, slot, assets.samples[(slot.index - 1) % assets.samples.length]));
+        } else {
+            slots.forEach((slot) => drawNumber(context, slot));
+            artwork.items
+                .filter(({ type, hidden }) => type === 'photo' && !hidden)
+                .forEach((item) => drawEdge(context, item));
+        }
         context.setTransform(1, 0, 0, 1, 0, 0);
         context.drawImage(template, 0, 0);
         context.setTransform(scale, 0, 0, scale, 0, 0);
