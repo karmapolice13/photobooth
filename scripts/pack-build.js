@@ -65,6 +65,8 @@ function createArchive(fileName, archive) {
     archive.directory('vendor');
     archive.file('config/.htaccess');
     archive.directory('faq');
+    // Its pages are index.html. The Apache of booths that were set up before 1.5.0 only opens index.php by itself.
+    archive.append('<IfModule mod_dir.c>\n    DirectoryIndex index.html\n</IfModule>\n', { name: 'faq/.htaccess' });
     archive.file('HEAD');
     archive.file('composer.json');
     archive.file('index.php');

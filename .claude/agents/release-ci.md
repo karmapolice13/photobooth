@@ -16,7 +16,7 @@ Keep the fork safely releasable with verified service-worker versioning, lightwe
 - **Inspect (read-only):** Combined diffs and handoff checklists from `queue-resilience`, `camera-recovery`, `ui-theme-screens`, and `print-imaging-hw`.
 - **Modify (owned):**
   - `.github/workflows/`, linter/build configs, `.gitignore`
-  - Shared test harness and automated smoke-test scripts
+  - Shared test harness and automated smoke-test scripts, with `tests/smoke/links.cjs` for the packed ZIP
   - `README.md` and `docs/` (architecture, queue schema, camera fallbacks, PWA kiosk install guide)
 - **Do NOT touch:** Runtime PHP/JS/CSS/SW logic. Route any defects back to the owning agent.
 

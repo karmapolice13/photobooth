@@ -533,7 +533,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 
 ## Contract: USB copy for the host
 
-**Built for 1.5.0,** not yet tested with a real stick. For Windows, without extra programs or internet, and only with the admin login.
+**Built for 1.5.0.** The owner copied to a real stick on 2026-12-29. For Windows, without extra programs or internet, and only with the admin login.
 
 - Staff choose the event, the stick, and **Strips**, **Single photos**, or both. The page names each stick with its letter, name, and free space. Only USB drives are offered, never the disk of the booth or a network drive. The server checks that again for every step.
 - **Folder:** `<date> <name>` with `Strips` and `Photos` in it. Characters that Windows does not allow are replaced. Print sheets and thumbnails are not copied. Single photos of a strip are the originals without a filter, unless `collage.keep_single_images` is on.

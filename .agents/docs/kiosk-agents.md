@@ -12,6 +12,7 @@ Shared facts for the `queue-resilience`, `camera-recovery`, `ui-theme-screens`, 
 - There is no scanner. QR codes are generated only. Keep a `type` field in queue records, but do not build scanning unless asked.
 - `sw.js` in the project root is the service worker, and `offline.html` is its waiting page. Pages always come from the server. Files in `resources/` and `node_modules/` are cached by path and `v=`. There is no IndexedDB code.
 - Raise `VERSION` in `sw.js` after changing `PRECACHE`, `offline.html`, or the brand images in it. List new root files in `scripts/pack-build.js`.
+- Before a test build or a release goes to the owner, run `npm run build:head`, pack the ZIP, and open all links of the unpacked ZIP with the Apache settings of the Windows booth: `node tests/smoke/links.cjs <address> <user> <password>` with `tests/smoke/apache-windows.conf`. The normal test server on Linux hides broken links.
 - Edit `assets/js/` and `assets/sass/`. Never edit generated `resources/js/` or `resources/css/`.
 - Build URLs from `environment.publicFolders` and `PathUtility::getPublicPath()` so subdirectory installs work.
 - Camera access and service workers need HTTPS or `localhost`.

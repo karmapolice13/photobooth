@@ -9,7 +9,7 @@ An updated FAQ can always be found at [localhost/faq](http://localhost/faq) (or 
 Please read the license notice [here](https://github.com/PhotoboothProject/photobooth/blob/dev/LICENSE_NOTICE).
 <hr>
 
-## 1.5.0 (not released yet)
+## 1.5.0 (29.12.2026)
 
 **Features**
 
@@ -24,6 +24,7 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 
 **Bugfixes**
 
+- The button **Guide**, the FAQ in the menu, and every link between the guides work on Windows. Before, they showed "Forbidden".
 - **Update Booth** takes the ZIP with the newest version from **Downloads**. Before, it took the one with the newest file date, so it could miss a new version if an older ZIP was there, too. It also no longer calls a newer test build "already installed" when both builds carry the same list of commits.
 - Only the booth itself can raise the print limit with the remote button. Before, every device in the network could do it without a login.
 

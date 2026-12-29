@@ -87,7 +87,7 @@ PHPIniDir "C:/php"
 <Directory "C:/Apache24/htdocs">
     Options -Indexes +FollowSymLinks
     AllowOverride All
-    DirectoryIndex index.php
+    DirectoryIndex index.php index.html
 </Directory>
 <LocationMatch "^/(config|var)/">
     Require all denied
