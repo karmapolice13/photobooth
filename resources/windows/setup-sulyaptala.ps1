@@ -1042,7 +1042,8 @@ function Select-Update {
         Write-Host "   The ZIP in your files is not newer: $(Format-Version $zip.Version)`n   Location: $($zip.Path)"
         return
     }
-    $isSame = $zip.Build -and $zip.Build -eq (Get-InstalledBuild)
+    # The version counts more than the list of commits, which can be left over from an earlier build.
+    $isSame = $order -ne 1 -and $zip.Build -and $zip.Build -eq (Get-InstalledBuild)
     if ($isSame -and -not $Force) {
         Write-Skip "$($zip.Label) is already installed"
         return
