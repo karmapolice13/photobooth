@@ -11,6 +11,7 @@ Photobooth turns a connected camera and screen into an offline-friendly photo bo
 
 ## Start here
 
+- Use the booth of Sulyap Talâ: read the [user manual](instructions.md).
 - Install & setup: begin with the [prerequisites](install/prerequisites.md) and pick an [install guide](install/index.md) for your platform.
 - Upgrade: follow the [update guide for Linux](update/update-linux.md) and check the [changelog](changelog.md) for release details.
 - Customize: tweak sounds, themes and styles in [Customizing](customizing/index.md).

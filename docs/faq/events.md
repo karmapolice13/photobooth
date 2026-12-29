@@ -80,4 +80,4 @@ The event and its counts stay. To delete the event too, tap **More**, then **Del
 | A damaged event still has photos | Repair it first. Then you can delete its photos. |
 | **The event was changed somewhere else** | Someone saved it in another window. Go back to the list and open it again. |
 
-The copy to a USB stick was not tested with a real stick on a Windows booth yet. Try it once before the first event.
+Try the copy with your own stick once before the first event.

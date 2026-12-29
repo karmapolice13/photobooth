@@ -23,6 +23,7 @@ _Latest development version:_
 
 This version is made for the photo strip booth of Sulyap Talâ: a Windows Mini PC with a Canon camera as a webcam and a HiTi printer for 2x6 inch strips.
 
+-   [User manual](docs/instructions.md): every day, events, updates, backups, and moving to another PC
 -   [Install and update the booth](resources/windows/README.md) with a double-click
 -   [Step-by-step setup](docs/install/windows-kiosk-setup.md) with camera, printer, and daily work
 -   [Camera, printer, QR codes, and test plan](docs/faq/windows-booth.md)

@@ -9,6 +9,12 @@ An updated FAQ can always be found at [localhost/faq](http://localhost/faq) (or 
 Please read the license notice [here](https://github.com/PhotoboothProject/photobooth/blob/dev/LICENSE_NOTICE).
 <hr>
 
+## 1.5.1 (not released yet)
+
+**Features**
+
+- There is a [user manual](instructions.md) for every day, events, updates, backups, and moving the booth to another PC. It is also in the guide of the booth.
+
 ## 1.5.0 (29.12.2026)
 
 **Features**

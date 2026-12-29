@@ -23,6 +23,7 @@ extra_css:
 
 nav:
   - Home: index.md
+  - User manual: instructions.md
   - News & Releases: news.md
   - Install & Setup:
     - Overview: install/index.md
