@@ -22,9 +22,9 @@ Sulyap Talâ is replacing LumaBooth (dslrBooth) on its Windows Mini PC with this
 
 ## File boundaries
 
-- **Inspect (read-only):** Entire repo (README, manifest, PHP, JS modules, UI templates, asset folders, and existing TODOs).
+- **Inspect (read-only):** Entire repo (manifest, PHP, JS modules, UI templates, asset folders, and existing TODOs).
 - **Modify (owned):** `docs/feature-benchmark.md` only.
-- **Do NOT touch:** Application runtime files, `.github/workflows/`, or `README.md`.
+- **Do NOT touch:** Application runtime files, or `.github/workflows/`.
 
 ## Benchmark categories
 

@@ -21,8 +21,7 @@ After any feature wave (especially UI screens, strip templates, or admin customi
 
 1. **UI and modal strings:** buttons, headings, tooltips, error states, and PIN and lock prompts match the active flow in `docs/workflow.md` and the typography rules. Every used key exists in `resources/lang/en.json`, and every key there is used.
 2. **Config and manifest parity:** every setting and field (for example `sheetMode`, `renderLayer`, slot mappings, countdown timings, print limits) is read, validated, defaulted, and documented consistently.
-3. **Docs and launchers:** `README.md`, `docs/workflow.md`, `docs/faq/`, and the help texts of the Windows launchers and the admin panel reflect current paths and behavior.
-
+3. **Docs and launchers:** `docs/workflow.md`, `docs/faq/`, and the help texts of the Windows launchers and the admin panel reflect current paths and behavior.
 4. **System calls:** every new endpoint, action, error reason, field, file, and launcher is in `docs/syscall.md` with true values. Section 7 of that page has the list for each kind.
 
 ## Output
