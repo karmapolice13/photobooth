@@ -208,8 +208,8 @@ final class EventRequestsTest extends TestCase
             'type' => 'config', 'ui' => ['branding' => 'Shop'], 'print' => ['limit' => '8', 'session_limit' => '5'],
             'collage' => ['enabled' => 'true'], 'picture' => ['enabled' => 'true'], 'database' => ['enabled' => 'true', 'file' => 'db'],
         ]];
-        yield 'camera with go2rtc' => ['admin/captureconfig.php', null];
-        yield 'camera with wget' => ['admin/wgetcaptureconfig.php', null];
+        yield 'camera with go2rtc' => ['admin/captureconfig.php', []];
+        yield 'camera with wget' => ['admin/wgetcaptureconfig.php', []];
         yield 'collage generator' => ['admin/generator/index.php', ['new-configuration' => '{"width": 1800, "height": 1200, "layout": [["0", "0", "10", "10", "0"], ["20", "0", "10", "10", "0"]]}']];
         yield 'text on photos' => ['test/photo.php', [
             'position_action' => 'save', 'target' => 'photo', 'locationx' => '11', 'locationy' => '12', 'font_size' => '13', 'linespace' => '14',
@@ -220,10 +220,10 @@ final class EventRequestsTest extends TestCase
     /**
      * Saves the same once without and once with an event. The file must be the same, and it must have changed.
      *
-     * @param array<string, mixed>|null $data
+     * @param array<string, mixed> $data
      */
     #[DataProvider('savingRequests')]
-    public function testSavingWhileAnEventRunsWritesOnlyTheShop(string $path, ?array $data): void
+    public function testSavingWhileAnEventRunsWritesOnlyTheShop(string $path, array $data): void
     {
         if ($path === 'admin/generator/index.php') {
             $this->configure(['collage' => ['layout' => 'collage']]);
@@ -232,7 +232,7 @@ final class EventRequestsTest extends TestCase
         $file = $this->root . '/config/my.config.inc.php';
         $before = (string) file_get_contents($file);
         $revision = ['configuration_revision' => hash('sha256', $before)];
-        [, , $content] = $this->send($path, $data === null ? null : $data + $revision);
+        [, , $content] = $this->send($path, $data + $revision);
         $expected = $this->readConfig();
         self::assertNotSame($before, file_get_contents($file), 'It saves: ' . substr($content, 0, 600));
 
@@ -240,13 +240,44 @@ final class EventRequestsTest extends TestCase
         (new Filesystem())->remove($this->root . '/var/cleanup.php');
         $id = $this->start();
         self::assertSame($before, file_get_contents($file), 'The start changes nothing');
-        [, , $content] = $this->send($path, $data === null ? null : $data + $revision);
+        [, , $content] = $this->send($path, $data + $revision);
 
         self::assertNotSame($before, file_get_contents($file), 'It also saves now: ' . substr($content, 0, 600));
         self::assertSame($expected, $this->readConfig());
         self::assertStringNotContainsString($id, (string) file_get_contents($file));
         $this->act('end');
         self::assertSame($expected, $this->readConfig());
+    }
+
+    /**
+     * Another website can open a page or send a form, but it does not know the token.
+     *
+     * @param array<string, mixed> $data
+     */
+    #[DataProvider('savingRequests')]
+    public function testARequestFromAnotherWebsiteSavesNothing(string $path, array $data): void
+    {
+        $file = $this->root . '/config/my.config.inc.php';
+        $list = $this->root . '/private/collage.json';
+        if (!is_dir(dirname($list))) {
+            mkdir(dirname($list), 0777, true);
+        }
+        file_put_contents($list, '[]');
+        $before = (string) file_get_contents($file);
+        $data += ['configuration_revision' => hash('sha256', $before)];
+
+        self::assertSame(403, $this->send($path, ['csrf' => 'wrong'] + $data)[0]);
+        self::assertSame(403, $this->send($path, ['csrf' => ''] + $data)[0]);
+        $this->send($path . '?' . http_build_query($data));
+
+        self::assertSame($before, file_get_contents($file));
+        self::assertSame('[]', file_get_contents($list));
+    }
+
+    public function testThePhotoListIsOnlyRebuiltWithTheToken(): void
+    {
+        self::assertSame(403, $this->send('api/rebuildImageDB.php')[0]);
+        self::assertSame('"success"', $this->send('api/rebuildImageDB.php?csrf=' . $this->csrf)[2]);
     }
 
     public function testRaisingThePrintLimitChangesTheEvent(): void
@@ -376,7 +407,7 @@ final class EventRequestsTest extends TestCase
         foreach (['images/' . $photo, 'thumbs/' . $photo, 'tmp/' . $photo, 'images/' . md5('b') . '.jpg'] as $file) {
             (new Filesystem())->copy($this->root . '/source.jpg', $this->root . '/data/' . $file);
         }
-        self::assertStringContainsString('success', $this->send('api/rebuildImageDB.php')[2]);
+        self::assertStringContainsString('success', $this->send('api/rebuildImageDB.php?csrf=' . $this->csrf)[2]);
         self::assertSame([$photo], json_decode((string) file_get_contents($this->root . '/data/event-' . $id . '.txt'), true));
         self::assertSame([md5('b') . '.jpg'], json_decode((string) file_get_contents($this->root . '/data/db.txt'), true));
 

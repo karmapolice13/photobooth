@@ -10,6 +10,10 @@
 - There is a [user manual](instructions.md) for every day, events, updates, backups, and moving the booth to another PC. It is also in the guide of the booth.
 - New shortcut **Restore Booth** on Windows: it brings a backup back with a double-click, on the same PC or on another one, with or without the photos. The files from before are kept, and come back by themselves if something goes wrong.
 
+**Bugfixes**
+
+- Another website can no longer change settings in a browser that is logged in to the admin panel. The two pages for go2rtc ask before they save, and the collage generator and the button that rebuilds the photo list check where a request comes from.
+
 ## 1.5.0 (29.12.2026)
 
 **Features**
