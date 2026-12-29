@@ -273,10 +273,6 @@ if ($action === 'reset') {
         }
     }
 
-    if (isset($newConfig['filters']['disabled']) && $newConfig['filters']['disabled'] == false) {
-        $newConfig['filters']['disabled'] = [];
-    }
-
     if (isset($newConfig['commands']['preview']) && !empty($newConfig['commands']['preview'])) {
         if (strpos($newConfig['commands']['preview'], 'cameracontrol') !== false) {
             $newConfig['preview']['bsm'] = strpos($newConfig['commands']['preview'], '--bsm') !== false;

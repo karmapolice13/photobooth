@@ -203,7 +203,7 @@ final class StripDesignRenderingTest extends TestCase
             'rotation' => [$with(['rotation' => 181]), 'rotation from -180 to 180'],
             'flip' => [$with(['flip' => 'flip-both']), 'flip'],
             'flip as true' => [$with(['flip' => true]), 'flip'],
-            'filter' => [$with(['filter' => 'sepia']), 'filter'],
+            'filter' => [$with(['filter' => 'unknown']), 'filter'],
             'filter as list' => [$with(['filter' => ['sepia-dark']]), 'filter'],
             'typing mistake in a slot' => [$with(['pan' => 1]), 'Unknown field: slots.pan'],
         ];

@@ -10,7 +10,8 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 | 2b | QR download with mobile data, paper counter, daily summary, date on the strip, seasonal designs and screens, and animations (1.3.0) | Released on 2026-12-28 |
 | 2c | Continue after a crash, photo cleanup, GIF from the strip photos, start screen switches, Canva sheets, print alignment, get ready page, and settings as a list (1.4.0) | Released on 2026-12-28. Camera and printer are not tested yet |
 | 2d | Event mode, a USB copy for the host, and random screens of a theme (1.5.0) | Released on 2026-12-29. The owner tested the USB copy on the laptop. |
-| 2e | User manual and **Restore Booth** (1.5.1) | Built, waits for tests on the laptop |
+| 2e | User manual and **Restore Booth** (1.5.1) | Released on 2026-12-29. The owner tested backup and restore on the laptop. |
+| 2f | Looks for guests (1.6.0) | Built, waits for tests on the laptop |
 | 2, later | Screen customizer, local event gallery | Planned, needs approval before building |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
 

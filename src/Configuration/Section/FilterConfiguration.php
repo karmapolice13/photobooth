@@ -40,19 +40,22 @@ final class FilterConfiguration
                         })
                         ->end()
                     ->end()
-                ->arrayNode('disabled')
-                    ->enumPrototype()
-                        ->values(ImageFilterEnum::cases())
-                        ->beforeNormalization()
-                            ->always(function ($value) {
-                                if (is_string($value)) {
-                                    $value = ImageFilterEnum::from($value);
-                                }
-                                return $value;
-                            })
-                            ->end()
-                        ->end()
+                ->booleanNode('page')
+                    ->info('Guests choose a look for their photos before the strip is made.')
+                    ->defaultValue(true)
                     ->end()
+                ->append(self::addLooks())
             ->end();
+    }
+
+    private static function addLooks(): NodeDefinition
+    {
+        $node = (new TreeBuilder('looks'))->getRootNode()->addDefaultsIfNotSet()->ignoreExtraKeys()->normalizeKeys(false);
+        foreach (ImageFilterEnum::looks() as $look) {
+            // Dreamy blur can also blur people at the edge of a group photo.
+            $node->children()->booleanNode($look->value)->defaultValue($look !== ImageFilterEnum::DREAMY);
+        }
+
+        return $node;
     }
 }

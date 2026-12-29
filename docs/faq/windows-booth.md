@@ -263,6 +263,18 @@ Change it in the admin panel under **Strips and collages**, **Get ready page**:
 
 The seconds begin when the camera picture is visible, or after 5 seconds without one. They stop while staff enter their PIN. A booth on the start page shows new texts within half a minute.
 
+### Looks for the photos
+
+After the photos, guests choose a look on the page **Choose your look**. They see their own photos in it before the strip is made. The print, the download, and the moving picture get it. Your strip design does not change.
+
+Change it in the admin panel under **Pictures**, **Looks for guests**:
+
+- **Guests choose a look for their photos** turns the page on or off.
+- Each look has its own switch. **Dreamy blur** is off at first, because in a group photo it can also blur people at the edge.
+- **Look that is chosen first** is for guests who choose nothing.
+
+Paper can look different from the screen, so print each look once before you use it.
+
 ### Words while a photo is taken
 
 The camera picture says "Cheeeeeeeese!" at the moment of each photo. For your own words, open **Pictures** in the admin panel and change **Message while a photo is taken**. Up to 40 characters fit. An empty field uses the normal words. Strips and single photos have the same message.

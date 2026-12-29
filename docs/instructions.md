@@ -25,7 +25,8 @@ How to use the booth every day, change its look, prepare an event, and move it t
 1. Tap the start button and choose a strip design. With only one design, the booth goes straight on.
 2. Get ready. The photos start after 15 seconds, or at once with **Start now**.
 3. Look at the photos. Tap one to take it again, or tap **Looks good**.
-4. Print the strip, and scan the QR code to get it on the phone, if QR download is on.
+4. Choose a look, for example **Black & white** or **Warm**, and tap **Make my strip**.
+5. Print the strip, and scan the QR code to get it on the phone, if QR download is on.
 
 ### Close the shop
 

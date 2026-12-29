@@ -38,7 +38,7 @@ The [roadmap](roadmap-phases.md) holds what the owner approved and wins where th
 | Single photo | Yes [5] | **Present**, off in the setup (`picture.enabled`) | Yes |
 | Moving picture from the strip photos | Yes [19] | **Missing.** Approved for 1.4.0 | - |
 | GIF, boomerang, video | Yes [5], [7] | **Partial.** `api/applyVideoEffects.php` needs ffmpeg and a video command. The Windows command is empty. | Only with an own command |
-| Filters | Yes [4] | **Present.** 25 filters plus "plain" (`ImageFilterEnum`), also for each photo of a design | Yes |
+| Filters | Yes [4] | **Present.** A page with 13 looks for guests (`ImageFilterEnum::looks()`), and 25 older filters for each photo of a design | Yes |
 | AI and green screen | Yes [1], [4] | **Out of scope.** Removed in 1.2.0 | - |
 
 ### Timing

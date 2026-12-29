@@ -262,8 +262,11 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                             <label for="strips-filter"><?= $t('filter') ?></label>
                             <select id="strips-filter">
                                 <option value=""><?= $t('filter_guest') ?></option>
+                                <option value="plain"><?= $t('filter_plain') ?></option>
                                 <?php foreach (ImageFilterEnum::cases() as $filter): ?>
-                                    <option value="<?= $filter->value ?>"><?= $filter === ImageFilterEnum::PLAIN ? $t('filter_plain') : htmlspecialchars($filter->label()) ?></option>
+                                    <?php if ($filter !== ImageFilterEnum::PLAIN): ?>
+                                        <option value="<?= $filter->value ?>"><?= htmlspecialchars($filter->label()) ?></option>
+                                    <?php endif; ?>
                                 <?php endforeach; ?>
                             </select>
                         </div>

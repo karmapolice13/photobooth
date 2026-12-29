@@ -169,6 +169,66 @@ class ImageUtility
     public static function applyFilter(?ImageFilterEnum $filter, GdImage $image): void
     {
         switch ($filter) {
+            case ImageFilterEnum::MONO:
+                imagefilter($image, IMG_FILTER_GRAYSCALE);
+                imagefilter($image, IMG_FILTER_CONTRAST, -8);
+                break;
+            case ImageFilterEnum::SOFT_MONO:
+                imagefilter($image, IMG_FILTER_GRAYSCALE);
+                imagefilter($image, IMG_FILTER_CONTRAST, 12);
+                self::tint($image, 0xFFFAF0, 8);
+                break;
+            case ImageFilterEnum::NOIR:
+                imagefilter($image, IMG_FILTER_GRAYSCALE);
+                imagefilter($image, IMG_FILTER_CONTRAST, -28);
+                self::darkenEdges($image, -110, 0.55);
+                break;
+            case ImageFilterEnum::SEPIA:
+                imagefilter($image, IMG_FILTER_GRAYSCALE);
+                imagefilter($image, IMG_FILTER_COLORIZE, 28, 8, -22);
+                imagefilter($image, IMG_FILTER_BRIGHTNESS, 8);
+                break;
+            case ImageFilterEnum::WARM:
+                self::multiply($image, 0xFFF0D4);
+                imagefilter($image, IMG_FILTER_BRIGHTNESS, 12);
+                break;
+            case ImageFilterEnum::GOLDEN:
+                self::multiply($image, 0xFFE4B4);
+                imagefilter($image, IMG_FILTER_BRIGHTNESS, 20);
+                self::tint($image, 0xFFBE6E, 8);
+                break;
+            case ImageFilterEnum::FRESH:
+                self::multiply($image, 0xDEEEFF);
+                imagefilter($image, IMG_FILTER_BRIGHTNESS, 12);
+                break;
+            case ImageFilterEnum::ROSY:
+                self::tint($image, 0xFFBEC8, 14);
+                imagefilter($image, IMG_FILTER_CONTRAST, -6);
+                break;
+            case ImageFilterEnum::VIVID:
+                imagefilter($image, IMG_FILTER_CONTRAST, -14);
+                imagefilter($image, IMG_FILTER_BRIGHTNESS, 6);
+                break;
+            case ImageFilterEnum::OLD_PHOTO:
+                self::fadeColors($image, 35);
+                self::multiply($image, 0xFFEECD);
+                self::tint($image, 0x785A46, 12);
+                self::darkenEdges($image, -60, 0.65);
+                break;
+            case ImageFilterEnum::FILM:
+                self::fadeColors($image, 25);
+                self::tint($image, 0xCDCDBE, 20);
+                break;
+            case ImageFilterEnum::GLOW:
+                $soft = self::soften($image, 320);
+                imagefilter($soft, IMG_FILTER_BRIGHTNESS, 22);
+                imagecopymerge($image, $soft, 0, 0, 0, 0, imagesx($image), imagesy($image), 60);
+                break;
+            case ImageFilterEnum::DREAMY:
+                $soft = self::soften($image, 90);
+                imagefilter($soft, IMG_FILTER_BRIGHTNESS, 12);
+                self::blendEdges($image, $soft, 0.45);
+                break;
             case ImageFilterEnum::ANTIQUE:
                 imagefilter($image, IMG_FILTER_BRIGHTNESS, 0);
                 imagefilter($image, IMG_FILTER_CONTRAST, -30);
@@ -277,5 +337,108 @@ class ImageUtility
             default:
                 break;
         }
+    }
+
+    /**
+     * Lays one color over the picture.
+     */
+    private static function tint(GdImage $image, int $color, int $percent): void
+    {
+        [$width, $height] = [imagesx($image), imagesy($image)];
+        $layer = self::createCanvas($width, $height);
+        imagefilledrectangle($layer, 0, 0, $width, $height, $color);
+        imagecopymerge($image, $layer, 0, 0, 0, 0, $width, $height, $percent);
+    }
+
+    /**
+     * Like colored light: white takes the color, and black stays black.
+     */
+    private static function multiply(GdImage $image, int $color): void
+    {
+        imagelayereffect($image, IMG_EFFECT_MULTIPLY);
+        imagefilledrectangle($image, 0, 0, imagesx($image), imagesy($image), $color);
+        imagelayereffect($image, IMG_EFFECT_NORMAL);
+    }
+
+    private static function fadeColors(GdImage $image, int $percent): void
+    {
+        [$width, $height] = [imagesx($image), imagesy($image)];
+        $gray = self::createCanvas($width, $height);
+        imagecopy($gray, $image, 0, 0, 0, 0, $width, $height);
+        imagefilter($gray, IMG_FILTER_GRAYSCALE);
+        imagecopymerge($image, $gray, 0, 0, 0, 0, $width, $height, $percent);
+    }
+
+    /**
+     * A blurred copy. It is blurred in a small size, which is fast and looks the same for photos of any size.
+     */
+    private static function soften(GdImage $image, int $size): GdImage
+    {
+        [$width, $height] = [imagesx($image), imagesy($image)];
+        $scale = $size / max($width, $height);
+        $small = self::resample($image, max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale)));
+        for ($i = 0; $i < 3; $i++) {
+            imagefilter($small, IMG_FILTER_GAUSSIAN_BLUR);
+        }
+
+        return self::resample($small, $width, $height);
+    }
+
+    private static function darkenEdges(GdImage $image, int $brightness, float $clear): void
+    {
+        $dark = self::resample($image, imagesx($image), imagesy($image));
+        imagefilter($dark, IMG_FILTER_BRIGHTNESS, $brightness);
+        self::blendEdges($image, $dark, $clear);
+    }
+
+    /**
+     * Fades into the other picture toward the edges.
+     *
+     * @param float $clear Part of the way from the center to the edge that stays as it is
+     */
+    private static function blendEdges(GdImage $image, GdImage $edges, float $clear): void
+    {
+        [$width, $height] = [imagesx($image), imagesy($image)];
+        // A small mask is enough for a smooth change, because PHP is slow with single pixels.
+        $scale = 240 / max($width, $height);
+        [$maskWidth, $maskHeight] = [max(2, (int) round($width * $scale)), max(2, (int) round($height * $scale))];
+        $small = self::resample($edges, $maskWidth, $maskHeight);
+        $layer = self::createCanvas($maskWidth, $maskHeight);
+        imagealphablending($layer, false);
+        for ($y = 0; $y < $maskHeight; $y++) {
+            for ($x = 0; $x < $maskWidth; $x++) {
+                $distance = hypot(2 * $x / ($maskWidth - 1) - 1, 2 * $y / ($maskHeight - 1) - 1);
+                $part = max(0.0, min(1.0, ($distance - $clear) / 0.45));
+                $part = $part * $part * (3 - 2 * $part);
+                imagesetpixel($layer, $x, $y, (127 - (int) (127 * $part)) << 24 | (int) imagecolorat($small, $x, $y) & 0xFFFFFF);
+            }
+        }
+        imagecopyresampled($image, $layer, 0, 0, 0, 0, $width, $height, $maskWidth, $maskHeight);
+    }
+
+    /**
+     * @param positive-int $width
+     * @param positive-int $height
+     */
+    private static function resample(GdImage $image, int $width, int $height): GdImage
+    {
+        $result = self::createCanvas($width, $height);
+        imagecopyresampled($result, $image, 0, 0, 0, 0, $width, $height, imagesx($image), imagesy($image));
+
+        return $result;
+    }
+
+    /**
+     * @param positive-int $width
+     * @param positive-int $height
+     */
+    private static function createCanvas(int $width, int $height): GdImage
+    {
+        $canvas = imagecreatetruecolor($width, $height);
+        if ($canvas === false) {
+            throw new \RuntimeException('Failed to create an image for a filter.');
+        }
+
+        return $canvas;
     }
 }

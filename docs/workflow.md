@@ -33,11 +33,11 @@ New features should keep events in mind: no fixed shop texts on guest screens, a
 ## Overview
 
 ```text
-IDLE ──tap──> SELECT ──design chosen──> CAPTURE ──last photo──> REVIEW ──Looks good──> PROCESS ──> RESULT ──Done──> IDLE
-  ^             │ only one design:         │  ^                    │  ^                                 │
-  │             │ skipped                  │  └──retake one photo──┘  │                                 │
-  │             └──X──> IDLE               └──X──> IDLE               └── a retake returns here         │
-  └────────────────────────── Start over, idle timers, Done ──────────────────────────────────────────┘
+IDLE ──tap──> SELECT ──design chosen──> CAPTURE ──last photo──> REVIEW ──Looks good──> LOOK ──> PROCESS ──> RESULT ──Done──> IDLE
+  ^             │ only one design:         │  ^                    │  ^                                                        │
+  │             │ skipped                  │  └──retake one photo──┘  │                                                        │
+  │             └──X──> IDLE               └──X──> IDLE               └── a retake returns here                                │
+  └────────────────────────── Start over, idle timers, Done ───────────────────────────────────────────────────────────────────┘
 ```
 
 | State | Status | Leaves with | Automatic exit |
@@ -47,6 +47,7 @@ IDLE ──tap──> SELECT ──design chosen──> CAPTURE ──last photo
 | Get ready | Built | Start now, or Back | Countdown after `collage.ready_seconds` (15 s). At 0, start page after 60 s |
 | Capture | Built | Last photo, or X | `collage.idle_timeout` while the camera is missing or a question is open |
 | Review | Built | Looks good, Start over, or one photo | Continues after `collage.review_time` (20 s) |
+| Look | Built for 1.6.0 | Make my strip, or Back to photos | Continues after `collage.review_time` with the look that is chosen |
 | Process | Built | Strip is ready, or an error | None, the server always answers or the request fails |
 | Result | Built | Done, Retake, or Delete | `picture.time_to_live` (90 s) |
 
@@ -102,7 +103,7 @@ Today the app has a simpler selection of built-in layouts in a pop-up (`collage.
 
 **Built.** On when `collage.review` is on.
 
-- All photos are shown. **Looks good** makes the strip.
+- All photos are shown. **Looks good** goes on to the [look](#contract-looks-for-guests), or makes the strip if that page is off.
 - **Start over** discards them and returns to the start.
 - A tap on a photo takes only that one again and returns here. The others stay. **X** during the retake keeps the old photo.
 
@@ -114,7 +115,7 @@ Today the app has a simpler selection of built-in layouts in a pop-up (`collage.
 - **Copies:** guests choose if `print.max_multi` is above 1. The server refuses more.
 - **Limits:** `print.session_limit` per guest and `print.limit` per event. The server counts. At the guest's limit, **Print** is off and a message points to the staff. At the event limit, printing is locked until staff unlock it.
 - **A session** ends with Done, X, Start over, Delete, or an automatic return to the start. It does not end with a reload or **Retake**.
-- **Automatic print:** with `print.auto`, each strip prints once, without the filter that guests choose later.
+- **Automatic print:** with `print.auto`, each strip prints once, with the look that guests chose before. A look from the last page is not on this print.
 - **Print sheet:** 1200 x 1800 px at 300 DPI with two identical 600 x 1800 px strips. `PrintSheetUtility` is the only place that builds it, and prints are never repeated automatically.
 - **QR code:** with **QR Download** on, the code beside the strip opens it with mobile data ([contract](#contract-qr-download-with-mobile-data)). Without it, the code opens the photo over the local Wi-Fi, and its button appears only when `qr.address` gives phones an address they can open.
 - **Done** returns to the start. **Filter** and **Retake** are smaller. **Delete** is set apart and asks first.
@@ -460,6 +461,18 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 - **Camera:** the same open camera goes on into the countdown, without a black picture or a restart. It is closed like today when guests leave. If the camera has a problem, the usual message appears.
 - **Look:** the background and colors of the chosen screen design (brand and all seasons), the font of the brand, a large button, and at most one simple drawing of props in the same style as the seasons. The logo and the artwork stay as they are. The page follows the choices of the animation menu and reduced motion.
 - An unfinished strip, the print limit, and the numbers of the daily summary start with the first photo, not with this page.
+
+## Contract: looks for guests
+
+**Built for 1.6.0.** Approved by the owner on 2026-12-29.
+
+- **When:** after the review of the photos, or after the last photo if the review is off. Also after a single photo. Not for videos.
+- **Choices:** the original and the looks that are on. `ImageFilterEnum::forGuests()` is the only place that decides it, also for the menu on the last page. **Dreamy blur** is off at first, because it can blur people at the edge of a group photo.
+- **One look for the whole strip.** A photo with its own filter in the design keeps it. The frame, the logo, and the texts of the design never change.
+- **True preview:** the server makes the previews with the same code as the print, in a small size (`api/looks.php`, `StripGifService::createLooks()`). It starts while guests check their photos. It stores nothing.
+- **Never in the way:** without the previews, guests see their photos and choose by name. Without a touch, the booth goes on after `collage.review_time`.
+- Each guest starts with `filters.defaults`.
+- **Switches:** `filters.page` for the page, `filters.looks` for each look, and `filters.enabled` for the button on the last page. The older filters stay in the app for strip designs that use them.
 
 ## Contract: settings as a list
 

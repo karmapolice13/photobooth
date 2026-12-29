@@ -2,7 +2,14 @@
 
 **Update Booth** installs the newest version. How it works is in the [user manual](instructions.md#update-the-booth).
 
-## 1.5.1 (not released yet)
+## 1.6.0 (not released yet)
+
+**Features**
+
+- New page **Choose your look**: after the photos, guests see them in 13 looks, for example **Black & white**, **Warm**, **Vintage**, or **Soft glow**, and choose one with a tap. The print, the download, and the moving picture get it. The frame and the logo of the design never change. Turn the page or single looks off under **Pictures**, **Looks for guests**.
+- The button **Filter** on the last page has the same looks. The older, stronger filters are only for the photos of a strip design now.
+
+## 1.5.1 (29.12.2026)
 
 **Features**
 

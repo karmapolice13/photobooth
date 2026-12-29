@@ -100,7 +100,7 @@ if ($config['gallery']['enabled']) {
     include PathUtility::getAbsolutePath('template/components/gallery.php');
 }
 
-if ($config['filters']['enabled'] && !$config['ui']['selfie_mode']) {
+if (($config['filters']['enabled'] || $config['filters']['page']) && !$config['ui']['selfie_mode']) {
     include PathUtility::getAbsolutePath('template/components/filter.php');
 }
 

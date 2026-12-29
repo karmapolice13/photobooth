@@ -44,9 +44,49 @@ final class StripGifService
      */
     public function describe(array $config, array $photos, ?ImageFilterEnum $filter): ?array
     {
-        if (count($photos) < 2) {
-            return null;
+        return count($photos) < 2 ? null : $this->describePhotos($config, $photos, $filter);
+    }
+
+    /**
+     * Each photo as it is on the strip, in every look. The booth keeps none of these pictures.
+     *
+     * @param array<string, mixed> $config Settings with the design of this strip
+     * @param non-empty-list<string> $photos Paths of the photos in their order
+     * @param list<ImageFilterEnum> $looks
+     * @return array<string, list<string>> JPEG data by look, in the order of the photos
+     */
+    public function createLooks(array $config, array $photos, array $looks): array
+    {
+        $strip = $this->describePhotos($config, $photos, null);
+        $pictures = [];
+        foreach ($strip['photos'] as $photo) {
+            // Large enough for a zoomed photo, and small enough for a filter in a few milliseconds
+            $source = self::openPhoto($photo);
+            $scale = min(1, 1200 / max(imagesx($source), imagesy($source)));
+            $small = imagescale($source, max(1, (int) round(imagesx($source) * $scale)), max(1, (int) round(imagesy($source) * $scale)), IMG_BILINEAR_FIXED);
+            unset($source);
+            if ($small === false) {
+                throw new \RuntimeException('A photo could not be made smaller.');
+            }
+            [$width, $height] = self::getSize($photo['slot']);
+            foreach ($looks as $look) {
+                $picture = self::renderPhoto(['filter' => $look->value] + $strip, $photo, $small, $width, $height);
+                ob_start();
+                imagejpeg($picture, null, 82);
+                $pictures[$look->value][] = (string) ob_get_clean();
+            }
         }
+
+        return $pictures;
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     * @param non-empty-list<string> $photos
+     * @return Strip
+     */
+    private function describePhotos(array $config, array $photos, ?ImageFilterEnum $filter): array
+    {
         $collage = CollageConfigFactory::fromConfig($config);
         $slots = $collage->stripLayout === null || !isset($collage->stripLayout['slots'])
             ? self::readLayoutSlots($collage->stripLayout ?? Collage::readLayout($collage->collageLayout, $collage->collageOrientation)[1] ?? [])
@@ -63,8 +103,8 @@ final class StripGifService
                 270 => -90,
                 default => 0,
             },
-            'photos' => [],
         ];
+        $places = [];
         clearstatcache();
         foreach ($photos as $number => $photo) {
             $folder = FolderEnum::TEMP;
@@ -77,7 +117,7 @@ final class StripGifService
             if (!is_file($path)) {
                 throw new \RuntimeException('Photo ' . ($number + 1) . ' is missing.');
             }
-            $result['photos'][] = [
+            $places[] = [
                 'folder' => $folder === FolderEnum::TEMP ? 'tmp' : 'images',
                 'file' => basename($path),
                 'version' => self::getVersion($path),
@@ -85,7 +125,7 @@ final class StripGifService
             ];
         }
 
-        return $result;
+        return $result + ['photos' => $places];
     }
 
     /**
@@ -98,11 +138,7 @@ final class StripGifService
      */
     public function create(array $strip, callable $isNeeded): ?string
     {
-        $sizes = array_map(static function (array $photo): array {
-            $scale = self::SIZE / max($photo['slot']['w'], $photo['slot']['h']);
-
-            return [max(1, (int) round($photo['slot']['w'] * $scale)), max(1, (int) round($photo['slot']['h'] * $scale))];
-        }, $strip['photos']);
+        $sizes = array_map(static fn (array $photo): array => self::getSize($photo['slot']), $strip['photos']);
         $width = max(array_column($sizes, 0));
         $height = max(array_column($sizes, 1));
 
@@ -111,7 +147,7 @@ final class StripGifService
             if (!$isNeeded()) {
                 return null;
             }
-            $picture = self::createPicture($strip, $photo, ...$sizes[$number]);
+            $picture = self::renderPhoto($strip, $photo, self::openPhoto($photo), ...$sizes[$number]);
             if ($sizes[$number] !== [$width, $height]) {
                 $canvas = imagecreatetruecolor($width, $height);
                 imagefill($canvas, 0, 0, self::BACKGROUND);
@@ -132,10 +168,20 @@ final class StripGifService
     }
 
     /**
-     * @param Strip $strip
+     * @param Slot $slot
+     * @return array{positive-int, positive-int}
+     */
+    private static function getSize(array $slot): array
+    {
+        $scale = self::SIZE / max($slot['w'], $slot['h']);
+
+        return [max(1, (int) round($slot['w'] * $scale)), max(1, (int) round($slot['h'] * $scale))];
+    }
+
+    /**
      * @param Photo $photo
      */
-    private static function createPicture(array $strip, array $photo, int $width, int $height): \GdImage
+    private static function openPhoto(array $photo): \GdImage
     {
         $folder = $photo['folder'] === 'tmp' ? FolderEnum::TEMP : FolderEnum::IMAGES;
         $path = $folder->absolute() . DIRECTORY_SEPARATOR . basename($photo['file']);
@@ -148,6 +194,16 @@ final class StripGifService
         if ($source === false) {
             throw new \RuntimeException('A photo could not be read.');
         }
+
+        return $source;
+    }
+
+    /**
+     * @param Strip $strip
+     * @param Photo $photo
+     */
+    private static function renderPhoto(array $strip, array $photo, \GdImage $source, int $width, int $height): \GdImage
+    {
         $filter = $photo['slot']['filter'] ?? $strip['filter'];
 
         return Image::renderSlot(
