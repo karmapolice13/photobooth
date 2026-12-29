@@ -57,6 +57,7 @@ const allLinks = [
     `${inFolder}/Backup Booth.lnk > backup-booth.cmd > ${icon('backup')}`,
     `${inFolder}/Booth Setup.lnk > setup-booth.cmd > ${icon('setup')}`,
     `${inFolder}/Photo Booth.lnk > start-booth.cmd > ${icon('kiosk')}`,
+    `${inFolder}/Restore Booth.lnk > restore-booth.cmd > ${icon('restore')}`,
     `${inFolder}/Update Booth.lnk > update-booth.cmd > ${icon('update')}`
 ];
 function addLink(root, name, target, picture = ',0') {
@@ -196,6 +197,157 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         assert.deepEqual(output.replaceAll('\r', '').split('\n').slice(0, -1), Object.values(pairs));
     });
 
+    describe('restore', () => {
+        // Like Backup Booth writes it
+        function addBackup(root, name, { version = '1.0.0', photos = true } = {}) {
+            const files = {
+                'config/my.config.inc.php': `settings of ${name}`,
+                'private/logo.png': `logo of ${name}`,
+                ...(photos ? { 'data/images/photo.jpg': `photo of ${name}`, 'data/images/more/a.jpg': 'a' } : {}),
+                ...(version ? { 'booth-version.json': JSON.stringify({ version }, null, 2) } : {})
+            };
+            for (const [file, content] of Object.entries(files)) {
+                const target = path.join(root, 'usb', name, file);
+                fs.mkdirSync(path.dirname(target), { recursive: true });
+                fs.writeFileSync(target, content);
+            }
+        }
+        const mine = { config: 'my settings', logo: 'my logo', photo: 'guest photo' };
+        const of = (name) => ({ config: `settings of ${name}`, logo: `logo of ${name}`, photo: `photo of ${name}` });
+        const parts = ({ config, logo, photo }) => ({ config, logo, photo });
+        function assertRuns(state, context) {
+            assert.equal(state.apache, 'running', context);
+            assert.equal(state.start, 'Automatic', context);
+            assert.equal(state.task, false, context);
+            assert.equal(state.state, '', context);
+            assert.equal(state.mail, 'unsent mail', context);
+            assert.equal(state.version, '1.0.0', context);
+        }
+        const newest = 'booth-backup-2026-12-29_180000';
+
+        test('brings back everything from the chosen backup, and keeps the old files', async () => {
+            const root = await booth();
+            addBackup(root, 'booth-backup-2026-12-01_180000');
+            addBackup(root, `Backups/${newest}`);
+            fs.mkdirSync(path.join(root, 'usb/booth-backup-empty'));
+            const result = await run(root, 'restore', { Answers: '1,1,y' });
+            assert.equal(result.code, 0, result.output);
+            assert.match(result.output, /1 {2}\S*Backups\S+2026-12-29[^]*2 {2}\S+2026-12-01/);
+            assert.doesNotMatch(result.output, /booth-backup-empty|does not say/);
+            assert.match(result.output, /not uploaded yet/);
+            const state = await show(root);
+            assert.deepEqual(parts(state), of(`Backups/${newest}`));
+            assertRuns(state, 'after the restore');
+            assert.equal(state.isCopy, false);
+            for (const [file, value] of [
+                ['my.config.inc.php', mine.config],
+                ['logo.png', mine.logo],
+                ['photo.jpg', mine.photo]
+            ]) {
+                assert.ok(state.backups.includes(`${file}=${value}`), file);
+            }
+            // The rule that closes the folder config stays, although this backup has none.
+            assert.equal(text(path.join(root, 'Apache24/htdocs/config/.htaccess')), 'deny');
+            // The backup itself never changes.
+            assert.equal(
+                text(path.join(root, 'usb/Backups', newest, 'data/images/photo.jpg')),
+                `photo of Backups/${newest}`
+            );
+        });
+
+        test('brings back only the settings for a second booth', async () => {
+            const root = await booth();
+            addBackup(root, newest);
+            const result = await run(root, 'restore', { Answers: '1,2,y' });
+            assert.equal(result.code, 0, result.output);
+            const state = await show(root);
+            assert.deepEqual(parts(state), { ...of(newest), photo: mine.photo });
+            assertRuns(state, 'after the settings');
+        });
+
+        test('changes nothing without a good backup and a yes', async () => {
+            const cases = [
+                [{}, '1,1,n', 0, /Nothing was changed/],
+                [{}, '1,n', 0, /Nothing was changed/],
+                [{}, '7,n', 0, /Nothing was changed/],
+                [{ photos: false }, '1,n', 0, /without photos/],
+                [{ version: '1.1.0' }, '1', 1, /is from version 1\.1\.0, but this booth has 1\.0\.0/],
+                [{ version: '' }, '1,1,n', 0, /does not say if it is complete/],
+                [null, 'n', 0, /No backup was found/],
+                [{}, '1,1,y', 1, /too little space/, { Free: 1e9 }]
+            ];
+            await parallel(cases, async ([backup, answers, code, message, options]) => {
+                const root = await booth();
+                if (backup) {
+                    addBackup(root, newest, backup);
+                }
+                const result = await run(root, 'restore', { Answers: answers, ...options });
+                assert.equal(result.code, code, result.output);
+                assert.match(result.output, message);
+                const state = await show(root);
+                assert.deepEqual(parts(state), mine);
+                assertRuns(state, answers);
+            });
+        });
+
+        test('takes a folder that the owner types', async () => {
+            const root = await booth();
+            addBackup(root, 'other/deep/my-copy');
+            const folder = path.join(root, 'usb/other/deep/my-copy');
+            const result = await run(root, 'restore', { Answers: `/nowhere,${folder},1,y` });
+            assert.equal(result.code, 0, result.output);
+            assert.match(result.output, /not a backup of the booth/);
+            assert.deepEqual(parts(await show(root)), of('other/deep/my-copy'));
+        });
+
+        test('goes back if the booth does not work with the backup', async () => {
+            const root = await booth();
+            addBackup(root, newest);
+            // The test page needs this photo.
+            fs.rmSync(path.join(root, 'usb', newest, 'data/images/photo.jpg'));
+            const result = await run(root, 'restore', { Answers: '1,1,y' });
+            assert.equal(result.code, 1, result.output);
+            assert.match(result.output, /as they were before, and the booth works/);
+            const state = await show(root);
+            assert.deepEqual(parts(state), mine);
+            assertRuns(state, 'after going back');
+        });
+
+        test('never leaves a mix after a power cut or an error', async () => {
+            const start = async () => {
+                const root = await booth();
+                addBackup(root, newest);
+                return root;
+            };
+            const { output } = await run(await start(), 'restore', { Answers: '1,1,y' });
+            const count = Number(output.match(/POINTS (\d+)/)[1]);
+            assert.ok(count > 15, output);
+            const steps = Array.from({ length: count }, (_, index) => index + 1);
+            const seen = new Set();
+            await parallel(
+                steps.flatMap((at) => [{ KillAt: at }, { FailAt: at }]),
+                async (options) => {
+                    const context = JSON.stringify(options);
+                    const root = await start();
+                    await run(root, 'restore', { Answers: '1,1,y', ...options });
+                    let repair = await run(root, 'repair', options.KillAt ? { KillAt: (options.KillAt % 7) + 1 } : {});
+                    repair = await run(root, 'repair');
+                    assert.equal(repair.code, 0, repair.output);
+                    const state = await show(root);
+                    const isNew = state.config !== mine.config;
+                    seen.add(isNew);
+                    assert.deepEqual(parts(state), isNew ? of(newest) : mine, context);
+                    assertRuns(state, context);
+                    // It can start again.
+                    const again = await run(root, 'restore', { Answers: '1,1,y' });
+                    assert.equal(again.code, 0, context + again.output);
+                    assert.deepEqual(parts(await show(root)), of(newest), context);
+                }
+            );
+            assert.equal(seen.size, 2);
+        });
+    });
+
     test('only one updater runs at a time', async () => {
         assert.match((await run(await booth(), 'lock')).output, /True False\s+True/);
     });
@@ -235,7 +387,7 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         assert.equal(state.launcher, 'rem start-booth.cmd 1.1.0');
         assert.equal(state.updater, '# build 1.1.0');
         assert.deepEqual(state.links, allLinks);
-        assert.deepEqual(state.icons, ['backup 1.1.0', 'kiosk 1.1.0', 'setup 1.1.0', 'update 1.1.0']);
+        assert.deepEqual(state.icons, ['backup 1.1.0', 'kiosk 1.1.0', 'restore 1.1.0', 'setup 1.1.0', 'update 1.1.0']);
         assert.equal(state.shell, 'refreshed');
         assert.deepEqual(state.files, ['php.ini.previous', 'shipped.json']);
         assert.ok(state.backups.includes('my.config.inc.php=my settings'));
@@ -421,7 +573,7 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
             state.links,
             allLinks.filter((link) => !link.includes('Booth Setup'))
         );
-        assert.deepEqual(state.icons, ['backup 1.2.0', 'kiosk 1.2.0', 'setup 1.2.0', 'update 1.2.0']);
+        assert.deepEqual(state.icons, ['backup 1.2.0', 'kiosk 1.2.0', 'restore 1.2.0', 'setup 1.2.0', 'update 1.2.0']);
 
         // The booth did not change them this time, so the own ones stay.
         fs.writeFileSync(launcher, 'rem my launcher');
@@ -454,7 +606,7 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         assert.equal(result.code, 0, result.output);
         const state = await show(root);
         assert.deepEqual(state.links, allLinks);
-        assert.equal(state.icons.length, 4);
+        assert.equal(state.icons.length, 5);
     });
 
     test('the setup and the updater move the old shortcuts once', async () => {
@@ -492,7 +644,8 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
             'startup/Photo Booth.lnk > start-booth.cmd > /own/picture.ico,0',
             `${inFolder}/Backup Booth.lnk > /own/backup.exe > ,0`,
             allLinks[3],
-            allLinks[4]
+            allLinks[4],
+            allLinks[5]
         ];
         for (const version of ['1.1.0', '1.2.0']) {
             download(root, version);
@@ -525,7 +678,7 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         const prepare = async () => {
             const root = await booth('1.1.0');
             addOldLinks(root);
-            for (const name of ['kiosk', 'setup', 'update', 'backup']) {
+            for (const name of ['kiosk', 'setup', 'update', 'backup', 'restore']) {
                 const file = path.join(root, `Apache24/htdocs/resources/windows/icons/booth-${name}.ico`);
                 fs.mkdirSync(path.dirname(file), { recursive: true });
                 fs.writeFileSync(file, name);

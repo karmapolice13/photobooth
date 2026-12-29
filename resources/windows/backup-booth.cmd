@@ -42,8 +42,12 @@ for %%f in (data config private) do (
         if errorlevel 8 goto failed
     )
 )
+rem Written last, so Restore Booth knows that the backup is complete and which version made it.
+copy /y "%SOURCE%\package.json" "%FOLDER%\booth-version.json" >nul
+if errorlevel 1 goto failed
 echo.
 echo The backup is finished: %FOLDER%
+echo To bring it back, here or on another PC, use "Restore Booth" on the desktop.
 echo If you use QR Download: its keys are not in this backup. Keep them in a safe place.
 echo Use "Safely remove hardware" before you unplug the drive.
 pause

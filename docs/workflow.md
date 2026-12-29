@@ -545,6 +545,15 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 - At the end, the page says how many files are on the stick, and that it can be removed only after **Eject** in Windows.
 - The event remembers when it was copied and what. New photos after that count as not copied.
 
+## Contract: Restore Booth
+
+**Built for 1.5.1,** not tested on Windows yet. The task `Restore` in `resources/windows/setup-sulyaptala.ps1` brings a folder of **Backup Booth** back.
+
+- **What comes back:** `config` and `private`, and `data` if the owner wants the photos. `var` and the keys in `photobooth-private` stay as they are on this PC.
+- **Order:** copy to `htdocs-restore`, compare names and sizes, stop Apache, rename folder by folder, test the booth, then clean up. The old folders go to `C:\photobooth\backup\<time>` and are never deleted.
+- **Interrupted:** `state.txt` says `restore <time>`, and the task of the updater puts the old folders back. After the test it says `restored <time>`, and only the cleaning up is left.
+- **Version:** **Backup Booth** writes `booth-version.json` last. Without it, the window says that the backup may not be complete. A backup of a newer version is refused.
+
 ## Contract: design files
 
 **Built for 1.3.0.** The [plan](roadmap-phases.md#designs-and-screens-as-files) has the reasons.

@@ -10,6 +10,8 @@ use Photobooth\Service\LoggerService;
 use Photobooth\Service\ProcessService;
 use Photobooth\Utility\PathUtility;
 
+include PathUtility::getAbsolutePath('admin/components/confirmSave.php');
+
 $loggerService = LoggerService::getInstance();
 $logger = $loggerService->getLogger('main');
 $logger->debug(basename($_SERVER['PHP_SELF']));

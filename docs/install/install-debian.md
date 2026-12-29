@@ -125,7 +125,7 @@ sudo /etc/init.d/cups restart
 
 Please follow the steps mentioned in the FAQ:
 
-**Q:** [Can I use Hardware Button to take a Picture?](../faq/index.md#can-i-use-hardware-button-to-take-a-picture)
+**Q:** [Can I use Hardware Button to take a Picture?](../faq/more-questions.md#can-i-use-hardware-button-to-take-a-picture)
 
 ## Try it out
 

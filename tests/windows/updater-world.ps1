@@ -5,7 +5,7 @@ tests/js/windows-updater.test.cjs starts it. It needs PowerShell 7 and says noth
 #>
 param(
     [string]$Root,
-    [ValidateSet('create', 'release', 'update', 'back', 'repair', 'launchers', 'install', 'show', 'compare', 'lock', 'settings')][string]$Action,
+    [ValidateSet('create', 'release', 'update', 'back', 'restore', 'repair', 'launchers', 'install', 'show', 'compare', 'lock', 'settings')][string]$Action,
     [string]$Version,
     [string]$Answers = '',
     [string]$Api = 'http://127.0.0.1:9/latest',
@@ -66,12 +66,12 @@ function New-Program([string]$Path, [string]$Number) {
     Write-Text "$Path/resources/windows/php.ini" "; settings $Number"
     Write-Text "$Path/config/.htaccess" 'deny'
     Write-Text "$Path/private/README.md" 'private'
-    foreach ($name in 'start-booth.cmd', 'setup-booth.cmd', 'backup-booth.cmd', 'update-booth.cmd', 'previous-booth.cmd', 'setup-sulyaptala.cmd') {
+    foreach ($name in 'start-booth.cmd', 'setup-booth.cmd', 'backup-booth.cmd', 'restore-booth.cmd', 'update-booth.cmd', 'previous-booth.cmd', 'setup-sulyaptala.cmd') {
         Write-Text "$Path/resources/windows/$name" "rem $name $Number"
     }
     Write-Text "$Path/resources/windows/setup-sulyaptala.ps1" (Get-LinuxScript $Number)
     if (-not $NoIcons) {
-        foreach ($name in 'kiosk', 'setup', 'update', 'backup') { Write-Text "$Path/resources/windows/icons/booth-$name.ico" "$name $Number" }
+        foreach ($name in 'kiosk', 'setup', 'update', 'backup', 'restore') { Write-Text "$Path/resources/windows/icons/booth-$name.ico" "$name $Number" }
     }
     Write-Text "$Path/HEAD" "commit of $Number"
 }
@@ -114,6 +114,7 @@ switch ($Action) {
             page     = & $read "$live/index.php"
             previous = & $number "$live-previous"
             isNew    = Test-Path -LiteralPath "$live-new"
+            isCopy   = Test-Path -LiteralPath "$live-restore"
             isOld    = Test-Path -LiteralPath "$live-old"
             photo    = & $read "$live/data/images/photo.jpg"
             mail     = & $read "$live/var/outbox/mail.json"
@@ -182,6 +183,7 @@ function Start-Sleep { }
 function Unblock-File { }
 function Write-VolumeCache { }
 function Update-IconView { Set-Windows 'icon-view' 'refreshed' }
+function Get-BackupRoots { return @("$Root/usb") }
 function Get-FreeSpace { return $World.Free }
 function Test-ApacheService { return $true }
 function Install-ApacheService { }
@@ -259,7 +261,7 @@ function Invoke-Point([string]$Name, [object[]]$Arguments) {
     }
 }
 foreach ($name in 'Move-Folder', 'Set-State', 'Register-Repair', 'Unregister-Repair', 'Set-ApacheStart', 'Stop-Apache', 'Start-ApacheService',
-    'Set-Shipped', 'Remove-MadeFolder', 'New-MadeFolder', 'Expand-Zip', 'Copy-Folder', 'Copy-AddedFiles', 'Get-BoothProblem', 'Save-WebFile') {
+    'Clear-State', 'Set-Shipped', 'Remove-MadeFolder', 'New-MadeFolder', 'Expand-Zip', 'Copy-Folder', 'Copy-AddedFiles', 'Get-BoothProblem', 'Save-WebFile') {
     $World["real $name"] = (Get-Item "function:$name").ScriptBlock
     Set-Item "function:$name" ([scriptblock]::Create("Invoke-Point '$name' `$args; & `$World['real $name'] @args"))
 }
@@ -271,6 +273,7 @@ try {
     switch ($Action) {
         'update' { Update-Booth }
         'back' { Restore-PreviousVersion }
+        'restore' { Restore-Backup }
         'repair' { Resume-Update }
         'launchers' { Install-Launchers -KeepOwn }
         'install' {

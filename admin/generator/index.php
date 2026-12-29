@@ -11,6 +11,10 @@ use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Service\AssetService;
 
+if (isset($_POST['new-configuration'])) {
+    checkCsrfOrFail($_POST);
+}
+
 $configurationService = ConfigurationService::getInstance();
 
 $error = false;
@@ -619,6 +623,7 @@ for ($i = 0; $i < count($demoImages); $i++) {
             </div>
         </div>
         <form id="configuration_form" action="<?php echo $_SERVER['PHP_SELF']; ?>" method="POST" enctype="multipart/form-data" class="hidden">
+            <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>" />
             <input type="hidden" name="new-configuration" value="" />
         </form>
         <div class="qr-card w-full max-w-3xl mx-auto mt-4">

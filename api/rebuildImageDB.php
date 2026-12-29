@@ -6,6 +6,8 @@ use Photobooth\Service\DatabaseManagerService;
 
 header('Content-Type: application/json');
 
+checkCsrfOrFail($_GET);
+
 // The list of the shop, and that of the event while one runs
 $database = DatabaseManagerService::getInstance();
 $shop = DatabaseManagerService::forShop();

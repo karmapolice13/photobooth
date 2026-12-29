@@ -41,7 +41,7 @@ Each event shows how many strips and sheets it made, how often guests took a pho
 
 ## Copy the photos to a USB stick
 
-This works on a booth with Windows. It needs no internet and no other program. For Linux, see [USB Sync](usb-sync.md).
+This works on a booth with Windows. It needs no internet and no other program.
 
 1. Put the USB stick into the booth computer.
 2. Tap **Copy to USB** at the event.
@@ -80,4 +80,4 @@ The event and its counts stay. To delete the event too, tap **More**, then **Del
 | A damaged event still has photos | Repair it first. Then you can delete its photos. |
 | **The event was changed somewhere else** | Someone saved it in another window. Go back to the list and open it again. |
 
-The copy to a USB stick was not tested with a real stick on a Windows booth yet. Try it once before the first event.
+Try the copy with your own stick once before the first event.

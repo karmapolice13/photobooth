@@ -34,7 +34,7 @@ Help improve the Photobooth docs by following these steps.
 
 - Don't commit changes to the `faq/` directory directly; it's generated from the `docs/` source files during the build step. Your local build files are stored inside `site/` and not tracked by git.
 - Keep text concise and practical; prefer short paragraphs and bullet lists.
-- Use relative links to other docs pages (e.g. `faq/index.md`), and ensure new pages are added to `mkdocs_remote.yml`.
+- Use relative links to other docs pages (e.g. `faq/index.md`), and add new pages for the guide of the booth to `nav` and `exclude_docs` in `mkdocs_remote.yml`.
 - Place new images in `docs/assets/` and reference them with relative paths.
 - Stick to ASCII unless an existing page already uses extended characters.
 - Check for build warnings (missing nav entries, broken links) before opening a PR.

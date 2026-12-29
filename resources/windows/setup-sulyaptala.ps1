@@ -5,7 +5,7 @@
 .DESCRIPTION
     Double-click setup-sulyaptala.cmd to start this script.
     It follows steps 1.3 to 2.2 of docs/install/windows-kiosk-setup.md and can run again at any time.
-    Existing photos, settings, and private files are never replaced.
+    Existing photos, settings, and private files are only replaced by the task Restore, which keeps the old ones.
 
     Keep this file in plain ASCII and free of PowerShell 7 syntax. Windows PowerShell 5.1 runs it.
 
@@ -13,7 +13,8 @@
     Install   sets up everything (setup-sulyaptala.cmd).
     Update    looks for a new version and installs it (update-booth.cmd).
     Back      returns to the version before the last update (previous-booth.cmd).
-    Repair    ends an interrupted update. Windows starts it by itself.
+    Restore   brings back a backup from a USB drive (restore-booth.cmd).
+    Repair    ends an interrupted update or restore. Windows starts it by itself.
     Launchers renews the files in C:\photobooth. The updater starts it from the new version,
               so keep this name.
 
@@ -24,7 +25,7 @@
     Does not wait for a key at the end.
 #>
 param(
-    [ValidateSet('Install', 'Update', 'Back', 'Repair', 'Launchers')]
+    [ValidateSet('Install', 'Update', 'Back', 'Restore', 'Repair', 'Launchers')]
     [string]$Task = 'Install',
     [switch]$Force,
     [switch]$NoPause,
@@ -63,6 +64,8 @@ $NewDir = "$ApacheDir\htdocs-new"
 $PreviousDir = "$ApacheDir\htdocs-previous"
 # Holds the running version for the short time until the new one has passed its test
 $OldDir = "$ApacheDir\htdocs-old"
+# Holds a copy of a backup until it has replaced the folders of the booth
+$RestoreDir = "$ApacheDir\htdocs-restore"
 # Only folders with this file may be deleted.
 $FolderMark = 'made-by-booth-updater.txt'
 $FileList = 'booth-files.txt'
@@ -676,7 +679,7 @@ function Test-Booth {
 
 # They stay in one place, because the shortcuts keep the path and an update renames the folder of the booth.
 function Install-Icons([switch]$KeepOwn) {
-    foreach ($name in 'booth-kiosk.ico', 'booth-setup.ico', 'booth-update.ico', 'booth-backup.ico') {
+    foreach ($name in 'booth-kiosk.ico', 'booth-setup.ico', 'booth-update.ico', 'booth-backup.ico', 'booth-restore.ico') {
         $source = "$PSScriptRoot\icons\$name"
         $target = "$ToolsDir\icons\$name"
         if ($PSScriptRoot -eq $ToolsDir -and -not (Test-Path -LiteralPath $target)) {
@@ -769,7 +772,7 @@ function Update-IconView {
 # With -KeepOwn, files that only the owner changed stay, and deleted shortcuts do not come back.
 function Install-Launchers([switch]$KeepOwn) {
     New-Item -ItemType Directory -Force $ToolsDir | Out-Null
-    foreach ($name in 'start-booth.cmd', 'setup-booth.cmd', 'backup-booth.cmd', 'update-booth.cmd', 'previous-booth.cmd', 'setup-sulyaptala.cmd', 'setup-sulyaptala.ps1') {
+    foreach ($name in 'start-booth.cmd', 'setup-booth.cmd', 'backup-booth.cmd', 'restore-booth.cmd', 'update-booth.cmd', 'previous-booth.cmd', 'setup-sulyaptala.cmd', 'setup-sulyaptala.ps1') {
         $source = "$PSScriptRoot\$name"
         if (-not (Test-Path -LiteralPath $source)) {
             Stop-Setup "$name is missing next to this script. Copy the whole folder resources\windows again."
@@ -791,6 +794,7 @@ function Install-Launchers([switch]$KeepOwn) {
         @("$folder\Booth Setup.lnk", 'setup-booth.cmd', 'booth-setup.ico', 'folder: Booth Setup', 'Booth Setup'),
         @("$folder\Update Booth.lnk", 'update-booth.cmd', 'booth-update.ico', 'folder: Update Booth', 'Update booth'),
         @("$folder\Backup Booth.lnk", 'backup-booth.cmd', 'booth-backup.ico', 'folder: Backup Booth', ''),
+        @("$folder\Restore Booth.lnk", 'restore-booth.cmd', 'booth-restore.ico', 'folder: Restore Booth', ''),
         @("$Startup\Photo Booth.lnk", 'start-booth.cmd', 'booth-kiosk.ico', 'startup: Photo Booth', '')
     )
     $known = Get-Shipped
@@ -1082,18 +1086,23 @@ function New-MadeFolder([string]$Path) {
     [IO.File]::WriteAllText("$Path\$FolderMark", "update-booth.cmd made this folder and deletes it again. Do not keep own files here.`r`n")
 }
 
-# Stops unless the folder is one of the two that may be deleted, was made by the updater, and holds no photos.
+# Stops unless the folder is one of those that may be deleted, was made by the updater, and holds no photos.
+# The folder of a restore may hold some, because they are only copies of a backup.
 function Assert-Removable([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path)) {
         return
     }
     $full = [IO.Path]::GetFullPath($Path)
-    if ($full -ne [IO.Path]::GetFullPath($NewDir) -and $full -ne [IO.Path]::GetFullPath($PreviousDir)) {
+    $isRestore = $full -eq [IO.Path]::GetFullPath($RestoreDir)
+    if (-not $isRestore -and $full -ne [IO.Path]::GetFullPath($NewDir) -and $full -ne [IO.Path]::GetFullPath($PreviousDir)) {
         throw "The updater must not delete $full"
     }
     $isLink = ([IO.File]::GetAttributes($full) -band [IO.FileAttributes]::ReparsePoint) -ne 0
     if ($isLink -or -not (Test-Path -LiteralPath "$Path\$FolderMark")) {
         Stop-Setup "$Path was not made by this updater. Rename or move it, then try again. Nothing was changed."
+    }
+    if ($isRestore) {
+        return
     }
     foreach ($folder in $MovedFolders) {
         if ((Test-Path -LiteralPath "$Path\$folder") -and (Get-ChildItem -LiteralPath "$Path\$folder" -Recurse -Force -File | Select-Object -First 1)) {
@@ -1264,6 +1273,7 @@ function Unregister-Repair {
 # ---------------------------------------------------------------- Switching between two versions
 
 # "swap" until the new version has passed its test, then "done". The folder of the new version follows.
+# "restore" and "restored" are the same for a backup. The folder with the files from before follows.
 function Set-State([string]$State, [string]$Source) {
     New-Item -ItemType Directory -Force $UpdateDir | Out-Null
     $bytes = [Text.Encoding]::ASCII.GetBytes("$State $(Split-Path $Source -Leaf)")
@@ -1404,6 +1414,10 @@ function Resume-Update {
         Unregister-Repair
         return
     }
+    if ($state -match '^(restored?) (.+)$') {
+        Resume-Restore $Matches[1] $Matches[2]
+        return
+    }
     Write-Step 'Finishing an interrupted update'
     if ($state -like 'done *') {
         Complete-Switch
@@ -1518,6 +1532,216 @@ function Update-Launchers {
     if ($result.ExitCode -ne 0) {
         Write-Note 'The booth is updated, but some files in C:\photobooth are still old. Start "Update Booth" again.'
     }
+}
+
+# ---------------------------------------------------------------- Bringing a backup back
+
+function Get-BackupRoots {
+    $drives = [IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -in 'Removable', 'Fixed' -and $_.IsReady }
+
+    return @($drives | ForEach-Object { $_.RootDirectory.FullName })
+}
+
+# Returns nothing if the folder is not a backup of the booth.
+function Read-Backup([string]$Path) {
+    if (-not (Test-Path -LiteralPath "$Path\config\my.config.inc.php")) {
+        return
+    }
+    $version = ''
+    # Backup Booth writes this file last, so a backup without it was interrupted, or comes from 1.5.0 or older.
+    $isComplete = Test-Path -LiteralPath "$Path\booth-version.json"
+    if ($isComplete) { $version = Get-PackageVersion ([IO.File]::ReadAllText("$Path\booth-version.json")) }
+
+    return [pscustomobject]@{
+        Path       = $Path
+        Name       = Split-Path $Path -Leaf
+        Version    = $version
+        IsComplete = $isComplete
+        HasPhotos  = Test-Path -LiteralPath "$Path\data"
+    }
+}
+
+# Newest first. Looks at the folders of each drive and one level below them.
+function Find-Backups([string[]]$Roots) {
+    $found = foreach ($root in $Roots) {
+        $folders = @(Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue)
+        foreach ($folder in $folders) {
+            if ($folder.Name -like 'booth-backup-*') {
+                $folder
+            } else {
+                Get-ChildItem -LiteralPath $folder.FullName -Directory -Filter 'booth-backup-*' -ErrorAction SilentlyContinue
+            }
+        }
+    }
+    foreach ($folder in @($found | Sort-Object Name -Descending)) { Read-Backup $folder.FullName }
+}
+
+# Asks until the answer is clear. Returns nothing if the owner stops.
+function Select-Backup {
+    $backups = @(Find-Backups (Get-BackupRoots) | Select-Object -First 9)
+    while ($true) {
+        if ($backups) {
+            Write-Host "`n   Backups on this PC and its USB drives, newest first:`n"
+            $number = 0
+            foreach ($backup in $backups) {
+                $number++
+                $hint = ''
+                if (-not $backup.HasPhotos) { $hint = '  (without photos)' }
+                Write-Host "   $number  $($backup.Path)$hint"
+            }
+            $question = 'Which one? Enter its number, or N to stop'
+        } else {
+            Write-Note 'No backup was found. Plug in the USB drive and press Enter to look again.'
+            $question = 'Or enter the folder of the backup, for example E:\booth-backup-2026-12-29_180000, or N to stop'
+        }
+        $answer = "$(Read-Host "`n$question")".Trim().Trim('"')
+        if ($answer -match '^(n|no)$') { return }
+        if ($answer -match '^[1-9]$' -and [int]$answer -le $backups.Count) { return $backups[[int]$answer - 1] }
+        if (-not $answer) {
+            $backups = @(Find-Backups (Get-BackupRoots) | Select-Object -First 9)
+        } elseif ($answer -notmatch '^\d+$') {
+            $backup = Read-Backup $answer.TrimEnd('\')
+            if ($backup) { return $backup }
+            Write-Note 'This folder is not a backup of the booth. It must have the folder config inside.'
+        }
+    }
+}
+
+# Returns the folders to bring back, or nothing.
+function Select-Folders($Backup) {
+    $settings = 'config', 'private'
+    if ($Backup.HasPhotos) {
+        Write-Host "`n   1  Everything: settings, designs, events, photos, and counts"
+        Write-Host '   2  Only settings, designs, and events, for example for a second booth'
+        while ($true) {
+            $answer = "$(Read-Host "`nWhat should come back? Enter 1 or 2, or N to stop")".Trim()
+            if ($answer -match '^(n|no)$') { return }
+            if ($answer -eq '1') { $settings += 'data'; break }
+            if ($answer -eq '2') { break }
+        }
+    }
+
+    return $settings | Where-Object { Test-Path -LiteralPath "$($Backup.Path)\$_" }
+}
+
+function Assert-Copied([string]$Source, [string]$Target) {
+    foreach ($name in Get-RelativeNames $Source) {
+        $file = New-Object IO.FileInfo "$Target\$name"
+        if (-not $file.Exists -or $file.Length -ne (New-Object IO.FileInfo "$Source\$name").Length) {
+            Stop-Setup "The file $name could not be copied from the backup. Nothing was changed. Check the USB drive, then try again."
+        }
+    }
+}
+
+# Puts the folders from before back. It looks at the folders, so it can start again after it was interrupted itself.
+function Undo-Restore([string]$OldName) {
+    $old = "$ToolsDir\backup\$OldName"
+    Stop-Apache
+    foreach ($folder in $OwnFolders) {
+        if (-not (Test-Path -LiteralPath "$old\$folder")) {
+            continue
+        }
+        if (Test-Path -LiteralPath "$BoothDir\$folder") { Move-Folder "$BoothDir\$folder" "$RestoreDir\$folder" }
+        Move-Folder "$old\$folder" "$BoothDir\$folder"
+    }
+    Start-ApacheService
+    Complete-Restore
+}
+
+# The folder that is deleted here only holds copies of the backup.
+function Complete-Restore {
+    Set-ApacheStart 'Automatic'
+    Clear-State
+    try {
+        Remove-MadeFolder $RestoreDir
+    } catch {
+        Write-Note "$RestoreDir could not be deleted. The next restore tries it again."
+    }
+}
+
+# Ends a restore that was interrupted by a power cut or a closed window.
+function Resume-Restore([string]$State, [string]$OldName) {
+    Write-Step 'Finishing an interrupted restore'
+    if ($State -eq 'restored') {
+        Start-ApacheService
+        Complete-Restore
+        Write-Done 'The backup was already back. The last step is now finished.'
+        return
+    }
+    Undo-Restore $OldName
+    Write-Done 'Your settings and photos are as they were before. You can start the restore again.'
+}
+
+# Replaces folders of the booth with those in $RestoreDir. The booth is closed only during this step.
+function Switch-Folders([string[]]$Folders) {
+    Write-Step 'Bringing the backup back. Do not switch off the PC'
+    $oldName = Split-Path $BackupDir -Leaf
+    try { Write-VolumeCache -DriveLetter C } catch { Write-Verbose "The disk cache was not written: $_" }
+    try {
+        New-Item -ItemType Directory -Force $BackupDir | Out-Null
+        foreach ($folder in $Folders) { New-Item -ItemType Directory -Force "$BoothDir\$folder" | Out-Null }
+        Set-State 'restore' $BackupDir
+        Register-Repair
+        # After a power cut, Apache must wait until the repair is finished.
+        Set-ApacheStart 'Manual'
+        Stop-Apache
+        foreach ($folder in $Folders) {
+            Move-Folder "$BoothDir\$folder" "$BackupDir\$folder"
+            Move-Folder "$RestoreDir\$folder" "$BoothDir\$folder"
+        }
+        $problem = Get-ProgramProblem $BoothDir
+        if (-not $problem) {
+            Start-ApacheService
+            $problem = Get-BoothProblem
+        }
+        if ($problem) {
+            Stop-Setup $problem
+        }
+        Set-State 'restored' $BackupDir
+    } catch {
+        $reason = $_.Exception.Message
+        Write-Note 'The booth does not work with this backup. Everything goes back to how it was...'
+        try {
+            Undo-Restore $oldName
+            $problem = Get-BoothProblem
+        } catch {
+            Stop-Setup "$reason`n`nYour files could not be put back yet: $($_.Exception.Message)`nWait two minutes, or restart the PC. The booth then repairs itself."
+        }
+        if ($problem) {
+            Stop-Setup "$reason`n`nYour files are back, but the booth does not answer: $problem"
+        }
+        Stop-Setup "$reason`n`nYour settings and photos are as they were before, and the booth works."
+    }
+    try {
+        Complete-Restore
+    } catch {
+        Write-Note "The backup is back, but cleaning up is not finished: $($_.Exception.Message)`n         It is tried again by itself."
+    }
+}
+
+# Copies the backup next to the booth first, so a slow or broken USB drive cannot leave half of it.
+function Install-Backup($Backup, [string[]]$Folders) {
+    Write-Step 'Copying the backup from the drive'
+    Assert-CanSwitch
+    Remove-MadeFolder $RestoreDir
+    $size = 0
+    foreach ($folder in $Folders) { $size += Get-FolderSize "$($Backup.Path)\$folder" }
+    if ($size + 2GB -gt (Get-FreeSpace)) {
+        Stop-Setup ("Drive C: has too little space. The backup needs {0:N1} GB. Make space and try again. Nothing was changed." -f (($size + 2GB) / 1GB))
+    }
+    Write-Host ("   {0:N0} MB. This can take some minutes..." -f ($size / 1MB))
+    New-MadeFolder $RestoreDir
+    foreach ($folder in $Folders) {
+        Copy-Folder "$($Backup.Path)\$folder" "$RestoreDir\$folder"
+        Assert-Copied "$($Backup.Path)\$folder" "$RestoreDir\$folder"
+    }
+    # Keeps the passwords in this folder private, even if the backup lost the file.
+    if (Test-Path -LiteralPath "$BoothDir\config\.htaccess") {
+        Copy-Item -LiteralPath "$BoothDir\config\.htaccess" "$RestoreDir\config\.htaccess" -Force
+    }
+    Write-Done 'All files were copied'
+    Wait-BoothClosed
+    Switch-Folders $Folders
 }
 
 # ---------------------------------------------------------------- Tasks
@@ -1676,6 +1900,54 @@ function Restore-PreviousVersion {
     Write-Host 'Do the same again to return to the newer version.'
 }
 
+function Restore-Backup {
+    Resume-Update
+    Write-Step 'Bringing back a backup'
+    if (-not (Test-Path -LiteralPath "$BoothDir\index.php") -or -not (Test-ApacheService)) {
+        Stop-Setup 'The booth is not installed yet. Double-click setup-sulyaptala.cmd first, then start this again.'
+    }
+    $folders = $null
+    $backup = Select-Backup
+    if ($backup) {
+        $installed = Get-InstalledVersion
+        if ($installed -and (Compare-BoothVersion $backup.Version $installed) -eq 1) {
+            Stop-Setup "This backup is from version $($backup.Version), but this booth has $installed. Double-click Update Booth first, then start this again. Nothing was changed."
+        }
+        if (-not $backup.IsComplete) {
+            Write-Note 'This backup does not say if it is complete. That is normal if Backup Booth of version 1.5.0 or older made it.'
+        }
+        $folders = @(Select-Folders $backup)
+    }
+    if (-not $folders) {
+        Write-Host "`nNothing was changed. You can close this window." -ForegroundColor Green
+        return
+    }
+
+    $hasPhotos = $folders -contains 'data'
+    $what = 'The settings, designs, and events'
+    if ($hasPhotos) { $what = 'The settings, designs, events, photos, and counts' }
+    Write-Host "`n   $what of this PC are replaced by those of:`n   $($backup.Path)`n`n   The ones from this PC are kept in:`n   $BackupDir"
+    $waiting = @(Get-ChildItem -LiteralPath "$BoothDir\var\outbox" -Filter '*.json' -File -Recurse -ErrorAction SilentlyContinue).Count
+    if ($hasPhotos -and $waiting) {
+        Write-Note "$waiting strips or mails of this PC are not uploaded yet, and their photos would be missing. Better let the booth finish them first."
+    }
+    if (-not (Confirm-Choice 'Bring this backup back?')) {
+        Write-Host "`nNothing was changed. You can close this window." -ForegroundColor Green
+        return
+    }
+
+    Wait-BoothClosed
+    Install-Backup $backup $folders
+    Write-Host "`nThe backup is back. Open Photo Booth and take a test strip." -ForegroundColor Green
+    Write-Host 'On another PC than before, also do this in Booth Setup:'
+    Write-Host '  - Choose the camera, and print one strip with the dialog.'
+    Write-Host '  - If you use QR Download: enter the keys again. They are never in a backup.'
+    Write-Host '  - If you use Photo Cleanup: turn it on again.'
+    if ($hasPhotos) {
+        Write-Host "The photos from before are in $BackupDir. Delete this folder when you do not need them any more."
+    }
+}
+
 function Restart-AsAdministrator {
     Write-Host 'Windows now asks for permission to make changes. Click Yes.'
     $arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Task {1} -Downloads "{2}" -Desktop "{3}" -Startup "{4}"' -f $PSCommandPath, $Task, $Downloads, $Desktop, $Startup
@@ -1746,6 +2018,7 @@ try {
     switch ($Task) {
         'Update' { Update-Booth }
         'Back' { Restore-PreviousVersion }
+        'Restore' { Restore-Backup }
         'Repair' { Resume-Update }
         'Launchers' { Install-Launchers -KeepOwn }
         default { Install-All }

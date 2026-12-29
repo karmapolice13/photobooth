@@ -9,7 +9,7 @@ const read = (name) => fs.readFileSync(path.join(folder, name), 'latin1');
 const scripts = fs.readdirSync(folder).filter((name) => /\.(cmd|ps1)$/.test(name));
 
 test('Windows scripts use ASCII and Windows line endings', () => {
-    assert.equal(scripts.length, 7);
+    assert.equal(scripts.length, 8);
     for (const name of scripts) {
         const text = read(name);
         // Windows PowerShell 5.1 and cmd.exe misread other characters.
@@ -23,7 +23,7 @@ test('Every shortcut has an icon in all sizes', () => {
     const names = [...new Set(setup.match(/booth-\w+\.ico/g))].sort();
     const folderNames = fs.readdirSync(path.join(folder, 'icons'));
     assert.deepEqual(names, folderNames.filter((name) => name.endsWith('.ico')).sort());
-    assert.equal(names.length, 4);
+    assert.equal(names.length, 5);
     for (const name of names) {
         assert.ok(fs.existsSync(path.join(folder, 'icons/source', name.replace('.ico', '.svg'))), name);
         const data = fs.readFileSync(path.join(folder, 'icons', name));
@@ -53,10 +53,19 @@ test('Every label in the .cmd files exists', () => {
     }
 });
 
+test('A backup says that it is complete only at the end', () => {
+    const lines = read('backup-booth.cmd').split('\r\n');
+    const mark = lines.findIndex((line) => line.includes('%FOLDER%\\booth-version.json'));
+    assert.ok(mark > lines.findLastIndex((line) => line.includes('robocopy')));
+    assert.equal(lines[mark + 1], 'if errorlevel 1 goto failed');
+    assert.ok(read('setup-sulyaptala.ps1').includes('"$Path\\booth-version.json"'));
+});
+
 test('Windows reads a launcher completely before an update can replace it', () => {
     for (const [name, task] of [
         ['update-booth.cmd', 'Update'],
-        ['previous-booth.cmd', 'Back']
+        ['previous-booth.cmd', 'Back'],
+        ['restore-booth.cmd', 'Restore']
     ]) {
         const lines = read(name).trimEnd().split('\r\n');
         // One block in brackets, with nothing after it
