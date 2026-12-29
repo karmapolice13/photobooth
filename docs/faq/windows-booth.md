@@ -65,7 +65,7 @@ The HiTi P525L prints at 300 DPI on 4x6 inch paper and can cut a sheet into two 
 
 ### Strip layouts
 
-For your own artwork, use **Strip Designs** in the admin panel. It replaces the layouts below as soon as one design is on for today. See [Strip designs](custom-collage.md#strip-designs).
+For your own artwork, use **Strip Designs** in the admin panel. It replaces the layouts below as soon as one design is on for today. See [Strip designs](strip-designs.md).
 
 Copy one of these files from `template/collage/community/` to `private/collage/layouts/landscape/`, then choose the layout in the admin panel:
 
@@ -131,7 +131,7 @@ The browser does not report an empty or switched off printer. The booth counts t
 
 Keep text, logos, and faces inside the **Safe zone**, the dashed frame in the editor. A sticker in front of a photo area stays in front of the photo, if at least three photo areas have the same size. The page says so if it was lost.
 
-If no photo areas are found, the page says why. Your picture is never changed: under **Template**, **Back to the original** brings it back. More is under [Strip designs](custom-collage.md#strip-designs).
+If no photo areas are found, the page says why. Your picture is never changed: under **Template**, **Back to the original** brings it back. More is under [Strip designs](strip-designs.md).
 
 ## Paper counter
 
@@ -420,7 +420,7 @@ Run it on the real booth with the internet unplugged.
 
 ### Update
 
-- [ ] The desktop has the folder **Sulyap Talâ Booth** with four shortcuts and four different icons. The old shortcuts on the desktop are gone, and your own are still there.
+- [ ] The desktop has the folder **Sulyap Talâ Booth** with five shortcuts and five different icons. The old shortcuts on the desktop are gone, and your own are still there.
 - [ ] **Photo Booth** still starts with Windows
 - [ ] **Update Booth** installs a new version. Photos, settings, PIN, and the camera choice are still there.
 - [ ] `previous-booth.cmd` goes back, and a second run returns to the newer version

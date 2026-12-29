@@ -41,7 +41,7 @@ Each event shows how many strips and sheets it made, how often guests took a pho
 
 ## Copy the photos to a USB stick
 
-This works on a booth with Windows. It needs no internet and no other program. For Linux, see [USB Sync](usb-sync.md).
+This works on a booth with Windows. It needs no internet and no other program.
 
 1. Put the USB stick into the booth computer.
 2. Tap **Copy to USB** at the event.

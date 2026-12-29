@@ -1,7 +1,72 @@
+/* Colors of Sulyap Tala, see docs/customizing/branding.md */
 .wy-table-responsive table td, .wy-table-responsive table th {
   white-space: unset;
 }
 
 .wy-nav-content {
   max-width: 1000px;
+  background: #fff;
+}
+
+.wy-body-for-nav, .wy-nav-content-wrap {
+  background: #efe8d3;
+}
+
+.wy-nav-side, .wy-side-scroll {
+  background: #faf6ec;
+}
+
+.wy-side-nav-search, .wy-nav-top {
+  background: #fff;
+  color: #4c371c;
+}
+
+.wy-nav-top a, .wy-nav-top i, .wy-side-nav-search > a, .wy-side-nav-search > a:hover {
+  color: #4c371c;
+}
+
+.wy-side-nav-search input[type="text"] {
+  border-color: #4c371c;
+  box-shadow: none;
+}
+
+.wy-side-nav-search > a img.logo, .wy-side-nav-search .wy-dropdown > a img.logo {
+  max-width: 180px;
+  background: none;
+}
+
+.wy-menu-vertical header, .wy-menu-vertical p.caption {
+  color: #4c371c;
+}
+
+.wy-menu-vertical a, .wy-menu-vertical li.current > a, .wy-menu-vertical li.on a {
+  color: #3c4c03;
+}
+
+.wy-menu-vertical li.current, .wy-menu-vertical li.toctree-l2.current > a, .wy-menu-vertical li.toctree-l2.current li.toctree-l3 > a {
+  background: #f5eedd;
+}
+
+.wy-menu-vertical a:hover, .wy-menu-vertical li.current a:hover {
+  background: #efe8d3;
+  color: #3c4c03;
+}
+
+.rst-content a, .rst-content a:visited {
+  color: #3c4c03;
+  text-decoration: underline;
+}
+
+.rst-content .btn, .rst-content .btn:visited {
+  background: #faf6ec !important;
+  color: #4c371c !important;
+  text-decoration: none;
+}
+
+.rst-content h1, .rst-content h2, .rst-content h3, .rst-content h4 {
+  color: #4c371c;
+}
+
+.rst-versions, .rst-versions .rst-current-version {
+  background: #4c371c;
 }

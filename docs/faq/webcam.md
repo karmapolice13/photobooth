@@ -20,7 +20,7 @@ For a DSLR used as a webcam, see [Windows booth](windows-booth.md).
 
 ## Choosing a camera
 
-Open `/test/preview.php` in the browser of the booth, start the preview once, and pick the camera. The choice is stored in that browser. If the chosen camera is missing, Photobooth uses another one until the next shot after it is back.
+Open `/test/preview.php` in the browser of the booth, start the preview once, and pick the camera. The choice is stored in that browser. If the chosen camera is missing, the booth uses another one until the next shot after it is back.
 
 ## Allowing the camera permanently on Windows
 
