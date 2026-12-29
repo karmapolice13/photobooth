@@ -23,6 +23,8 @@ After any feature wave (especially UI screens, strip templates, or admin customi
 2. **Config and manifest parity:** every setting and field (for example `sheetMode`, `renderLayer`, slot mappings, countdown timings, print limits) is read, validated, defaulted, and documented consistently.
 3. **Docs and launchers:** `README.md`, `docs/workflow.md`, `docs/faq/`, and the help texts of the Windows launchers and the admin panel reflect current paths and behavior.
 
+4. **System calls:** every new endpoint, action, error reason, field, file, and launcher is in `docs/syscall.md` with true values. Section 7 of that page has the list for each kind.
+
 ## Output
 
 Group findings by **owning agent**, **file**, **current text or key**, and **required update**. Put the ones that mislead guests or staff first.

@@ -4,6 +4,8 @@ Shared facts for the `queue-resilience`, `camera-recovery`, `ui-theme-screens`, 
 
 [Booth workflow](../../docs/workflow.md) defines how the booth behaves in every step. Read it before each task, keep your change in line with it, and list every deviation in your handoff. Only the main session changes that page, after the owner agrees.
 
+[System calls](../../docs/syscall.md) lists every endpoint, camera call, error reason, file, and Windows script. Look there before you add one, and add yours in the same change. `tests/Unit/SyscallReferenceTest.php` compares the list with the code.
+
 ## What this repository is
 
 - A PHP 8.4 server app with a jQuery frontend. GitHub Pages can host the docs only, never the booth.

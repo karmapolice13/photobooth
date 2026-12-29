@@ -9,7 +9,7 @@ How the **Sulyap Talâ** booth works from the first tap to the printed strip. Th
 - Change this page first, in the same pull request, when the owner wants another behavior.
 - Each part is marked **Built**, **Next**, or **Phase 2**. Only **Built** describes the code today.
 
-Settings are written as in the config, for example `collage.cntdwn_time`. The [roadmap](roadmap-phases.md) has the order of work, and [Windows booth](faq/windows-booth.md) the devices and the test plan.
+Settings are written as in the config, for example `collage.cntdwn_time`. The [roadmap](roadmap-phases.md) has the order of work, and [Windows booth](faq/windows-booth.md) the devices and the test plan. The calls, fields, and errors behind each step are in [System calls](syscall.md).
 
 ## Where the booth is used
 
