@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../resources/css/framework.css" />
+    <title>Thank you page after a print check</title>
+    <div class="stage" data-stage="start"></div>
+    <div class="stage" data-stage="loader">
+        <div class="stage-message"></div>
+        <div class="buttonbar"></div>
+    </div>
+    <div class="stage" data-stage="result">
+        <button type="button" data-command="printbtn">Print</button>
+        <p class="print-limit" hidden>limit</p>
+        <button type="button" class="deletebtn" data-command="deletebtn">Delete</button>
+        <button type="button" class="homebtn">Done</button>
+        <button type="button" class="newcollage">Retake</button>
+    </div>
+    <div class="stage stage--designs stage--ready stage--thanks" data-stage="thanks">
+        <div class="stage-inner ready thanks is-without-camera">
+            <div class="ready__content">
+                <svg class="ready__props" viewBox="0 0 440 150"></svg>
+                <h2 class="ready__title" id="thanksTitle" tabindex="-1">Thank you!</h2>
+                <p class="ready__text" id="thanksText">Thank you for choosing our photobooth.</p>
+                <div class="ready__actions">
+                    <div class="ready__buttons">
+                        <button type="button" class="button button--primary" id="btnThanksDone">Done</button>
+                        <button type="button" class="button button--secondary" id="btnThanksBack">Back</button>
+                    </div>
+                </div>
+                <p class="thanks__timer">Back in <span class="thanks__seconds"></span></p>
+            </div>
+        </div>
+    </div>
+    <div id="filternav" class="sidenav">
+        <button type="button" class="sidenav-list-item" data-filter="sepia">Sepia</button>
+    </div>
+    <div id="gallery"></div>
+    <div id="galimages"></div>
+    <canvas id="video--sensor"></canvas>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script>
+        const config = {
+            preview: { mode: 'none' },
+            commands: {},
+            picture: { time_to_live: 0, retry_on_error: 0, retry_timeout: 0, cntdwn_time: 0 },
+            collage: { key: 32, cntdwn_time: 3, first_cntdwn_time: 8, limit: 4, layout: '1x4-02' },
+            video: {},
+            custom: {},
+            ui: { notification_timeout: 0.05 },
+            screensaver: {},
+            filters: { defaults: 'plain', enabled: true },
+            get_request: {},
+            icons: {},
+            print: { auto: false, auto_delay: 50, time: 100, max_multi: 1, limit: 0, session_limit: 0, thanks_seconds: 15 },
+            delete: { no_request: true },
+            qr: {},
+            gallery: {},
+            remotebuzzer: {},
+            reload: {},
+            sound: {},
+            dev: { loglevel: 0 }
+        };
+        const environment = {
+            publicFolders: { api: 'api', images: '../../resources/img/demo', tmp: '../../resources/img/demo' }
+        };
+        const csrf = { key: 'csrf', token: 'token' };
+        const photoboothPreview = { startVideo() {}, stopVideo() {}, stopPreview() {}, initializeMedia() {}, pausePreview() {} };
+        const rotaryController = { focusSet() {} };
+        const remoteBuzzerClient = { inProgress() {}, collageWaitForNext() {}, collageWaitForProcessing() {} };
+        function initRemoteBuzzerFromDOM() {}
+        function initPhotoSwipeFromDOM() {}
+
+        // Prints answer with the next answer, or work.
+        const prints = [];
+        const answers = [];
+        const actions = [];
+        let usage = { remaining: 3, reason: 'session_limit', locked: false };
+        let isDeleted = false;
+        $.ajax = (request) => {
+            const answer = $.Deferred();
+            const url = request.url.split('/').pop();
+            const finish = (data) =>
+                setTimeout(() => {
+                    request.success?.(data);
+                    answer.resolve(data);
+                }, 5);
+            if (url === 'print.php') {
+                prints.push(request.data);
+                const next = answers.shift() ?? { status: 'ok', count: 1, ...usage };
+                if (next === 'lost') {
+                    setTimeout(() => answer.reject({ status: 0, statusText: 'error' }), 5);
+                } else {
+                    finish(next);
+                }
+            } else if (url === 'printDB.php') {
+                actions.push(request.data.action + (request.data.id ? ' ' + request.data.id : ''));
+                finish(usage);
+            } else if (url === 'deletePhoto.php') {
+                isDeleted = true;
+                finish({ success: true, file: request.data.file });
+            } else if (url === 'applyEffects.php') {
+                finish({ file: request.data.file, images: [request.data.file] });
+            }
+
+            return answer.promise();
+        };
+    </script>
+    <script src="../../assets/js/tools.js"></script>
+    <script>
+        photoboothTools.initialize = async () => {};
+        photoboothTools.getTranslation = (key) => key;
+    </script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message + ' ' + JSON.stringify({ prints, actions, usage }));
+                }
+            };
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const until = async (condition, message) => {
+                for (let i = 0; i < 100 && !condition(); i++) {
+                    await wait(20);
+                }
+                check(condition(), message);
+            };
+            const click = (selector) => document.querySelector(selector).click();
+            const stage = document.querySelector('[data-stage="result"]');
+            const printButton = document.querySelector('[data-command="printbtn"]');
+            const overlay = () => photoboothTools.overlay.element?.textContent ?? '';
+            const strip = 'seal-station-norddeich-01.jpg';
+            const idle = () => until(() => !photoboothTools.isPrinting, 'Printing should end');
+
+            const seconds = [];
+            const visited = [];
+            const start = photoBooth.countdown.start;
+            photoBooth.countdown.start = async (time) => {
+                seconds.push(time);
+                return true;
+            };
+            photoBooth.cheese.start = async () => {};
+            photoBooth.callTakePicApi = (data) => (photoBooth.sent = data);
+            photoboothTools.navigate = (url, options) => visited.push(options?.endPrintSession ?? false);
+
+            const shoot = async () => {
+                const before = seconds.length;
+                photoBooth.takingPic = false;
+                photoBooth.thrill('collage');
+                await until(() => seconds.length > before && photoBooth.sent, 'The shot should be taken');
+                photoBooth.sent = null;
+            };
+            // A finished strip, as after the last shot
+            const finishStrip = async () => {
+                await shoot();
+                photoBooth.photoStyle = 'collage';
+                photoBooth.processPic({ file: strip });
+                await until(() => stage.classList.contains('stage--active'), 'The strip should be shown');
+            };
+
+            const thanks = photoBooth.thanksPage;
+            const page = document.querySelector('[data-stage="thanks"]');
+            const isShown = () => page.classList.contains('stage--active');
+            const settle = () => (thanks.shownAt -= 1000);
+            const pass = (seconds) => {
+                thanks.lastTick -= seconds * 1000;
+                thanks.tick();
+            };
+            const print = async () => {
+                const before = prints.length;
+                printButton.click();
+                await until(() => prints.length > before, 'The strip should be printed');
+                await idle();
+            };
+            // As after loading the page
+            const next = async () => {
+                thanks.stop();
+                thanks.isOpen = false;
+                page.classList.remove('stage--active');
+                stage.inert = false;
+                photoboothTools.isNavigating = false;
+                visited.length = 0;
+                await finishStrip();
+            };
+
+            try {
+                photoboothTools.navigate = (url, options) => {
+                    photoboothTools.isNavigating = true;
+                    visited.push(options?.endPrintSession ?? false);
+                };
+
+                // After the print, not before it
+                await finishStrip();
+                check(!isShown(), 'The strip comes first');
+                await print();
+                check(isShown() && stage.inert, 'The page comes after the print');
+                check(document.activeElement.id === 'thanksTitle', 'The title has the focus');
+                const box = page.getBoundingClientRect();
+                check(box.top === 0 && box.height === innerHeight, 'It covers the screen');
+                check(document.querySelector('.thanks__seconds').textContent === '15', 'It shows its seconds');
+
+                // A double tap, then back to the strip and out
+                document.getElementById('btnThanksDone').click();
+                check(visited.length === 0, 'The second tap of a double tap does nothing');
+                settle();
+                document.getElementById('btnThanksBack').click();
+                check(!isShown() && !stage.inert && stage.classList.contains('stage--active'), 'Back to the strip');
+                click('.homebtn');
+                check(visited.join() === 'true' && !isShown(), 'It is not shown twice for one print');
+
+                // Every new print thanks again
+                await next();
+                await print();
+                settle();
+                document.getElementById('btnThanksDone').click();
+                check(visited.join() === 'true', 'Done ends the session: ' + visited);
+
+                // Without a tap
+                await next();
+                await print();
+                pass(14);
+                check(visited.length === 0, 'Not before the time is over');
+                page.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+                pass(14);
+                check(visited.length === 0, 'A tap starts the time again');
+                pass(2);
+                check(visited.join() === 'true', 'The start page comes back');
+
+                // A key or a buzzer for the next strip
+                await next();
+                await print();
+                settle();
+                const before = seconds.length;
+                photoBooth.thrill('collage');
+                await wait(50);
+                check(visited.join() === 'true' && seconds.length === before, 'A buzzer takes no photo here');
+
+                // Prints that failed
+                await next();
+                for (const answer of [{ status: 'error', error: 'no' }, 'lost']) {
+                    answers.push(answer);
+                    await print();
+                    check(!isShown(), 'No thanks without a print');
+                }
+                click('.homebtn');
+                check(visited.join() === 'true' && !isShown(), 'Done leaves at once without a print');
+
+                // Automatic print: guests keep their strip until they are done.
+                config.print.auto = true;
+                await next();
+                const count = prints.length;
+                await until(() => prints.length > count, 'The strip should be printed by itself');
+                await idle();
+                check(!isShown(), 'The strip stays after an automatic print');
+                click('.homebtn');
+                check(isShown() && visited.length === 0, 'The page comes with Done');
+                config.print.auto = false;
+
+                // The download code comes along and keeps the page longer.
+                await next();
+                const image = new Image();
+                image.src = '../../resources/img/demo/' + strip;
+                await image.decode();
+                const element = document.createElement('section');
+                element.className = 'download-code';
+                element.append(image);
+                let stopped = 0;
+                photoBooth.onlineDownload.active = {
+                    stop() {},
+                    layout() {},
+                    createCopy: () => ({ element, image, stop: () => stopped++ })
+                };
+                await print();
+                check(page.contains(element) && document.querySelector('.thanks__seconds').textContent === '30', 'The code is on the page');
+                settle();
+                document.getElementById('btnThanksBack').click();
+                check(!page.contains(element) && stopped === 1, 'The code goes with the page');
+
+                // A long message gets smaller.
+                document.getElementById('thanksText').textContent = 'Thank you very much for coming. '.repeat(40);
+                await next();
+                await print();
+                const content = page.querySelector('.ready__content');
+                check(content.offsetHeight <= innerHeight, 'A long message fits');
+                check(parseFloat(page.style.getPropertyValue('--ready-scale')) < 1, 'It is smaller');
+                result.textContent = 'PASS: Guests are thanked once for each print';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+            }
+        });
+    </script>
+</html>

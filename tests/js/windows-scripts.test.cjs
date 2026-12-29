@@ -9,7 +9,7 @@ const read = (name) => fs.readFileSync(path.join(folder, name), 'latin1');
 const scripts = fs.readdirSync(folder).filter((name) => /\.(cmd|ps1)$/.test(name));
 
 test('Windows scripts use ASCII and Windows line endings', () => {
-    assert.equal(scripts.length, 8);
+    assert.equal(scripts.length, 10);
     for (const name of scripts) {
         const text = read(name);
         // Windows PowerShell 5.1 and cmd.exe misread other characters.
@@ -23,7 +23,7 @@ test('Every shortcut has an icon in all sizes', () => {
     const names = [...new Set(setup.match(/booth-\w+\.ico/g))].sort();
     const folderNames = fs.readdirSync(path.join(folder, 'icons'));
     assert.deepEqual(names, folderNames.filter((name) => name.endsWith('.ico')).sort());
-    assert.equal(names.length, 5);
+    assert.equal(names.length, 6);
     for (const name of names) {
         assert.ok(fs.existsSync(path.join(folder, 'icons/source', name.replace('.ico', '.svg'))), name);
         const data = fs.readFileSync(path.join(folder, 'icons', name));

@@ -165,6 +165,7 @@ return [
         'printer' => ['print_method', 'print_format', 'printer', 'printer_strips', 'button_show_cups'],
         'alignment' => ['print_alignment', 'print_offset_x', 'print_offset_y', 'print_bleed_scale', 'print_edge_fill', 'print_page_size'],
         'when' => ['print_from_result', 'print_from_gallery', 'print_auto', 'print_auto_delay', 'print_time', 'print_key'],
+        'thanks' => ['print_thanks_page', 'print_thanks_seconds', 'print_thanks_title', 'print_thanks_text'],
         'limits' => ['max_multiple_prints', 'print_session_limit', 'print_limit'],
         'count' => ['print_count', 'print_reset_count', 'daily_summary'],
         'lock' => ['print_reset_lock', 'button_show_printUnlock', 'print_unlock_notice', 'print_locking_msg', 'print_limit_msg'],

@@ -9,7 +9,7 @@ How the **Sulyap Talâ** booth works from the first tap to the printed strip. Th
 - Change this page first, in the same pull request, when the owner wants another behavior.
 - Each part is marked **Built**, **Next**, or **Phase 2**. Only **Built** describes the code today.
 
-Settings are written as in the config, for example `collage.cntdwn_time`. The [roadmap](roadmap-phases.md) has the order of work, and [Windows booth](faq/windows-booth.md) the devices and the test plan.
+Settings are written as in the config, for example `collage.cntdwn_time`. The [roadmap](roadmap-phases.md) has the order of work, and [Windows booth](faq/windows-booth.md) the devices and the test plan. The calls, fields, and errors behind each step are in [System calls](syscall.md).
 
 ## Where the booth is used
 
@@ -113,13 +113,14 @@ Today the app has a simpler selection of built-in layouts in a pop-up (`collage.
 
 - Calm cream page with the strip and a large **Print** button.
 - **Copies:** guests choose if `print.max_multi` is above 1. The server refuses more.
-- **Limits:** `print.session_limit` per guest and `print.limit` per event. The server counts. At the guest's limit, **Print** is off and a message points to the staff. At the event limit, printing is locked until staff unlock it.
+- **Limits:** `print.session_limit` per guest and `print.limit` per event. The server counts. At the guest's limit, **Print** is off and a message points to the staff. At the event limit, printing is locked until staff unlock it with the staff PIN, the rental PIN, or the admin PIN. Without a staff or rental PIN, the button on the start page needs none.
 - **A session** ends with Done, X, Start over, Delete, or an automatic return to the start. It does not end with a reload or **Retake**.
 - **Automatic print:** with `print.auto`, each strip prints once, with the look that guests chose before. A look from the last page is not on this print.
 - **Print sheet:** 1200 x 1800 px at 300 DPI with two identical 600 x 1800 px strips. `PrintSheetUtility` is the only place that builds it, and prints are never repeated automatically.
 - **QR code:** with **QR Download** on, the code beside the strip opens it with mobile data ([contract](#contract-qr-download-with-mobile-data)). Without it, the code opens the photo over the local Wi-Fi, and its button appears only when `qr.address` gives phones an address they can open.
 - **Done** returns to the start. **Filter** and **Retake** are smaller. **Delete** is set apart and asks first.
 - A standing line sends guests to the staff if no strip comes out, because the browser cannot see an empty paper tray.
+- After a print, guests see the [thank-you page](#contract-thank-you-page).
 
 ## 6. Queue, recovery, and staff
 
@@ -183,8 +184,8 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 | `enabled` | Optional, `true` if missing |
 | `group` | Optional. Designs with the same value share one card. Each needs another `shotCount`. |
 | `shotCount` | Number of photos that guests take, 1 to 6 |
-| `sheetMode` | `single-strip`: one 2x6 inch strip, printed twice. `two-up-sheet`: the whole 4x6 inch sheet, printed as it is. Its two halves may look different. |
-| `canvas` | 600 x 1800 for `single-strip`, 1200 x 1800 for `two-up-sheet` |
+| `sheetMode` | `single-strip`: one 2x6 inch strip, printed twice. `two-up-sheet`: the whole 4x6 inch sheet, printed as it is. Its two halves may look different. `full-sheet` (since version 3, only from the [Template Editor](#contract-template-editor)): the whole sheet [without a cut](#contract-whole-prints-without-a-cut). |
+| `canvas` | 600 x 1800 for `single-strip`, 1200 x 1800 for `two-up-sheet`, 1200 x 1800 or 1800 x 1200 for `full-sheet` |
 | `renderLayer` | `overlay`: photos first, then the template with see-through holes on top. `underlay`: the template first, then the photos in their boxes on top. |
 | `templateImage` | PNG or JPG in the same folder, exactly the size of the canvas. An `overlay` must be a PNG. Optional for an `overlay`, required for an `underlay`. |
 | `slots` | 1 to 12 entries. Each photo from 1 to `shotCount` is used at least once. |
@@ -241,7 +242,20 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 - **Layers:** the list shows the item in front first. Staff can drag layers, hide, lock, duplicate, and delete them. A hidden photo box is not taken.
 - **Another picture:** if a design file or picture from another program replaces the template, `artwork` is dropped, because it no longer matches.
 - Work that is not saved stays in the browser (`photobooth-template-draft`).
-- The whole sheet without a cut is not offered yet. It needs the second saved printer.
+- The whole sheet [without a cut](#contract-whole-prints-without-a-cut) is one of the papers to start with.
+
+## Contract: whole prints without a cut
+
+**Built for 1.8.0, not tested on a HiTi yet.** Approved by the owner on 2026-12-29. The same HiTi is saved in Windows twice: "HiTi Strips" cuts, "HiTi Full 4x6" does not.
+
+- **Design:** `sheetMode` is `full-sheet`. Photos and the date may cross the middle, there is one date at most, and boxes are never linked. A sideways design is turned for the print. `strip.json` needs `artwork`, because only the Template Editor can make and change it.
+- **Which paper is in use:** `var/paper.json` with `{"paper": "strips"}` or `{"paper": "full"}`. Only the shortcut **Switch Printer Paper** writes it. Without the file, nobody has set up two printers, and strips are expected. Updates keep the file, and backups do not have it, because it belongs to the PC.
+- **Never both:** guests see only designs for the paper in use (`StripDesignService::filterByPaper()`). If all designs that are on need the other paper, they are shown all the same, so guests can always start.
+- **An event** has strips or whole prints, never both. The start names a wrong paper but does not stop, because staff can switch afterwards. While the paper is wrong, the **Events** page and the staff panel say so, also after the event, when the shop needs strips again.
+- **The switch** (`resources/windows/switch-paper.ps1`) waits until the booth is closed, makes the other printer the default one, writes the file, and offers to open the booth. If one step fails, the printer from before is the default again. It never changes a printer or its settings.
+- **Chrome** prints on the default printer of Windows because of the policy `PrintPreviewUseSystemDefaultPrinter`, which the switch sets once. The switch also clears the paper that Chrome remembers from a print dialog, so each printer uses its own.
+- **Words:** guests read "print" instead of "strip" (`LanguageService::STRIP_TEXTS`).
+- One whole print is one sheet in the paper counter.
 
 ## Contract: QR download with mobile data
 
@@ -478,6 +492,16 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 - **Look:** the background and colors of the chosen screen design (brand and all seasons), the font of the brand, a large button, and at most one simple drawing of props in the same style as the seasons. The logo and the artwork stay as they are. The page follows the choices of the animation menu and reduced motion.
 - An unfinished strip, the print limit, and the numbers of the daily summary start with the first photo, not with this page.
 
+## Contract: thank-you page
+
+**Built for 1.8.0.** Asked for by the owner on 2026-12-29.
+
+- **When:** after a print with the **Print** button. With `print.auto`, it comes when guests tap **Done**. Once for each print, and never after a print that failed or was refused. Selfie mode does not have it.
+- **Settings:** in **Print**, group **Thank you page**: `print.thanks_page` (on by default), `print.thanks_seconds` (15 by default, 5 to 60), `print.thanks_title` (up to 40 characters), and `print.thanks_text` (up to 200 characters, line breaks allowed). An empty text uses the default in the language of the booth. Texts are plain text.
+- **Going on:** **Done**, a key, the remote button, or the end of the time ends the visit and shows the start page. **Back to my photo** shows the photo again, for example for another print.
+- **QR code:** with **QR Download** on, the code is on the page, too, and the page stays for at least 30 seconds.
+- **Look:** the background and colors of the chosen screen and a simple drawing of a heart. The logo and the artwork stay as they are.
+
 ## Contract: looks for guests
 
 **Built for 1.7.0.** Approved by the owner on 2026-12-29.
@@ -518,7 +542,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 | `name` | 1 to 60 characters. Staff and the USB folder see it, guests never do |
 | `kind` | `wedding`, `baptism`, `birthday`, `other` |
 | `date` | `YYYY-MM-DD` |
-| `designs` | IDs of strip designs, at least one. Their season dates do not count during the event |
+| `designs` | IDs of strip designs, at least one, all for the same [paper](#contract-whole-prints-without-a-cut). Their season dates do not count during the event |
 | `screen` | `off` or one look, own screens too. Never `auto` |
 | `animations` | The values of the [animation menu](#contract-animation-menu), or empty for those of the shop |
 | `print_limit`, `guest_limit` | 0 to 9999 sheets, 0 has no limit |

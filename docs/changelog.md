@@ -2,7 +2,20 @@
 
 **Update Booth** installs the newest version. How it works is in the [user manual](instructions.md#update-the-booth).
 
-## 1.7.0 (not released yet)
+## 1.8.0 (not released yet)
+
+**Features**
+
+- New **thank-you page**: after guests print, they see "Thank you!" with a few words from you, and the booth goes back to the start by itself after 15 seconds. **Back to my photo** returns to the photo. If the QR download is on, the code is on this page, too. Change the words and the time, or turn the page off, under **Print**, **Thank you page**. See [Thank-you page](faq/windows-booth.md#thank-you-page).
+- **Whole 4x6 prints without a cut**, for example for events. In the **Template Editor**, start with **Whole 4 x 6 print**, upright or sideways, with 1 to 4 photos or empty. These prints need the HiTi in Windows a second time, without the cut. See [Whole 4x6 prints without a cut](faq/windows-booth.md#whole-4x6-prints-without-a-cut).
+- New shortcut **Switch Printer Paper** in the booth folder on the desktop: it changes between strips and whole prints in one step. Guests never see designs for the other paper. The **Events** page and the staff panel remind you to switch before an event and after it.
+
+**Bugfixes**
+
+- Guests can no longer unlock printing after the print limit: the unlock button on the start page asks for the **staff PIN** now, also if no rental PIN is set.
+- The connection test of the older FTP upload needs the admin login now, like the rest of the admin panel.
+
+## 1.7.0 (29.12.2026)
 
 **Features**
 

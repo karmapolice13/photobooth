@@ -201,7 +201,8 @@
     align-items: baseline;
   }
 
-  #btnReadyStart {
+  #btnReadyStart,
+  #btnThanksDone {
     --button-font-size: calc(max(0.7, var(--ready-scale)) * clamp(1.5rem, 5vmin, 2.75rem));
     --button-padding-x: clamp(1.25rem, 4vmin, 3rem);
   }

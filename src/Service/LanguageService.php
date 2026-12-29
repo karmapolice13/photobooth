@@ -11,6 +11,10 @@ use Symfony\Component\Translation\Translator;
 
 class LanguageService
 {
+    /** Texts for guests that speak of a strip. "whole_print:" in front gives the text for prints without a cut. */
+    public const STRIP_TEXTS = ['looks_done', 'newCollage', 'print_help_strip', 'strip_design_title', 'strip_resume_title', 'takeCollage'];
+
+    private bool $isForWholePrints = false;
     private string $locale;
     private Translator $translator;
     private ?MessageCatalogueInterface $catalogue = null;
@@ -45,8 +49,17 @@ class LanguageService
         }
     }
 
+    /** Only for the pages that guests see */
+    public function setForWholePrints(bool $isForWholePrints): void
+    {
+        $this->isForWholePrints = $isForWholePrints;
+    }
+
     public function translate(string $id): string
     {
+        if ($this->isForWholePrints && in_array($id, self::STRIP_TEXTS, true)) {
+            $id = 'whole_print:' . $id;
+        }
         $translated = $this->translator->trans($id, [], 'photobooth');
 
         // Detect locale-specific misses even if a fallback string was returned
@@ -68,7 +81,12 @@ class LanguageService
         $fallbackLang = $this->translator->getCatalogue('en')->all('photobooth');
         $currentLang = $this->translator->getCatalogue($this->locale)->all('photobooth');
 
-        return array_replace($fallbackLang, $currentLang);
+        $texts = array_replace($fallbackLang, $currentLang);
+        foreach ($this->isForWholePrints ? self::STRIP_TEXTS : [] as $id) {
+            $texts[$id] = $texts['whole_print:' . $id] ?? $texts[$id];
+        }
+
+        return $texts;
     }
 
     public static function getInstance(): self

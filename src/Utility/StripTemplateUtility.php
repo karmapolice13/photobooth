@@ -30,13 +30,23 @@ final class StripTemplateUtility
     /**
      * Opens a picture in the size of a strip or a sheet. Larger ones are scaled down.
      *
+     * @param bool $isFullSheet True for the whole paper without a cut. Its shape alone does not tell it from two strips.
      * @return array{image: \GdImage, sheetMode: string, width: int, height: int, isUnchanged: bool, extension: 'jpg'|'png'} Size of the given picture, and whether the file can be used as it is
      * @throws StripDesignException
      */
-    public static function open(string $file): array
+    public static function open(string $file, bool $isFullSheet = false): array
     {
         $sheetMode = '';
-        $picture = self::openAs($file, static function (int $width, int $height) use (&$sheetMode): array {
+        $picture = self::openAs($file, static function (int $width, int $height) use (&$sheetMode, $isFullSheet): array {
+            if ($isFullSheet) {
+                $sheetMode = StripDesignService::FULL_SHEET;
+                foreach (StripDesignService::FULL_CANVASES as $canvas) {
+                    if (self::hasShape($width, $height, $canvas)) {
+                        return $canvas;
+                    }
+                }
+                throw new StripDesignException(StripDesignException::PICTURE_SHAPE, 'The picture has ' . $width . ' x ' . $height . ' px. It must have the shape of 4x6 inch paper (2:3 or 3:2).');
+            }
             $sheetMode = self::getSheetMode($width, $height);
             self::assert($sheetMode !== null, StripDesignException::PICTURE_SHAPE, 'The picture has ' . $width . ' x ' . $height . ' px. It must have the shape of an upright 2x6 inch strip (1:3) or 4x6 inch sheet (2:3).');
 
@@ -100,10 +110,18 @@ final class StripTemplateUtility
         });
     }
 
+    /**
+     * @param array{width: int, height: int} $canvas
+     */
+    private static function hasShape(int $width, int $height, array $canvas): bool
+    {
+        return abs($width / $height / ($canvas['width'] / $canvas['height']) - 1) <= self::SHAPE_TOLERANCE;
+    }
+
     public static function getSheetMode(int $width, int $height): ?string
     {
         foreach (StripDesignService::CANVAS as $sheetMode => $canvas) {
-            if (abs($width / $height / ($canvas['width'] / $canvas['height']) - 1) <= self::SHAPE_TOLERANCE) {
+            if (self::hasShape($width, $height, $canvas)) {
                 return $sheetMode;
             }
         }

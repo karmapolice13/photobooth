@@ -51,6 +51,8 @@ try {
     $event = $events->getRunning();
     $result['event'] = $event === null ? null : ['id' => $event['id'], 'name' => $event['name'], 'date' => $event['date'], 'since' => $event['since']];
     $result['event_problem'] = $events->getRunningProblem();
+    // The paper that the printer should have, if it has the other one
+    $result['paper'] = $events->getPaperToSwitchTo();
     $online = DownloadService::getInstance()->getSummary();
     $result['outbox'] = [
         'enabled' => $config['ftp']['enabled'] || $online['ready'] || ($event['download'] ?? false) || $online['pending'] > 0,

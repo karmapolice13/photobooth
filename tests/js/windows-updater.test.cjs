@@ -58,6 +58,7 @@ const allLinks = [
     `${inFolder}/Booth Setup.lnk > setup-booth.cmd > ${icon('setup')}`,
     `${inFolder}/Photo Booth.lnk > start-booth.cmd > ${icon('kiosk')}`,
     `${inFolder}/Restore Booth.lnk > restore-booth.cmd > ${icon('restore')}`,
+    `${inFolder}/Switch Printer Paper.lnk > switch-paper.cmd > ${icon('paper')}`,
     `${inFolder}/Update Booth.lnk > update-booth.cmd > ${icon('update')}`
 ];
 function addLink(root, name, target, picture = ',0') {
@@ -387,7 +388,14 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         assert.equal(state.launcher, 'rem start-booth.cmd 1.1.0');
         assert.equal(state.updater, '# build 1.1.0');
         assert.deepEqual(state.links, allLinks);
-        assert.deepEqual(state.icons, ['backup 1.1.0', 'kiosk 1.1.0', 'restore 1.1.0', 'setup 1.1.0', 'update 1.1.0']);
+        assert.deepEqual(state.icons, [
+            'backup 1.1.0',
+            'kiosk 1.1.0',
+            'paper 1.1.0',
+            'restore 1.1.0',
+            'setup 1.1.0',
+            'update 1.1.0'
+        ]);
         assert.equal(state.shell, 'refreshed');
         assert.deepEqual(state.files, ['php.ini.previous', 'shipped.json']);
         assert.ok(state.backups.includes('my.config.inc.php=my settings'));
@@ -573,7 +581,14 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
             state.links,
             allLinks.filter((link) => !link.includes('Booth Setup'))
         );
-        assert.deepEqual(state.icons, ['backup 1.2.0', 'kiosk 1.2.0', 'restore 1.2.0', 'setup 1.2.0', 'update 1.2.0']);
+        assert.deepEqual(state.icons, [
+            'backup 1.2.0',
+            'kiosk 1.2.0',
+            'paper 1.2.0',
+            'restore 1.2.0',
+            'setup 1.2.0',
+            'update 1.2.0'
+        ]);
 
         // The booth did not change them this time, so the own ones stay.
         fs.writeFileSync(launcher, 'rem my launcher');
@@ -606,7 +621,7 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         assert.equal(result.code, 0, result.output);
         const state = await show(root);
         assert.deepEqual(state.links, allLinks);
-        assert.equal(state.icons.length, 5);
+        assert.equal(state.icons.length, 6);
     });
 
     test('the setup and the updater move the old shortcuts once', async () => {
@@ -645,7 +660,8 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
             `${inFolder}/Backup Booth.lnk > /own/backup.exe > ,0`,
             allLinks[3],
             allLinks[4],
-            allLinks[5]
+            allLinks[5],
+            allLinks[6]
         ];
         for (const version of ['1.1.0', '1.2.0']) {
             download(root, version);
@@ -678,7 +694,7 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         const prepare = async () => {
             const root = await booth('1.1.0');
             addOldLinks(root);
-            for (const name of ['kiosk', 'setup', 'update', 'backup', 'restore']) {
+            for (const name of ['kiosk', 'setup', 'update', 'backup', 'restore', 'paper']) {
                 const file = path.join(root, `Apache24/htdocs/resources/windows/icons/booth-${name}.ico`);
                 fs.mkdirSync(path.dirname(file), { recursive: true });
                 fs.writeFileSync(file, name);

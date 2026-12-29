@@ -12,6 +12,7 @@ use Photobooth\Utility\FileLock;
 use Photobooth\Utility\GuestPhotos;
 use Photobooth\Utility\MotionUtility;
 use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\PrinterPaper;
 use Photobooth\Utility\StartPageUtility;
 use Photobooth\Utility\VisitCheck;
 use Psr\Log\NullLogger;
@@ -191,6 +192,9 @@ final class EventService
                     throw new EventException(EventException::UNKNOWN, 'designs', ['id' => $design]);
                 }
             }
+            if (count($this->getPapers($data['designs'])) > 1) {
+                throw new EventException(EventException::MIXED_PAPER, 'designs');
+            }
             if ($data['screen'] !== ($old['screen'] ?? null) && !self::hasScreen($data['screen'])) {
                 throw new EventException(EventException::UNKNOWN, 'screen', ['id' => $data['screen']]);
             }
@@ -269,7 +273,9 @@ final class EventService
 
     /**
      * What staff should know before they start the event: "design_missing", "design_broken", "screen_missing", "date"
-     * (it is not today), or "download_not_ready". "detail" is an ID or the date.
+     * (it is not today), "download_not_ready", or a wrong paper: "paper_full" and "paper_strips" say what the printer
+     * needs, and "paper_unknown" that it needs the full sheet, but the booth does not know what it has. "detail" is an ID
+     * or the date.
      *
      * @return list<Problem>
      * @throws EventException
@@ -296,8 +302,46 @@ final class EventService
         if ($event['download'] && !DownloadService::getInstance()->isTested()) {
             $add(EventException::DOWNLOAD, 'download', '');
         }
+        $needed = $this->getPapers($event['designs'])[0] ?? PrinterPaper::STRIPS;
+        $paper = PrinterPaper::get();
+        if ($needed === PrinterPaper::FULL && $paper === null) {
+            $add('paper_unknown', 'paper', '');
+        } elseif ($paper !== null && $paper !== $needed) {
+            $add('paper_' . $needed, 'paper', '');
+        }
 
         return $problems;
+    }
+
+    /**
+     * The paper that these designs need. Designs that cannot be used do not count.
+     *
+     * @param list<string> $designs
+     * @return list<string> Constants of PrinterPaper, more than one if they do not fit together
+     */
+    private function getPapers(array $designs): array
+    {
+        $papers = [];
+        foreach ($designs as $id) {
+            $design = StripDesignService::getInstance()->inspectOne($id)['design'] ?? null;
+            if ($design !== null) {
+                $papers[] = $design['sheetMode'] === StripDesignService::FULL_SHEET ? PrinterPaper::FULL : PrinterPaper::STRIPS;
+            }
+        }
+
+        return array_values(array_unique($papers));
+    }
+
+    /**
+     * What staff have to change at the printer now, because it does not fit the running event or the shop. The shop
+     * uses strips. Null if it fits, or if nobody has used the icon for the paper on this PC.
+     */
+    public function getPaperToSwitchTo(): ?string
+    {
+        $paper = PrinterPaper::get();
+        $needed = $this->getPapers($this->getRunning()['designs'] ?? [])[0] ?? PrinterPaper::STRIPS;
+
+        return $paper === null || $paper === $needed ? null : $needed;
     }
 
     /**

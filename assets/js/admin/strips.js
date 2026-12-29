@@ -15,6 +15,8 @@ $(function () {
     const DRAFT = 'photobooth-strips-draft';
     const GUIDES = 'photobooth-strips-guides';
     const SHEET = 'two-up-sheet';
+    const FULL = 'full-sheet';
+    const KINDS = { 'single-strip': 'kind_strip', [SHEET]: 'kind_sheet', [FULL]: 'kind_full' };
     const OVERLAY = 'overlay';
     const CANVAS = {
         'single-strip': { width: 600, height: 1800 },
@@ -564,7 +566,10 @@ $(function () {
 
     /** One line about what guests see today, for one design or the versions of a seasonal one */
     const createState = (entries) => {
-        const wrong = entries.find(({ data, enabled, used, isToday }) => !data || (enabled && isToday && !used));
+        const wrong = entries.find(
+            ({ data, enabled, used, isToday, waitsForPaper }) =>
+                !data || (enabled && isToday && !used && !waitsForPaper)
+        );
         let [icon, state, message] = ['fa-circle-minus', 'is-off', text('state_off')];
         if (wrong) {
             [icon, state, message] = [
@@ -574,6 +579,13 @@ $(function () {
             ];
         } else if (entries.some(({ used }) => used)) {
             [icon, state, message] = ['fa-circle-check', 'is-used', text('state_used')];
+        } else if (entries.some(({ waitsForPaper }) => waitsForPaper)) {
+            const isFull = entries.some(({ data }) => data.sheetMode === FULL);
+            [icon, state, message] = [
+                'fa-clock',
+                'is-waiting',
+                text(isFull ? 'state_paper_full' : 'state_paper_strips')
+            ];
         } else if (entries.some(({ enabled }) => enabled)) {
             const waiting = entries.find(({ enabled }) => enabled);
             [icon, state, message] = ['fa-clock', 'is-waiting', text('state_waiting', getDayText(waiting.season.from))];
@@ -591,7 +603,8 @@ $(function () {
     };
 
     const createPreview = ({ data, templateUrl }, height = 220) => {
-        const scale = height / 1800;
+        // A sideways design gets the width of an upright sheet.
+        const scale = (height / 1800) * (data.canvas.width > data.canvas.height ? 2 / 3 : 1);
         const frame = create('span', 'strips-card__frame' + (data.sheetMode === SHEET ? ' is-sheet' : ''));
         const picture = create('span');
         drawPicture(picture, { ...data, url: templateUrl });
@@ -655,7 +668,8 @@ $(function () {
                 ...(data.templateImage ? [createLink(text('download_picture'), 'fa-image', 'picture')] : [])
             );
             words.append(create('h3', '', countText(data.shotCount)), buttons);
-            if (isNewer(data)) {
+            // Older versions do not know the whole paper.
+            if (isNewer(data) && data.sheetMode !== FULL) {
                 words.append(createLink(text('download_older'), '', '', '2', 'strips-link strips-download__older'));
             }
             row.append(createPreview(entry, 110), words);
@@ -814,7 +828,7 @@ $(function () {
         const body = create('div', 'strips-card__body');
         body.append(create('h2', '', name));
         if (data) {
-            const kind = text(data.sheetMode === SHEET ? 'kind_sheet' : 'kind_strip');
+            const kind = text(KINDS[data.sheetMode]);
             body.append(create('p', '', `${countText(data.shotCount)}, ${kind}`));
             if (data.group) {
                 body.append(create('p', 'strips-hint', text('in_group', data.group)));
@@ -1109,7 +1123,7 @@ $(function () {
         let choice = isOwn ? '' : 'new';
         const words = create('div');
         const facts = create('p');
-        const kind = text(data.sheetMode === SHEET ? 'kind_sheet' : 'kind_strip');
+        const kind = text(KINDS[data.sheetMode]);
         facts.append(create('strong', '', data.name), create('br'), `${countText(data.shotCount)}, ${kind}`);
         const dates = createDates(data.season ?? null);
         words.append(facts, dates);
@@ -2451,7 +2465,7 @@ $(function () {
         const used = designs.filter((entry) => entry.used).length;
         if (design.enabled && !design.isToday) {
             toast(text('saved_waiting', getDayText(design.season.from)), 'isSuccess', 5000);
-        } else if (design.enabled && !design.used) {
+        } else if (design.enabled && !design.used && !design.waitsForPaper) {
             await ask({ title: text('saved_unused_title'), content: explain(design.reason ?? '') });
         } else if (isNew) {
             await ask({

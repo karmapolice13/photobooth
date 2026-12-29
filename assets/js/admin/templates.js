@@ -386,20 +386,21 @@ $(function () {
     const drawGuides = () => {
         const guides = find('#template-guides');
         guides.hidden = !areGuidesOn;
-        const { width } = items.CANVAS[editor.sheetMode];
+        const { width, height } = items.CANVAS[editor.sheetMode];
+        const part = items.getPart(editor.sheetMode);
         const parts = [];
-        for (let left = 0; left < width; left += stripsMath.HALF) {
+        for (let left = 0; left < width; left += part) {
             const zone = create('span', 'template-guides__zone');
             place(zone, {
                 x: left + SAFE_ZONE,
                 y: SAFE_ZONE,
-                w: stripsMath.HALF - 2 * SAFE_ZONE,
-                h: stripsMath.HEIGHT - 2 * SAFE_ZONE
+                w: part - 2 * SAFE_ZONE,
+                h: height - 2 * SAFE_ZONE
             });
             parts.push(zone);
             if (left > 0) {
                 const cut = create('span', 'template-guides__cut');
-                place(cut, { x: left, y: 0, w: 0, h: stripsMath.HEIGHT });
+                place(cut, { x: left, y: 0, w: 0, h: height });
                 parts.push(cut);
             }
         }
@@ -994,6 +995,9 @@ $(function () {
                 )
             );
         }
+        if (items.isFull(editor.sheetMode)) {
+            content.push(createGroup(text('paper'), create('p', 'strips-hint', text('paper_text'))));
+        }
         content.push(
             createGroup(
                 text('guests'),
@@ -1059,20 +1063,24 @@ $(function () {
     const addPicture = (picture, share = 0.8) => {
         if (picture) {
             const { height } = items.CANVAS[editor.sheetMode];
-            const factor = Math.min((stripsMath.HALF * share) / picture.width, (height * share) / picture.height);
+            const factor = Math.min(
+                (items.getPart(editor.sheetMode) * share) / picture.width,
+                (height * share) / picture.height
+            );
             addItem('picture', { picture: picture.name, w: picture.width * factor, h: picture.height * factor });
         }
     };
     const addText = async () => {
         await templateDraw.loadFonts([{ type: 'text', font: items.TYPES.text.font }]);
-        const { width, height } = items.CANVAS[editor.sheetMode];
+        const { height } = items.CANVAS[editor.sheetMode];
         const values = templateDraw.fitText({
             ...items.TYPES.text,
             type: 'text',
             rotation: 0,
             text: text('text_new'),
-            x: (editor.sheetMode === items.SHEET ? stripsMath.HALF : width) / 2 - 150,
-            y: height - 240
+            x: items.getPart(editor.sheetMode) / 2 - 150,
+            // Below the photos of createPhotos()
+            y: height - (items.isFull(editor.sheetMode) ? 190 : 240)
         });
         addItem('text', values);
         panel.querySelector('textarea')?.select();
@@ -1284,7 +1292,10 @@ $(function () {
     /** The content of strip.json. The template is drawn and sent to the booth first. */
     const createData = async (isWithItems) => {
         await loadAssets(editor.state.items);
-        const { picture } = await request('import', { template: await createTemplate() });
+        const { picture } = await request('import', {
+            template: await createTemplate(),
+            ...(items.isFull(editor.sheetMode) ? { sheet: 'full' } : {})
+        });
         const { shotCount, slots, dates } = items.toDesign(editor.state.items, editor.sheetMode);
         const { group, season, cutGuide, printCalibration } = editor.data;
 
@@ -1296,7 +1307,7 @@ $(function () {
             ...(group ? { group } : {}),
             ...(season ? { season } : {}),
             shotCount,
-            sheetMode: editor.sheetMode,
+            sheetMode: items.isFull(editor.sheetMode) ? items.FULL : editor.sheetMode,
             renderLayer: 'overlay',
             canvas: items.CANVAS[editor.sheetMode],
             templateImage: picture.name,
@@ -1431,13 +1442,13 @@ $(function () {
             return;
         }
         Object.assign(urls, design.artworkUrls);
-        const { artwork, sheetMode, name } = design.data;
+        const { artwork, name } = design.data;
         await openEditor({
             id: design.id,
             token: design.token,
             name,
             enabled: design.enabled,
-            sheetMode,
+            sheetMode: items.getMode(design.data),
             state: artwork,
             data: design.data
         });

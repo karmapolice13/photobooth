@@ -66,12 +66,12 @@ function New-Program([string]$Path, [string]$Number) {
     Write-Text "$Path/resources/windows/php.ini" "; settings $Number"
     Write-Text "$Path/config/.htaccess" 'deny'
     Write-Text "$Path/private/README.md" 'private'
-    foreach ($name in 'start-booth.cmd', 'setup-booth.cmd', 'backup-booth.cmd', 'restore-booth.cmd', 'update-booth.cmd', 'previous-booth.cmd', 'setup-sulyaptala.cmd') {
+    foreach ($name in 'start-booth.cmd', 'setup-booth.cmd', 'backup-booth.cmd', 'restore-booth.cmd', 'update-booth.cmd', 'previous-booth.cmd', 'switch-paper.cmd', 'switch-paper.ps1', 'setup-sulyaptala.cmd') {
         Write-Text "$Path/resources/windows/$name" "rem $name $Number"
     }
     Write-Text "$Path/resources/windows/setup-sulyaptala.ps1" (Get-LinuxScript $Number)
     if (-not $NoIcons) {
-        foreach ($name in 'kiosk', 'setup', 'update', 'backup', 'restore') { Write-Text "$Path/resources/windows/icons/booth-$name.ico" "$name $Number" }
+        foreach ($name in 'kiosk', 'setup', 'update', 'backup', 'restore', 'paper') { Write-Text "$Path/resources/windows/icons/booth-$name.ico" "$name $Number" }
     }
     Write-Text "$Path/HEAD" "commit of $Number"
 }

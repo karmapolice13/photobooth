@@ -9,7 +9,7 @@ Open **Events** in the menu of the admin panel. The page needs the admin login, 
 1. Make the strip designs first, on the page **Strip Designs**. They can stay off in the shop.
 2. On **Events**, tap **New event**.
 3. Enter the name, the kind, and the date. Guests never see the name. It is the name of the folder on the USB stick.
-4. Tap one or more strip designs. Guests see them in this order.
+4. Tap one or more strip designs. Guests see them in this order. Choose only strips, or only [whole 4x6 prints](windows-booth.md#whole-4x6-prints-without-a-cut), because the printer cuts every sheet or none.
 5. Choose the screen. The small picture shows what guests will see.
 6. Check the start page, the limits, and the animations, then tap **Save event**.
 
@@ -20,7 +20,7 @@ Open **Events** in the menu of the admin panel. The page needs the admin login, 
 | **Lock for staff** | The small lock in a corner. It needs the staff panel and a PIN. |
 | **QR download** | Guests get their strip on the phone. It needs a working connection test on the page **QR Download**. |
 | **Line about the hosts** | Small words on the start page, so guests know that the hosts receive the photos. You can change the words or turn the line off. |
-| **Sheets for the whole event**, **Sheets for each guest** | One sheet has two strips. 0 means no limit. |
+| **Sheets for the whole event**, **Sheets for each guest** | One sheet has two strips or one whole print. 0 means no limit. |
 | **Own animations for this event** | Off means that the event uses the animations of the shop. |
 
 For a similar event, tap **More**, then **Copy event**. Photos and counts are not copied.
@@ -31,6 +31,7 @@ For a similar event, tap **More**, then **Copy event**. Photos and counts are no
 2. Tap **Start event** again. The booth shows the start page of the event by itself.
 3. When the party is over, tap **End event**, then confirm. The booth has the shop setup again.
 
+- **Whole 4x6 prints:** close the booth after the start and use **Switch Printer Paper** on the desktop. Do the same after the event, for the strips of the shop. The page **Events** and the staff panel remind you as long as the paper is wrong.
 - **A guest was just at the booth:** starting and ending is possible 2 minutes after the last photo or print. The page shows how long to wait. Then tap **Try again**.
 - **Ended by mistake:** tap **More**, then **Start again**. The photos and counts go on.
 - **Changes while it runs:** they count from the next visit, never for a guest who is at the booth.
@@ -78,6 +79,7 @@ The event and its counts stay. To delete the event too, tap **More**, then **Del
 | **The event does not run** | Guests see the shop setup. If the event is damaged, tap **Repair**. If it is gone, tap **Stay with the shop setup**. |
 | **Damaged event** | Its photos and counts are safe. Tap **Repair** and enter the name, the date, and the choices again. |
 | A damaged event still has photos | Repair it first. Then you can delete its photos. |
+| **Change the printer paper** | Close the booth and open **Switch Printer Paper** on the desktop. See [Whole 4x6 prints](windows-booth.md#whole-4x6-prints-without-a-cut). |
 | **The event was changed somewhere else** | Someone saved it in another window. Go back to the list and open it again. |
 
 Try the copy with your own stick once before the first event.

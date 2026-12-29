@@ -3,6 +3,7 @@
 namespace Photobooth\Configuration\Section;
 
 use Photobooth\Utility\PrintSheetUtility;
+use Photobooth\Utility\ThanksPageUtility;
 use Symfony\Component\Config\Definition\Builder\NodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 
@@ -80,6 +81,20 @@ final class PrintConfiguration
                         })
                         ->end()
                     ->end()
+                // The page that thanks guests after their print. An empty text uses the default.
+                ->booleanNode('thanks_page')->defaultValue(true)->end()
+                // Seconds until the next guests can start
+                ->integerNode('thanks_seconds')
+                    ->min(5)
+                    ->max(60)
+                    ->defaultValue(15)
+                    ->beforeNormalization()
+                        ->ifString()
+                        ->then(static fn (string $value): int => intval($value))
+                        ->end()
+                    ->end()
+                ->append(self::getThanksText('thanks_title'))
+                ->append(self::getThanksText('thanks_text'))
                 ->integerNode('max_multi')
                     ->min(1)
                     ->max(10)
@@ -180,5 +195,14 @@ final class PrintConfiguration
                         ->end()
                     ->end()
             ->end();
+    }
+
+    private static function getThanksText(string $setting): NodeDefinition
+    {
+        return (new TreeBuilder($setting, 'scalar'))->getRootNode()
+            ->defaultValue('')
+            ->beforeNormalization()
+                ->always(static fn (mixed $value): string => ThanksPageUtility::normalize($setting, is_scalar($value) ? (string) $value : ''))
+                ->end();
     }
 }

@@ -44,6 +44,7 @@ const photoBooth = (function () {
         designsPage = $('.stage[data-stage="designs"]'),
         // Not on the page if staff turned it off
         readyPage = $('.stage[data-stage="ready"]'),
+        thanksPage = $('.stage[data-stage="thanks"]'),
         screensaverOverlay = $('#screensaver-overlay'),
         screensaverVideo = $('#screensaver-video'),
         screensaverImage = $('#screensaver-image'),
@@ -1423,6 +1424,22 @@ const photoBooth = (function () {
         }
     };
 
+    // Long texts get smaller until they fit. Before that, the drawing makes room.
+    const fitText = (page, setScale, isTooLarge) => {
+        for (const [isWithout, smallest] of [
+            [false, 80],
+            [true, 30]
+        ]) {
+            page.classList.toggle('is-without-props', isWithout);
+            for (let percent = 100; percent >= smallest; percent -= 5) {
+                setScale(percent / 100);
+                if (!isTooLarge()) {
+                    return;
+                }
+            }
+        }
+    };
+
     /*
      * Asks guests to get ready and to take props, before the first photo of a strip. They see themselves, and the
      * photos start after some seconds or with a tap, a key, or a buzzer. The server writes the texts, see
@@ -1640,18 +1657,7 @@ const photoBooth = (function () {
                 );
             };
             const setScale = (scale) => readyPage.get(0).style.setProperty('--ready-scale', scale);
-            for (const [isWithout, smallest] of [
-                [false, 80],
-                [true, 30]
-            ]) {
-                page.classList.toggle('is-without-props', isWithout);
-                for (let percent = 100; percent >= smallest; percent -= 5) {
-                    setScale(percent / 100);
-                    if (!isTooLarge()) {
-                        return;
-                    }
-                }
-            }
+            fitText(page, setScale, isTooLarge);
         },
         onKeyDown: function (event) {
             if (!this.isOpen || event.originalEvent?.repeat || document.querySelector('dialog[open]')) {
@@ -1678,6 +1684,206 @@ const photoBooth = (function () {
         },
         isButton: (target) => target instanceof HTMLButtonElement
     };
+
+    /*
+     * Thanks guests after a print and then goes back to the start page. The result stays behind it, so guests can
+     * return to it. The server writes the texts, see stage.thanks.php.
+     */
+    api.thanksPage = {
+        SECONDS: parseInt(config.print?.thanks_seconds, 10) || 15,
+        // Long enough to scan the code of the download
+        CODE_SECONDS: 30,
+        isOpen: false,
+        // The picture that was printed since the page was last shown
+        printed: null,
+        timer: null,
+        lastTick: 0,
+        remaining: 0,
+        shownAt: 0,
+        pressedKey: null,
+        sizeObserver: null,
+        card: null,
+        inner: thanksPage.find('.thanks'),
+        number: thanksPage.find('.thanks__seconds'),
+        forget: function () {
+            this.printed = null;
+        },
+        // A print that failed or was refused is no reason to say goodbye.
+        onPrint: function ({ status }) {
+            if (['ok', 'locking', 'queued'].includes(status)) {
+                this.printed = api.filename;
+            }
+        },
+        // Returns true if the page is shown. Never while guests do something else.
+        openAfterPrint: function (filename) {
+            if (
+                thanksPage.length === 0 ||
+                this.isOpen ||
+                this.printed === null ||
+                this.printed !== filename ||
+                api.filename !== filename ||
+                api.takingPic ||
+                photoboothTools.isNavigating ||
+                !resultPage.hasClass('stage--active') ||
+                gallery.hasClass('gallery--open') ||
+                filternav.hasClass('sidenav--open') ||
+                document.querySelector('dialog[open], .modal:not(.hidden)') ||
+                (typeof staffPanel !== 'undefined' && staffPanel.isOpen())
+            ) {
+                return false;
+            }
+            this.open();
+
+            return true;
+        },
+        open: function () {
+            this.forget();
+            this.isOpen = true;
+            this.pressedKey = null;
+            this.shownAt = performance.now();
+            clearTimeout(timeOut);
+            timeOut = undefined;
+            resultPage.prop('inert', true);
+            thanksPage.addClass('stage--active');
+            this.card = api.onlineDownload.createCopy(() => this.fit());
+            if (this.card) {
+                this.inner.append(this.card.element);
+            }
+            this.inner.toggleClass('thanks--code', this.card !== null);
+            this.restart();
+            this.show();
+            this.fit();
+            this.sizeObserver = new ResizeObserver(() => this.fit());
+            this.sizeObserver.observe(thanksPage.get(0));
+            document.fonts.ready.then(() => this.fit());
+            // Not on the button, because a key that is still held down would press it.
+            thanksPage.find('#thanksTitle').trigger('focus');
+            rotaryController.focusSet(thanksPage);
+            this.lastTick = performance.now();
+            this.timer = setInterval(() => this.tick(), 100);
+        },
+        stop: function () {
+            clearInterval(this.timer);
+            this.sizeObserver?.disconnect();
+        },
+        restart: function () {
+            this.remaining = (this.card ? Math.max(this.SECONDS, this.CODE_SECONDS) : this.SECONDS) * 1000;
+        },
+        tick: function () {
+            const now = performance.now();
+            const passed = now - this.lastTick;
+            this.lastTick = now;
+            if (api.readyPage.isPaused() || photoboothTools.isNavigating) {
+                return;
+            }
+            this.remaining -= passed;
+            if (this.remaining > 0) {
+                this.show();
+            } else {
+                this.leave();
+            }
+        },
+        show: function () {
+            this.number.text(Math.max(1, Math.ceil(this.remaining / 1000)));
+        },
+        fit: function () {
+            if (!this.isOpen) {
+                return;
+            }
+            const page = this.inner.get(0);
+            const content = page.querySelector('.ready__content');
+            const { paddingTop, paddingBottom, paddingLeft, paddingRight, rowGap } = getComputedStyle(page);
+            const height = page.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom);
+            let space = height;
+            if (this.card?.image.naturalWidth) {
+                const { element, image } = this.card;
+                const isBeside = window.innerWidth > window.innerHeight;
+                const width = page.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+                const texts = element.offsetHeight - image.offsetHeight;
+                api.onlineDownload.resize(
+                    image,
+                    Math.min(width * (isBeside ? 0.42 : 1), (isBeside ? height : height * 0.55) - texts)
+                );
+                space = isBeside ? height : height - element.offsetHeight - (parseFloat(rowGap) || 0);
+            }
+            fitText(
+                page,
+                (scale) => thanksPage.get(0).style.setProperty('--ready-scale', scale),
+                () => content.offsetHeight > space || content.scrollWidth > content.clientWidth
+            );
+        },
+        // The second tap of a double tap would hit what has just appeared.
+        isTooEarly: function () {
+            return !this.isOpen || photoboothTools.isNavigating || performance.now() - this.shownAt < 600;
+        },
+        done: function () {
+            if (!this.isTooEarly()) {
+                this.leave();
+            }
+        },
+        // The page stays until the start page is loaded.
+        leave: function () {
+            this.stop();
+            api.leave();
+        },
+        back: function () {
+            if (this.isTooEarly()) {
+                return;
+            }
+            this.stop();
+            this.isOpen = false;
+            this.card?.stop();
+            this.card?.element.remove();
+            this.card = null;
+            thanksPage.removeClass('stage--active');
+            resultPage.prop('inert', false);
+            api.resetTimeOut();
+            rotaryController.focusSet(resultPage);
+        },
+        // A key or a buzzer that starts photos ends the page. The next guests start on the start page.
+        intercept: function (retry) {
+            if (!this.isOpen || retry !== 0) {
+                return false;
+            }
+            remoteBuzzerClient.inProgress(false);
+            this.done();
+
+            return true;
+        },
+        onKeyDown: function (event) {
+            if (!this.isOpen || event.originalEvent?.repeat || document.querySelector('dialog[open]')) {
+                return;
+            }
+            this.pressedKey = event.keyCode;
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                this.back();
+            } else if (event.key === 'Enter' && !api.readyPage.isButton(event.target)) {
+                event.preventDefault();
+                this.done();
+            }
+        },
+        onKeyUp: function ({ keyCode, target }) {
+            const isPressed = this.pressedKey === keyCode;
+            this.pressedKey = null;
+            const isForButton = [13, 32].includes(keyCode) && api.readyPage.isButton(target);
+            const keys = [config.picture.key, config.collage.key, config.custom.key].map((key) => parseInt(key, 10));
+            if (isPressed && !isForButton && keys.includes(keyCode)) {
+                this.done();
+            }
+        }
+    };
+
+    thanksPage.find('#btnThanksDone').on('click', () => api.thanksPage.done());
+    thanksPage.find('#btnThanksBack').on('click', () => api.thanksPage.back());
+    $(document).on('keydown', (event) => api.thanksPage.onKeyDown(event));
+    $(document).on('pointerdown touchstart keydown', () => {
+        if (api.thanksPage.isOpen) {
+            api.thanksPage.restart();
+            api.thanksPage.show();
+        }
+    });
+    document.addEventListener('photobooth:print', ({ detail }) => api.thanksPage.onPrint(detail));
 
     readyPage.find('#btnReadyStart').on('click', () => api.readyPage.start());
     readyPage.find('#btnReadyBack').on('click', () => api.readyPage.back());
@@ -2245,6 +2451,10 @@ const photoBooth = (function () {
             return;
         }
 
+        if (api.thanksPage.intercept(retry)) {
+            return;
+        }
+
         if (api.stripMenu.intercept(photoStyle, retry) || api.readyPage.intercept(photoStyle, retry)) {
             return;
         }
@@ -2253,6 +2463,7 @@ const photoBooth = (function () {
         api.shot.number += 1;
         const shotNumber = api.shot.number;
         autoPrint = { done: false, deleted: null };
+        api.thanksPage.forget();
         const isCancelled = () => shotNumber !== api.shot.number;
 
         try {
@@ -3217,6 +3428,7 @@ const photoBooth = (function () {
             let status = null;
             let card = null;
             let button = null;
+            let copy = null;
 
             const layout = () => {
                 if (!card?.image.naturalWidth || !resultPage.hasClass('stage--active')) {
@@ -3306,11 +3518,21 @@ const photoBooth = (function () {
                     document.getElementById('resultQR')?.remove();
                     card ??= this.createCard(filename, layout);
                     card.show(status);
+                    copy?.show(status);
                 }
             );
             window.addEventListener('resize', layout);
             this.active = {
                 layout,
+                createCopy: (onLoad) => {
+                    if (!card) {
+                        return null;
+                    }
+                    copy = this.createCard(filename, onLoad);
+                    copy.show(status);
+
+                    return copy;
+                },
                 stop: () => {
                     stopWatching();
                     window.removeEventListener('resize', layout);
@@ -3321,6 +3543,10 @@ const photoBooth = (function () {
         // The page is on the screen now, so sizes can be measured.
         layout: function () {
             this.active?.layout();
+        },
+        // The same code for another page. Null if this picture has none.
+        createCopy: function (onLoad) {
+            return this.active?.createCopy(onLoad) ?? null;
         },
         stop: function () {
             this.active?.stop();
@@ -3526,6 +3752,7 @@ const photoBooth = (function () {
                 photoboothTools.printImage(filename, copies, () => {
                     remoteBuzzerClient.inProgress(false);
                     buttonPrint.trigger('blur');
+                    api.thanksPage.openAfterPrint(filename);
                 });
             }
         });
@@ -3930,6 +4157,10 @@ const photoBooth = (function () {
         e.preventDefault();
         e.stopPropagation();
 
+        // After an automatic print, guests see it when they leave.
+        if (api.thanksPage.openAfterPrint(api.filename)) {
+            return;
+        }
         photoboothTools.reloadPage(false, { endPrintSession: true });
         rotaryController.focusSet(startPage);
     });
@@ -4019,6 +4250,12 @@ const photoBooth = (function () {
             } else {
                 api.resetTimeOut();
             }
+        }
+
+        if (api.thanksPage.isOpen) {
+            api.thanksPage.onKeyUp(ev);
+
+            return;
         }
 
         if (api.readyPage.isOpen) {

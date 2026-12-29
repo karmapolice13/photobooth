@@ -1,0 +1,36 @@
+/**
+ * Thank you page after a print. It has the look of the get ready page, and the code of the download beside the texts.
+ */
+.thanks {
+  &__timer {
+    margin: 0;
+    font-size: clamp(1.125rem, 2.6vmin, 1.5rem);
+    line-height: 1.3;
+  }
+
+  &__seconds {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  .download-code {
+    justify-self: center;
+  }
+
+  &.is-without-camera.thanks--code {
+    grid-template: auto / minmax(0, 1fr) auto;
+    max-width: 100rem;
+    margin: 0 auto;
+
+    @media (max-aspect-ratio: 1 / 1) {
+      grid-template: auto auto / minmax(0, 1fr);
+    }
+  }
+}
+
+// In front of the result. A question or a message about the print stays before it.
+.stage--thanks {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+}

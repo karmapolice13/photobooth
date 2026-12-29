@@ -4,11 +4,14 @@ require_once 'lib/boot.php';
 
 use Photobooth\Service\ApplicationService;
 use Photobooth\Service\AssetService;
+use Photobooth\Service\LanguageService;
 use Photobooth\Service\ProcessService;
 use Photobooth\Service\SeasonLookService;
+use Photobooth\Service\StripDesignService;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\ReadyPageUtility;
 use Photobooth\Utility\StartPageUtility;
+use Photobooth\Utility\ThanksPageUtility;
 use Photobooth\Utility\ThemeUtility;
 
 $assetService = AssetService::getInstance();
@@ -40,6 +43,7 @@ if (
     (!$config['protect']['localhost_index'] && (isset($_SERVER['SERVER_ADDR']) && $_SERVER['REMOTE_ADDR'] === $_SERVER['SERVER_ADDR'])) ||
     ((isset($_SESSION['auth']) && $_SESSION['auth'] === true) || !$config['protect']['index'])
 ) {
+    LanguageService::getInstance()->setForWholePrints(StripDesignService::getInstance()->hasWholePrints());
     $pageTitle = ApplicationService::getInstance()->getTitle();
     $photoswipe = true;
     $randomImage = false;
@@ -94,6 +98,9 @@ if (!$config['ui']['selfie_mode']) {
     }
     include PathUtility::getAbsolutePath('template/components/stage.loader.php');
     include PathUtility::getAbsolutePath('template/components/stage.results.php');
+    if (ThanksPageUtility::isOn($config)) {
+        include PathUtility::getAbsolutePath('template/components/stage.thanks.php');
+    }
 }
 
 if ($config['gallery']['enabled']) {

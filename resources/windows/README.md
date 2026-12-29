@@ -31,11 +31,12 @@ If a file is missing, the script shows its link and stops before it changes anyt
 | `restore-booth.cmd` | Brings a backup back, here or on another PC (shortcut **Restore Booth**) |
 | `update-booth.cmd` | Looks for a new version and installs it (shortcut **Update Booth**) |
 | `previous-booth.cmd` | Goes back to the version before the last update |
+| `switch-paper.cmd`, `switch-paper.ps1` | Change between strips and whole 4x6 prints (shortcut **Switch Printer Paper**) |
 | `php.ini` | PHP settings of the booth |
 | `icons/` | Pictures of the shortcuts. The drawings and the script that builds them are in `icons/source`. |
 | `bundle/` | Downloads for an installation without internet |
 
-The setup copies all `.cmd` files and `setup-sulyaptala.ps1` to `C:\photobooth`, and the icons to `C:\photobooth\icons`. Use them there.
+The setup copies all `.cmd` files, `setup-sulyaptala.ps1`, and `switch-paper.ps1` to `C:\photobooth`, and the icons to `C:\photobooth\icons`. Use them there.
 
 ## What the setup changes
 
@@ -47,6 +48,7 @@ The setup copies all `.cmd` files and `setup-sulyaptala.ps1` to `C:\photobooth`,
 | `C:\Apache24\conf\httpd.conf` | One `# Photobooth` block. The old file is kept as `httpd.conf.before-photobooth`. |
 | `C:\Apache24\photobooth-private` | The keys of **QR Download**. The booth makes this folder when you save the keys. Setup and updates do not touch it, and it is not in the backups of the booth. |
 | `C:\photobooth` | Launchers, icons, Chrome profile, `setup.log`, `backup`, and `update` |
+| Google Chrome | Only after the first use of **Switch Printer Paper**: the policy `PrintPreviewUseSystemDefaultPrinter`, so Chrome prints on the default printer. Chrome then says that it is managed by your organization. That is normal. |
 | Windows | Service `Apache2.4`, shortcuts, and power settings. During an update, also a task that repairs an interrupted update. |
 
 Your settings in `config`, photos in `data`, and files in `private` are never replaced by the setup or an update. Only **Restore Booth** replaces them, and it keeps the old ones. Before every update, `config` and `private` are copied to `C:\photobooth\backup`. Photos are not copied, because they stay on the PC. These copies hold passwords, and they are never deleted by themselves. Remove old ones to free space.
@@ -55,7 +57,7 @@ If you changed `php.ini` or a launcher, for example to use Edge, the setup repla
 
 ## Shortcuts
 
-The folder **Sulyap Talâ Booth** on the desktop holds five shortcuts:
+The folder **Sulyap Talâ Booth** on the desktop holds six shortcuts:
 
 | Shortcut | Icon | Use |
 |---|---|---|
@@ -64,6 +66,7 @@ The folder **Sulyap Talâ Booth** on the desktop holds five shortcuts:
 | **Update Booth** | Two arrows | Installs a new version |
 | **Backup Booth** | Drive with an arrow down | Copies photos and settings to a USB drive |
 | **Restore Booth** | Drive with an arrow up | Brings a backup back |
+| **Switch Printer Paper** | Two strips beside a whole print | Changes between strips and [whole 4x6 prints](../../docs/faq/windows-booth.md#whole-4x6-prints-without-a-cut). Only needed if you offer both |
 
 **Photo Booth** also starts with Windows. That shortcut is in the folder that opens with **Win+R** and `shell:startup`.
 

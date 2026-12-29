@@ -35,6 +35,23 @@ final class StaffAccessService
     }
 
     /**
+     * The PINs that end the print lock on the start page. Without a rental or staff PIN, it needs none.
+     *
+     * @param array<string, mixed> $login
+     * @return list<string>
+     */
+    public static function getPrintPins(array $login): array
+    {
+        $pins = array_filter([
+            (string) ($login['rental_pin'] ?? ''),
+            self::isEnabled($login) ? (string) $login['staff_pin'] : '',
+        ], static fn (string $pin): bool => $pin !== '');
+        $adminPin = (string) ($login['pin'] ?? '');
+
+        return array_values($pins === [] || $adminPin === '' ? $pins : [...$pins, $adminPin]);
+    }
+
+    /**
      * @throws \DomainException With the HTTP status as its code
      */
     public function unlock(string $pin, string $client): void

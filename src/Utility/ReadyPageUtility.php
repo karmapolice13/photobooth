@@ -47,7 +47,8 @@ final class ReadyPageUtility
         return self::clean($text, self::CHEESE_LIMIT, false);
     }
 
-    private static function clean(string $text, int $limit, bool $hasLines): string
+    /** Plain text without spaces at its ends, never longer than the limit */
+    public static function clean(string $text, int $limit, bool $hasLines): string
     {
         $text = str_replace(["\r\n", "\r", "\u{2028}", "\u{2029}"], "\n", mb_scrub($text, 'UTF-8'));
         // Control characters, but not the line breaks

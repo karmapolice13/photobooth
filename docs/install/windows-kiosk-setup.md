@@ -195,7 +195,7 @@ Close one before you open the other. Both share the same Chrome profile, and Chr
 
 To check automatic start, press **Win+R**, type `shell:startup`, and press Enter. **Photo Booth** must be in the folder.
 
-The setup script also adds **Update Booth**, **Backup Booth**, **Restore Booth**, and an [icon for each shortcut](https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md#shortcuts).
+The setup script also adds **Update Booth**, **Backup Booth**, **Restore Booth**, **Switch Printer Paper**, and an [icon for each shortcut](https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md#shortcuts).
 
 **Edge instead of Chrome:** replace the last line of `start-booth.cmd` with this one. Edge starts a private session, so it uses the first camera it finds.
 

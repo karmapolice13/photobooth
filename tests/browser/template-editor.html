@@ -120,6 +120,37 @@
             same(templateItems.haveSharedSpace([photo, { ...photo, id: 'b', x: 80 }]), true, 'Overlap');
             same(templateItems.haveSharedSpace(sheet), false, 'No overlap');
 
+            // The whole paper without a cut
+            const FULL = templateItems.FULL;
+            const WIDE = templateItems.getMode({ sheetMode: FULL, canvas: { width: 1800, height: 1200 } });
+            same(CANVAS[WIDE], { width: 1800, height: 1200 }, 'Sideways');
+            same(templateItems.getMode({ sheetMode: FULL, canvas: CANVAS[FULL] }), FULL, 'Upright');
+            same(templateItems.getMode({ sheetMode: SHEET, canvas: CANVAS[SHEET] }), SHEET, 'Strips stay strips');
+            for (const mode of [FULL, WIDE]) {
+                const { width, height } = CANVAS[mode];
+                for (const count of [0, 1, 2, 3, 4]) {
+                    const photos = templateItems.createPhotos(count, mode);
+                    const { slots, shotCount } = templateItems.toDesign(photos, mode);
+                    same([slots.length, shotCount], [count, count], `${count} photos, each once`);
+                    same(templateItems.haveSharedSpace(photos), false, `${mode} ${count} no overlap`);
+                    same(
+                        slots.every(({ x, y, w, h }) => x >= 0 && y >= 0 && x + w <= width && y + h <= height - 200),
+                        true,
+                        `${mode} ${count} inside, with space for a name`
+                    );
+                }
+                const large = create('photo', { x: 100, y: 100, w: width - 200, h: 900 }, mode);
+                same(
+                    box(templateItems.move(large, 9000, 9000, { sheetMode: mode }).item),
+                    [200, height - 900, width - 200, 900],
+                    'Over the middle, up to the edge'
+                );
+                const day = templateItems.add([], 'date', {}, mode);
+                same(templateItems.canAdd(day, 'date', mode), false, 'One date');
+                const moved = templateItems.move(day[0], 9000, 9000, { sheetMode: mode }).item;
+                same([moved.x + moved.w, moved.y + moved.h], [width, height], 'The date reaches the corner');
+            }
+
             // The finished template
             const assets = { pictures: new Map(), codes: new Map([['a', ['10', '01']]]) };
             const items = [

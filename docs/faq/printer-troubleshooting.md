@@ -45,7 +45,7 @@ All settings are in the admin panel under **Print**.
 - **Print automatically** prints each finished picture once, without a filter. Guests choose filters afterwards and can print the filtered picture with the **Print** button. Reloading the page, deleting the picture, or choosing a filter never prints again.
 - **Copies per print** is the most guests can choose at once. The server refuses more.
 - **Print limit per guest session** counts automatic prints and copies. When it is reached, the **Print** button is turned off and guests are asked to call the staff. A session ends when guests press **Done**, cancel, delete the picture, or close the gallery on the start page, and when the booth goes back to the start page by itself. It does not end with a page reload or **Retake**. **Reload booth** in the staff panel ends it too.
-- **Print limit per event** counts every print, also reprints from the staff panel. When it is reached, printing is locked until staff unlock it. Then the same number can be printed again.
+- **Print limit per event** counts every print, also reprints from the staff panel. When it is reached, printing is locked until staff unlock it. The unlock button on the start page asks for the staff PIN. The rental PIN and the admin PIN work, too. Set a staff PIN, because without a staff or rental PIN, guests could unlock it. Then the same number can be printed again.
 - **Reset print counter** starts at 0 and unlocks printing. The list `data/printed.csv` is renamed to `data/printed-<date>.csv`. Only **Delete print database** on the reset page deletes these lists.
 
 A print that fails before it reaches the printer does not count. The booth cannot see an empty paper tray or a printer that is switched off, so these prints count.

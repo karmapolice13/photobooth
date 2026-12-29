@@ -1,10 +1,12 @@
 <?php
 
-require_once '../lib/boot.php';
+require_once __DIR__ . '/../admin/admin_boot.php';
 
 use Photobooth\Service\RemoteStorageService;
 
 header('Content-Type: application/json');
+
+checkCsrfOrFail($_POST);
 
 $remoteStorage = RemoteStorageService::getInstance();
 if (!$remoteStorage->testConnection()) {

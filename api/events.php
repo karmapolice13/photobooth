@@ -123,6 +123,7 @@ try {
         'events' => array_map(static fn (array $event): array => isset($event['animations']) ? ['animations' => (object) $event['animations']] + $event : $event, $events->list()),
         'running' => $running === null ? null : ['id' => $running['id'], 'since' => $running['since']],
         'problem' => $events->getRunningProblem(),
+        'paper' => $events->getPaperToSwitchTo(),
         'defaults' => ['animations' => new stdClass()] + $events->getDefaults(),
     ]);
 } catch (EventException $e) {

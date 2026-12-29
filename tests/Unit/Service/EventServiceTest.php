@@ -392,6 +392,48 @@ final class EventServiceTest extends TestCase
         $this->expectReason(EventException::NO_DESIGN, fn () => $this->events()->start($id, true));
     }
 
+    /** A design for the whole paper without a cut */
+    private function addWholeSheet(): void
+    {
+        $folder = $this->root . '/private/strips/whole';
+        (new Filesystem())->mirror($this->root . '/private/strips/test-3', $folder);
+        $data = json_decode((string) file_get_contents($folder . '/strip.json'), true);
+        $data = array_replace($data, [
+            'schemaVersion' => 3, 'id' => 'whole', 'name' => 'Whole', 'sheetMode' => 'full-sheet', 'renderLayer' => 'underlay', 'enabled' => false,
+            'canvas' => ['width' => 1200, 'height' => 1800], 'templateImage' => 'template.png',
+        ]);
+        unset($data['overlayPng']);
+        file_put_contents($folder . '/strip.json', json_encode($data, JSON_THROW_ON_ERROR));
+        imagepng(imagecreatetruecolor(1200, 1800), $folder . '/template.png');
+    }
+
+    public function testStaffLearnWhenThePaperHasToChange(): void
+    {
+        $this->addWholeSheet();
+        $this->expectReason(EventException::MIXED_PAPER, fn () => $this->create(['designs' => ['test-3', 'whole']]), 'designs');
+        $strips = $this->create();
+        $whole = $this->create(['designs' => ['whole']]);
+        $getReasons = fn (string $id): array => array_column($this->events()->getProblems($id), 'reason');
+        $setPaper = fn (string $paper) => (new Filesystem())->dumpFile($this->root . '/var/paper.json', '{"paper":"' . $paper . '"}');
+
+        // Nobody has used the desktop icon yet, so only the new kind of event says something.
+        self::assertSame([[], ['paper_unknown']], [$getReasons($strips), $getReasons($whole)]);
+        self::assertNull($this->events()->getPaperToSwitchTo());
+
+        $setPaper('strips');
+        self::assertSame([[], ['paper_full']], [$getReasons($strips), $getReasons($whole)]);
+        self::assertNull($this->events()->getPaperToSwitchTo());
+        $this->start($whole);
+        self::assertSame('full', $this->events()->getPaperToSwitchTo());
+        self::assertSame(['whole'], array_keys(StripDesignService::getInstance()->getDesigns()), 'Guests can start all the same');
+
+        $setPaper('full');
+        self::assertNull($this->events()->getPaperToSwitchTo());
+        $this->end();
+        self::assertSame('strips', $this->events()->getPaperToSwitchTo());
+        self::assertSame([['paper_strips'], []], [$getReasons($strips), $getReasons($whole)]);
+    }
+
     public function testOnlyOneEventRunsAndStartingAgainDoesNoHarm(): void
     {
         $first = $this->create();
