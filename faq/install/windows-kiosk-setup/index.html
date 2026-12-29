@@ -342,7 +342,7 @@ foreach ($link in $links.Keys) {
 </table>
 <p>Close one before you open the other. Both share the same Chrome profile, and Chrome only reads the options when it starts.</p>
 <p>To check automatic start, press <strong>Win+R</strong>, type <code>shell:startup</code>, and press Enter. <strong>Photo Booth</strong> must be in the folder.</p>
-<p>The setup script also adds <strong>Update Booth</strong>, <strong>Backup Booth</strong>, <strong>Restore Booth</strong>, and an <a href="https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md#shortcuts">icon for each shortcut</a>.</p>
+<p>The setup script also adds <strong>Update Booth</strong>, <strong>Backup Booth</strong>, <strong>Restore Booth</strong>, <strong>Switch Printer Paper</strong>, and an <a href="https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md#shortcuts">icon for each shortcut</a>.</p>
 <p><strong>Edge instead of Chrome:</strong> replace the last line of <code>start-booth.cmd</code> with this one. Edge starts a private session, so it uses the first camera it finds.</p>
 <pre><code class="language-bat">start &quot;&quot; &quot;C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe&quot; --kiosk http://localhost --edge-kiosk-type=fullscreen --kiosk-printing --no-first-run
 </code></pre>

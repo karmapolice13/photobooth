@@ -70,6 +70,8 @@
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#windows-driver">Windows driver</a>
     </li>
+    <li class="toctree-l3"><a class="reference internal" href="#whole-4x6-prints-without-a-cut">Whole 4x6 prints without a cut</a>
+    </li>
     <li class="toctree-l3"><a class="reference internal" href="#two-ways-to-print">Two ways to print</a>
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#print-alignment">Print alignment</a>
@@ -97,6 +99,8 @@
     <li class="toctree-l3"><a class="reference internal" href="#get-ready-page">Get ready page</a>
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#looks-for-the-photos">Looks for the photos</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#thank-you-page">Thank-you page</a>
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#words-while-a-photo-is-taken">Words while a photo is taken</a>
     </li>
@@ -318,6 +322,50 @@
 <li>The driver may enlarge the picture a little to print without borders. Print a test strip and keep text away from the edges.</li>
 </ol>
 <p>The cut setting belongs to the printer entry in Windows, so it applies to every print. If you sell strips <strong>and</strong> full 4x6 photos, add the printer to Windows twice: once with the cut and once without.</p>
+<h3 id="whole-4x6-prints-without-a-cut">Whole 4x6 prints without a cut</h3>
+<p>For an event, you can print one large picture instead of two strips. The HiTi has to be in Windows twice, with two names and two papers. The booth then only changes the name.</p>
+<p><strong>Not tested on a HiTi yet. Try all steps some days before the event.</strong></p>
+<p><strong>Set it up once:</strong></p>
+<ol>
+<li>Open <strong>Settings → Bluetooth &amp; devices → Printers &amp; scanners</strong>, choose the HiTi, then <strong>Printer properties</strong>. Write down the port that is ticked on the tab <strong>Ports</strong>, for example <code>USB001</code>.</li>
+<li>On the tab <strong>General</strong>, change the name to <code>HiTi Strips</code>. Keep the paper with the cut.</li>
+<li>Go back to <strong>Printers &amp; scanners</strong> and tap <strong>Add device</strong>, wait a moment, then <strong>Add manually</strong>. Choose <strong>Add a local printer or network printer with manual settings</strong>.</li>
+<li>Choose <strong>Use an existing port</strong> and the port from step 1. Choose the HiTi driver and <strong>Use the driver that is currently installed</strong>. Enter the name <code>HiTi Full 4x6</code>. Do not share it, and do not make it the default.</li>
+<li>Open <strong>Printer properties</strong> of <code>HiTi Full 4x6</code>. Choose the plain 4x6 paper <strong>without</strong> the words split, cut, or 6x2, in <strong>Preferences</strong> and also under <strong>Advanced → Printing Defaults</strong>.</li>
+<li>Check that <code>HiTi Strips</code> still has the paper with the cut. Print a Windows test page on both: one must be cut, the other not.</li>
+</ol>
+<p>Both names must be written exactly like this. The switch works with Google Chrome, not with Edge.</p>
+<p>After a switch, <strong>Print again</strong> uses the paper of now, too. An older strip then comes out as a sheet that is not cut.</p>
+<p><strong>Change the paper:</strong></p>
+<ol>
+<li>Close the booth with <strong>Alt+F4</strong>.</li>
+<li>Open the folder <strong>Sulyap Talâ Booth</strong> on the desktop, then <strong>Switch Printer Paper</strong>.</li>
+<li>Enter <code>2</code> for whole prints or <code>1</code> for strips. The first time, Windows asks for permission. Tap <strong>Yes</strong>.</li>
+<li>Enter <code>Y</code> to open the booth, and print one photo before guests come.</li>
+</ol>
+<p>Make the design in the <a href="../strip-designs/#make-a-design-from-blank">Template Editor</a>. Guests only see designs for the paper that the printer has now. A design for the other paper waits, and its card on <strong>Strip Designs</strong> says so.</p>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>This PC has no printer with the name</strong></td>
+<td>Compare the names in Windows with the two names above.</td>
+</tr>
+<tr>
+<td>A whole print is cut, or strips are not cut</td>
+<td>Look at the paper of the printer with this name, as in steps 5 and 6. Then use <strong>Switch Printer Paper</strong> again.</td>
+</tr>
+<tr>
+<td>Windows makes only one HiTi, or the second one stays offline</td>
+<td>Compare the ports. Both need the same one. If the HiTi was plugged into another USB socket, its port can be a new one.</td>
+</tr>
+</tbody>
+</table>
 <h3 id="two-ways-to-print">Two ways to print</h3>
 <table>
 <thead>
@@ -548,6 +596,9 @@ New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -
 <li><strong>Look that is chosen first</strong> is for guests who choose nothing.</li>
 </ul>
 <p>Paper can look different from the screen, so print each look once before you use it.</p>
+<h3 id="thank-you-page">Thank-you page</h3>
+<p>After guests tap <strong>Print</strong>, they see "Thank you!" and a few words. The booth goes back to the start page after 15 seconds, or at once with <strong>Done</strong>. <strong>Back to my photo</strong> returns to the photo, for example to print again. If the booth prints by itself, the page comes when guests tap <strong>Done</strong>.</p>
+<p>Change it in the admin panel under <strong>Print</strong>, <strong>Thank you page</strong>. You can turn it off, choose 5 to 60 seconds, and write your own title (up to 40 characters) and message (up to 200 characters, 8 lines). An empty field uses the normal text. If the QR download is on, the code is on this page, too, and it stays for at least 30 seconds.</p>
 <h3 id="words-while-a-photo-is-taken">Words while a photo is taken</h3>
 <p>The camera picture says "Cheeeeeeeese!" at the moment of each photo. For your own words, open <strong>Pictures</strong> in the admin panel and change <strong>Message while a photo is taken</strong>. Up to 40 characters fit. An empty field uses the normal words. Strips and single photos have the same message.</p>
 <h3 id="if-the-booth-stops-in-the-middle-of-a-strip">If the booth stops in the middle of a strip</h3>
@@ -667,6 +718,8 @@ New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -
 <li>[ ] The cut is in the middle, and no text or face is cut off</li>
 <li>[ ] One photo gives an uncut 4x6 inch print, if you offer photos</li>
 <li>[ ] Two copies give two sheets and no empty page</li>
+<li>[ ] Only if you offer whole prints: with <strong>Switch Printer Paper</strong>, a whole design comes out uncut, upright and sideways. After switching back, a strip is cut again.</li>
+<li>[ ] The thank-you page comes after a print and goes back to the start by itself</li>
 <li>[ ] Upload a design from Canva as PNG, tap <strong>Make them see-through</strong>, and save. Print it: the photos fill their places on both strips.</li>
 <li>[ ] No edge of the paper is white, and nothing of the design is missing at the edges. If not, see <a href="#print-alignment">Print alignment</a>.</li>
 <li>[ ] No print dialog appears with <code>--kiosk-printing</code></li>
