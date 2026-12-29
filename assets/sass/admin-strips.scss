@@ -599,6 +599,22 @@
   visibility: hidden;
 }
 
+// The number is large in place of the photo. Its glow keeps it readable where the template covers the box.
+.strips-stage.has-numbers .strips-box .strips-box__number {
+  inset: 0;
+  min-width: 0;
+  height: auto;
+  color: var(--number);
+  font-weight: 600;
+  font-size: var(--size);
+  font-family: 'Strip Dosis', sans-serif;
+  line-height: 1;
+  text-shadow:
+    0 0 0.1em var(--box),
+    0 0 0.1em var(--box);
+  background: none;
+}
+
 .strips-sheet {
   position: relative;
   flex: none;
@@ -1231,6 +1247,7 @@
 #strips-box,
 #strips-date-box,
 #strips-cut,
+#strips-look,
 .strips-start {
   display: flex;
   flex-direction: column;

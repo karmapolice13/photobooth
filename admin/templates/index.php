@@ -150,7 +150,7 @@ $tool = static fn (string $action, string $icon): string => '<button type="butto
 <?php
         include PathUtility::getAbsolutePath('admin/components/footer.scripts.php');
 $assetService = AssetService::getInstance();
-foreach (['stripsMath', 'templateItems', 'templateDraw', 'templates'] as $script) {
+foreach (['stripsMath', 'photoBoxes', 'templateItems', 'templateDraw', 'templates'] as $script) {
     echo '<script src="' . $assetService->getUrl('resources/js/admin/' . $script . '.js') . '"></script>';
 }
 include PathUtility::getAbsolutePath('admin/components/footer.admin.php');

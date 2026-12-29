@@ -1,4 +1,4 @@
-/* globals stripsMath templateItems */
+/* globals stripsMath photoBoxes templateItems */
 /*
  * Draws the items of the Template Editor on a canvas. The same code draws the view of the editor and the finished
  * template, so both look the same.
@@ -207,11 +207,6 @@ const templateDraw = (function () {
 
     // ---------------------------------------------------------------- the finished picture, as the booth draws it
 
-    const isLight = (color) => {
-        const [red, green, blue] = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16));
-
-        return red * 0.299 + green * 0.587 + blue * 0.114 > 140;
-    };
     /** A plain box with the number of the photo, so nothing distracts from the design. */
     const drawNumber = (context, { x, y, w, h, index }, color) => {
         context.save();
@@ -221,7 +216,7 @@ const templateDraw = (function () {
         context.textAlign = 'center';
         context.textBaseline = 'alphabetic';
         const { actualBoundingBoxAscent: top, actualBoundingBoxDescent: bottom } = context.measureText(index);
-        context.fillStyle = isLight(color) ? 'rgb(40 34 20 / 55%)' : 'rgb(255 255 255 / 80%)';
+        context.fillStyle = photoBoxes.getNumberColor(color);
         context.fillText(index, x + w / 2, y + h / 2 + (top - bottom) / 2);
         context.restore();
     };

@@ -219,7 +219,7 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 - **Place photos:** drag and resize boxes on the template by touch or mouse, or type X, Y, W, and H. Snap, reset, and a suggestion from the see-through areas.
 - **Two strips on a sheet:** places are linked across the halves (`linkedSlotId`), see [Canva sheets](#contract-canva-sheets-and-print-alignment). Without links, each half is edited on its own.
 - **Order:** each box shows its photo number, and staff can change or swap them.
-- **Each photo:** fit, zoom, pan, rotation, flip, and filter, with a sample photo.
+- **Each photo:** fit, zoom, pan, rotation, flip, and filter. The boxes show their number in a plain color, as in the Template Editor. **Sample photos** or **Move photo** shows photos in them.
 - **Cut out photo areas:** an optional helper for a template without holes. It makes the boxes, or a plain-colored area inside them, see-through and saves the result as a new file. The imported picture stays as it is.
 - **Preview:** drawn by the real renderer with sample photos, plus a test print.
 - **Save:** checked by the same server code that reads the file. The admin login and CSRF token are required.
@@ -236,7 +236,7 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 - `strip.json` has version 4 with `artwork`: `background` (a color) and `items`, from the back to the front. Up to 60 items with the types `photo`, `picture`, `text`, `rect`, `ellipse`, `qr`, and `date`. The fields and limits are in `src/Utility/StripArtwork.php`. Every field is required, and unknown ones are refused. A design without `artwork` keeps version 2 or 3.
 - **Who draws:** the browser draws the template with see-through places for the photos (`assets/js/admin/templateDraw.js`) and sends it as an imported picture. `renderLayer` is `overlay`. The booth uses only `templateImage`, `slots`, and `dates`. It never reads `artwork`, so it is not part of the version of a design.
 - **Photos:** a turned photo box becomes an upright slot around it with the same `rotation`. Slots stay inside their strip. On a sheet, they never cross the cut.
-- **While editing,** photo boxes are white with the number of their photo, so nothing distracts from the design. Staff can choose another color, or show photos in them with **Sample photos**. The choice stays in the browser (`photobooth-template-boxes`) and is never part of the design. The preview always has them.
+- **While editing,** photo boxes are white with the number of their photo, so nothing distracts from the design. Staff can choose another color, or show photos in them with **Sample photos**. The choice stays in the browser (`photobooth-photo-boxes`) and is never part of the design. The preview always has them.
 - **Date:** written by the booth in front of the template, one for each strip, not turned.
 - **Pictures** of items are `art-<16 characters>.png` or `.jpg` in the folder of the design, up to 2400 px. Copies and design files include them. Pictures that no item uses are removed when the design is saved.
 - **Fonts:** 14 fonts with the SIL Open Font License in `resources/fonts/templates`, and TTF files of the shop in `private/fonts`.

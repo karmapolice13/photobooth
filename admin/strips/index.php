@@ -146,11 +146,12 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                 <div class="strips-tools" role="toolbar">
                     <div class="strips-group">
                         <button type="button" data-mode="box" aria-pressed="true"><i class="fa fa-up-down-left-right"></i> <?= $t('move_box') ?></button>
-                        <button type="button" data-mode="photo" aria-pressed="false"><i class="fa fa-image"></i> <?= $t('move_photo') ?></button>
+                        <button type="button" data-mode="photo" aria-pressed="false"><i class="fa fa-crop-simple"></i> <?= $t('move_photo') ?></button>
                     </div>
                     <div class="strips-group">
                         <button type="button" data-action="snap" aria-pressed="true" title="<?= $t('snap_help') ?>"><i class="fa fa-magnet"></i> <?= $t('snap') ?></button>
                         <button type="button" data-action="guides" aria-pressed="true" title="<?= $t('guides_help') ?>"><i class="fa fa-border-none"></i> <?= $t('guides') ?></button>
+                        <button type="button" data-action="photos" aria-pressed="false" title="<?= $t('photos_help') ?>"><i class="fa fa-image"></i> <?= $t('photos') ?></button>
                     </div>
                     <div class="strips-group">
                         <button type="button" data-action="undo" title="<?= $t('undo') ?>" aria-label="<?= $t('undo') ?>"><i class="fa fa-rotate-left"></i></button>
@@ -242,6 +243,7 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                             <button type="button" data-action="remove"><i class="fa fa-trash"></i> <?= $t('remove_box') ?></button>
                         </div>
                         <h2><?= $t('photo_settings') ?></h2>
+                        <p class="strips-hint" id="strips-photo-hint"><?= $t('photo_settings_text') ?></p>
                         <div class="strips-row">
                             <span><?= $t('fit') ?></span>
                             <div class="strips-choice">
@@ -276,6 +278,17 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                             <button type="button" data-action="reset-photo"><?= $t('reset_photo') ?></button>
                             <button type="button" data-action="use-for-all"><?= $t('use_for_all') ?></button>
                         </div>
+                    </div>
+                    <div id="strips-look">
+                        <h2><?= $t('boxes') ?></h2>
+                        <div class="strips-colors" id="strips-look-colors" role="group" aria-label="<?= $t('boxes_color') ?>"></div>
+                        <div class="strips-row">
+                            <label for="strips-look-color"><?= $t('date_color_own') ?></label>
+                            <div class="strips-color">
+                                <input type="color" id="strips-look-color">
+                            </div>
+                        </div>
+                        <p class="strips-hint"><?= $t('boxes_text') ?></p>
                     </div>
                 </div>
 
@@ -432,5 +445,6 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
         include PathUtility::getAbsolutePath('admin/components/footer.scripts.php');
 $assetService = AssetService::getInstance();
 echo '<script src="' . $assetService->getUrl('resources/js/admin/stripsMath.js') . '"></script>';
+echo '<script src="' . $assetService->getUrl('resources/js/admin/photoBoxes.js') . '"></script>';
 echo '<script src="' . $assetService->getUrl('resources/js/admin/strips.js') . '"></script>';
 include PathUtility::getAbsolutePath('admin/components/footer.admin.php');
