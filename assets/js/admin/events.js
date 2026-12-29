@@ -311,7 +311,10 @@ $(function () {
                     design_broken: () => text('problem_design_broken', nameDesign(detail)),
                     screen_missing: () => text('problem_screen_missing'),
                     date: () => text('problem_date', formatDate(detail)),
-                    download_not_ready: () => text('problem_download')
+                    download_not_ready: () => text('problem_download'),
+                    paper_full: () => text('problem_paper_full'),
+                    paper_strips: () => text('problem_paper_strips'),
+                    paper_unknown: () => text('problem_paper_unknown')
                 };
 
                 return known[reason]?.() ?? text('problem_other');
@@ -805,6 +808,22 @@ $(function () {
         return card;
     };
 
+    /** Staff have to change the printer by hand, before an event and after it. */
+    const createPaperNote = (paper) => {
+        const card = create('section', 'qr-card qr-card--warning events-card');
+        card.id = 'events-paper';
+        card.setAttribute('aria-labelledby', 'events-paper-title');
+        const title = create('h2', '', text('paper_title'));
+        title.id = 'events-paper-title';
+        card.append(
+            title,
+            create('p', '', text(paper === 'full' ? 'paper_full' : 'paper_strips')),
+            create('p', '', text('paper_how'))
+        );
+
+        return card;
+    };
+
     const createSection = (key, events) => {
         const section = create('section', 'events-section');
         const title = create('h2', '', text(key));
@@ -818,7 +837,7 @@ $(function () {
     let shown = '';
     const show = (answer) => {
         state = { ...answer };
-        const content = JSON.stringify([state.events, state.running, state.problem]);
+        const content = JSON.stringify([state.events, state.running, state.problem, state.paper]);
         // A finger or a screen reader never loses its place for nothing.
         if (content === shown) {
             return;
@@ -852,6 +871,7 @@ $(function () {
         const hasEvents = state.events.length > 0;
         list.replaceChildren(
             ...(state.problem ? [createProblem(state.problem)] : []),
+            ...(state.paper ? [createPaperNote(state.paper)] : []),
             ...(running ? [createRunning(running)] : []),
             ...(hasEvents ? [head] : [empty]),
             ...damaged.map(createDamaged),

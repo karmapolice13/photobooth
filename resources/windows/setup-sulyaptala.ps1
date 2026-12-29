@@ -679,7 +679,7 @@ function Test-Booth {
 
 # They stay in one place, because the shortcuts keep the path and an update renames the folder of the booth.
 function Install-Icons([switch]$KeepOwn) {
-    foreach ($name in 'booth-kiosk.ico', 'booth-setup.ico', 'booth-update.ico', 'booth-backup.ico', 'booth-restore.ico') {
+    foreach ($name in 'booth-kiosk.ico', 'booth-setup.ico', 'booth-update.ico', 'booth-backup.ico', 'booth-restore.ico', 'booth-paper.ico') {
         $source = "$PSScriptRoot\icons\$name"
         $target = "$ToolsDir\icons\$name"
         if ($PSScriptRoot -eq $ToolsDir -and -not (Test-Path -LiteralPath $target)) {
@@ -772,7 +772,7 @@ function Update-IconView {
 # With -KeepOwn, files that only the owner changed stay, and deleted shortcuts do not come back.
 function Install-Launchers([switch]$KeepOwn) {
     New-Item -ItemType Directory -Force $ToolsDir | Out-Null
-    foreach ($name in 'start-booth.cmd', 'setup-booth.cmd', 'backup-booth.cmd', 'restore-booth.cmd', 'update-booth.cmd', 'previous-booth.cmd', 'setup-sulyaptala.cmd', 'setup-sulyaptala.ps1') {
+    foreach ($name in 'start-booth.cmd', 'setup-booth.cmd', 'backup-booth.cmd', 'restore-booth.cmd', 'update-booth.cmd', 'previous-booth.cmd', 'switch-paper.cmd', 'switch-paper.ps1', 'setup-sulyaptala.cmd', 'setup-sulyaptala.ps1') {
         $source = "$PSScriptRoot\$name"
         if (-not (Test-Path -LiteralPath $source)) {
             Stop-Setup "$name is missing next to this script. Copy the whole folder resources\windows again."
@@ -795,6 +795,7 @@ function Install-Launchers([switch]$KeepOwn) {
         @("$folder\Update Booth.lnk", 'update-booth.cmd', 'booth-update.ico', 'folder: Update Booth', 'Update booth'),
         @("$folder\Backup Booth.lnk", 'backup-booth.cmd', 'booth-backup.ico', 'folder: Backup Booth', ''),
         @("$folder\Restore Booth.lnk", 'restore-booth.cmd', 'booth-restore.ico', 'folder: Restore Booth', ''),
+        @("$folder\Switch Printer Paper.lnk", 'switch-paper.cmd', 'booth-paper.ico', 'folder: Switch Printer Paper', ''),
         @("$Startup\Photo Booth.lnk", 'start-booth.cmd', 'booth-kiosk.ico', 'startup: Photo Booth', '')
     )
     $known = Get-Shipped

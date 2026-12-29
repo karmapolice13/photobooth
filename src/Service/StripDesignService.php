@@ -9,6 +9,7 @@ use Photobooth\Enum\ImageFilterEnum;
 use Photobooth\Exception\StripDesignException;
 use Photobooth\Utility\FileUtility;
 use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\PrinterPaper;
 use Photobooth\Utility\PrintSheetUtility;
 use Photobooth\Utility\ProtectedJsonFile;
 use Psr\Log\LoggerInterface;
@@ -39,6 +40,8 @@ class StripDesignService
     public const CHOICES = 'seasonal.json';
     public const SINGLE_STRIP = 'single-strip';
     public const TWO_UP_SHEET = 'two-up-sheet';
+    /** The whole paper without a cut, upright or sideways, since 1.8.0 */
+    public const FULL_SHEET = 'full-sheet';
     public const OVERLAY = 'overlay';
     public const UNDERLAY = 'underlay';
     /** Width and height in pixels at 300 DPI */
@@ -46,6 +49,8 @@ class StripDesignService
         self::SINGLE_STRIP => ['width' => 600, 'height' => 1800],
         self::TWO_UP_SHEET => ['width' => 1200, 'height' => 1800],
     ];
+    /** Sizes of a full sheet */
+    public const FULL_CANVASES = [['width' => 1200, 'height' => 1800], ['width' => 1800, 'height' => 1200]];
     /** The printer cuts a sheet here. */
     public const CUT_X = 600;
     public const MAX_SHOTS = 6;
@@ -108,7 +113,8 @@ class StripDesignService
 
     /**
      * All designs that guests may use today. Broken ones are logged and left out. While an event runs, these are its
-     * designs in their order, also if they are out of season or turned off for the shop.
+     * designs in their order, also if they are out of season or turned off for the shop. Strips and full sheets need
+     * different paper, so they are never offered together.
      *
      * @return array<string, Design>
      */
@@ -116,7 +122,7 @@ class StripDesignService
     {
         $event = EventService::getInstance()->getRunning();
         if ($event !== null) {
-            return $this->getDesignsOf($event['designs']);
+            return self::filterByPaper($this->getDesignsOf($event['designs']));
         }
         $designs = [];
         foreach ($this->inspect() as $name => $inspection) {
@@ -129,7 +135,22 @@ class StripDesignService
             }
         }
 
-        return $designs;
+        return self::filterByPaper($designs);
+    }
+
+    /**
+     * Full sheets while the printer does not cut, and strips otherwise. If all designs need the other paper, all of
+     * them stay, because guests must be able to start.
+     *
+     * @param array<string, Design> $designs
+     * @return array<string, Design>
+     */
+    public static function filterByPaper(array $designs): array
+    {
+        $isFull = PrinterPaper::get() === PrinterPaper::FULL;
+        $fitting = array_filter($designs, static fn (array $design): bool => ($design['sheetMode'] === self::FULL_SHEET) === $isFull);
+
+        return $fitting === [] ? $designs : $fitting;
     }
 
     /**
@@ -406,6 +427,14 @@ class StripDesignService
     }
 
     /**
+     * True if guests get whole prints without a cut now. Strips are never offered beside them.
+     */
+    public function hasWholePrints(): bool
+    {
+        return (array_values($this->getDesigns())[0]['sheetMode'] ?? null) === self::FULL_SHEET;
+    }
+
+    /**
      * True if the finished picture is a whole sheet with two strips, so the printer has to cut it.
      */
     public function isTwoUpSheet(string $photo): bool
@@ -606,20 +635,19 @@ class StripDesignService
         $shotCount = $data['shotCount'];
         self::assert(is_int($shotCount) && $shotCount >= 1 && $shotCount <= self::MAX_SHOTS, 'shotCount must be 1 to ' . self::MAX_SHOTS . '.');
         $sheetMode = $isFirstVersion ? self::SINGLE_STRIP : $data['sheetMode'];
-        self::assert(is_string($sheetMode) && isset(self::CANVAS[$sheetMode]), 'sheetMode must be single-strip or two-up-sheet.');
+        self::assert(
+            is_string($sheetMode) && (isset(self::CANVAS[$sheetMode]) || ($sheetMode === self::FULL_SHEET && $schemaVersion > 2)),
+            'sheetMode must be single-strip, two-up-sheet, or full-sheet (since version 3).'
+        );
         $renderLayer = $isFirstVersion ? self::OVERLAY : $data['renderLayer'];
         self::assert($renderLayer === self::OVERLAY || $renderLayer === self::UNDERLAY, 'renderLayer must be overlay or underlay.');
 
-        $canvas = self::CANVAS[$sheetMode];
         self::assert(is_array($data['canvas']), 'canvas must have width and height.');
         self::checkFields($data['canvas'], ['width', 'height'], [], 'canvas.');
-        self::assert(
-            $data['canvas']['width'] === $canvas['width'] && $data['canvas']['height'] === $canvas['height'],
-            'canvas must be ' . $canvas['width'] . ' x ' . $canvas['height'] . '.'
-        );
+        $canvas = self::checkCanvas($data['canvas'], $sheetMode);
 
-        $slots = self::checkSlots($data['slots'], $shotCount, $canvas, $schemaVersion);
-        $dates = array_key_exists('dates', $data) ? self::checkDates($data['dates'], $sheetMode) : [];
+        $slots = self::checkSlots($data['slots'], $shotCount, $canvas, $sheetMode, $schemaVersion);
+        $dates = array_key_exists('dates', $data) ? self::checkDates($data['dates'], $canvas, $sheetMode) : [];
         $cutGuide = self::checkCutGuide($data['cutGuide'] ?? []);
         $printCalibration = self::checkPrintCalibration($data['printCalibration'] ?? []);
         $template = $templateHash = null;
@@ -682,10 +710,27 @@ class StripDesignService
     }
 
     /**
+     * @param array<mixed> $canvas
+     * @return array{width: int, height: int}
+     */
+    private static function checkCanvas(array $canvas, string $sheetMode): array
+    {
+        $sizes = $sheetMode === self::FULL_SHEET ? self::FULL_CANVASES : [self::CANVAS[$sheetMode]];
+        foreach ($sizes as $size) {
+            if (($canvas['width'] ?? null) === $size['width'] && ($canvas['height'] ?? null) === $size['height']) {
+                return $size;
+            }
+        }
+        $names = array_map(static fn (array $size): string => $size['width'] . ' x ' . $size['height'], $sizes);
+
+        throw new StripDesignException(StripDesignException::INVALID, 'canvas must be ' . implode(' or ', $names) . '.');
+    }
+
+    /**
      * @param array{width: int, height: int} $canvas
      * @return list<Slot>
      */
-    private static function checkSlots(mixed $entries, int $shotCount, array $canvas, int $schemaVersion): array
+    private static function checkSlots(mixed $entries, int $shotCount, array $canvas, string $sheetMode, int $schemaVersion): array
     {
         $isFirstVersion = $schemaVersion === 1;
         $optional = match ($schemaVersion) {
@@ -707,7 +752,7 @@ class StripDesignService
             ['index' => $index, 'x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 'fit' => $fit] = $slot;
             self::assert(is_int($index) && $index >= 1 && $index <= $shotCount, 'slots.index must be a number from 1 to shotCount.');
             self::checkBox($slot, $canvas, 'Slot ' . $index);
-            self::assert($canvas['width'] <= self::CUT_X || $x >= self::CUT_X || $x + $w <= self::CUT_X, 'Slot ' . $index . ' must not cross the cut at x = ' . self::CUT_X . '.');
+            self::assert($sheetMode !== self::TWO_UP_SHEET || $x >= self::CUT_X || $x + $w <= self::CUT_X, 'Slot ' . $index . ' must not cross the cut at x = ' . self::CUT_X . '.');
             self::assert($fit === 'cover' || $fit === 'contain', 'Slot ' . $index . ' needs the fit cover or contain.');
             foreach (['zoom' => [1, 4], 'panX' => [-100, 100], 'panY' => [-100, 100], 'rotation' => [-180, 180]] as $field => [$min, $max]) {
                 $value = $slot[$field];
@@ -724,7 +769,7 @@ class StripDesignService
                 'flip' => $slot['flip'], 'filter' => $slot['filter'], 'id' => $slot['id'], 'linkedSlotId' => $slot['linkedSlotId'],
             ];
         }
-        self::checkLinks($slots, $canvas);
+        self::checkLinks($slots, $sheetMode);
         $used = array_unique(array_column($slots, 'index'));
         self::assert(count($used) === $shotCount, 'slots.index must contain each number from 1 to shotCount' . ($isFirstVersion ? ' once.' : ' at least once.'));
         // Slots with the same photo keep their order.
@@ -735,9 +780,8 @@ class StripDesignService
 
     /**
      * @param list<Slot> $slots
-     * @param array{width: int, height: int} $canvas
      */
-    private static function checkLinks(array $slots, array $canvas): void
+    private static function checkLinks(array $slots, string $sheetMode): void
     {
         $byId = [];
         foreach ($slots as $slot) {
@@ -753,7 +797,7 @@ class StripDesignService
             if ($link === null) {
                 continue;
             }
-            self::assert($canvas['width'] > self::CUT_X, 'slots.linkedSlotId is only for a two-up-sheet.');
+            self::assert($sheetMode === self::TWO_UP_SHEET, 'slots.linkedSlotId is only for a two-up-sheet.');
             $other = $byId[$link] ?? null;
             self::assert($slot['id'] !== null && $other !== null && $other['linkedSlotId'] === $slot['id'], 'slots.linkedSlotId must be the id of a slot that links back.');
             self::assert($other['x'] < self::CUT_X !== $slot['x'] < self::CUT_X, 'Linked slots must be in different halves.');
@@ -793,10 +837,11 @@ class StripDesignService
     }
 
     /**
+     * @param array{width: int, height: int} $canvas
      * @return list<DateBox>
      * @throws StripDesignException
      */
-    private static function checkDates(mixed $entries, string $sheetMode): array
+    private static function checkDates(mixed $entries, array $canvas, string $sheetMode): array
     {
         $max = $sheetMode === self::TWO_UP_SHEET ? 2 : 1;
         self::assert(is_array($entries) && array_is_list($entries) && $entries !== [] && count($entries) <= $max, 'dates must be a list with ' . ($max === 1 ? '1 entry.' : '1 or 2 entries.'));
@@ -805,9 +850,9 @@ class StripDesignService
             self::assert(is_array($date), 'Each date must be an object.');
             self::checkFields($date, ['x', 'y', 'w', 'h', 'font', 'color', 'align', 'format'], [], 'dates.');
             ['x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 'font' => $font, 'color' => $color, 'align' => $align, 'format' => $format] = $date;
-            self::checkBox($date, self::CANVAS[$sheetMode], 'The date', self::DATE_SIZE['minW'], self::DATE_SIZE['minH']);
+            self::checkBox($date, $canvas, 'The date', self::DATE_SIZE['minW'], self::DATE_SIZE['minH']);
             self::assert($h <= self::DATE_SIZE['maxH'], 'The date must be at most ' . self::DATE_SIZE['maxH'] . ' px high.');
-            self::assert($x >= self::CUT_X || $x + $w <= self::CUT_X, 'The date must not cross the cut at x = ' . self::CUT_X . '.');
+            self::assert($sheetMode === self::FULL_SHEET || $x >= self::CUT_X || $x + $w <= self::CUT_X, 'The date must not cross the cut at x = ' . self::CUT_X . '.');
             self::assert(is_string($font) && isset(self::DATE_FONTS[$font]), 'dates.font must be dosis or script.');
             self::assert(is_string($color) && preg_match('/^#[0-9a-f]{6}$/Di', $color) === 1, 'dates.color must be # and six hex digits.');
             self::assert(in_array($align, ['left', 'center', 'right'], true), 'dates.align must be left, center, or right.');
@@ -1058,11 +1103,11 @@ class StripDesignService
             unset($record['overlay'], $record['overlayHash']);
         }
         try {
-            self::assert(in_array($record['schemaVersion'] ?? null, [1, 2], true) && is_int($record['shotCount'] ?? null) && isset(self::CANVAS[$record['sheetMode'] ?? '']), 'Unknown record.');
+            self::assert(in_array($record['schemaVersion'] ?? null, [1, 2], true) && is_int($record['shotCount'] ?? null) && is_string($record['sheetMode'] ?? null) && (isset(self::CANVAS[$record['sheetMode']]) || $record['sheetMode'] === self::FULL_SHEET), 'Unknown record.');
             self::assert(is_string($record['id'] ?? null) && is_string($record['name'] ?? null) && is_string($record['version'] ?? null), 'Unknown record.');
             $hash = $record['templateHash'] ?? null;
             self::assert($hash === null || (is_string($hash) && preg_match('/^[0-9a-f]{64}$/D', $hash) === 1), 'Unknown record.');
-            $canvas = self::CANVAS[$record['sheetMode']];
+            $canvas = self::checkCanvas($record['canvas'] ?? self::CANVAS[$record['sheetMode']] ?? [], $record['sheetMode']);
             $dates = [];
             $day = null;
             if (($record['dates'] ?? []) !== []) {
@@ -1070,7 +1115,7 @@ class StripDesignService
                     // Without its day, the strip would get the date of today.
                     $day = $record['day'] ?? null;
                     self::assert(is_string($day) && \DateTimeImmutable::createFromFormat('!Y-m-d', $day) !== false, 'The day is missing.');
-                    $dates = self::checkDates($record['dates'], $record['sheetMode']);
+                    $dates = self::checkDates($record['dates'], $canvas, $record['sheetMode']);
                 } catch (StripDesignException $e) {
                     $this->logger->error('A strip comes without its date.', ['error' => $e->getMessage()]);
                     $day = null;
@@ -1092,6 +1137,7 @@ class StripDesignService
                     $record['schemaVersion'] === 1 ? array_map(static fn (array $slot): array => array_slice($slot, 0, 6), $record['slots'] ?? []) : $record['slots'] ?? null,
                     $record['shotCount'],
                     $canvas,
+                    $record['sheetMode'],
                     $record['schemaVersion']
                 ),
                 'dates' => $dates,

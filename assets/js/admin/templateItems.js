@@ -8,10 +8,24 @@
  */
 // eslint-disable-next-line no-unused-vars
 const templateItems = (function () {
-    const { HALF, HEIGHT, MIN_SIZE, MAX_SHOTS, MAX_SLOTS, DATE_LIMITS, clampBox } = stripsMath;
+    const { HALF, HEIGHT, MIN_SIZE, MAX_SHOTS, MAX_SLOTS, DATE_LIMITS } = stripsMath;
     const SHEET = 'two-up-sheet';
     const STRIP = 'single-strip';
-    const CANVAS = { [STRIP]: { width: HALF, height: HEIGHT }, [SHEET]: { width: HALF * 2, height: HEIGHT } };
+    // The whole paper without a cut. The saved design calls both "full-sheet" and tells them apart by their canvas.
+    const FULL = 'full-sheet';
+    const FULL_WIDE = 'full-sheet-wide';
+    const CANVAS = {
+        [STRIP]: { width: HALF, height: HEIGHT },
+        [SHEET]: { width: HALF * 2, height: HEIGHT },
+        [FULL]: { width: HALF * 2, height: HEIGHT },
+        [FULL_WIDE]: { width: HEIGHT, height: HALF * 2 }
+    };
+    const isFull = (sheetMode) => sheetMode === FULL || sheetMode === FULL_WIDE;
+    /** @returns {string} The key of CANVAS for a saved design */
+    const getMode = ({ sheetMode, canvas }) =>
+        sheetMode === FULL && canvas.width > canvas.height ? FULL_WIDE : sheetMode;
+    /** Photos and dates stay inside one part: a strip, or the whole paper without a cut. */
+    const getPart = (sheetMode) => (sheetMode === SHEET ? HALF : CANVAS[sheetMode].width);
     const MAX_ITEMS = 60;
     const COMMON = { rotation: 0, opacity: 100, locked: false, hidden: false };
     const NO_STROKE = { stroke: '#4c371c', strokeWidth: 0 };
@@ -115,22 +129,32 @@ const templateItems = (function () {
                 h: round(item.h)
             };
         }
-        const half = sheetMode === SHEET && center.x >= HALF ? 1 : 0;
+        const part = getPart(sheetMode);
+        const left = sheetMode === SHEET && center.x >= HALF ? HALF : 0;
         if (item.type === 'date') {
-            return { ...clampBox(item, half, DATE_LIMITS), rotation: 0 };
+            const w = clamp(Math.round(item.w), DATE_LIMITS.minW, part);
+            const h = clamp(Math.round(item.h), DATE_LIMITS.minH, DATE_LIMITS.maxH);
+
+            return {
+                ...item,
+                x: clamp(Math.round(item.x), left, left + part - w),
+                y: clamp(Math.round(item.y), 0, height - h),
+                w,
+                h,
+                rotation: 0
+            };
         }
         const [w, h] = [Math.max(MIN_SIZE, item.w), Math.max(MIN_SIZE, item.h)];
         const size = getBounds({ ...item, w, h });
-        const scale = Math.min(1, HALF / size.w, HEIGHT / size.h);
+        const scale = Math.min(1, part / size.w, height / size.h);
         const whole = item.rotation === 0 ? Math.round : round;
         const next = { ...item, w: whole(w * scale), h: whole(h * scale) };
         const bounds = getBounds(next);
-        const left = half * HALF;
 
         return {
             ...next,
-            x: whole(clamp(center.x, left + bounds.w / 2, left + HALF - bounds.w / 2) - next.w / 2),
-            y: whole(clamp(center.y, bounds.h / 2, HEIGHT - bounds.h / 2) - next.h / 2)
+            x: whole(clamp(center.x, left + bounds.w / 2, left + part - bounds.w / 2) - next.w / 2),
+            y: whole(clamp(center.y, bounds.h / 2, height - bounds.h / 2) - next.h / 2)
         };
     };
 
@@ -304,14 +328,16 @@ const templateItems = (function () {
     /** @param {"left"|"center"|"right"|"top"|"middle"|"bottom"} side of the strip where the item is */
     const align = (item, side, sheetMode, margin = 0) => {
         const bounds = getBounds(item);
+        const part = getPart(sheetMode);
+        const { height } = CANVAS[sheetMode];
         const left = sheetMode === SHEET && getCenter(item).x >= HALF ? HALF : 0;
         const [dx, dy] = {
             left: [left + margin - bounds.x, 0],
-            center: [left + (HALF - bounds.w) / 2 - bounds.x, 0],
-            right: [left + HALF - margin - bounds.w - bounds.x, 0],
+            center: [left + (part - bounds.w) / 2 - bounds.x, 0],
+            right: [left + part - margin - bounds.w - bounds.x, 0],
             top: [0, margin - bounds.y],
-            middle: [0, (HEIGHT - bounds.h) / 2 - bounds.y],
-            bottom: [0, HEIGHT - margin - bounds.h - bounds.y]
+            middle: [0, (height - bounds.h) / 2 - bounds.y],
+            bottom: [0, height - margin - bounds.h - bounds.y]
         }[side];
 
         return constrain({ ...item, x: item.x + dx, y: item.y + dy }, sheetMode);
@@ -341,8 +367,54 @@ const templateItems = (function () {
         return closeGaps(next);
     };
 
+    /** Photo boxes in rows, with space for a name or a logo at the bottom. Three photos get a large one. */
+    const createFullPhotos = (count, { width, height }) => {
+        const [margin, gap, foot] = [50, 30, 240];
+        const [w, h] = [width - 2 * margin, height - margin - foot];
+        const isWide = width > height;
+        const cut = (size, parts) => Math.floor((size - gap * (parts - 1)) / parts);
+        const small = isWide ? [cut(w, 3), cut(h, 2)] : [cut(w, 2), cut(h, 3)];
+        const boxes = {
+            0: [],
+            1: [[0, 0, w, h]],
+            2: isWide
+                ? [0, 1].map((n) => [n * (cut(w, 2) + gap), 0, cut(w, 2), h])
+                : [0, 1].map((n) => [0, n * (cut(h, 2) + gap), w, cut(h, 2)]),
+            3: isWide
+                ? [
+                      [0, 0, 2 * small[0] + gap, h],
+                      ...[0, 1].map((n) => [2 * (small[0] + gap), n * (small[1] + gap), small[0], small[1]])
+                  ]
+                : [
+                      [0, 0, w, 2 * small[1] + gap],
+                      ...[0, 1].map((n) => [n * (small[0] + gap), 2 * (small[1] + gap), small[0], small[1]])
+                  ],
+            4: [0, 1, 2, 3].map((n) => [
+                (n % 2) * (cut(w, 2) + gap),
+                Math.floor(n / 2) * (cut(h, 2) + gap),
+                cut(w, 2),
+                cut(h, 2)
+            ])
+        }[count];
+
+        return boxes.map(([x, y, boxWidth, boxHeight], position) => ({
+            ...COMMON,
+            ...TYPES.photo,
+            id: 'item-' + (position + 1),
+            type: 'photo',
+            index: position + 1,
+            x: margin + x,
+            y: margin + y,
+            w: boxWidth,
+            h: boxHeight
+        }));
+    };
+
     /** Photo boxes below each other, with space for a name or a logo at the bottom */
     const createPhotos = (count, sheetMode) => {
+        if (isFull(sheetMode)) {
+            return createFullPhotos(count, CANVAS[sheetMode]);
+        }
         const [margin, gap, foot] = [40, 24, 220];
         const h = Math.floor((HEIGHT - margin - foot - gap * (count - 1)) / count);
         const left = Array.from({ length: count }, (none, position) => ({
@@ -368,21 +440,23 @@ const templateItems = (function () {
      * A turned photo gets the upright box around it. The template covers its corners.
      */
     const toDesign = (items, sheetMode) => {
+        const part = getPart(sheetMode);
+        const { height } = CANVAS[sheetMode];
         const shown = items.filter(({ hidden }) => !hidden);
         const used = closeGaps(shown.filter(({ type }) => type === 'photo'));
         const slots = used
             .map((item) => {
                 const bounds = getBounds(item);
                 const left = sheetMode === SHEET && isRight(item) ? HALF : 0;
-                const x = clamp(Math.floor(bounds.x + 0.05), left, left + HALF - MIN_SIZE);
-                const y = clamp(Math.floor(bounds.y + 0.05), 0, HEIGHT - MIN_SIZE);
+                const x = clamp(Math.floor(bounds.x + 0.05), left, left + part - MIN_SIZE);
+                const y = clamp(Math.floor(bounds.y + 0.05), 0, height - MIN_SIZE);
 
                 return {
                     index: item.index,
                     x,
                     y,
-                    w: clamp(Math.ceil(bounds.x + bounds.w - 0.05) - x, MIN_SIZE, left + HALF - x),
-                    h: clamp(Math.ceil(bounds.y + bounds.h - 0.05) - y, MIN_SIZE, HEIGHT - y),
+                    w: clamp(Math.ceil(bounds.x + bounds.w - 0.05) - x, MIN_SIZE, left + part - x),
+                    h: clamp(Math.ceil(bounds.y + bounds.h - 0.05) - y, MIN_SIZE, height - y),
                     fit: 'cover',
                     zoom: item.zoom,
                     panX: item.panX,
@@ -431,7 +505,11 @@ const templateItems = (function () {
     return {
         SHEET,
         STRIP,
+        FULL,
         CANVAS,
+        isFull,
+        getMode,
+        getPart,
         MAX_ITEMS,
         TYPES,
         isPlaced,

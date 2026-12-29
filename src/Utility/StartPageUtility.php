@@ -56,6 +56,10 @@ final class StartPageUtility
 
         // The texts of the get ready page come with the page, too.
         $version = trim(implode(' ', array_filter(array_keys(self::SWITCHES), $isShown)) . ' ' . ReadyPageUtility::getVersion($config));
+        $thanks = ThanksPageUtility::getVersion($config);
+        if ($thanks !== '') {
+            $version = trim($version . ' thanks-' . $thanks);
+        }
         // So do the words while a photo is taken.
         $cheese = $config['picture']['cheese_text'] ?? '';
         if ($cheese !== '') {

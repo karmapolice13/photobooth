@@ -174,6 +174,14 @@ function createEventForm(page) {
 
     // ---------------------------------------------------------------- strip designs
 
+    const isFull = (design) => design?.data?.sheetMode === 'full-sheet';
+    // The printer either cuts every sheet or none.
+    const hasMixedPaper = () => {
+        const kinds = data.designs.map((id) => designs.find((item) => item.id === id)).filter((item) => item?.data);
+
+        return new Set(kinds.map(isFull)).size > 1;
+    };
+
     const createDesigns = () => {
         const buttons = new Map();
         const createChoice = (id) => {
@@ -187,7 +195,10 @@ function createEventForm(page) {
                 create(
                     'small',
                     '',
-                    design?.data ? amount('design_photos', design.data.shotCount) : text('design_broken')
+                    design?.data
+                        ? amount('design_photos', design.data.shotCount) +
+                              (isFull(design) ? ', ' + text('design_full') : '')
+                        : text('design_broken')
                 )
             );
             const number = create('span', 'events-design__number');
@@ -473,6 +484,8 @@ function createEventForm(page) {
         }
         if (data.designs.length === 0) {
             problems.push(['designs', text('error_designs')]);
+        } else if (hasMixedPaper()) {
+            problems.push(['designs', text('error_mixed_paper')]);
         }
         if (parts.hasHostLine && data.host_line.trim() === '') {
             problems.push(['host_line', text('error_host_line')]);
@@ -491,6 +504,9 @@ function createEventForm(page) {
     const getServerProblem = ({ reason, field }) => {
         if (!FIELDS.includes(field)) {
             return null;
+        }
+        if (reason === 'mixed_paper') {
+            return ['designs', text('error_mixed_paper')];
         }
         const own = { name: 'name', date: 'date', designs: 'designs', host_line: 'host_line' }[field];
         const known = {

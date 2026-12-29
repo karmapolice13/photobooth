@@ -84,6 +84,40 @@ Do not use the `2x3` and `2x4` layouts for automatic cutting. They draw a dashed
 
 The cut setting belongs to the printer entry in Windows, so it applies to every print. If you sell strips **and** full 4x6 photos, add the printer to Windows twice: once with the cut and once without.
 
+### Whole 4x6 prints without a cut
+
+For an event, you can print one large picture instead of two strips. The HiTi has to be in Windows twice, with two names and two papers. The booth then only changes the name.
+
+**Not tested on a HiTi yet. Try all steps some days before the event.**
+
+**Set it up once:**
+
+1. Open **Settings → Bluetooth & devices → Printers & scanners**, choose the HiTi, then **Printer properties**. Write down the port that is ticked on the tab **Ports**, for example `USB001`.
+2. On the tab **General**, change the name to `HiTi Strips`. Keep the paper with the cut.
+3. Go back to **Printers & scanners** and tap **Add device**, wait a moment, then **Add manually**. Choose **Add a local printer or network printer with manual settings**.
+4. Choose **Use an existing port** and the port from step 1. Choose the HiTi driver and **Use the driver that is currently installed**. Enter the name `HiTi Full 4x6`. Do not share it, and do not make it the default.
+5. Open **Printer properties** of `HiTi Full 4x6`. Choose the plain 4x6 paper **without** the words split, cut, or 6x2, in **Preferences** and also under **Advanced → Printing Defaults**.
+6. Check that `HiTi Strips` still has the paper with the cut. Print a Windows test page on both: one must be cut, the other not.
+
+Both names must be written exactly like this. The switch works with Google Chrome, not with Edge.
+
+After a switch, **Print again** uses the paper of now, too. An older strip then comes out as a sheet that is not cut.
+
+**Change the paper:**
+
+1. Close the booth with **Alt+F4**.
+2. Open the folder **Sulyap Talâ Booth** on the desktop, then **Switch Printer Paper**.
+3. Enter `2` for whole prints or `1` for strips. The first time, Windows asks for permission. Tap **Yes**.
+4. Enter `Y` to open the booth, and print one photo before guests come.
+
+Make the design in the [Template Editor](strip-designs.md#make-a-design-from-blank). Guests only see designs for the paper that the printer has now. A design for the other paper waits, and its card on **Strip Designs** says so.
+
+| Problem | What to do |
+|---|---|
+| **This PC has no printer with the name** | Compare the names in Windows with the two names above. |
+| A whole print is cut, or strips are not cut | Look at the paper of the printer with this name, as in steps 5 and 6. Then use **Switch Printer Paper** again. |
+| Windows makes only one HiTi, or the second one stays offline | Compare the ports. Both need the same one. If the HiTi was plugged into another USB socket, its port can be a new one. |
+
 ### Two ways to print
 
 | | This browser | Print command on the server |
@@ -275,6 +309,12 @@ Change it in the admin panel under **Pictures**, **Looks for guests**:
 
 Paper can look different from the screen, so print each look once before you use it.
 
+### Thank-you page
+
+After guests tap **Print**, they see "Thank you!" and a few words. The booth goes back to the start page after 15 seconds, or at once with **Done**. **Back to my photo** returns to the photo, for example to print again. If the booth prints by itself, the page comes when guests tap **Done**.
+
+Change it in the admin panel under **Print**, **Thank you page**. You can turn it off, choose 5 to 60 seconds, and write your own title (up to 40 characters) and message (up to 200 characters, 8 lines). An empty field uses the normal text. If the QR download is on, the code is on this page, too, and it stays for at least 30 seconds.
+
 ### Words while a photo is taken
 
 The camera picture says "Cheeeeeeeese!" at the moment of each photo. For your own words, open **Pictures** in the admin panel and change **Message while a photo is taken**. Up to 40 characters fit. An empty field uses the normal words. Strips and single photos have the same message.
@@ -410,6 +450,8 @@ Run it on the real booth with the internet unplugged.
 - [ ] The cut is in the middle, and no text or face is cut off
 - [ ] One photo gives an uncut 4x6 inch print, if you offer photos
 - [ ] Two copies give two sheets and no empty page
+- [ ] Only if you offer whole prints: with **Switch Printer Paper**, a whole design comes out uncut, upright and sideways. After switching back, a strip is cut again.
+- [ ] The thank-you page comes after a print and goes back to the start by itself
 - [ ] Upload a design from Canva as PNG, tap **Make them see-through**, and save. Print it: the photos fill their places on both strips.
 - [ ] No edge of the paper is white, and nothing of the design is missing at the edges. If not, see [Print alignment](#print-alignment).
 - [ ] No print dialog appears with `--kiosk-printing`

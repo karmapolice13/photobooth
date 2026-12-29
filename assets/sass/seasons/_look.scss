@@ -78,7 +78,8 @@ $brown: #4c371c;
 @mixin main-button($background, $color) {
   .stage-result__main .printbtn,
   #btnCollageProcess,
-  #btnReadyStart {
+  #btnReadyStart,
+  #btnThanksDone {
     @include button($background, $color);
   }
 

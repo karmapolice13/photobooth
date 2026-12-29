@@ -40,7 +40,7 @@ use Symfony\Component\Filesystem\Filesystem;
  * @phpstan-import-type SuggestedSlot from StripTemplateUtility
  * @phpstan-import-type Suggestion from StripTemplateUtility
  * @phpstan-type Picture array{name: string, url: string, original: string, originalUrl: string, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, shotCount: int, slots: list<SuggestedSlot>, source: ?string, problem: ?string, front: string, cutLine: array{top: int, bottom: int, isStraight: bool, isCentered: bool}|null}
- * @phpstan-type Entry array{id: string, name: string, enabled: bool, used: bool, isSeasonal: bool, isToday: bool, season: ?Season, reason: ?string, token: string, data: array<string, mixed>|null, templateUrl: ?string, original: ?string, originalUrl: ?string, artworkUrls: array<string, string>}
+ * @phpstan-type Entry array{id: string, name: string, enabled: bool, used: bool, waitsForPaper: bool, isSeasonal: bool, isToday: bool, season: ?Season, reason: ?string, token: string, data: array<string, mixed>|null, templateUrl: ?string, original: ?string, originalUrl: ?string, artworkUrls: array<string, string>}
  * @phpstan-type Upload array{data: array<string, mixed>, existing: array{id: string, name: string, token: string, enabled: bool, isSeasonal: bool}|null, newName: string, isCovered: bool}
  */
 class StripDesignEditorService
@@ -79,6 +79,7 @@ class StripDesignEditorService
      *
      * "used" is true if guests can choose the design today. If it is on and not used, or broken, "reason" says why,
      * or "isToday" is false because of its dates.
+     * "waitsForPaper" is true if it is on, but needs the other paper, see StripDesignService::filterByPaper().
      * "data" is the content for save(), always version 3 with all fields. It is null if the design is broken.
      *
      * @return list<Entry>
@@ -86,8 +87,9 @@ class StripDesignEditorService
     public function list(): array
     {
         $entries = [];
-        foreach ($this->designs->inspect(true) as $id => $inspection) {
-            $entries[] = $this->describe((string) $id, $inspection);
+        $inspections = $this->designs->inspect(true);
+        foreach ($inspections as $id => $inspection) {
+            $entries[] = $this->describe((string) $id, $inspection, $inspections);
         }
 
         return $entries;
@@ -100,29 +102,31 @@ class StripDesignEditorService
     public function get(string $id): array
     {
         // Another design can be the reason why this one is not used.
-        $inspection = $this->designs->inspect(true)[$id] ?? null;
+        $inspections = $this->designs->inspect(true);
+        $inspection = $inspections[$id] ?? null;
         self::assert($inspection !== null, StripDesignException::NOT_FOUND, 'This design does not exist anymore.');
 
-        return $this->describe($id, $inspection);
+        return $this->describe($id, $inspection, $inspections);
     }
 
     /**
      * Keeps a copy of an uploaded PNG or JPG in the size of a strip or a sheet, and suggests how to use it.
      *
      * @param string $file Path of the upload. The caller made sure that it is one.
+     * @param bool $isFullSheet True for the whole paper without a cut. No boxes are suggested then.
      * @return Picture "name" is the templateImage for save(), cutOut(), suggestSlots(), and renderPreview()
      * @throws StripDesignException picture_type, picture_damaged, picture_too_large, picture_too_small, picture_shape, storage
      */
-    public function importTemplate(string $file): array
+    public function importTemplate(string $file, bool $isFullSheet = false): array
     {
-        ['image' => $image, 'isUnchanged' => $isUnchanged, 'extension' => $extension] = StripTemplateUtility::open($file);
+        ['image' => $image, 'isUnchanged' => $isUnchanged, 'extension' => $extension] = StripTemplateUtility::open($file, $isFullSheet);
         $name = $this->addPicture(
             static fn (string $temporary): bool => $isUnchanged ? @copy($file, $temporary) : StripTemplateUtility::savePng($image, $temporary),
             'template-',
             $isUnchanged ? $extension : 'png'
         );
 
-        return $this->describePicture($name, $this->directory . DIRECTORY_SEPARATOR . self::PICTURES, $image);
+        return $this->describePicture($name, $this->directory . DIRECTORY_SEPARATOR . self::PICTURES, $image, isFullSheet: $isFullSheet);
     }
 
     /**
@@ -192,6 +196,7 @@ class StripDesignEditorService
         if ($inspection['isSeasonal']) {
             $design['season'] = is_array($inspection['data']) && isset($inspection['data']['season']) ? StripDesignService::checkSeason($inspection['data']['season']) : null;
         }
+        $isForOlderVersion = $isForOlderVersion && $design['sheetMode'] !== StripDesignService::FULL_SHEET;
         $artwork = $design['artwork'] === null || $isForOlderVersion ? null : StripArtwork::check($design['artwork']);
         $design['artwork'] = $artwork;
         $data = StripDesignService::toData($design, false);
@@ -256,14 +261,15 @@ class StripDesignEditorService
             $data['artwork'] = StripArtwork::renamePictures($artwork, $names);
         }
         if ($picture !== null) {
-            $data['templateImage'] = $this->savePictureAgain($package, $picture);
+            $data['templateImage'] = $this->savePictureAgain($package, $picture, ($data['sheetMode'] ?? null) === StripDesignService::FULL_SHEET);
         }
         $id = is_string($data['id'] ?? null) ? $data['id'] : '';
         ['design' => $design, 'isCovered' => $isCovered] = $this->fitLayer($data, $id, $this->getPictureDirectory());
         $data = StripDesignService::toData($design, false);
 
-        $inspection = $this->designs->inspect(true)[$id] ?? null;
-        $existing = $inspection === null ? null : $this->describe($id, $inspection);
+        $inspections = $this->designs->inspect(true);
+        $inspection = $inspections[$id] ?? null;
+        $existing = $inspection === null ? null : $this->describe($id, $inspection, $inspections);
         if ($existing === null && preg_match(self::RESERVED_IDS, $id) === 1) {
             unset($data['id']);
         }
@@ -461,6 +467,8 @@ class StripDesignEditorService
 
             $source = $this->findFolderOf($data, $token === null ? '' : $id);
             $design = $this->designs->validate($data, $id, $source);
+            // The page for the photo boxes only knows strips.
+            self::assert($design['sheetMode'] !== StripDesignService::FULL_SHEET || $design['artwork'] !== null, StripDesignException::INVALID, 'A full-sheet needs the items of the Template Editor.');
             $json = self::encode(StripDesignService::toData($design, $data['enabled'] ?? true));
             self::assert(strlen($json) <= StripDesignService::MAX_JSON_BYTES, StripDesignException::INVALID, 'The design has too many items.');
             $pictures = $this->getFiles($design, $source, $token === null ? '' : $id);
@@ -646,9 +654,9 @@ class StripDesignEditorService
      * Unpacks a picture and saves what can be seen on it as a new file, so nothing else in the file is kept.
      * It becomes a PNG, because a JPG would lose quality each time.
      */
-    private function savePictureAgain(DesignPackage $package, string $name): string
+    private function savePictureAgain(DesignPackage $package, string $name, bool $isFullSheet): string
     {
-        $image = $this->unpack($package, $name, static fn (string $file): \GdImage => StripTemplateUtility::open($file)['image']);
+        $image = $this->unpack($package, $name, static fn (string $file): \GdImage => StripTemplateUtility::open($file, $isFullSheet)['image']);
 
         return $this->addPicture(static fn (string $temporary): bool => StripTemplateUtility::savePng($image, $temporary), 'template-', 'png');
     }
@@ -672,10 +680,14 @@ class StripDesignEditorService
 
     /**
      * @param Inspection $inspection
+     * @param array<string, Inspection> $inspections All designs
      * @return Entry
      */
-    private function describe(string $id, array $inspection): array
+    private function describe(string $id, array $inspection, array $inspections): array
     {
+        $isUsable = static fn (array $entry): bool => $entry['enabled'] && $entry['isToday'] && $entry['design'] !== null && $entry['reason'] === null;
+        $usable = array_filter(array_map(static fn (array $entry): ?array => $isUsable($entry) ? $entry['design'] : null, $inspections));
+        $waitsForPaper = isset($usable[$id]) && !isset(StripDesignService::filterByPaper($usable)[$id]);
         $design = $inspection['design'];
         $name = is_array($inspection['data']) && is_string($inspection['data']['name'] ?? null) ? $inspection['data']['name'] : $id;
         $folder = $this->getFolder($id, $inspection['isSeasonal']);
@@ -690,7 +702,8 @@ class StripDesignEditorService
             'id' => $id,
             'name' => mb_substr(mb_scrub($name), 0, 40),
             'enabled' => $inspection['enabled'],
-            'used' => $inspection['enabled'] && $inspection['isToday'] && $design !== null && $inspection['reason'] === null,
+            'used' => isset($usable[$id]) && !$waitsForPaper,
+            'waitsForPaper' => $waitsForPaper,
             'isSeasonal' => $inspection['isSeasonal'],
             'isToday' => $inspection['isToday'],
             'season' => $design['season'] ?? null,
@@ -708,11 +721,15 @@ class StripDesignEditorService
      * @param Suggestion|null $suggestion Boxes, or null to look for them
      * @return Picture
      */
-    private function describePicture(string $name, string $folder, \GdImage $image, ?array $suggestion = null): array
+    private function describePicture(string $name, string $folder, \GdImage $image, ?array $suggestion = null, bool $isFullSheet = false): array
     {
         $original = $this->findOriginal($name, $folder);
+        if ($isFullSheet) {
+            // Only the Template Editor uses it, and it knows its boxes.
+            $suggestion ??= ['shotCount' => 0, 'slots' => [], 'source' => null, 'problem' => null, 'front' => CanvaFrameUtility::FRONT_NONE];
+        }
         $suggestion ??= self::explain(StripTemplateUtility::suggestSlots($image), $name);
-        $sheetMode = imagesx($image) === StripDesignService::CANVAS[StripDesignService::TWO_UP_SHEET]['width'] ? StripDesignService::TWO_UP_SHEET : StripDesignService::SINGLE_STRIP;
+        $sheetMode = $isFullSheet ? StripDesignService::FULL_SHEET : (imagesx($image) === StripDesignService::CANVAS[StripDesignService::TWO_UP_SHEET]['width'] ? StripDesignService::TWO_UP_SHEET : StripDesignService::SINGLE_STRIP);
 
         return [
             'name' => $name,
@@ -721,8 +738,8 @@ class StripDesignEditorService
             'originalUrl' => $this->getUrl($folder, $original),
             'sheetMode' => $sheetMode,
             'renderLayer' => $suggestion['source'] === 'holes' ? StripDesignService::OVERLAY : StripDesignService::UNDERLAY,
-            'canvas' => StripDesignService::CANVAS[$sheetMode],
-        ] + $suggestion + ['cutLine' => CanvaFrameUtility::findCutLine($image)];
+            'canvas' => ['width' => imagesx($image), 'height' => imagesy($image)],
+        ] + $suggestion + ['cutLine' => $isFullSheet ? null : CanvaFrameUtility::findCutLine($image)];
     }
 
     /**
@@ -848,7 +865,7 @@ class StripDesignEditorService
     {
         $path = $this->findPicture($picture, $id) . DIRECTORY_SEPARATOR . $picture;
         $size = @getimagesize($path);
-        $isKnownSize = $size !== false && in_array(['width' => $size[0], 'height' => $size[1]], StripDesignService::CANVAS, true);
+        $isKnownSize = $size !== false && in_array(['width' => $size[0], 'height' => $size[1]], [...array_values(StripDesignService::CANVAS), ...StripDesignService::FULL_CANVASES], true);
         $content = $isKnownSize ? @file_get_contents($path) : false;
         $image = $content === false ? false : @imagecreatefromstring($content);
         self::assert($image !== false, StripDesignException::PICTURE_DAMAGED, 'The picture is damaged.');

@@ -151,7 +151,7 @@ try {
             $respond(match ($action) {
                 'package' => ['package' => $editor->readPackage($upload['tmp_name'])],
                 'art' => ['picture' => $editor->importArtworkPicture($upload['tmp_name'])],
-                default => ['picture' => $editor->importTemplate($upload['tmp_name'])],
+                default => ['picture' => $editor->importTemplate($upload['tmp_name'], $text('sheet') === 'full')],
             });
             // no break
         case 'qr':

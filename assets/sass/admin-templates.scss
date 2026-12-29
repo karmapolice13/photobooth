@@ -64,8 +64,14 @@
       width: 3rem;
     }
 
-    &--sheet {
+    &--sheet,
+    &--full {
       width: 6rem;
+    }
+
+    &--full-wide {
+      width: 9rem;
+      height: 6rem;
     }
 
     span {

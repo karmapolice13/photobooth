@@ -11,6 +11,7 @@ use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\ReadyPageUtility;
+use Photobooth\Utility\ThanksPageUtility;
 use Photobooth\Utility\PrintSheetUtility;
 use Photobooth\Utility\StartpageTextPosition;
 use Photobooth\Utility\QrLinkUtility;
@@ -2160,6 +2161,42 @@ return [
             'range_max' => 60000,
             'range_step' => 500,
             'unit' => 'milliseconds',
+        ],
+        'print_thanks_page' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'print[thanks_page]',
+            'value' => $config['print']['thanks_page'],
+        ],
+        'print_thanks_seconds' => [
+            'view' => 'basic',
+            'type' => 'range',
+            'name' => 'print[thanks_seconds]',
+            'placeholder' => $defaultConfig['print']['thanks_seconds'],
+            'value' => $config['print']['thanks_seconds'],
+            'range_min' => 5,
+            'range_max' => 60,
+            'range_step' => 5,
+            'unit' => 'seconds',
+        ],
+        'print_thanks_title' => [
+            'view' => 'basic',
+            'type' => 'input',
+            'name' => 'print[thanks_title]',
+            'placeholder' => ThanksPageUtility::getDefault('thanks_title'),
+            'value' => htmlentities($config['print']['thanks_title']),
+            'attributes' => ['maxlength' => ThanksPageUtility::LIMITS['thanks_title']],
+        ],
+        'print_thanks_text' => [
+            'view' => 'basic',
+            'type' => 'textarea',
+            'name' => 'print[thanks_text]',
+            // The text area adds its attributes as they are, and escapes its value itself.
+            'value' => $config['print']['thanks_text'],
+            'attributes' => [
+                'maxlength' => ThanksPageUtility::LIMITS['thanks_text'],
+                'placeholder' => htmlspecialchars(ThanksPageUtility::getDefault('thanks_text')),
+            ],
         ],
         'max_multiple_prints' => [
             'view' => 'basic',

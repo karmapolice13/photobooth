@@ -67,7 +67,9 @@ function createEventPictures(page) {
             return frame;
         }
         const { canvas, slots, renderLayer } = design.data;
-        const scale = height / HEIGHT;
+        // A sideways design gets the width of an upright sheet.
+        const scale = (height / HEIGHT) * (canvas.width > canvas.height ? 2 / 3 : 1);
+        frame.style.height = canvas.height * scale + 'px';
         frame.style.width = canvas.width * scale + 'px';
         const picture = create('span', 'events-strip__picture');
         Object.assign(picture.style, {

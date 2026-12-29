@@ -148,7 +148,7 @@ const staffPanel = (function () {
     };
 
     // Staff start and end events on the page Events, because that needs the admin login.
-    const showEvent = ({ event = null, event_problem: problem = null }) => {
+    const showEvent = ({ event = null, event_problem: problem = null, paper = null }) => {
         let text = translate('event_staff_shop');
         if (event) {
             const since = new Date(event.since * 1000);
@@ -164,8 +164,12 @@ const staffPanel = (function () {
             text = translate('event_staff_running').replace(/\{(name|time)\}/g, (match, key) => values[key]);
         }
         elements.event.textContent = text;
-        elements.eventProblem.hidden = problem === null;
-        elements.eventProblem.textContent = problem === null ? '' : translate('event_staff_' + problem);
+        const notes = [
+            ...(problem === null ? [] : [translate('event_staff_' + problem)]),
+            ...(paper === null ? [] : [translate('event_staff_paper_' + paper)])
+        ];
+        elements.eventProblem.hidden = notes.length === 0;
+        elements.eventProblem.textContent = notes.join(' ');
     };
 
     const update = (data) => {

@@ -4,17 +4,23 @@ declare(strict_types=1);
 
 namespace Photobooth\Tests\Unit\Service;
 
+use Photobooth\Collage;
+use Photobooth\Configuration\PhotoboothConfiguration;
 use Photobooth\Exception\StripDesignException;
+use Photobooth\Factory\CollageConfigFactory;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\StripDesignEditorService;
 use Photobooth\Service\StripDesignService;
 use Photobooth\Utility\DesignPackage;
 use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\PrinterPaper;
+use Photobooth\Utility\PrintSheetUtility;
 use Photobooth\Utility\QrCodeUtility;
 use Photobooth\Utility\StripArtwork;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
@@ -140,6 +146,109 @@ final class StripArtworkTest extends TestCase
         $plain = $editor->save(['schemaVersion' => 3] + $next, $again['token']);
         self::assertSame([], $plain['artworkUrls']);
         self::assertSame(2, json_decode((string) file_get_contents($this->root . '/private/strips/wedding/strip.json'), true)['schemaVersion']);
+    }
+
+    /**
+     * @param array{int<1, max>, int<1, max>} $size
+     */
+    #[DataProvider('wholeSheets')]
+    public function testAWholeSheetIsOneLargePrint(array $size, int $upperLeft): void
+    {
+        [$width, $height] = $size;
+        $editor = $this->editor();
+        $picture = $editor->importTemplate($this->createPicture($width, $height, 0x3060A0), true);
+        self::assertSame('full-sheet', $picture['sheetMode']);
+        $data = array_replace($this->createDesign($editor), [
+            'enabled' => true, 'sheetMode' => 'full-sheet', 'canvas' => ['width' => $width, 'height' => $height], 'templateImage' => $picture['name'], 'renderLayer' => 'underlay',
+            // Over the middle, where strips are cut
+            'slots' => [['index' => 1, 'x' => 100, 'y' => 100, 'w' => $width - 200, 'h' => $height - 200, 'fit' => 'cover']],
+            'dates' => [['x' => intdiv($width, 2) - 200, 'y' => $height - 90, 'w' => 400, 'h' => 60, 'font' => 'dosis', 'color' => '#ffffff', 'align' => 'center', 'format' => 'short']],
+        ]);
+        $saved = $editor->save($data);
+        self::assertTrue($saved['used']);
+        self::assertSame($data['canvas'], $saved['data']['canvas'] ?? null);
+
+        $service = new StripDesignService(new NullLogger());
+        $service->forStrip('photo.jpg', 'wedding');
+        $recalled = $service->recall('photo.jpg');
+        self::assertSame(['full-sheet', $data['canvas']], [$recalled['sheetMode'] ?? null, $recalled['canvas'] ?? null]);
+        self::assertFalse($service->isTwoUpSheet('photo.jpg'));
+
+        // The booth draws it in this size, and the printer gets it once, without borders.
+        $photo = imagecreatetruecolor(960, 640);
+        imagefill($photo, 0, 0, 0x00C000);
+        $config = (new Processor())->processConfiguration(new PhotoboothConfiguration(), [[]]);
+        $config['collage'] = StripDesignService::applyTo($config['collage'], $service->getDesigns()['wedding']);
+        $rendered = Collage::renderCollagePreview($config, [$photo], null, CollageConfigFactory::fromConfig($config), compositeText: true);
+        Collage::reset();
+        self::assertNotFalse($rendered);
+        self::assertSame($size, [imagesx($rendered[0]), imagesy($rendered[0])]);
+        self::assertSame(0x00C000, imagecolorat($rendered[0], intdiv($width, 2), intdiv($height, 2)) & 0xFFFFFF);
+        imagefilledrectangle($rendered[0], 0, 0, 40, 40, 0xFF0000);
+        $sheet = PrintSheetUtility::create($rendered[0]);
+        self::assertSame([1200, 1800], [imagesx($sheet), imagesy($sheet)]);
+        $corners = array_map(static fn (array $place): bool => imagecolorat($sheet, $place[0], $place[1]) === 0xFF0000, [[10, 10], [1190, 10], [10, 1790], [1190, 1790]]);
+        self::assertSame(array_map(static fn (int $corner): bool => $corner === $upperLeft, [0, 1, 2, 3]), $corners);
+
+        $this->assertRefusedData($editor, ['sheetMode' => 'two-up-sheet'] + $data);
+        $this->assertRefusedData($editor, ['canvas' => ['width' => 1500, 'height' => 1500]] + $data);
+        $this->assertRefusedData($editor, ['dates' => [$data['dates'][0], $data['dates'][0]]] + $data);
+        $this->assertRefusedData($editor, array_diff_key($data, ['artwork' => 0]));
+    }
+
+    /**
+     * @return array<string, array{array{int, int}, int}>
+     */
+    public static function wholeSheets(): array
+    {
+        return ['upright' => [[1200, 1800], 0], 'sideways' => [[1800, 1200], 1]];
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function assertRefusedData(StripDesignEditorService $editor, array $data): void
+    {
+        try {
+            $editor->save(['name' => 'Other'] + $data);
+        } catch (StripDesignException $e) {
+            self::assertSame(StripDesignException::INVALID, $e->reason);
+
+            return;
+        }
+        self::fail('Not refused');
+    }
+
+    public function testStripsAndWholeSheetsAreNeverOfferedTogether(): void
+    {
+        $editor = $this->editor();
+        $strip = $editor->save(['name' => 'Strip', 'enabled' => true] + $this->createDesign($editor))['id'];
+        $picture = $editor->importTemplate($this->createPicture(1200, 1800, 0x102030), true);
+        $full = $editor->save([
+            'name' => 'Whole', 'enabled' => true, 'sheetMode' => 'full-sheet', 'canvas' => ['width' => 1200, 'height' => 1800], 'templateImage' => $picture['name'], 'renderLayer' => 'underlay',
+        ] + $this->createDesign($editor))['id'];
+
+        foreach ([null => [$strip], 'strips' => [$strip], 'full' => [$full]] as $paper => $expected) {
+            $this->setPaper((string) $paper);
+            self::assertSame($expected, array_keys((new StripDesignService(new NullLogger()))->getDesigns()), 'Paper ' . $paper);
+            self::assertSame($expected === [$full], (new StripDesignService(new NullLogger()))->hasWholePrints());
+            $entries = array_column($this->editor()->list(), null, 'id');
+            foreach ([$strip, $full] as $id) {
+                $isUsed = in_array($id, $expected, true);
+                self::assertSame([$isUsed, !$isUsed], [$entries[$id]['used'], $entries[$id]['waitsForPaper']], $id);
+            }
+        }
+
+        // Guests can always start.
+        $editor->setEnabled($full, false, $editor->get($full)['token']);
+        self::assertSame([$strip], array_keys((new StripDesignService(new NullLogger()))->getDesigns()));
+        self::assertFalse($editor->get($strip)['waitsForPaper']);
+    }
+
+    private function setPaper(string $paper): void
+    {
+        (new Filesystem())->dumpFile($this->root . '/var/paper.json', $paper === '' ? 'broken' : json_encode(['paper' => $paper], JSON_THROW_ON_ERROR));
+        self::assertSame($paper === '' ? null : $paper, PrinterPaper::get());
     }
 
     public function testADesignFileHasTheItems(): void

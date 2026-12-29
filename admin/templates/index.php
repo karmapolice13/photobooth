@@ -72,14 +72,14 @@ $tool = static fn (string $action, string $icon): string => '<button type="butto
             </div>
             <h2><?= $t('start_title') ?></h2>
             <p><?= $t('start_text') ?></p>
-            <?php foreach (['single-strip' => 'strip', 'two-up-sheet' => 'sheet'] as $sheetMode => $kind): ?>
+            <?php foreach (['single-strip' => 'strip', 'two-up-sheet' => 'sheet', 'full-sheet' => 'full', 'full-sheet-wide' => 'full_wide'] as $sheetMode => $kind): ?>
                 <section>
                     <h3><?= $t('start_' . $kind) ?></h3>
                     <p class="strips-hint"><?= $t('start_' . $kind . '_text') ?></p>
                     <div class="template-start__choices">
                         <?php foreach ([0, 1, 2, 3, 4] as $count): ?>
                             <button type="button" data-start="<?= $sheetMode ?>" data-photos="<?= $count ?>">
-                                <span class="template-start__picture template-start__picture--<?= $kind ?>" aria-hidden="true"></span>
+                                <span class="template-start__picture template-start__picture--<?= str_replace('_', '-', $kind) ?>" aria-hidden="true"></span>
                                 <?= $count === 0 ? $t('start_empty') : ($count === 1 ? $t('start_photo') : sprintf($t('start_photos'), $count)) ?>
                             </button>
                         <?php endforeach; ?>

@@ -27,6 +27,7 @@ How to use the booth every day, change its look, prepare an event, and move it t
 3. Look at the photos. Tap one to take it again, or tap **Looks good**.
 4. Choose a look, for example **Black & white** or **Warm**, and tap **Make my strip**.
 5. Print the strip, and scan the QR code to get it on the phone, if QR download is on.
+6. Read the thank-you page. The booth goes back to the start by itself.
 
 ### Close the shop
 
@@ -58,6 +59,7 @@ Press **Alt+F4** to leave the full screen, then open **Booth Setup**. To go back
 |---|---|---|
 | Add or change a strip design, also from Canva | **Strip Designs** | [Strip designs](faq/windows-booth.md#strip-designs-from-canva) |
 | Make a strip design from blank, without Canva | **Strip Designs**, **Create from blank** | [Make a design from blank](faq/strip-designs.md#make-a-design-from-blank) |
+| Change or turn off the thank-you page | **Print**, **Thank you page** | [Thank-you page](faq/windows-booth.md#thank-you-page) |
 | Change the look for Christmas, Halloween, or summer | **Booth Screens** | [Booth screens](faq/windows-booth.md#booth-screens) |
 | Change the animations or the get ready page | **Booth Screens** | [Animations](faq/windows-booth.md#animations) |
 | Prepare a wedding or a party | **Events** | [Events](faq/events.md) |
@@ -74,6 +76,7 @@ You do not have to know where a setting is: type a word into **Search settings**
 1. **Before:** make the strip designs, then tap **Events → New event** and choose the designs, the screen, and the limits.
 2. **On the day:** tap **Start event** and take one test strip.
 3. **Afterwards:** tap **End event**. The shop setup is back.
+   If the event has whole 4x6 prints without a cut, use **Switch Printer Paper** on the desktop after the start, and again after the end. It needs [some steps once](faq/windows-booth.md#whole-4x6-prints-without-a-cut).
 4. **For the hosts:** put in a USB stick and tap **Copy to USB**. If several sticks are connected, choose the right one by its name and free space.
 5. In Windows, **Eject** the stick, then open it on another computer to check the photos.
 6. Tap **Delete photos** only when the hosts have everything.
@@ -157,6 +160,7 @@ More: [Step-by-step setup](install/windows-kiosk-setup.md)
 |---|---|
 | Black or frozen picture | **Restart camera** in the staff panel. Check the cable and the power of the camera. |
 | Nothing prints | Look at the printer, then at the print queue in Windows |
+| A whole print is cut, or strips are not cut | Close the booth and use **Switch Printer Paper** on the desktop |
 | "One moment, please" stays | Restart the PC |
 | The QR code does not open | Check the internet of the booth. The code works after the upload. |
 | Settings or designs look old | Tap **Reload booth** in the staff panel |

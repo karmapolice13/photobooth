@@ -15,6 +15,8 @@ final class EventException extends \RuntimeException
     public const TOO_LONG = 'too_long';
     /** A strip design or a booth screen that is not there */
     public const UNKNOWN = 'unknown';
+    /** Strips and full sheets need different paper, so one event cannot have both. */
+    public const MIXED_PAPER = 'mixed_paper';
     /** Neither the strip nor the single photo is on, so guests could not start. */
     public const START_EMPTY = 'start_empty';
     /** The QR download has no working connection test. */

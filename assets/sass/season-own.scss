@@ -14,7 +14,8 @@ html[data-season^='own:'] {
   .button--start,
   .stage-result__main .printbtn,
   #btnCollageProcess,
-  #btnReadyStart {
+  #btnReadyStart,
+  #btnThanksDone {
     box-shadow: 0 0 0 1px var(--own-edge);
   }
 
