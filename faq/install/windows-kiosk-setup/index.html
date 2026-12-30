@@ -124,6 +124,22 @@
     </li>
         </ul>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#8-lock-windows-for-guests">8. Lock Windows for guests</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#81-a-booth-account-without-administrator-rights">8.1 A booth account without administrator rights</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#82-no-keyboard-and-no-mouse">8.2 No keyboard and no mouse</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#83-no-messages-no-sleep-no-surprise-restart">8.3 No messages, no sleep, no surprise restart</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#84-swipes-on-a-touchscreen">8.4 Swipes on a touchscreen</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#85-how-staff-leave-the-booth">8.5 How staff leave the booth</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#86-check-it">8.6 Check it</a>
+    </li>
+        </ul>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#troubleshooting">Troubleshooting</a>
     </li>
     </ul>
@@ -625,6 +641,61 @@ foreach ($folder in &quot;data&quot;, &quot;config&quot;, &quot;private&quot;) {
 <p>To bring a backup back, here or on another PC, double-click <strong>Restore Booth</strong>. See the <a href="../../instructions/#bring-a-backup-back">user manual</a>.</p>
 <p><strong>Update:</strong> open the folder <strong>Sulyap Talâ Booth</strong> on the desktop and double-click <strong>Update Booth</strong>. It looks for a new version and asks before it installs anything. Your photos and settings stay, and the old version comes back if the new one does not work.</p>
 <p>If you installed the booth without the setup script, or before <strong>Update Booth</strong> existed, follow <a href="https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md#once-only-get-the-updater-on-a-booth-that-was-set-up-before">Once only: get the updater</a>.</p>
+<h2 id="8-lock-windows-for-guests">8. Lock Windows for guests</h2>
+<p>Do this last, when the booth, the camera, and the printer work. It keeps guests in the booth, and Windows quiet. All steps are for Windows 10 and 11, Home and Pro, unless a step says <strong>Pro</strong>.</p>
+<p><strong>Not tested on the Mini PC yet.</strong> The names of the menus can differ a little between versions of Windows. Points marked <strong>check</strong> need a try on your booth.</p>
+<h3 id="81-a-booth-account-without-administrator-rights">8.1 A booth account without administrator rights</h3>
+<p>The account that you used for the setup knows the camera, the printer, and the shortcuts, so it stays the account of the booth. You make a second account for yourself, then take the administrator rights away from the first one.</p>
+<ol>
+<li>In <strong>Settings → Accounts → Other users</strong> (Windows 10: <strong>Family &amp; other users</strong>), click <strong>Add account</strong> or <strong>Add someone else to this PC</strong>.</li>
+<li>Choose <strong>I don't have this person's sign-in information</strong>, then <strong>Add a user without a Microsoft account</strong>. Enter a name, for example <code>Owner</code>, a strong password, and the answers to the three questions. Write them down and keep them at home. Without them, nobody can change this PC any more.</li>
+<li>Click the new account, then <strong>Change account type</strong>, choose <strong>Administrator</strong>, and click <strong>OK</strong>.</li>
+<li>Sign out, sign in as <code>Owner</code>, and open <strong>Terminal (Admin)</strong>. <strong>Continue only if this works.</strong></li>
+<li>Still as <code>Owner</code>, go back to the list of accounts. Click the account of the booth, then <strong>Change account type</strong>, choose <strong>Standard User</strong>, and click <strong>OK</strong>.</li>
+<li>Restart Windows and sign in with the booth account. Open <strong>Photo Booth</strong>, take a strip, and print it.</li>
+</ol>
+<p>From now on, Windows asks for the password of <code>Owner</code> when you start <strong>Update Booth</strong>, <strong>Restore Booth</strong>, or the setup. Start them in the booth account, not as <code>Owner</code>, so that the shortcuts stay in the right place. <strong>Photo Booth</strong>, <strong>Booth Setup</strong>, and <strong>Backup Booth</strong> do not ask. <strong>Switch Printer Paper</strong> asks only the first time. The gray blocks for <strong>Terminal (Admin)</strong> in parts 1 and 2 would now use the folders of <code>Owner</code>, so use the setup script instead.</p>
+<p>The normal account protects Windows, but not the files of the booth. Anybody who reaches the desktop can still open and delete photos.</p>
+<p><strong>To undo it:</strong> sign in as <code>Owner</code> and make the account of the booth <strong>Administrator</strong> again.</p>
+<p>Sign out of <code>Owner</code> before guests come. If the booth account has a password, only staff should know it.</p>
+<h3 id="82-no-keyboard-and-no-mouse">8.2 No keyboard and no mouse</h3>
+<p>This is the most important step. With a keyboard, guests can leave the full screen, also in a normal account.</p>
+<ul>
+<li>Unplug the keyboard and the mouse and lock them away. Do not leave a wireless keyboard near the booth.</li>
+<li>Put the Mini PC where guests cannot reach its USB ports and its power button.</li>
+<li>In <strong>Settings → Accessibility → Keyboard</strong> (Windows 10: <strong>Ease of Access → Keyboard</strong>), open <strong>Sticky keys</strong>, <strong>Filter keys</strong>, and <strong>Toggle keys</strong>. Turn off all three and their <strong>keyboard shortcut</strong>. Otherwise a question appears over the booth after five taps on Shift.</li>
+</ul>
+<h3 id="83-no-messages-no-sleep-no-surprise-restart">8.3 No messages, no sleep, no surprise restart</h3>
+<p>Do this in the booth account. The steps for power and active hours are in <a href="#22-keep-windows-awake">2.2 Keep Windows awake</a>.</p>
+<ul>
+<li><strong>System → Notifications:</strong> turn off <strong>Notifications</strong>. Under <strong>Additional settings</strong> (Windows 10: on the same page), untick everything about welcome pages, tips, and suggestions.</li>
+<li><strong>Personalization → Lock screen → Screen saver:</strong> choose <strong>None</strong>.</li>
+<li><strong>Windows Update:</strong> turn off <strong>Get the latest updates as soon as they're available</strong>, and under <strong>Advanced options</strong> also <strong>Get me up to date</strong>, if you see them.</li>
+<li>Do not turn off updates, because they protect the PC. On your closed day, look for updates, restart Windows, and take a test strip. Before a large event, use <strong>Pause updates</strong> for one week.</li>
+</ul>
+<h3 id="84-swipes-on-a-touchscreen">8.4 Swipes on a touchscreen</h3>
+<p>A swipe from the edge of the screen can open a part of Windows over the booth.</p>
+<ol>
+<li>Windows 11, in the booth account: open <strong>Settings → Bluetooth &amp; devices → Touch</strong>. Turn off <strong>Three- and four-finger touch gestures</strong>. If you see <strong>Touch screen edge gestures</strong>, turn off the left and the right edge, too. Older versions do not have it.</li>
+<li><strong>Pro</strong>, Windows 10 and 11: sign in as <code>Owner</code>, press <strong>Win+R</strong>, and enter <code>gpedit.msc</code>. Open <strong>Computer Configuration → Administrative Templates → Windows Components → Edge UI</strong>, open <strong>Allow edge swipe</strong>, choose <strong>Disabled</strong>, and restart Windows. Windows Home does not have this program.</li>
+<li><strong>Check:</strong> open <strong>Photo Booth</strong> and swipe from all four edges, with one finger and with three. Some Windows versions still show the taskbar or a menu. A tap on the booth closes it. A frame over the edge of the screen helps, too.</li>
+</ol>
+<p>Do not use values for the registry from the internet for this. A wrong one can lock you out.</p>
+<h3 id="85-how-staff-leave-the-booth">8.5 How staff leave the booth</h3>
+<ol>
+<li>Most tasks need no keyboard: use the <a href="#staff-panel">staff panel</a>.</li>
+<li>For anything else, plug in the keyboard and press <strong>Alt+F4</strong>. The desktop appears.</li>
+<li>When you are done, open <strong>Photo Booth</strong>, take the keyboard away, and check that the start page is in full screen.</li>
+</ol>
+<p>If the screen does not react, press <strong>Ctrl+Alt+Del</strong> and choose the power button in the corner, then <strong>Restart</strong>. The booth opens by itself after the sign-in.</p>
+<p>The kiosk mode of Windows (<strong>Assigned Access</strong>) is not needed. Windows Home does not have it, and it opens one program without waiting for the web server, so the booth does not use it.</p>
+<h3 id="86-check-it">8.6 Check it</h3>
+<ul>
+<li>[ ] Restart Windows. The booth opens in the normal account.</li>
+<li>[ ] Without a keyboard, nobody in your team can reach the desktop.</li>
+<li>[ ] Print a strip, and make a backup with <strong>Backup Booth</strong>.</li>
+<li>[ ] Start <strong>Update Booth</strong>. Windows asks for the password of <code>Owner</code>.</li>
+</ul>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <table>
 <thead>
