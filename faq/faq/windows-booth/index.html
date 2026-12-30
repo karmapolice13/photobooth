@@ -160,6 +160,8 @@
               <ul>
                   <li class="toctree-l1"><a class="reference internal" href="../../install/windows-kiosk-setup/">Set up the booth</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../hardware-day/">Test day: Mini PC, Canon, HiTi</a>
+                  </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../changelog/">What is new</a>
                   </li>
               </ul>
@@ -477,7 +479,7 @@
 <li>The booth knows photos of guests by their names, for example <code>20261228_153000.jpg</code>. Do not keep your own pictures with such names in <code>data/images</code>.</li>
 </ol>
 <h2 id="warning-when-the-disk-is-almost-full">Warning when the disk is almost full</h2>
-<p>The staff panel and the settings page warn when the drive with the photos has less than 5 GB free. Below 1 GB, the warning is stronger, because the booth soon cannot save new photos. Guests never see it.</p>
+<p>The staff panel and the settings page warn when the drive with the photos has less than 5 GB free. Below 1 GB, the warning is stronger, because the booth soon cannot save new photos. Guests do not see these warnings. Only if the disk is full and a photo cannot be saved, they read "Please call our staff". The booth goes on by itself when there is space again.</p>
 <p>Turn on <strong>Photo Cleanup</strong>, or copy old photos to another drive and then delete them on the booth.</p>
 <h2 id="activity-log">Activity log</h2>
 <p><strong>Activity Log</strong> at the top of the menu in the admin panel shows who changed what on the booth, and when photos of guests were deleted or copied. It helps you to answer questions about the data of your guests, for example under the Data Privacy Act (RA 10173). It is not a legal certificate.</p>
@@ -727,7 +729,7 @@ New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -
 <p><code>C:\photobooth\previous-booth.cmd</code> goes back to the version before the last update. The <a href="https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md#update">setup README</a> has all steps.</p>
 <p>The setup, strips with a webcam, <strong>Update Booth</strong>, <strong>Backup Booth</strong>, <strong>Restore Booth</strong>, the USB copy, and the QR download work on a Windows laptop. The Mini PC, the Canon, and the HiTi are not tested yet.</p>
 <h2 id="test-plan">Test plan</h2>
-<p>Run it on the real booth with the internet unplugged.</p>
+<p>For the first day with the real devices, use the shorter <a href="../../hardware-day/">test day</a>. Run this full list on the real booth later, with the internet unplugged.</p>
 <h3 id="camera_1">Camera</h3>
 <p>Pending hardware verification: every point needs the real Canon. A missing, busy, blocked, or sleeping camera was only tested with a simulated webcam.</p>
 <ul>
