@@ -108,6 +108,16 @@ $slider = static function (string $field, string $label, int $min, int $max, flo
                 </ol>
                 <p><strong><?= $t('help_holes') ?></strong> <?= $t('help_holes_text') ?></p>
             </details>
+            <section class="strips-folders" id="strips-folders" aria-labelledby="strips-folders-title" hidden>
+                <header>
+                    <h2 id="strips-folders-title"><?= $t('folders') ?></h2>
+                    <button type="button" class="strips-button strips-button--plain" data-action="new-folder" data-focus="new-folder"><i class="fa fa-folder-plus" aria-hidden="true"></i> <?= $t('folder_new') ?></button>
+                </header>
+                <p id="strips-folders-text"></p>
+                <button type="button" class="strips-button" data-action="start-folders"><i class="fa fa-wand-magic-sparkles" aria-hidden="true"></i> <span></span></button>
+                <ol id="strips-folders-list"></ol>
+                <p class="strips-folders__state" id="strips-folders-state"></p>
+            </section>
             <div class="strips-cards" id="strips-cards"></div>
             <section class="strips-seasonal" id="strips-seasonal" hidden>
                 <h2><?= $t('seasonal') ?></h2>

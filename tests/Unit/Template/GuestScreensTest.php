@@ -128,10 +128,11 @@ final class GuestScreensTest extends TestCase
     {
         $texts = json_decode((string) file_get_contents(dirname(__DIR__, 3) . '/resources/lang/en.json'), true, 512, JSON_THROW_ON_ERROR);
 
-        foreach (['strip_design_title', 'strip_design_count_title', 'strip_design_photo', 'strip_design_photos', 'strip_design_or', 'back', 'cancel'] as $key) {
+        foreach (['strip_design_title', 'strip_design_count_title', 'strip_design_photo', 'strip_design_photos', 'strip_design_or', 'strip_folder_title', 'strip_folder_strip', 'strip_folder_strips', 'strip_folder_more', 'back', 'cancel'] as $key) {
             self::assertNotEmpty($texts[$key] ?? '', $key);
         }
         self::assertStringContainsString('%s', $texts['strip_design_photos']);
+        self::assertStringContainsString('%s', $texts['strip_folder_strips']);
     }
 
     /**

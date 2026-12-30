@@ -25,7 +25,7 @@ if (isset($sidebarItems)) {
     $backIcon = 'fa-home';
 
     include PathUtility::getAbsolutePath('admin/components/navItem.php');
-    foreach (['strips:title' => 'strips', 'screens:title' => 'screens', 'events_title' => 'events', 'print_alignment:title' => 'print', 'qr_download:title' => 'download', 'summary:title' => 'summary', 'cleanup:title' => 'cleanup', 'activity:title' => 'activity'] as $label => $folder) {
+    foreach (['template:title' => 'templates', 'strips:title' => 'strips', 'screens:title' => 'screens', 'events_title' => 'events', 'print_alignment:title' => 'print', 'qr_download:title' => 'download', 'summary:title' => 'summary', 'cleanup:title' => 'cleanup', 'activity:title' => 'activity'] as $label => $folder) {
         $sidebarPages .= getNavLink($label, PathUtility::getPublicPath('admin/' . $folder), $folder);
     }
     $sidebarItems = '';

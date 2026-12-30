@@ -62,6 +62,7 @@
                     original: 'template-a.png',
                     originalUrl: PICTURE
                 }),
+            get: () => ({ design: entries[0] }),
             save: (fields) => {
                 const data = JSON.parse(fields.data);
                 const design = {
@@ -182,8 +183,10 @@
                     const { length } = requests;
                     tap('.strips-bar [data-action="save"]');
                     await until(() => requests.slice(length).some(({ action }) => action === 'save'), 'Saved');
-                    await until(isIdle, 'Ready after saving');
+                    await until(() => !find('[data-page="list"]').hidden && isIdle(), 'Saving goes back to the list');
                     find('#strips-dialog').close();
+                    find('.strips-card__preview').click();
+                    await until(() => !find('[data-page="editor"]').hidden && isIdle(), 'It opens again');
 
                     return JSON.parse(requests.findLast(({ action }) => action === 'save').data);
                 };
@@ -247,7 +250,7 @@
                 const photos = find('[data-action="photos"]');
                 const isShown = () => photos.getAttribute('aria-pressed') === 'true';
                 const getLook = () => JSON.parse(localStorage.getItem(photoBoxes.KEY));
-                const getColor = () => find('.strips-picture__photo').style.background;
+                const getColor = () => find('#strips-sheet .strips-picture__photo').style.background;
                 check(!isShown() && find('.strips-stage.has-numbers') && getColor() === 'rgb(255, 255, 255)', 'White');
                 check(find('.strips-box__number').textContent === '1', 'With a number');
                 tap('#strips-look-colors button');
@@ -268,12 +271,14 @@
                 data = await save();
                 check(data.slots[3].y === 200 && data.slots[3].x === 653, JSON.stringify(data.slots[3]));
                 check(data.slots[0].zoom === data.slots[3].zoom && data.slots[3].zoom > 1, 'The zoom follows');
-                tap('[data-action="undo"]');
+                all('.strips-box')[0].focus();
+                type('[data-box="y"]', 250);
                 tap('[data-action="undo"]');
                 data = await save();
-                check(data.slots[0].y === 118 && data.slots[3].y === 118, 'One step back for both');
+                check(data.slots[0].y === 200 && data.slots[3].y === 200, 'One step back for both');
 
                 // One pair on its own
+                all('.strips-box')[0].focus();
                 tap('[data-action="link"]');
                 await until(
                     () => all('.strips-box.is-linked').length === 4 && find('#strips-links').indeterminate,
@@ -281,7 +286,7 @@
                 );
                 type('[data-box="y"]', 300);
                 data = await save();
-                check(data.slots[0].y === 300 && data.slots[3].y === 118, 'The other one stays');
+                check(data.slots[0].y === 300 && data.slots[3].y === 200, 'The other one stays');
                 check(data.slots[0].linkedSlotId === null && data.slots[1].linkedSlotId === 'right-2', 'Saved links');
 
                 // Correction only for this design

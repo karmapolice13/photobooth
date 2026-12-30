@@ -8,10 +8,11 @@ require_once '../lib/boot.php';
 
 use Photobooth\Service\SeasonLookService;
 use Photobooth\Service\StripDesignService;
+use Photobooth\Service\StripFolderService;
 use Photobooth\Utility\MotionUtility;
 use Photobooth\Utility\StartPageUtility;
 
-// GET: the strip designs of today, as in api/settings.php, and the seasonal look of today and the animations,
+// GET: the strip designs of today and their folders, as in api/settings.php, and the seasonal look of today and the animations,
 // with the choice for each moment, and what the start page shows, for a page that stayed open.
 // With waiting=1, nobody uses the start page, so the next screen of a random theme may come.
 
@@ -30,8 +31,10 @@ if (($_GET['waiting'] ?? '') === '1') {
     SeasonLookService::getInstance()->moveOn($config, $_SERVER);
 }
 $service = StripDesignService::getInstance();
+$designs = empty($config['collage']['enabled']) ? [] : $service->getMenu();
 echo json_encode([
-    'designs' => empty($config['collage']['enabled']) ? [] : $service->getMenu(),
+    'designs' => $designs,
+    'folders' => StripFolderService::getInstance()->getMenuFolders($designs),
     'seconds' => $service->getSecondsUntilTomorrow(),
     'season' => SeasonLookService::getInstance()->describe($config),
     'animations' => $config['ui']['animations'],

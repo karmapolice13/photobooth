@@ -55,6 +55,7 @@ const ADMIN_SEARCH_WORDS = [
     ['date day', ['page/strips', 'gallery:gallery_show_date', 'gallery:gallery_date_format']],
     ['time clock hour', ['general:local_timezone']],
     ['strip strips collage collages', ['collage']],
+    ['blank create draw editor layer layers text fonts template templates', ['page/templates']],
     [
         'strip strips template templates design designs layout layouts border frame canva',
         [

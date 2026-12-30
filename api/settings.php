@@ -4,6 +4,7 @@ use Photobooth\Configuration\FrontendConfiguration;
 use Photobooth\Environment;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\StripDesignService;
+use Photobooth\Service\StripFolderService;
 
 require_once '../lib/boot.php';
 
@@ -60,6 +61,7 @@ if (empty($config['screensaver']['text_position'])) {
 }
 
 $config['strip_designs'] = empty($config['collage']['enabled']) ? [] : StripDesignService::getInstance()->getMenu();
+$config['strip_folders'] = StripFolderService::getInstance()->getMenuFolders($config['strip_designs']);
 // Designs can have dates, so a page that is still open then asks api/stripMenu.php.
 $config['strip_designs_seconds'] = StripDesignService::getInstance()->getSecondsUntilTomorrow();
 

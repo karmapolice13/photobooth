@@ -46,6 +46,7 @@
             <p class="adminSearch-empty" id="admin-search-empty" hidden>Nothing found</p>
             <div class="adminSide-menu" id="admin-menu">
                 <div class="adminSide-pages"><h2 class="adminMenu-title"><button type="button" class="adminMenu-toggle" aria-expanded="true" aria-controls="admin-menu-tools"><span>Booth tools</span><i class="fa"></i></button></h2><ul class="adminMenu adminMenu--pages" id="admin-menu-tools">
+                    <li><a class="adminMenu__item" href="#page-templates" data-admin-page="templates">Template Editor</a></li>
                     <li><a class="adminMenu__item" href="#page-strips" data-admin-page="strips">Strip Designs</a></li>
                     <li><a class="adminMenu__item" href="#page-screens" data-admin-page="screens">Booth Screens</a></li>
                     <li><a class="adminMenu__item" href="#page-download" data-admin-page="download">QR Download</a></li>
@@ -164,14 +165,14 @@
 
         $(async function () {
             try {
-                // The pages of the owner are always in sight, whatever section is chosen
-                document.getElementById('nav-more11').click();
+                // The pages of the owner are in sight first, and a chosen section comes into sight
                 const side = document.querySelector('.adminSide').getBoundingClientRect();
                 for (const link of document.querySelectorAll('[data-admin-page]')) {
                     const { left, bottom } = link.getBoundingClientRect();
                     check(bottom <= side.bottom, link.textContent + ' is below the window');
                     check(link.contains(document.elementFromPoint(left + 20, bottom - 5)), link.textContent + ' is covered');
                 }
+                document.getElementById('nav-more11').click();
                 check(document.getElementById('nav-more11').getBoundingClientRect().bottom <= side.bottom + 1, 'The section is not in sight');
 
                 // Order: name, other words, help
@@ -201,6 +202,7 @@
                     ['collage', 'Strips and collages'],
                     ['strip', 'Strip Designs'],
                     ['canva', 'Strip Designs'],
+                    ['blank', 'Template Editor'],
                     ['snow', 'Booth Screens'],
                     ['own screen', 'Booth Screens'],
                     ['confetti', 'Booth Screens'],

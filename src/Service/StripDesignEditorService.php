@@ -577,7 +577,7 @@ class StripDesignEditorService
                 }
             }
             ksort($choices);
-            $this->replaceFile($this->directory . DIRECTORY_SEPARATOR . StripDesignService::CHOICES, self::encode($choices));
+            self::replaceFile($this->directory . DIRECTORY_SEPARATOR . StripDesignService::CHOICES, self::encode($choices));
         });
     }
 
@@ -931,6 +931,7 @@ class StripDesignEditorService
      */
     private function createFolder(string $id, string $json, array $pictures): void
     {
+        StripFolderService::getInstance()->forget($id);
         // Guests see the design only when it is complete.
         $folder = $this->directory . DIRECTORY_SEPARATOR . '.new-' . bin2hex(random_bytes(6));
         FileUtility::createDirectory($folder);
@@ -938,7 +939,7 @@ class StripDesignEditorService
             foreach ($pictures as $picture) {
                 $this->copyPicture($picture, $folder);
             }
-            $this->replaceFile($folder . DIRECTORY_SEPARATOR . 'strip.json', $json);
+            self::replaceFile($folder . DIRECTORY_SEPARATOR . 'strip.json', $json);
             self::move($folder, $this->directory . DIRECTORY_SEPARATOR . $id);
         } catch (\Throwable $e) {
             (new Filesystem())->remove($folder);
@@ -961,7 +962,7 @@ class StripDesignEditorService
         foreach ($pictures as $picture) {
             $this->copyPicture($picture, $folder);
         }
-        $this->replaceFile($folder . DIRECTORY_SEPARATOR . 'strip.json', $json);
+        self::replaceFile($folder . DIRECTORY_SEPARATOR . 'strip.json', $json);
         $pictures = array_map(basename(...), $pictures);
 
         // Open pages and strips that begin right now may still ask for the old pictures, so they stay for a day.
@@ -1012,7 +1013,12 @@ class StripDesignEditorService
         }
     }
 
-    private function replaceFile(string $path, string $content): void
+    /**
+     * The file has the old or the new content, also after a power cut.
+     *
+     * @throws StripDesignException storage
+     */
+    public static function replaceFile(string $path, string $content): void
     {
         $temporary = dirname($path) . DIRECTORY_SEPARATOR . bin2hex(random_bytes(8)) . '.tmp';
         try {
@@ -1113,7 +1119,7 @@ class StripDesignEditorService
         if (array_key_exists('season', $changes) && $changes['season'] === null) {
             unset($data['season']);
         }
-        $this->replaceFile($this->getFolder($id, false) . DIRECTORY_SEPARATOR . 'strip.json', self::encode($data));
+        self::replaceFile($this->getFolder($id, false) . DIRECTORY_SEPARATOR . 'strip.json', self::encode($data));
     }
 
     private function createId(mixed $name): string

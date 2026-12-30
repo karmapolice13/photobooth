@@ -58,7 +58,7 @@ Press **Alt+F4** to leave the full screen, then open **Booth Setup**. To go back
 | You want to | Open in the menu | More |
 |---|---|---|
 | Add or change a strip design, also from Canva | **Strip Designs** | [Strip designs](faq/windows-booth.md#strip-designs-from-canva) |
-| Make a strip design from blank, without Canva | **Strip Designs**, **Create from blank** | [Make a design from blank](faq/strip-designs.md#make-a-design-from-blank) |
+| Make a strip design from blank, without Canva | **Template Editor** | [Make a design from blank](faq/strip-designs.md#make-a-design-from-blank) |
 | Change or turn off the thank-you page | **Print**, **Thank you page** | [Thank-you page](faq/windows-booth.md#thank-you-page) |
 | Change the look for Christmas, Halloween, or summer | **Booth Screens** | [Booth screens](faq/windows-booth.md#booth-screens) |
 | Change the animations or the get ready page | **Booth Screens** | [Animations](faq/windows-booth.md#animations) |

@@ -25,7 +25,7 @@ final class ActivityPageTest extends TestCase
             'error_offline', 'error_login', 'error_server', 'event_id', 'more_settings', 'reset_photos', 'reset_prints', 'reset_settings',
             ...array_map(static fn (string $kind): string => 'kind_' . $kind, ActivityLogService::KINDS),
         ];
-        foreach ([...$amounts[1], 'tries', 'photos', 'designs', 'days'] as $key) {
+        foreach ([...$amounts[1], 'tries', 'photos', 'designs', 'folders', 'days'] as $key) {
             array_push($keys, $key . '_one', $key . '_some');
         }
         $keys = array_values(array_unique(array_map(static fn (string $key): string => 'activity:' . $key, $keys)));

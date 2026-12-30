@@ -4,6 +4,7 @@ use Photobooth\Service\LanguageService;
 
 /** Vector icons from Font Awesome, which is on the booth, by section or page */
 const NAV_ICONS = [
+    'templates' => 'fa-pen-ruler',
     'strips' => 'fa-table-columns',
     'screens' => 'fa-palette',
     'events' => 'fa-calendar-days',

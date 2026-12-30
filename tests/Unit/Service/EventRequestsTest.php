@@ -321,6 +321,22 @@ final class EventRequestsTest extends TestCase
         self::assertSame($before, file_get_contents($file));
     }
 
+    public function testGuestsSeeTheFoldersOfTheEventDesigns(): void
+    {
+        $strips = $this->root . '/private/strips/';
+        $data = json_decode((string) file_get_contents($strips . 'test-3/strip.json'), true);
+        file_put_contents($strips . 'test-3/strip.json', json_encode(['enabled' => false] + $data));
+        file_put_contents($strips . 'folders.json', json_encode(['folders' => [
+            ['id' => '0a1b2c3d', 'name' => 'Weddings', 'designs' => ['test-3']],
+            ['id' => '0a1b2c3e', 'name' => 'Shop', 'designs' => []],
+        ]]));
+        self::assertSame([], $this->send('api/stripMenu.php')[1]['folders'], 'The shop does not offer the design.');
+        $this->start();
+        $menu = $this->send('api/stripMenu.php')[1];
+        self::assertSame([['id' => '0a1b2c3d', 'name' => 'Weddings']], $menu['folders']);
+        self::assertSame('0a1b2c3d', array_column($menu['designs'], 'folder', 'id')['test-3']);
+    }
+
     public function testAStripOfAnEventGoesThroughTheWholeBooth(): void
     {
         $single = $this->send('api/capture.php', ['style' => 'photo'])[1]['file'];

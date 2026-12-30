@@ -266,6 +266,9 @@
                 await wait(450);
                 all('.strip-card')[0].click();
                 document.querySelector('.strip-menu__back').click();
+                check(texts().length === 2 && !texts()[1].includes('single'), 'A double tap does not go back');
+                await wait(450);
+                document.querySelector('.strip-menu__back').click();
                 check(texts()[1].includes('single'), 'The button goes back');
                 await wait(450);
                 all('.strip-card')[0].click();

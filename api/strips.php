@@ -15,6 +15,7 @@ use Photobooth\Service\LoggerService;
 use Photobooth\Service\PaperCounterService;
 use Photobooth\Service\StripDesignEditorService;
 use Photobooth\Service\StripDesignService;
+use Photobooth\Service\StripFolderService;
 use Photobooth\Utility\PrintSheetUtility;
 use Photobooth\Utility\QrCodeUtility;
 use Photobooth\Utility\StripArtwork;
@@ -27,10 +28,13 @@ use Photobooth\Utility\StripArtwork;
  * POST import (file "template"), package (file "template"), propose (id, picture), suggest (picture, id),
  *      cut (picture, boxes, mode, radius, tolerance, id), preview (data, sheet), printed, save (data, token, keep),
  *      duplicate (id, name), enable (id, enabled, token), season (id, season, token),
- *      seasonal (ids, and enabled or season), delete (id, token)
+ *      seasonal (ids, and enabled or season), delete (id, token),
+ *      folders (folders, token)
  *      For the Template Editor: art (file "template", a picture of any shape), font (file "template", a TTF), qr (link)
  *
- * "data", "boxes", "ids", and "season" are JSON. An empty "season" stands for all year. Without a token, "save" adds
+ * "list" also answers with the folders for guests and "foldersToken". "folders" saves all of them. See StripFolderService.
+ *
+ * "data", "boxes", "ids", "folders", and "season" are JSON. An empty "season" stands for all year. Without a token, "save" adds
  * a new design. With "keep", the old version of a replaced design is kept like a deleted one. "package" (a design file) and "propose" (another picture for a design) only answer with "data" for
  * "save", so staff see it first.
  *
@@ -80,7 +84,7 @@ if ($method === 'GET') {
         $fail(403, 'csrf', 'Invalid CSRF token');
     }
     $input = $_POST;
-    $actions = ['import', 'package', 'propose', 'suggest', 'cut', 'preview', 'printed', 'save', 'duplicate', 'enable', 'season', 'seasonal', 'delete', 'art', 'font', 'qr'];
+    $actions = ['import', 'package', 'propose', 'suggest', 'cut', 'preview', 'printed', 'save', 'duplicate', 'enable', 'season', 'seasonal', 'delete', 'folders', 'art', 'font', 'qr'];
 } else {
     header('Allow: GET, POST');
     $fail(405, 'method', 'Method not allowed.');
@@ -116,7 +120,7 @@ try {
     $editor = StripDesignEditorService::getInstance();
     switch ($action) {
         case 'list':
-            $respond(['designs' => $editor->list()]);
+            $respond(['designs' => $editor->list()] + StripFolderService::getInstance()->list());
             // no break
         case 'get':
             $respond(['design' => $editor->get($text('id'))]);
@@ -223,6 +227,13 @@ try {
             $editor->delete($text('id'), $text('token'));
             ActivityLogService::add(ActivityLogService::DESIGN_DELETED, ['design' => $text('id')]);
             $respond(['deleted' => true]);
+            // no break
+        case 'folders':
+            $saved = StripFolderService::getInstance()->save($json('folders'), $text('token'));
+            if ($saved['foldersToken'] !== $text('token')) {
+                ActivityLogService::add(ActivityLogService::FOLDERS_SAVED, ['count' => count($saved['folders'])]);
+            }
+            $respond($saved);
     }
 } catch (DesignPackageException $e) {
     $fail(422, $e->reason, $e->getMessage(), $e->detail);

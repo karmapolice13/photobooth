@@ -77,7 +77,7 @@ $(function () {
     }
 
     const send = async (action, fields, isFile) => {
-        const isGet = action === 'get';
+        const isGet = ['get', 'list'].includes(action);
         const body = new FormData();
         Object.entries({ action, ...fields }).forEach(([key, value]) => {
             if (value !== null) {
@@ -1481,7 +1481,30 @@ $(function () {
         });
     };
 
+    /** Only designs with items can be opened here. The others are on Strip Designs. */
+    const showOwn = async () => {
+        const { designs } = await request('list').catch(() => ({ designs: [] }));
+        const own = designs.filter(({ data }) => data?.artwork);
+        find('#template-own').hidden = own.length === 0;
+        find('.template-own').replaceChildren(
+            ...own.map(({ id, name, enabled, templateUrl }) => {
+                const link = create('a');
+                link.href = '?id=' + encodeURIComponent(id);
+                const image = create('img');
+                Object.assign(image, { src: templateUrl ?? '', alt: '', loading: 'lazy' });
+                link.append(
+                    image,
+                    create('strong', '', name),
+                    create('span', '', text(enabled ? 'own_on' : 'own_off'))
+                );
+
+                return link;
+            })
+        );
+    };
+
     const showStart = () => {
+        showOwn();
         const draft = readDraft();
         find('#template-draft').hidden = !draft;
         if (draft) {

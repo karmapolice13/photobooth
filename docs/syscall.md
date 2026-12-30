@@ -114,6 +114,7 @@ Pages show their own text for a `reason`, from `resources/lang/en.json`. `error`
 | `config/my.config.inc.php` | Settings that differ from the defaults | `ConfigurationService` | Copied | Yes |
 | `private/strips/<id>/` | `strip.json` and pictures of a design | `StripDesignEditorService` | Copied | Yes |
 | `private/strips/seasonal.json` | Switches and dates of the built-in designs | `StripDesignEditorService` | Copied | Yes |
+| `private/strips/folders.json` | Folders of strip designs for guests | `StripFolderService` | Copied | Yes |
 | `private/screens/<id>/` | `screen.json` and pictures of an own screen | `ScreenDesignService` | Copied | Yes |
 | `private/events/<id>/` | `event.json`, `state.json`, `copied.json` | `EventService` | Copied | Yes |
 | `private/events/running.json` | The running event | `EventService` | Copied | Yes |
@@ -211,13 +212,13 @@ A sleeping Canon looks like a working camera to the browser. So `readyState` of 
 
 Owner: `print-imaging-hw` for the server, `admin-customizer` for the pages `admin/strips/` and `admin/templates/`. The rules of each field are in [the contract](workflow.md#contract-strip-design), and guides for staff in [strip designs](faq/strip-designs.md).
 
-Only `StripDesignService` reads and checks `strip.json`, and only `StripDesignEditorService` writes it. The guest page sends the ID of a design, never slots or a number of photos.
+Only `StripDesignService` reads and checks `strip.json`, and only `StripDesignEditorService` writes it. `StripFolderService` does both for `folders.json`. The guest page sends the ID of a design, never slots or a number of photos.
 
 ### `api/strips.php`
 
 | Action | Fields | Answer |
 | --- | --- | --- |
-| `list` (GET) | | `designs`, also those that are off or broken |
+| `list` (GET) | | `designs`, also those that are off or broken, `folders` with their designs, `foldersToken` |
 | `get` (GET) | `id` | `design` |
 | `download` (GET) | `id`, `only`, `version` | The design file (ZIP), or with `only=picture` the picture. `version=2` for booths before 1.4.0. |
 | `import` | file `template`, `sheet` | `picture`: a PNG or JPG in the shape of a strip or a sheet. `sheet=full` for a whole print. |
@@ -232,6 +233,7 @@ Only `StripDesignService` reads and checks `strip.json`, and only `StripDesignEd
 | `season` | `id`, `season`, `token` | `design` |
 | `seasonal` | `ids`, and `enabled` or `season` | `changed` |
 | `delete` | `id`, `token` | `deleted`. It stays 30 days in `private/strips/.deleted`. |
+| `folders` | `folders`, `token` | `folders`, `foldersToken`. Saves all folders. A new one has no `id` yet. `token` is the `foldersToken`. |
 | `printed` | | `counted`: one test sheet left the printer |
 | `art` | file `template` | `picture` for the Template Editor, any shape |
 | `font` | file `template` | `fonts`, `name`. A TTF for `private/fonts/`. |
@@ -274,7 +276,7 @@ Owner: `queue-resilience` for capture, making the strip, and the queue. `print-i
 
 | Step | Call | Fields | Answer |
 | --- | --- | --- | --- |
-| Which designs are there | `api/stripMenu.php` | `waiting=1` while nobody uses the page | `designs`, `seconds` until tomorrow, `season`, `animations`, `motion`, `start` |
+| Which designs are there | `api/stripMenu.php` | `waiting=1` while nobody uses the page | `designs` with their `folder`, `folders`, `seconds` until tomorrow, `season`, `animations`, `motion`, `start` |
 | Take a photo | `api/capture.php` | `style` (`photo`, `collage`, `custom`, `video`), `captureId`, `canvasimg`, `file`, `collageNumber`, `collageLimit`, `stripDesign`, `collageLayout` | `success`, `file`, and for a strip `collage_file`, `current`, `limit`, `stripDesign` |
 | Show the looks | `api/looks.php` | `file`, `style`, `collageLayout`, `stripDesign` | `looks`: small pictures in each filter. Stores nothing. |
 | Make the strip | `api/applyEffects.php` | `file`, `filter`, `style`, `collageLayout`, `stripDesign` | `file`, `images` |
@@ -632,7 +634,7 @@ The owner of the file does this in the same change:
 | `api/sounds.php` | GET | Open | No | List of the sounds | 4 |
 | `api/staff.php` | POST | Staff PIN | Yes | `unlock`, `status`, `retry`, `lock` | 5 |
 | `api/stripMenu.php` | GET | Open | No | | 4 |
-| `api/strips.php` | GET, POST | Admin | Yes | `list`, `get`, `download`, `import`, `package`, `propose`, `suggest`, `cut`, `preview`, `printed`, `save`, `duplicate`, `enable`, `season`, `seasonal`, `delete`, `art`, `font`, `qr` | 3 |
+| `api/strips.php` | GET, POST | Admin | Yes | `list`, `get`, `download`, `import`, `package`, `propose`, `suggest`, `cut`, `preview`, `printed`, `save`, `duplicate`, `enable`, `season`, `seasonal`, `delete`, `folders`, `art`, `font`, `qr` | 3 |
 | `api/summary.php` | GET, POST | Admin | Yes | `delete` | 5 |
 | `api/testFtpConnection.php` | POST | Admin | Yes | Test of the older FTP upload | 4 |
 | `api/themes.php` | GET, POST | Admin | Yes | `list`, `get`, `export`, `import`, `save`, `delete` for saved sets of settings | 5 |

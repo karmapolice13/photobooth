@@ -2,7 +2,19 @@
 
 **Update Booth** installs the newest version. How it works is in the [user manual](instructions.md#update-the-booth).
 
-## 1.8.1 (not released yet)
+## 1.9.0 (30.12.2026)
+
+**Features**
+
+- **Folders for guests:** guests can choose a folder first, for example **Plain**, **Summer**, or **Christmas**, and then a strip in it. Make, name, sort, and fill the folders on **Strip Designs**, or let the booth make the first ones with one tap. Without folders, all stays as it was. See [Folders for guests](faq/strip-designs.md#folders-for-guests).
+
+**Changes**
+
+- **Template Editor** has its own entry in the menu of the admin panel, above **Strip Designs**. Its first page lists the designs that you made there, so you can open them again with one tap.
+- **Strip Designs** goes back to the list of all designs after you save.
+- On low screens, both lists of the menu scroll together, so **Settings** always has space.
+
+## 1.8.1 (30.12.2026)
 
 **Features**
 

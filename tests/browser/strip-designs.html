@@ -18,6 +18,8 @@
         const TODAY = '12-28';
         const requests = [];
         const entries = [];
+        let folders = [];
+        let foldersVersion = 0;
         const isToday = (season) =>
             !season ||
             (season.from > season.to
@@ -43,6 +45,17 @@
                         describe(entry);
                     });
                     return { changed: true };
+                case 'folders': {
+                    if (fields.token !== 'v' + foldersVersion) {
+                        return { status: 409, reason: 'stale', error: 'x' };
+                    }
+                    foldersVersion++;
+                    folders = JSON.parse(fields.folders).map((folder) => ({
+                        id: String(Math.random()).slice(2, 10),
+                        ...folder
+                    }));
+                    return { folders, foldersToken: 'v' + foldersVersion };
+                }
                 case 'season':
                     design.season = fields.season ? JSON.parse(fields.season) : null;
                     return { design: describe(design) };
@@ -85,7 +98,7 @@
                         isCovered: true
                     };
                 default:
-                    return { designs: entries };
+                    return { designs: entries, folders, foldersToken: 'v' + foldersVersion };
             }
         };
         const realFetch = window.fetch.bind(window);
@@ -99,7 +112,9 @@
                 return realFetch('../../resources/strips/summer-a/template.png');
             }
 
-            return new Response(JSON.stringify(answer(fields.action, fields)));
+            const result = answer(fields.action, fields);
+
+            return new Response(JSON.stringify(result), { status: result.status ?? 200 });
         };
         // Uploads
         let uploadAnswer = [200, {}];
@@ -268,6 +283,111 @@
                     'An own design can be changed'
                 );
 
+                // Folders for guests: nothing is made before the tap
+                const rows = () => all('.strips-folder');
+                const names = () => rows().map((row) => row.querySelector('h3').textContent);
+                const row = (name) => rows().find((element) => element.querySelector('h3').textContent === name);
+                const choiceOf = (element) => element.querySelector('.strips-folder-choice select');
+                const saved = (name) => folders.find((folder) => folder.name === name).designs;
+                const idle = () => until(() => !root.matches('.is-busy'), 'Ready');
+                const starter = find('[data-action="start-folders"]');
+                check(!rows().length && !starter.hidden && !requests.some(({ action }) => action === 'folders'), 'None yet');
+                check(choiceOf(card('summer-a')).closest('label').hidden, 'Nothing to choose from');
+                check(starter.textContent.includes('Plain, Christmas, Halloween, Summer'), starter.textContent);
+                starter.click();
+                await until(() => rows().length === 4, 'Four folders');
+                await idle();
+                check(starter.hidden && document.activeElement === find('[data-action="new-folder"]'), 'Only once');
+                check(saved('Plain').length === 2 && saved('Summer').length === 6, 'With their designs');
+                check(row('Summer').textContent.includes('3 designs'), 'Versions count once: ' + row('Summer').textContent);
+                check(row('Summer').querySelectorAll('.strips-card__frame').length === 3, 'Small pictures');
+                check(row('Halloween').textContent.includes('Hidden, because'), 'Halloween is hidden');
+                check(row('Christmas').textContent.includes('Has designs for today'), 'Christmas is shown');
+                const folderState = () => find('#strips-folders-state').textContent;
+                check(folderState() === 'Today, guests choose from: Christmas, Summer.', folderState());
+
+                // Both versions of a card move together
+                const move = async (element, name) => {
+                    const select = choiceOf(element);
+                    select.value = [...select.options].find((option) => option.textContent === name).value;
+                    select.focus();
+                    select.dispatchEvent(new Event('change'));
+                    await until(() => !select.isConnected, 'Moved to ' + name);
+                    await idle();
+                };
+                await move(card('summer-a'), 'Plain');
+                check(saved('Plain').join().endsWith('summer-a-3,summer-a') && saved('Summer').length === 4, 'Moved');
+                check(document.activeElement === choiceOf(card('summer-a')), 'The keyboard stays there');
+                await move(card('summer-a'), 'No folder');
+                check(!folders.some(({ designs }) => designs.includes('summer-a')), 'No folder');
+                check(folderState().endsWith('Summer, More strips.'), folderState());
+
+                // Order with the keyboard. At the end, the other arrow is next.
+                row('Christmas').querySelector('[data-focus^="up:"]').focus();
+                document.activeElement.click();
+                await until(() => names()[0] === 'Christmas', 'Moved up: ' + names());
+                await idle();
+                check(document.activeElement.dataset.focus.startsWith('down:'), 'The other arrow');
+                check(row('Christmas').contains(document.activeElement), 'Of the same folder');
+                check(document.activeElement.ariaLabel === 'Move “Christmas” down', document.activeElement.ariaLabel);
+
+                // Names
+                const field = () => dialog.querySelector('#strips-folder-name');
+                const type = (value) => {
+                    field().value = value;
+                    field().dispatchEvent(new Event('input'));
+                };
+                const answerWith = (name) => dialog.querySelector(`[data-answer="${name}"]`);
+                find('[data-action="new-folder"]').click();
+                check(document.activeElement === field() && answerWith('save').disabled, 'It asks for a name');
+                type('summer ');
+                check(answerWith('save').disabled && dialog.textContent.includes('already a folder'), 'Used');
+                type('Weddings');
+                field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+                await until(() => row('Weddings'), 'A new folder');
+                await idle();
+                check(row('Weddings').textContent.includes('No designs yet'), 'It is empty');
+                button(row('Weddings'), 'Rename').click();
+                type('Kasal');
+                answerWith('save').click();
+                await until(() => row('Kasal') && !row('Weddings'), 'Renamed');
+                await idle();
+
+                // Another page was faster
+                foldersVersion++;
+                button(row('Kasal'), 'Delete').click();
+                check(dialog.textContent.includes('Its designs stay'), 'The question');
+                answerWith('delete').click();
+                await until(() => dialog.open && dialog.textContent.includes('another page'), 'Stale');
+                const old = row('Kasal');
+                check(old, 'It is still there');
+                button(dialog, 'OK').click();
+                await until(() => !dialog.open && !old.isConnected, 'Loaded again');
+                await idle();
+                button(row('Kasal'), 'Delete').click();
+                answerWith('delete').click();
+                await until(() => !row('Kasal'), 'Deleted');
+                await idle();
+
+                // One entry is no choice
+                for (const name of ['Summer', 'Halloween', 'Plain']) {
+                    button(row(name), 'Delete').click();
+                    answerWith('delete').click();
+                    await until(() => !row(name), name);
+                    await idle();
+                }
+                check(folderState().includes('Christmas, More strips'), folderState());
+                button(row('Christmas'), 'Delete').click();
+                answerWith('delete').click();
+                await until(() => !starter.hidden && !rows().length, 'No folders again');
+                await idle();
+                find('[data-action="new-folder"]').click();
+                type('Empty');
+                answerWith('save').click();
+                await until(() => row('Empty'), 'One empty folder');
+                await idle();
+                check(folderState().startsWith('Guests see no folders today'), folderState());
+
                 // Download both versions of a seasonal design, as a file or only the picture.
                 const downloads = [];
                 HTMLAnchorElement.prototype.click = function () {
@@ -419,7 +539,7 @@
                 button(dialog, 'Cancel').click();
 
                 result.textContent =
-                    'PASS: Staff turn on seasons, set dates, copy, download, upload, and replace pictures';
+                    'PASS: Staff turn on seasons, set dates, fill folders, copy, download, upload, and replace pictures';
             } catch (error) {
                 result.textContent = 'FAIL: ' + error.message;
                 throw error;
