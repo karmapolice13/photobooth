@@ -2,6 +2,15 @@
 
 **Update Booth** installs the newest version. How it works is in the [user manual](instructions.md#update-the-booth).
 
+## 1.9.1 (31.12.2026)
+
+**Changes**
+
+- New page [Test day](hardware-day.md) in the guide: a list to tick when the Mini PC, the Canon, and the HiTi are ready.
+- If the disk is full, guests read "Please call our staff" and not "Please try it again".
+- When all prints of the event are used, guests read "No more prints right now. Please ask our staff." and not "Print locked." If you wrote your own text under **Notification if print is locked**, it stays.
+- The menu after the login no longer links to the chat group of the original project. It shows **Gallery** and **Slideshow** only if the gallery is on.
+
 ## 1.9.0 (30.12.2026)
 
 **Features**

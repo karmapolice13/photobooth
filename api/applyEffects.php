@@ -20,6 +20,7 @@ use Photobooth\Service\OutboxService;
 use Photobooth\Service\StripDesignService;
 use Photobooth\Service\StripGifService;
 use Photobooth\Service\UnfinishedStripService;
+use Photobooth\Utility\DiskSpace;
 use Photobooth\Utility\EventList;
 use Photobooth\Utility\FileLock;
 use Photobooth\Utility\ImageUtility;
@@ -363,7 +364,7 @@ try {
         $logger->error('Error', $imageHandler->errorLog);
     }
     $logger->error($e->getMessage());
-    echo json_encode(['error' => $e->getMessage()]);
+    echo json_encode(DiskSpace::describeError($e->getMessage(), DiskSpace::getStatus()));
     die();
 }
 

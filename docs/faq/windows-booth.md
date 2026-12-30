@@ -207,7 +207,7 @@ The booth can count the sheets in the printer and warn staff before the paper ru
 
 ## Warning when the disk is almost full
 
-The staff panel and the settings page warn when the drive with the photos has less than 5 GB free. Below 1 GB, the warning is stronger, because the booth soon cannot save new photos. Guests never see it.
+The staff panel and the settings page warn when the drive with the photos has less than 5 GB free. Below 1 GB, the warning is stronger, because the booth soon cannot save new photos. Guests do not see these warnings. Only if the disk is full and a photo cannot be saved, they read "Please call our staff". The booth goes on by itself when there is space again.
 
 Turn on **Photo Cleanup**, or copy old photos to another drive and then delete them on the booth.
 
@@ -458,7 +458,7 @@ The setup, strips with a webcam, **Update Booth**, **Backup Booth**, **Restore B
 
 ## Test plan
 
-Run it on the real booth with the internet unplugged.
+For the first day with the real devices, use the shorter [test day](../hardware-day.md). Run this full list on the real booth later, with the internet unplugged.
 
 ### Camera
 

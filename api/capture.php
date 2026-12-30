@@ -16,6 +16,7 @@ use Photobooth\Service\PrintManagerService;
 use Photobooth\Service\SeasonLookService;
 use Photobooth\Service\StripDesignService;
 use Photobooth\Service\UnfinishedStripService;
+use Photobooth\Utility\DiskSpace;
 use Photobooth\Utility\EventList;
 use Photobooth\Utility\FileLock;
 
@@ -178,7 +179,7 @@ try {
     echo json_encode($result);
     exit();
 } catch (\Exception $e) {
-    $data = ['error' => $e->getMessage()];
+    $data = DiskSpace::describeError($e->getMessage(), DiskSpace::getStatus());
     $logger->error($e->getMessage(), $data);
     echo json_encode($data);
     exit();
