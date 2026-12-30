@@ -17,28 +17,24 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
 ?>
 
 <div class="qr-setup">
-    <?= getAdminBar('Welcome to your own Photobooth') ?>
+    <?= getAdminBar('Welcome to your booth') ?>
     <main class="qr-setup__main">
         <div class="max-w-4xl mx-auto grid gap-4">
             <div class="qr-card">
                     <div>
-                        <p>OpenSource Photobooth web interface for Linux and Windows.</p>
-                        <p></p>
-                        <p>Photobooth was initally developped by Andre Rinas especially to run on a Raspberry Pi.<br>
-                        In 2019 Andreas Blaesius picked up the work and continued to work on the source.</p>
+                        <p>This is the <strong>Sulyap Talâ</strong> booth. It runs on this computer and works without the internet.</p>
                         <p class="mt-2">
-                            With the help of the community Photobooth grew to a powerfull Photobooth software with a lot of features and possibilities.
-                            By a lot of features, we mean a lot (!!!) and you might have some questions - now or later. You can find a lot of useful information
-                            <a class="underline hover:text-brand-1" href="https://photoboothproject.github.io" target="_blank" rel="noopener noreferrer">https://photoboothproject.github.io</a>
-                            or at the
-                            <a class="underline hover:text-brand-1" href="https://t.me/PhotoboothGroup" target="_blank" rel="noopener noreferrer">Telegram group</a>.
+                            The <a class="underline hover:text-brand-1" href="<?=PathUtility::getPublicPath('faq');?>" target="_blank" rel="noopener noreferrer">guide</a>
+                            explains how to use the booth every day, and what to do when something is wrong.
                         </p>
+                        <p class="mt-2">
+                            It is based on the open source software Photobooth by Andre Rinas, Andreas Blaesius, and the community (MIT license).
                         </p>
                         <h3 class="mb-2 mt-4">Here are some basic information for you:</h3>
                         <p class="mb-2">
                             <b class="flex mb-1">Location of your Photobooth installation:</b>
                             <code class="break-all"><?=PathUtility::getRootPath()?></code><br>
-                            <i class="text-xs text-gray-500">All files and folders inside this path belong to the Webserver user "www-data".</i>
+                            <i class="text-xs text-gray-500">All files and folders inside this path belong to the web server.</i>
                         </p>
                         <p class="mb-3">
                             <b class="flex mb-1">Images can be found at:</b>
@@ -64,15 +60,6 @@ include PathUtility::getAbsolutePath('admin/helper/index.php');
                         <p class="mt-1">
                             A standalone slideshow can be found at
                             <code class="break-all"><a class="hover:text-brand-1" href="<?=PathUtility::getPublicPath('slideshow');?>" target="_blank" rel="noopener noreferrer"><?=PathUtility::getPublicPath('slideshow');?></a></code>.
-                        </p>
-                        <p class="mt-1">
-                            An integrated FAQ to answer a lot of questions can be found at
-                            <code class="break-all"><a class="hover:text-brand-1" href="<?=PathUtility::getPublicPath('faq');?>" target="_blank" rel="noopener noreferrer"><?=PathUtility::getPublicPath('faq');?></a></code>.
-                        </p>
-                        <p class="mt-4">
-                            You are missing some translation or your language isn't supported yet?
-                            Don't worry! You can request new language support at <a class="underline hover:text-brand-1" href="https://github.com/PhotoboothProject/photobooth/issues" target="_blank" rel="noopener noreferrer">GitHub</a>,
-                            you can translate Photobooth at <a class="underline hover:text-brand-1" href="https://crowdin.com/project/photobooth" target="_blank" rel="noopener noreferrer">Crowdin</a>.
                         </p>
                     </div>
             </div>

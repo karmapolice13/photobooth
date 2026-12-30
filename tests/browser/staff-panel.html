@@ -51,6 +51,7 @@
         let problem = { reason: 'offline', dropped: 3 };
         let locked = false;
         let event = { event: null, event_problem: null };
+        let disk = null;
         let paper = { state: 'off', sheets: null, warning: 20, damaged: false };
         let paperAnswers = [];
         // Behaves like api/paper.php
@@ -96,6 +97,7 @@
                 answer.resolve({
                     success: true,
                     ...event,
+                    disk,
                     outbox: { enabled: true, pending: waiting, ...problem },
                     photos: [{ name: 'new.jpg', thumb: 'data:,', time: 1767225600 }]
                 });
@@ -235,7 +237,8 @@
                     ({
                         event_staff_running: 'Event: {name}, since {time}',
                         staff_outbox_dropped: 'dropped %s',
-                        staff_paper_left: 'for %s'
+                        staff_paper_left: 'for %s',
+                        disk_free: '%s'
                     })[key] ?? key;
                 const visited = [];
                 photoboothTools.navigate = (url) => visited.push(url);
@@ -324,6 +327,29 @@
                 check(!eventProblem().hidden && eventProblem().textContent === 'event_staff_event_missing', 'And why');
                 panel().dispatchEvent(new Event('cancel'));
                 event = { event: null, event_problem: null };
+
+                // The disk is almost full
+                const warning = () => panel().querySelector('.staff-panel__disk');
+                for (const [answer, state, text] of [
+                    [null, null, ''],
+                    [{ state: 'ok', free: 6 * 1024 ** 3 }, null, ''],
+                    [{ state: 'low', free: 5 * 1024 ** 3 - 1 }, 'low', '4.9 GB'],
+                    [{ state: 'very_low', free: 1024 ** 3 - 1 }, 'very_low', '1023 MB']
+                ]) {
+                    disk = answer;
+                    await enterPin('2468');
+                    check(
+                        (getComputedStyle(warning()).display === 'none') === (state === null),
+                        'A warning only when it is needed: ' + JSON.stringify(answer)
+                    );
+                    if (state) {
+                        check(warning().dataset.state === state, 'How bad it is');
+                        check(warning().textContent.includes('disk_' + state), 'In words, not only as a color');
+                        check(warning().textContent.includes(text + ' disk_help'), 'The rest, and what to do');
+                    }
+                    panel().dispatchEvent(new Event('cancel'));
+                }
+                disk = null;
 
                 await enterPin('2468');
                 calls.length = 0;

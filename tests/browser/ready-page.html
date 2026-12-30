@@ -337,6 +337,22 @@
                 check(all('.ready__camera-message')[0].textContent === '', 'No message over the picture');
                 const frame = document.querySelector('.ready__frame').getBoundingClientRect();
                 check(Math.abs(frame.width / frame.height - 2 / 3) < 0.03, 'The frame is upright');
+
+                // The camera is unplugged and comes back with a new stream.
+                const { state } = photoboothPreview;
+                photoboothPreview.stream = null;
+                photoboothPreview.state = { status: 'failed', error: 'missing' };
+                document.dispatchEvent(new CustomEvent('photobooth:camera'));
+                check(ready.video.srcObject === null, 'The last picture does not stay');
+                check(all('.ready__camera-message')[0].textContent === 'camera_error_missing', 'The reason is shown');
+                photoboothPreview.stream = stream.clone();
+                photoboothPreview.state = state;
+                document.dispatchEvent(new CustomEvent('photobooth:camera'));
+                check(ready.video.srcObject === photoboothPreview.stream, 'The new picture is shown');
+                check(all('.ready__camera-message')[0].textContent === '', 'The message goes away');
+                photoboothPreview.stream = stream;
+                document.dispatchEvent(new CustomEvent('photobooth:camera'));
+
                 byId('btnReadyStart').click();
                 checkStarted('With a picture');
                 check(photoboothPreview.stream === stream && stream.active, 'The same stream goes on');

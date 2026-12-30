@@ -43,6 +43,7 @@ return [
         'text' => ['ui_startpage_text_position', 'event_enabled', 'event_textLeft', 'event_symbol', 'event_textRight'],
         'qr' => ['start_screen_qr_visible', 'start_screen_qr_url', 'start_screen_qr_text', 'start_screen_qr_position'],
         'buttons' => ['button_force_buzzer', 'button_buzzer_message'],
+        'privacy' => ['ui_privacy_notice', 'ui_privacy_text', 'ui_privacy_contact'],
         'access' => ['ui_start_lock', 'ui_admin_shortcut', 'ui_admin_shortcut_position', 'ui_show_fork', 'ui_skip_welcome'],
     ],
     'screensaver' => [

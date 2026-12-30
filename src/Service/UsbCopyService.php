@@ -622,6 +622,7 @@ class UsbCopyService
             $this->logger->error('The event could not remember its copy.', ['error' => $e::class]);
         }
         $this->logger->info('The copy to a USB drive is finished.', ['copied' => $job['copied'], 'skipped' => $job['skipped'], 'missing' => count($job['missing'])]);
+        ActivityLogService::add(ActivityLogService::USB_COPIED, ['event' => $job['event'], 'count' => count($names['strips']) + count($names['photos'])]);
 
         return $job;
     }

@@ -112,6 +112,7 @@ const ADMIN_SEARCH_WORDS = [
         ]
     ],
     ['space disk memory full storage utilization usage', ['general:diskusage_button']],
+    ['activity log history record records who changed when audit privacy', ['page/activity']],
     ['log logs loglevel error problem debug support', ['general:dev_debugpanel', 'general:dev_loglevel']],
     ['demo test sample picture image', ['general:dev_demo_images']],
     ['open photobooth upload uploader add picture file', ['general:files_upload']],

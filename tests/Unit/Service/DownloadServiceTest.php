@@ -618,6 +618,17 @@ final class DownloadServiceTest extends TestCase
         $this->takeLog();
     }
 
+    public function testDaysOfNewLinksAreOnlyThereWhileStripsGetOne(): void
+    {
+        self::assertNull($this->downloads->getDaysOfNewLinks());
+        $this->save(days: '5');
+        self::assertNull($this->downloads->getDaysOfNewLinks(), 'The test is missing');
+        self::assertTrue($this->downloads->test()['success']);
+        self::assertSame(5, $this->downloads->getDaysOfNewLinks());
+        $this->settings->setEnabled(false);
+        self::assertNull($this->downloads->getDaysOfNewLinks());
+    }
+
     public function testNewSetupsKeepStripsForThreeDays(): void
     {
         self::assertSame(3, $this->downloads->getSummary()['days']);

@@ -11,6 +11,7 @@ use Photobooth\Service\OutboxService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\ReadyPageUtility;
+use Photobooth\Utility\PrivacyNoticeUtility;
 use Photobooth\Utility\ThanksPageUtility;
 use Photobooth\Utility\PrintSheetUtility;
 use Photobooth\Utility\StartpageTextPosition;
@@ -435,6 +436,28 @@ return [
                 'bottom-left' => 'Bottom-Left',
                 'bottom-right' => 'Bottom-Right',
             ],
+        ],
+        'ui_privacy_notice' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'ui[privacy_notice]',
+            'value' => $config['ui']['privacy_notice'],
+        ],
+        'ui_privacy_text' => [
+            'view' => 'basic',
+            'type' => 'textarea',
+            'name' => 'ui[privacy_text]',
+            // The text area escapes its value itself.
+            'value' => $config['ui']['privacy_text'],
+            'attributes' => ['maxlength' => PrivacyNoticeUtility::LIMITS['privacy_text']],
+        ],
+        'ui_privacy_contact' => [
+            'view' => 'basic',
+            'type' => 'input',
+            'name' => 'ui[privacy_contact]',
+            'placeholder' => 'privacy@example.com',
+            'value' => htmlentities($config['ui']['privacy_contact']),
+            'attributes' => ['maxlength' => PrivacyNoticeUtility::LIMITS['privacy_contact']],
         ],
         'event_enabled' => [
             'view' => 'basic',

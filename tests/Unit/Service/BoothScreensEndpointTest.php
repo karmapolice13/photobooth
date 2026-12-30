@@ -237,6 +237,9 @@ final class BoothScreensEndpointTest extends TestCase
         [$status, $state] = $this->send('screens.php', ['csrf' => $this->csrf, 'action' => 'delete', 'id' => 'party', 'token' => $token]);
         self::assertSame([200, 'off', 'off', []], [$status, $state['season'], $state['today'], $state['own']]);
         self::assertSame(404, $this->send('screens.php?action=download&id=party')[0]);
+        $log = (string) file_get_contents($this->root . '/data/activity/' . date('Y-m') . '.php');
+        self::assertStringContainsString('"action":"screen_saved","by":"admin","design":"party"', $log);
+        self::assertStringContainsString('"action":"screen_deleted","by":"admin","design":"party"', $log);
     }
 
     public function testTheSettingsFormKeepsTheChoice(): void

@@ -9,6 +9,7 @@ use Photobooth\Factory\CollageConfigFactory;
 use Photobooth\Service\LoggerService;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\PrintSheetUtility;
 use Psr\Log\LoggerInterface;
 
 class Collage
@@ -728,6 +729,9 @@ class Collage
                 }
             }
         }
+
+        // Without it, other programs would print a strip three times too large.
+        imageresolution($my_collage, PrintSheetUtility::DPI, PrintSheetUtility::DPI);
 
         return [$my_collage, $textLayer];
     }

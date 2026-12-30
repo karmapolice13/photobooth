@@ -162,6 +162,7 @@ final class UsbCopyEndpointTest extends TestCase
         self::assertSame('visit', $this->send('usbCopy.php', ['action' => 'step'])[1]['copy']['waiting']);
         touch($this->root . '/var/captures', time() - 600);
         self::assertSame('done', $this->send('usbCopy.php', ['action' => 'step'])[1]['copy']['state']);
+        self::assertMatchesRegularExpression('/"usb_copied","by":"admin","count":\d+,"event"/', (string) file_get_contents($this->root . '/data/activity/' . date('Y-m') . '.php'));
         self::assertSame('strip', file_get_contents($this->root . '/stick/2027-02-14 Anna/Strips/a.jpg'));
         self::assertSame(['copy' => ['state' => 'none']], $this->send('usbCopy.php', ['action' => 'cancel'])[1]);
     }

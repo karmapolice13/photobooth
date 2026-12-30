@@ -3,6 +3,7 @@
 /** @var array $config */
 require_once '../lib/boot.php';
 
+use Photobooth\Service\ActivityLogService;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\EventService;
 use Photobooth\Service\LoggerService;
@@ -42,12 +43,15 @@ try {
     $event = EventService::getInstance()->getRunning();
     if ($event !== null) {
         EventService::getInstance()->addToPrintLimit($event['id'], $increaseCount);
+        ActivityLogService::add(ActivityLogService::EVENT_CHANGED, ['event' => $event['id']]);
     } else {
         $data = $configurationService->getProcessedConfiguration();
         $data['print']['limit'] = ($data['print']['limit'] ?? 0) + $increaseCount;
         $configurationService->update($data);
     }
-    $printManager->unlockPrint();
+    if ($printManager->unlockPrint()) {
+        ActivityLogService::add(ActivityLogService::PRINT_UNLOCKED);
+    }
     $logger->debug('New config saved.');
     echo json_encode([
         'status' => 'success',

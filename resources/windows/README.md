@@ -2,7 +2,7 @@
 
 Installs the booth on a Windows 10 or 11 Mini PC (64-bit) with a double-click.
 
-**Tested so far:** the setup and one strip work on a Windows laptop with its own webcam. The Mini PC, the Canon camera, the HiTi printer, and the updater are **not tested on Windows yet**. The updater was only checked on Linux with replacements for Windows itself. Watch its first run, and keep `C:\photobooth\setup.log` if it stops.
+**Tested so far:** the setup, strips with a webcam, **Update Booth**, **Backup Booth**, and **Restore Booth** work on a Windows laptop. The Mini PC, the Canon camera, and the HiTi printer are **not tested yet**. Keep `C:\photobooth\setup.log` if a script stops.
 
 ## Install
 
@@ -150,6 +150,7 @@ The scripts, Apache, and PHP are not signed by a publisher that Windows knows, s
 | Smart App Control blocks a file | It has no exception for single programs. Look at **Windows Security → App & browser control → Smart App Control**. The booth can only run with it turned off. On some Windows versions you cannot turn it on again without resetting Windows, so decide this before you start. |
 | Defender reports or removes a file | Do not turn off Defender. Delete the file, download it again from the link above, and look at **Windows Security → Protection history**. |
 | "Running scripts is disabled" | A company policy manages this PC. Ask its administrator. |
+| Windows asks for the password of another account | The booth runs in an account [without administrator rights](../../docs/install/windows-kiosk-setup.md#8-lock-windows-for-guests). Enter the password of the owner. |
 | Windows asks whether Apache may use the network | Choose **Cancel**. Phones are set up in step 5 of the guide. |
 
 ## Problems

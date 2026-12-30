@@ -4,7 +4,7 @@
 
 #### Prerequisites checklist
 
-- [ ] I have read the [contributing guidelines](https://github.com/PhotoboothProject/photobooth/blob/dev/CONTRIBUTING.md).
+- [ ] I have read the [contributing guidelines](https://github.com/karmapolice13/photobooth/blob/dev/docs/contributing.md).
 
 #### What is the purpose of this pull request? (put an "x" next to an item)
 <!-- Example:

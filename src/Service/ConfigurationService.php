@@ -109,6 +109,7 @@ class ConfigurationService
         }
         if (file_put_contents($userConfigurationFile, $content)) {
             Helper::clearCache($userConfigurationFile);
+            ActivityLogService::addSettings($data, $this->processedConfiguration, $this->shopConfiguration);
             return hash('sha256', $content);
         }
         throw new \RuntimeException('Config can not be saved!');

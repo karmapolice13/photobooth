@@ -780,7 +780,7 @@ $(function () {
             ),
             createGroup(
                 text('photo_inside'),
-                create('p', 'strips-hint', text('photo_inside_text')),
+                ...(boxes.photos ? [] : [create('p', 'strips-hint', text('photo_inside_text'))]),
                 createSlider(text('photo_zoom'), 'zoom', 1, 4, 0.05),
                 createSlider(text('photo_x'), 'panX', -100, 100),
                 createSlider(text('photo_y'), 'panY', -100, 100),

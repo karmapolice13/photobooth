@@ -623,6 +623,33 @@ final class PhotoCleanupServiceTest extends TestCase
         $result = $this->cleanup()->run(true);
         self::assertSame([false, array_slice($names, 20)], [$result['more'], $result['deleted']]);
         self::assertSame(25, $this->cleanup()->getStatus()['last']['photos'] ?? null);
+        self::assertSame([['cleanup_deleted', 'booth', 25]], $this->logged('cleanup_deleted'), 'One entry for the whole run');
+    }
+
+    public function testDeletedPhotosAreLoggedIfTheOwnerTurnsItOff(): void
+    {
+        for ($i = 0; $i < 12; $i++) {
+            $this->strip(40 * self::DAY, '', false);
+        }
+        $this->turnOn();
+        $this->run1();
+        self::assertSame([], $this->logged('cleanup_deleted'));
+        $this->cleanup()->turnOff();
+        self::assertSame([['cleanup_deleted', 'booth', 10]], $this->logged('cleanup_deleted'));
+    }
+
+    /**
+     * @return list<array{string, string, int|null}>
+     */
+    private function logged(string $action): array
+    {
+        $lines = array_slice(file($this->root . '/data/activity/' . date('Y-m') . '.php') ?: [], 1);
+        $entries = array_map(static fn (string $line): array => (array) json_decode($line, true), $lines);
+
+        return array_values(array_map(
+            static fn (array $entry): array => [$entry['action'], $entry['by'], $entry['count'] ?? null],
+            array_filter($entries, static fn (array $entry): bool => $entry['action'] === $action)
+        ));
     }
 
     public function testAPowerCutBetweenThePhotoAndTheGallery(): void

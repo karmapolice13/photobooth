@@ -98,6 +98,7 @@ async function kit(root, version, folder = releases) {
 function assertWorks(state, context) {
     const files = {
         photo: 'guest photo',
+        activity: 'activity list',
         mail: 'unsent mail',
         config: 'my settings',
         logo: 'my logo',
@@ -182,6 +183,21 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
         fs.rmSync(base, { recursive: true, force: true });
     });
 
+    test('the scripts have no syntax that Windows PowerShell 5.1 does not know', () => {
+        const command = `$found = foreach ($file in Get-ChildItem '${path.join(__dirname, '../../resources/windows')}/*.ps1') {
+            $tokens = $errors = $null
+            $tree = [Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
+            $errors | ForEach-Object { "$($file.Name): $_" }
+            $tokens | Where-Object { "$($_.Kind)" -in 'AndAnd', 'OrOr', 'QuestionMark', 'QuestionDot', 'QuestionLBracket', 'QuestionQuestion', 'QuestionQuestionEquals', 'Clean' } |
+                ForEach-Object { "$($file.Name): $($_.Extent.StartLineNumber) $($_.Text)" }
+            'checked'
+        }
+        $found`;
+        const { status, stdout } = spawnSync(pwsh, ['-NoProfile', '-Command', command], { encoding: 'utf8' });
+        assert.equal(status, 0);
+        assert.deepEqual(stdout.trim().split(/\r?\n/), ['checked', 'checked']);
+    });
+
     test('compares versions', async () => {
         const pairs = {
             '1.1.0=1.0.9': '1',
@@ -204,7 +220,12 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
             const files = {
                 'config/my.config.inc.php': `settings of ${name}`,
                 'private/logo.png': `logo of ${name}`,
-                ...(photos ? { 'data/images/photo.jpg': `photo of ${name}`, 'data/images/more/a.jpg': 'a' } : {}),
+                ...(photos
+                    ? {
+                          'data/images/photo.jpg': `photo of ${name}`,
+                          'data/activity/2026-12.log': `activity of ${name}`
+                      }
+                    : {}),
                 ...(version ? { 'booth-version.json': JSON.stringify({ version }, null, 2) } : {})
             };
             for (const [file, content] of Object.entries(files)) {
@@ -238,12 +259,14 @@ describe('Windows updater', { skip: hasPwsh ? false : 'PowerShell 7 is not insta
             assert.match(result.output, /not uploaded yet/);
             const state = await show(root);
             assert.deepEqual(parts(state), of(`Backups/${newest}`));
+            assert.equal(state.activity, `activity of Backups/${newest}`);
             assertRuns(state, 'after the restore');
             assert.equal(state.isCopy, false);
             for (const [file, value] of [
                 ['my.config.inc.php', mine.config],
                 ['logo.png', mine.logo],
-                ['photo.jpg', mine.photo]
+                ['photo.jpg', mine.photo],
+                ['2026-12.log', 'activity list']
             ]) {
                 assert.ok(state.backups.includes(`${file}=${value}`), file);
             }

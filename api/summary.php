@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 require_once '../lib/boot.php';
 
+use Photobooth\Service\ActivityLogService;
 use Photobooth\Service\DailySummaryService;
 use Photobooth\Service\LoggerService;
 
@@ -59,7 +60,11 @@ try {
         if (($_POST['action'] ?? null) !== 'delete') {
             $fail(400, 'action', 'Invalid action.');
         }
-        echo json_encode(['deletedDays' => $summary->delete($from, $to)], JSON_THROW_ON_ERROR);
+        $deletedDays = $summary->delete($from, $to);
+        if ($deletedDays > 0) {
+            ActivityLogService::add(ActivityLogService::SUMMARY_DELETED, ['count' => $deletedDays]);
+        }
+        echo json_encode(['deletedDays' => $deletedDays], JSON_THROW_ON_ERROR);
         exit();
     }
 

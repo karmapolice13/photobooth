@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Activity log check</title>
+    <link rel="stylesheet" href="../../resources/css/tailwind.admin.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-download.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-summary.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-activity.css" />
+    <style>
+        :root {
+            --brand-1: #3d4a00;
+            --brand-2: #efe8d3;
+        }
+        .qr-setup {
+            position: static;
+        }
+    </style>
+    <pre id="result">Running…</pre>
+    <!-- The page of admin/activity/index.php -->
+    <div class="qr-setup summary activity" id="activity">
+        <main class="qr-setup__main">
+            <div class="activity__choices">
+                <div class="qr-field">
+                    <label for="activity-month">month</label>
+                    <select id="activity-month" class="adminField" disabled></select>
+                </div>
+                <div class="qr-field">
+                    <label for="activity-kind">kind</label>
+                    <select id="activity-kind" class="adminField">
+                        <option value="">all</option>
+                        <option value="login">login</option>
+                        <option value="settings">settings</option>
+                        <option value="events">events</option>
+                    </select>
+                </div>
+                <button type="button" class="qr-button" id="activity-export" hidden>export</button>
+            </div>
+            <p id="activity-status" role="status">loading</p>
+            <p class="summary__damaged" id="activity-problem" role="alert" hidden>
+                <span></span> <a class="qr-button" href="login" hidden>login</a>
+            </p>
+            <section class="qr-card summary__empty" id="activity-empty" hidden><h2>empty</h2></section>
+            <div class="activity__days" id="activity-days"></div>
+            <button type="button" class="qr-button qr-button--plain" id="activity-more" hidden>more</button>
+        </main>
+    </div>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const environment = { publicFolders: { api: 'api' } };
+        const toasts = [];
+        const openToast = (message) => toasts.push(message);
+        const photoboothTools = { console: { log() {} } };
+        const entry = (at, kind, by, text) => ({ at: at + '+08:00', kind, by, text });
+        const december = [
+            entry('2026-12-28T00:05:00', 'settings', 'admin', 'Settings saved: <b>Print</b> (Copies)'),
+            entry('2026-12-27T23:55:00', 'login', 'unknown', 'Wrong PIN: 3 tries'),
+            entry('2026-12-27T12:00:00', 'settings', 'booth', 'Photo cleanup turned on')
+        ];
+        const many = Array.from({ length: 450 }, () =>
+            entry('2026-11-05T10:00:00', 'login', 'staff', 'Staff panel opened')
+        );
+        const months = { '2026-12': december, '2026-11': many, '2026-10': [] };
+        let answers = [];
+        let broken = 0;
+        const calls = [];
+        // Behaves like api/activity.php
+        window.fetch = async (url) => {
+            const query = Object.fromEntries(new URL(url, location.href).searchParams);
+            calls.push(query);
+            const { status = 200, delay = 0, reason, isOff } = answers.shift() ?? {};
+            await new Promise((resolve) => setTimeout(resolve, delay));
+            if (isOff) {
+                throw new TypeError('No connection');
+            }
+            if (status !== 200) {
+                return new Response(JSON.stringify({ reason, error: '' }), { status });
+            }
+            const { month = '2026-12' } = query;
+
+            return query.format === 'csv'
+                ? new Response('Time,Who')
+                : new Response(JSON.stringify({ month, months: Object.keys(months), entries: months[month], broken }));
+        };
+    </script>
+    <script>
+        (async function () {
+            const result = document.getElementById('result');
+            const byId = (id) => document.getElementById('activity-' + id);
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message + ' ' + JSON.stringify(calls.slice(-3)));
+                }
+            };
+            const wait = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
+            const choose = (id, value) => {
+                byId(id).value = value;
+                byId(id).dispatchEvent(new Event('change'));
+
+                return wait();
+            };
+            const lines = () => [...byId('days').querySelectorAll('li')];
+
+            try {
+                const { default: texts } = await import('../../resources/lang/en.json', { with: { type: 'json' } });
+                document.getElementById('activity').dataset.settings = JSON.stringify({ loginUrl: 'login', texts });
+                const script = document.createElement('script');
+                script.src = '../../assets/js/admin/activity.js';
+                document.body.append(script);
+                await new Promise((resolve) => (script.onload = resolve));
+                await wait();
+
+                check(byId('month').value === '2026-12' && !byId('month').disabled, 'It starts with this month');
+                check(byId('month').options[1].textContent === 'November 2026', 'Months have names');
+                const days = [...byId('days').querySelectorAll('h2')].map((day) => day.textContent);
+                check(
+                    days.length === 2 && days[0].includes('28') && days[1].includes('27'),
+                    'The days of the booth: ' + days
+                );
+                check(
+                    lines()[0].textContent === '00:05Settings saved: <b>Print</b> (Copies)Admin',
+                    'Plain text, with time and person: ' + lines()[0].textContent
+                );
+                check(lines()[1].textContent.endsWith('Not logged in'), 'Nobody is blamed without a login');
+                check(byId('status').textContent === '3 entries', 'The number');
+                for (const control of [byId('month'), byId('kind'), byId('export')]) {
+                    check(control.getBoundingClientRect().height >= 44, 'Too small to tap: ' + control.id);
+                }
+
+                // Kinds
+                await choose('kind', 'login');
+                check(lines().length === 1 && byId('status').textContent === '1 entry', 'One kind');
+                await choose('kind', 'events');
+                check(!byId('empty').hidden && lines().length === 0 && !byId('export').hidden, 'None of this kind');
+                await choose('kind', '');
+
+                // A long month
+                answers = [{ delay: 80 }];
+                choose('month', '2026-10');
+                await choose('month', '2026-11');
+                await wait(100);
+                check(byId('month').value === '2026-11' && lines().length === 200, 'The last choice counts');
+                byId('more').click();
+                byId('more').click();
+                check(lines().length === 450 && byId('more').hidden, 'All entries');
+                await choose('month', '2026-10');
+                check(!byId('empty').hidden && byId('export').hidden, 'An empty month');
+
+                // Export
+                await choose('month', '2026-12');
+                let saved = null;
+                HTMLAnchorElement.prototype.click = function () {
+                    saved = this.download;
+                };
+                byId('export').click();
+                await wait();
+                check(calls.at(-1).format === 'csv' && saved === 'booth-activity-2026-12.csv', 'The file');
+                check(toasts.at(-1).includes(saved), 'Where it is');
+
+                // Problems
+                broken = 1;
+                await choose('month', '2026-12');
+                check(byId('problem').textContent.includes('1 entry of this month cannot be read'), 'A broken line');
+                broken = 0;
+                answers = [{ status: 401, reason: 'login' }];
+                await choose('month', '2026-11');
+                check(!byId('problem').querySelector('a').hidden, 'A link to the login');
+                check(byId('month').value === '2026-12' && lines().length === 3, 'The old month stays');
+                answers = [{ isOff: true }];
+                await choose('month', '2026-11');
+                check(byId('problem').textContent.includes('did not answer'), 'The booth is off');
+                await choose('month', '2026-11');
+                check(byId('problem').hidden, 'It works again');
+
+                result.textContent = 'PASS';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+            }
+            document.title = result.textContent;
+        })();
+    </script>
+</html>

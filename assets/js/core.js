@@ -1068,6 +1068,64 @@ const photoBooth = (function () {
         }
     };
 
+    /*
+     * The privacy notice behind the button on the start page. Its texts come with the page, and the page loads again
+     * when they change (api.startPage).
+     */
+    api.privacy = {
+        SECONDS: 60,
+        dialog: null,
+        open: function () {
+            const template = document.getElementById('privacyNotice');
+            if (this.dialog || !template || photoboothTools.isNavigating || !isWaitingForGuest()) {
+                return;
+            }
+            const openedAt = performance.now();
+            const dialog = document.createElement('dialog');
+            dialog.className = 'dialog rotarygroup privacy-dialog';
+            dialog.setAttribute('aria-labelledby', 'privacyTitle');
+            const button = photoboothTools.button.create('close', 'fa fa-times', 'default', 'dialog-');
+            button.type = 'button';
+            button.addEventListener('click', () => dialog.close());
+            const buttons = document.createElement('div');
+            buttons.className = 'dialog-buttonbar';
+            buttons.append(button);
+            dialog.append(template.content.cloneNode(true), buttons);
+            dialog.addEventListener('click', (event) => {
+                // The second tap of a double tap lands beside the window, too.
+                if (event.target === dialog && performance.now() - openedAt >= 400) {
+                    dialog.close();
+                }
+            });
+            // No key reaches the page while a window is open, see tools.js. So a key for photos closes this one, and its
+            // next press starts the photo.
+            dialog.addEventListener('keydown', ({ keyCode }) => {
+                if (
+                    [config.picture.key, config.collage.key, config.custom.key].some((key) => Number(key) === keyCode)
+                ) {
+                    dialog.close();
+                }
+            });
+            const timer = setTimeout(() => dialog.close(), this.SECONDS * 1000);
+            dialog.addEventListener('close', () => {
+                clearTimeout(timer);
+                dialog.remove();
+                if (this.dialog === dialog) {
+                    this.dialog = null;
+                }
+                // The next press of a key for photos must start a photo, not open the notice again.
+                document.getElementById('btnPrivacy')?.blur();
+            });
+            document.body.append(dialog);
+            this.dialog = dialog;
+            dialog.showModal();
+        },
+        close: function () {
+            this.dialog?.close();
+        }
+    };
+    $(document).on('click', '#btnPrivacy', () => api.privacy.open());
+
     // Before a page between the start and the first photo
     const leaveOtherPages = () => {
         api.navbar.close();
@@ -2450,6 +2508,9 @@ const photoBooth = (function () {
 
             return;
         }
+
+        // The guest used a remote button instead of closing the notice.
+        api.privacy.close();
 
         if (api.thanksPage.intercept(retry)) {
             return;
@@ -4243,6 +4304,11 @@ const photoBooth = (function () {
     };
 
     $(document).on('keyup', function (ev) {
+        // This key opens the notice, so it must not start a photo, too.
+        if (ev.key === ' ' && ev.target.id === 'btnPrivacy') {
+            return;
+        }
+
         if (api.isTimeOutPending()) {
             if (typeof onStandaloneGalleryView !== 'undefined' || startPage.is(':visible')) {
                 clearTimeout(timeOut);

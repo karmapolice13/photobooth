@@ -7,6 +7,7 @@ declare(strict_types=1);
 require_once '../lib/boot.php';
 
 use Photobooth\Exception\DownloadStorageException;
+use Photobooth\Service\ActivityLogService;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\DownloadService;
 use Photobooth\Service\DownloadSettingsService;
@@ -70,6 +71,7 @@ try {
     switch ($text('action')) {
         case 'save':
             $settings->save($text('account'), $text('bucket'), $text('key_id'), $text('secret'), $text('days'));
+            ActivityLogService::add(ActivityLogService::DOWNLOAD_SAVED);
             break;
         case 'test':
             set_time_limit(0);
@@ -80,6 +82,7 @@ try {
                 $fail(400, 'request', 'enabled is not valid.');
             }
             $settings->setEnabled($text('enabled') === '1');
+            ActivityLogService::add($text('enabled') === '1' ? ActivityLogService::DOWNLOAD_ON : ActivityLogService::DOWNLOAD_OFF);
             break;
         case 'gif':
             if (!in_array($text('enabled'), ['0', '1'], true)) {
@@ -95,6 +98,7 @@ try {
             break;
         case 'forget':
             $downloads->forget();
+            ActivityLogService::add(ActivityLogService::DOWNLOAD_FORGOTTEN);
             break;
         default:
             $fail(400, 'request', 'Unknown action.');

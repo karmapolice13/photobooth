@@ -5,6 +5,7 @@ namespace Photobooth\Tests\Unit\Service;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Utility\PathUtility;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class ConfigurationServiceTest extends TestCase
 {
@@ -38,9 +39,7 @@ final class ConfigurationServiceTest extends TestCase
             self::assertSame('', (new ConfigurationService())->getConfiguration()['ui']['custom_css']);
         } finally {
             PathUtility::$rootPathCache = $oldRoot;
-            unlink($file);
-            rmdir($root . '/config');
-            rmdir($root);
+            (new Filesystem())->remove($root);
         }
     }
 
@@ -70,9 +69,7 @@ final class ConfigurationServiceTest extends TestCase
             }
         } finally {
             PathUtility::$rootPathCache = $oldRoot;
-            unlink($file);
-            rmdir($root . '/config');
-            rmdir($root);
+            (new Filesystem())->remove($root);
         }
     }
 
@@ -106,9 +103,7 @@ final class ConfigurationServiceTest extends TestCase
             $this->assertSame(30, $saved->getConfiguration()['textonpicture']['rotation']);
         } finally {
             PathUtility::$rootPathCache = $oldRoot;
-            unlink($file);
-            rmdir($root . '/config');
-            rmdir($root);
+            (new Filesystem())->remove($root);
         }
     }
 
@@ -155,9 +150,7 @@ final class ConfigurationServiceTest extends TestCase
             }
         } finally {
             PathUtility::$rootPathCache = $oldRoot;
-            unlink($file);
-            rmdir($root . '/config');
-            rmdir($root);
+            (new Filesystem())->remove($root);
         }
     }
 }

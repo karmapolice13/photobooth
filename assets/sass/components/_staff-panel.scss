@@ -101,6 +101,30 @@
     min-width: 0;
   }
 
+  // Shown only when it is needed, in the style of the paper warning
+  &__disk {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 1rem;
+    border: 3px solid var(--primary-color);
+    border-radius: 0.75rem;
+
+    &[data-state='very_low'] {
+      color: var(--dialog-background);
+      background: var(--primary-color);
+    }
+  }
+
+  &__content &__disk h3 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  &__content &__disk p {
+    margin: 0.125rem 0 0;
+    font-size: 1rem;
+  }
+
   // The buttons that staff need most stay on the first screen, also when uploads wait.
   &__paper {
     display: grid;

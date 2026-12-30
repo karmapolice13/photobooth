@@ -1,0 +1,99 @@
+/**
+ * Button for the privacy notice on the start page, beside the lock for staff, and its window. See api.privacy in core.js.
+ */
+.privacy-button {
+  position: absolute;
+  // Above the row of the start buttons, which is as wide as the page
+  z-index: 3;
+  min-width: 2.75rem;
+  // As high as the lock, so both are in one line
+  height: 3.5rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 0.75rem;
+  color: var(--stage-start-color, var(--primary-color));
+  background: transparent;
+  font: inherit;
+  font-size: clamp(1.125rem, 2vmin, 1.375rem);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+
+  &.focused,
+  &:focus-visible {
+    outline: 3px solid var(--highlight-color);
+  }
+
+  &--bottom-left,
+  &--bottom-right {
+    bottom: 0.5rem;
+  }
+  &--top-left,
+  &--top-right {
+    top: 0.5rem;
+  }
+  &--bottom-left,
+  &--top-left {
+    left: var(--privacy-side, 0.5rem);
+  }
+  &--bottom-right,
+  &--top-right {
+    right: var(--privacy-side, 0.5rem);
+  }
+
+  &--beside {
+    --privacy-side: 4.25rem;
+  }
+
+  // The question after a crash has a time limit, which the window would hide.
+  .stage--event-attract &,
+  .stage--start:has(.unfinished-strip) & {
+    display: none;
+  }
+
+  // The pictures of a screen can have lines and shapes in this corner.
+  html[data-season] & {
+    background: color-mix(in srgb, var(--stage-start-background) 80%, transparent);
+  }
+
+  .camera-behind & {
+    background: color-mix(in srgb, var(--box-color) 85%, transparent);
+  }
+}
+
+.privacy-dialog {
+  width: 44rem;
+
+  .dialog-message {
+    padding-bottom: 1.25rem;
+    font-size: clamp(1.125rem, 2.8vmin, 1.375rem);
+    line-height: 1.4;
+    text-wrap: pretty;
+    text-align: left;
+  }
+
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: clamp(1.5rem, 4vmin, 2rem);
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 1.25em;
+  }
+
+  li + li {
+    margin-top: 0.375rem;
+  }
+
+  p {
+    margin: 0.75rem 0 0;
+  }
+
+  &__own {
+    white-space: pre-line;
+  }
+}

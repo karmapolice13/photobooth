@@ -4,6 +4,7 @@
 
 require_once '../lib/boot.php';
 
+use Photobooth\Service\ActivityLogService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Service\StaffAccessService;
 
@@ -52,12 +53,16 @@ if ($action !== 'getPrintCount') {
 
     $userPin = $_POST['pin'] ?? '';
     try {
-        $success = PrintManagerService::getInstance()->unlockPrintWithPin(
-            is_string($userPin) ? $userPin : '',
-            StaffAccessService::getPrintPins($config['login'])
-        );
+        $pins = StaffAccessService::getPrintPins($config['login']);
+        $success = PrintManagerService::getInstance()->unlockPrintWithPin(is_string($userPin) ? $userPin : '', $pins);
+        if ($success) {
+            ActivityLogService::add(ActivityLogService::PRINT_UNLOCKED, [], $pins === [] ? null : ActivityLogService::STAFF);
+        }
         echo json_encode(['success' => $success, 'action' => $action]);
     } catch (\DomainException $e) {
+        if ($e->getMessage() === 'print_unlock_pin_invalid') {
+            ActivityLogService::add(ActivityLogService::WRONG_PIN, ['count' => 1]);
+        }
         http_response_code($e->getCode());
         echo json_encode(['error' => $e->getMessage()]);
     } catch (\Exception $e) {

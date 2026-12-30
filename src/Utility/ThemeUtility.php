@@ -15,6 +15,30 @@ class ThemeUtility
     }
 
     /**
+     * The booth itself only uses Font Awesome. Settings (icons, texts with HTML, own CSS) and private files can use
+     * Material Icons, with the names "material-icons" and "Material Icons" or the short names like "mi mi-face".
+     *
+     * @param array<string,mixed> $config
+     */
+    public static function usesMaterialIcons(array $config): bool
+    {
+        $texts = [];
+        array_walk_recursive($config, static function (mixed $value) use (&$texts): void {
+            if (is_string($value)) {
+                $texts[] = $value;
+            }
+        });
+        foreach (['private/overrides.css', 'private/components/stage.start.php', 'private/sass/_custom.scss'] as $file) {
+            $path = PathUtility::getAbsolutePath($file);
+            if (is_file($path)) {
+                $texts[] = (string) file_get_contents($path);
+            }
+        }
+
+        return preg_grep('/material[- ]icons|(?<![\w-])mi-\w/i', $texts) !== [];
+    }
+
+    /**
      * True if guests get 2x6 inch photo strips, one or two of them on a sheet. Every strip design
      * does, and it replaces the layout.
      *

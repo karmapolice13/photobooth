@@ -201,9 +201,11 @@ final class EventService
             if ($data['download'] && !DownloadService::getInstance()->isTested()) {
                 throw new EventException(EventException::DOWNLOAD, 'download');
             }
+            $action = $id === null ? ActivityLogService::EVENT_CREATED : ActivityLogService::EVENT_CHANGED;
             $id ??= $this->createId();
             $this->write($id . '/' . self::EVENT, $data);
             self::log('An event was saved.', $id);
+            ActivityLogService::add($action, ['event' => $id]);
 
             return $this->read($id);
         });
@@ -225,6 +227,7 @@ final class EventService
             $new = $this->createId();
             $this->write($new . '/' . self::EVENT, $data);
             self::log('An event was copied.', $new);
+            ActivityLogService::add(ActivityLogService::EVENT_CREATED, ['event' => $new]);
 
             return $this->read($new);
         });
@@ -268,6 +271,7 @@ final class EventService
                 throw new EventException(EventException::STORAGE, '', [], $e);
             }
             self::log('An event was deleted.', $id);
+            ActivityLogService::add(ActivityLogService::EVENT_DELETED, ['event' => $id]);
         });
     }
 
@@ -374,6 +378,7 @@ final class EventService
                 $this->write(self::RUNNING, ['id' => $id, 'since' => $now]);
             });
             self::log('An event was started.', $id);
+            ActivityLogService::add(ActivityLogService::EVENT_STARTED, ['event' => $id]);
 
             return $this->getRunning() ?? throw new EventException(EventException::STORAGE);
         });
@@ -399,6 +404,7 @@ final class EventService
                 }
             });
             self::log('An event was ended.', $id ?? 'damaged');
+            ActivityLogService::add(ActivityLogService::EVENT_ENDED, ['event' => $id]);
         });
     }
 
@@ -499,6 +505,7 @@ final class EventService
                 }
             }
             self::log('The photos of an event were deleted.', $id, $result);
+            ActivityLogService::add(ActivityLogService::EVENT_PHOTOS_DELETED, ['event' => $id, 'count' => $result['deleted']]);
 
             return $result;
         });

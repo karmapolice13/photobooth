@@ -128,12 +128,9 @@ foreach ($configsetup as $panel => $fields) {
 }
 ?>
                                 <div class="pt-4 px-4 lg:px-6">
-                                    <a href="<?=PathUtility::getPublicPath('faq')?>" class="qr-link mr-6" title="FAQ" target="newwin">
+                                    <a href="<?=PathUtility::getPublicPath('faq')?>" class="qr-link" title="FAQ" target="newwin">
                                         <?=$languageService->translate('show_faq')?>
                                         <i class="<?php echo $config['icons']['faq']; ?>"></i>
-                                    </a>
-                                    <a href="https://photoboothproject.github.io" target="_blank" class="qr-link">
-                                        <?=$languageService->translate('show_wiki')?>
                                     </a>
                                 </div>
             </form>

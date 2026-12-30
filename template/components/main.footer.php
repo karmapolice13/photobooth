@@ -5,10 +5,13 @@ use Photobooth\Service\AssetService;
 $assetService = AssetService::getInstance();
 
 echo '<script src="' . $assetService->getUrl('api/settings.php') . '"></script>';
-echo '<script src="' . $assetService->getUrl('resources/js/tools.js') . '"></script>';
+echo '<script src="' . $assetService->getUrl('resources/js/tools.js') . '" data-texts="guests"></script>';
 
 if ($remoteBuzzer) {
-    echo '<script src="' . $assetService->getUrl('node_modules/socket.io-client/dist/socket.io.min.js') . '"></script>';
+    // The client itself is always needed, because the booth tells it what guests do.
+    if ($config['remotebuzzer']['usebuttons'] || $config['remotebuzzer']['userotary']) {
+        echo '<script src="' . $assetService->getUrl('node_modules/socket.io-client/dist/socket.io.min.js') . '"></script>';
+    }
     echo '<script src="' . $assetService->getUrl('resources/js/remotebuzzer-client.js') . '"></script>';
 }
 

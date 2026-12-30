@@ -1,5 +1,6 @@
 <?php
 
+use Photobooth\Service\ActivityLogService;
 use Photobooth\Service\ApplicationService;
 use Photobooth\Service\LanguageService;
 use Photobooth\Utility\AdminKeypad;
@@ -36,13 +37,18 @@ if (isset($_POST['submit'])) {
         $error = true;
     }
 
+    $isBlocked = $error;
     if (!$error && isset($_POST['username']) && $_POST['username'] == $username && isset($_POST['password']) && password_verify($_POST['password'], $hashed_password)) {
         //IF USERNAME AND PASSWORD ARE CORRECT SET THE LOG-IN SESSION
         $_SESSION['auth'] = true;
+        ActivityLogService::add(ActivityLogService::ADMIN_LOGIN);
         $_SESSION['login_attempts'] = ['count' => 0, 'window' => $now];
         $ipAttempts = ['count' => 0, 'window' => $now];
     } else {
         // DISPLAY FORM WITH ERROR
+        if (!$isBlocked) {
+            ActivityLogService::add(ActivityLogService::WRONG_LOGIN, ['count' => 1]);
+        }
         $error = true;
         $_SESSION['login_attempts']['count']++;
         $ipAttempts['count']++;

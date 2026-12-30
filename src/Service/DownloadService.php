@@ -92,7 +92,7 @@ class DownloadService
                     'account' => $settings['account'],
                     'bucket' => $settings['bucket'],
                     'signed_at' => $now - self::HEAD_START,
-                    'seconds' => min(S3Signature::MAX_SECONDS, $settings['days'] * self::DAY),
+                    'seconds' => self::getSeconds($settings['days']),
                     'revision' => 0,
                     'touched' => false,
                 ];
@@ -126,6 +126,22 @@ class DownloadService
     public function isTested(): bool
     {
         return $this->settings()->isTested($this->now());
+    }
+
+    /**
+     * How many days the link of a strip works that is made now, or null if it gets none.
+     */
+    public function getDaysOfNewLinks(): ?int
+    {
+        $event = EventService::getInstance()->getRunning();
+        $isOn = $event === null ? $this->isReady() : $event['download'] && $this->isTested();
+
+        return $isOn ? intdiv(self::getSeconds($this->settings()->get()['days']), self::DAY) : null;
+    }
+
+    private static function getSeconds(int $days): int
+    {
+        return min(S3Signature::MAX_SECONDS, $days * self::DAY);
     }
 
     /**

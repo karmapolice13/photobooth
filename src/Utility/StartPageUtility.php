@@ -65,6 +65,10 @@ final class StartPageUtility
         if ($cheese !== '') {
             $version = trim($version . ' cheese-' . substr(hash('sha256', $cheese), 0, 8));
         }
+        $privacy = PrivacyNoticeUtility::getVersion($config);
+        if ($privacy !== '') {
+            $version = trim($version . ' privacy-' . $privacy);
+        }
         $event = $config[EventService::SECTION]['version'] ?? null;
 
         // Another event, or none, changes more than the start page, for example the limits and the gallery.
@@ -92,6 +96,16 @@ final class StartPageUtility
             $isOnly && $button[0] !== 'custom' => ['label' => 'tap_to_start', 'icon' => 'take_picture'],
             default => ['label' => $button[1], 'icon' => $button[2]],
         }, $buttons);
+    }
+
+    /**
+     * Whether guests see the lock. It opens the staff panel, so there is none without it.
+     *
+     * @param array<string, mixed> $config
+     */
+    public static function hasLock(array $config): bool
+    {
+        return self::isOn($config, 'lock') && StaffAccessService::isEnabled($config['login'] ?? []);
     }
 
     /**

@@ -5,12 +5,14 @@
 require_once '../lib/boot.php';
 
 use Photobooth\Enum\FolderEnum;
+use Photobooth\Service\ActivityLogService;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\DownloadService;
 use Photobooth\Service\EventService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\StaffAccessService;
+use Photobooth\Utility\DiskSpace;
 
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
@@ -30,6 +32,7 @@ try {
     if ($action === 'unlock') {
         $pin = $_POST['pin'] ?? '';
         $staff->unlock(is_string($pin) ? $pin : '', $_SERVER['REMOTE_ADDR'] ?? 'unknown');
+        ActivityLogService::add(ActivityLogService::STAFF_UNLOCKED);
     } elseif ($action === 'lock') {
         $staff->lock();
         die(json_encode(['success' => true]));
@@ -61,6 +64,8 @@ try {
         'reason' => $online['error']['reason'] ?? null,
         'dropped' => $online['month']['dropped'],
     ];
+    // Free space for new photos, or null if the drive does not answer
+    $result['disk'] = DiskSpace::getStatus();
     $result['photos'] = array_map(static function (array $photo): array {
         $folder = is_file(FolderEnum::THUMBS->absolute() . DIRECTORY_SEPARATOR . $photo['name']) ? FolderEnum::THUMBS : FolderEnum::IMAGES;
 
@@ -69,6 +74,9 @@ try {
 
     echo json_encode($result, JSON_THROW_ON_ERROR);
 } catch (\DomainException $e) {
+    if ($e->getMessage() === 'print_unlock_pin_invalid') {
+        ActivityLogService::add(ActivityLogService::WRONG_PIN, ['count' => 1]);
+    }
     http_response_code($e->getCode());
     echo json_encode(['error' => $e->getMessage()]);
 } catch (\Throwable $e) {

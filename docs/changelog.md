@@ -4,9 +4,24 @@
 
 ## 1.8.1 (not released yet)
 
+**Features**
+
+- New page **Activity Log** in the admin panel: who changed what on the booth, and when photos of guests were deleted or copied, with a CSV for Excel. It has no values of settings, no PINs, no names of guests, and no photos. Entries stay for at least 24 months, and updates and **Backup Booth** include them. See [Activity log](faq/windows-booth.md#activity-log).
+- New **privacy notice** for guests, off until you turn it on under **Frontpage**, **Privacy notice**: a small button **Privacy** on the start page says what the photos are for, how long they stay, and if a copy goes online. The booth takes this from your settings, and you can add your own text and a contact. See [Privacy notice](faq/windows-booth.md#privacy-notice).
+- The staff panel and the settings page warn when the disk is almost full: below 5 GB, and more clearly below 1 GB.
+
 **Changes**
 
 - **Strip Designs** and the **Template Editor** show white boxes with a number in place of the sample photos while you edit. Choose another color for them under **Photo boxes**. The new button **Sample photos** brings the photos back, for example to set the zoom or the filter. Both editors remember your choice on this PC, and the color is never printed. The list of designs and the preview still show the finished picture with sample photos.
+- The start page loads much less, so the booth is ready for the next guests sooner: only the texts that guests need, smaller scripts and styles, and no files that this booth does not use.
+- The Windows guide shows how to [lock Windows for guests](install/windows-kiosk-setup.md#8-lock-windows-for-guests): an account without administrator rights, no keyboard, no messages, and how staff leave the booth.
+- The welcome page and the manual link to the guide of this booth.
+
+**Bugfixes**
+
+- **Delete** now really deletes a picture, with its single photos and printed sheets. Before, these copies stayed in `data/tmp/deleted` and `data/print` until **Photo Cleanup** removed them.
+- If the chosen camera is unplugged and the PC has another webcam, the other webcam takes the photos only until the chosen camera is back. Before, it also took all other photos of the strip.
+- Files of new strips now say that they have 300 DPI. Before, other programs could print a strip from the USB stick or from a phone about three times too large. Prints of the booth were always right.
 
 ## 1.8.0 (29.12.2026)
 

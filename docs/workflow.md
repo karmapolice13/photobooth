@@ -61,7 +61,30 @@ Values in brackets are the defaults.
 - After 3 minutes the attract picture appears: the whole brand banner with the opening hours, Tuesday to Sunday, 12PM to 7PM. The hours are part of the artwork. A tap returns to the start.
 - During an event, the attract picture is the logo with the screen of the event and the line of the hosts, without the hours of the shop.
 - Staff enter through a small, quiet lock in the corner, or six taps on the hidden corner. Both ask for the staff PIN while `login.staff_panel` is on. The lock can be hidden, see [start page switches](#contract-start-page-switches).
+- With `ui.privacy_notice` on, the small button **Privacy** beside the lock opens the [privacy notice](#contract-privacy-notice). Off by default.
 - The camera closes 3 minutes after the last photo.
+
+### Contract: privacy notice
+
+**Built for 1.8.1.** Tells guests what happens with their photos.
+
+- **Settings:** in **Frontpage**, group **Privacy notice**: `ui.privacy_notice` (off by default), `ui.privacy_text` (own text, up to 300 characters and 8 lines), and `ui.privacy_contact` (up to 80 characters). Both texts are plain text and can be empty. Selfie mode does not have the notice.
+- **Only facts:** the sentences come from what the booth does now, and staff cannot change them. Own text is added below. The notice never says that the shop follows a law.
+
+| Sentence | Shown |
+| --- | --- |
+| Photos are taken to make and print the pictures | Always. Without printing, "and print" is left out |
+| They stay on this booth for about some days | If the [photo cleanup](#contract-photo-cleanup) is on, the owner agreed to it, and no event runs |
+| They stay on this booth until our staff delete them | In all other cases, also during an event |
+| A copy goes online, with a random and private link for some days | If new strips get a link: **QR Download** is on and tested, or the event has it on |
+| A copy goes to our own web server | If the older FTP upload is on |
+| The line of the hosts | During an event with `host_line`, with the same words as on the start page |
+| Guests can ask the staff to delete their photos | Always |
+
+- **Window:** it opens only while the start page waits for guests. It closes with **Close**, a tap beside it, Escape, or by itself after 60 seconds. It never starts a photo.
+- **Keys and remote buttons:** a key for photos closes the window, and its next press starts the photo. A remote button closes it and starts the photo at once.
+- **Changes:** the notice is part of the version of the start page in `api/stripMenu.php`, so an open start page loads it again within half a minute, but never while somebody reads it.
+- The button is hidden during the question after a crash and on the attract picture.
 
 ## 2. Strip design and number of photos
 
@@ -135,7 +158,7 @@ Today the app has a simpler selection of built-in layouts in a pop-up (`collage.
 | Prints | Not queued | Never repeated. Staff print again from the staff panel. |
 
 - **Reload and navigation:** the booth asks the server first. If it does not answer, the page stays and shows a waiting screen.
-- **Staff panel:** restart or choose the camera, print one of the last strips again, send waiting items, reload, change the paper counter, open the settings. It closes 2 minutes after the last action, or with **Lock**. The server also ends the access 10 minutes after the last request.
+- **Staff panel:** restart or choose the camera, print one of the last strips again, send waiting items, reload, change the paper counter, open the settings. It warns when the drive with the photos has less than 5 GB free, and more clearly below 1 GB (`DiskSpace`). It closes 2 minutes after the last action, or with **Lock**. The server also ends the access 10 minutes after the last request.
 - **Leaving the booth:** Alt+F4 on a keyboard, then **Booth Setup**.
 - **Updates:** only with **Update Booth**, never by themselves. The old version comes back if the new one does not work.
 
@@ -409,6 +432,20 @@ The menu is on the **Booth Screens** page, under the switch **Animations**. Each
 - A file that Windows holds open is tried again later. Only files inside the photo folders are deleted, and links to other places are never followed.
 - The page shows the last cleanup, how many photos it deleted, and the last problem. **Delete now** asks first.
 
+## Contract: activity log
+
+**Built for 1.8.1.** The owner can check later who changed what on the booth, and when photos of guests were deleted or copied. It supports the duty to account for personal data under the Philippine Data Privacy Act (RA 10173). It is a help for the owner, not a legal certificate.
+
+- **Entries:** logins and wrong logins, the staff panel, wrong PINs, and unlocked printing; saved settings; resets; photos deleted by hand, by an event, or by the cleanup; the switch and the days of the cleanup; copies on USB; events created, changed, started, ended, or deleted; strip designs and booth screens saved or deleted; the print counter set back; days of the Daily Summary deleted; the switch and the keys of the QR download.
+- **What an entry has:** time, action, who, and small facts: numbers, names of settings, and the ID of an event or a design. The ID of a design or a screen comes from its name, so it can have the names of the hosts.
+- **Never in it:** values of settings, PINs, passwords, keys, names of guests, names of photo files, and network addresses.
+- **Who:** `admin`, `staff`, `booth` for automatic work, and `unknown` for somebody without a login, for example a guest who deletes a photo. The booth has one admin login, so the log cannot tell which person used it.
+- **Never in the way:** nothing is logged while guests take, filter, or print photos. An entry that cannot be written is only noted in the normal log.
+- Wrong tries and photos deleted by hand within one minute become one entry with a number. A cleanup makes one entry when its run is done. A month has at most 2 MB, and the entries that everyone can cause may use only half of it.
+- **Kept** for at least 24 months. Whole old months are removed by the waiting start page. A clock that jumped ahead cannot empty the log.
+- **Read only:** the page and the endpoint cannot change or delete an entry, and a reset of the booth keeps the log. A person who can use the files on the PC still can. Entries that must be kept longer can be saved as a CSV for each month. RA 9470 is about records of the government.
+- `data/activity` moves with an update and is part of **Backup Booth**. After **Restore Booth** with photos, the booth has the log of the backup.
+
 ## Contract: GIF from the strip photos
 
 **Built for 1.4.0.** Guests also get a small moving picture of their strip photos on their phone.
@@ -524,7 +561,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 - **Groups:** settings that belong together stand together under a small heading, for example the title of the start page with its switch, the subtitle with its switch, and the details in the log files with the button of the Debug Panel. A setting without a group stays visible at the end of its section, so nothing can get lost.
 - **Help:** a short gray text below the name instead of the round **?** button. The switch **Show descriptions** at the top turns all of them on or off and is remembered on this computer. Long texts show their first sentence and **More**. A screen reader gets the text with the control, also when it is hidden.
 - **THEME** stays as a small, quiet mark beside the name.
-- **Menu:** two parts with headings, **Booth tools** (Strip Designs, Print Alignment, Booth Screens, QR Download, Daily Summary, Photo Cleanup, and later pages of the owner) and **Settings** (all sections). Since 1.5.0, a tap on a heading folds its part, and the computer remembers it. Each entry has a vector icon in front. Only one entry is marked as active, and it follows while the page scrolls. The search works as before and finds old names, too.
+- **Menu:** two parts with headings, **Booth tools** (Strip Designs, Print Alignment, Booth Screens, QR Download, Daily Summary, Photo Cleanup, Activity Log, and later pages of the owner) and **Settings** (all sections). Since 1.5.0, a tap on a heading folds its part, and the computer remembers it. Each entry has a vector icon in front. Only one entry is marked as active, and it follows while the page scrolls. The search works as before and finds old names, too.
 - **Footer:** **Discard changes** and **Save** stay at the bottom. It says how many settings are changed and not saved yet. Leaving the page with changes asks first.
 - **Unchanged:** the names of the settings in the files, saved values, `api/admin.php`, saving, resetting, themes, the views (Basic, Advanced, Expert), and the logo.
 - Touch targets have at least 44 x 44 px, everything can be reached with the keyboard, and texts keep their contrast.
@@ -601,7 +638,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 
 ## Contract: Restore Booth
 
-**Built for 1.5.1,** not tested on Windows yet. The task `Restore` in `resources/windows/setup-sulyaptala.ps1` brings a folder of **Backup Booth** back.
+**Built for 1.5.1,** and tested by the owner on a Windows laptop. The task `Restore` in `resources/windows/setup-sulyaptala.ps1` brings a folder of **Backup Booth** back.
 
 - **What comes back:** `config` and `private`, and `data` if the owner wants the photos. `var` and the keys in `photobooth-private` stay as they are on this PC.
 - **Order:** copy to `htdocs-restore`, compare names and sizes, stop Apache, rename folder by folder, test the booth, then clean up. The old folders go to `C:\photobooth\backup\<time>` and are never deleted.
