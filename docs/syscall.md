@@ -57,7 +57,7 @@ There are three forms. New endpoints use the first one.
 | Form | Success | Error |
 | --- | --- | --- |
 | Pages of the owner | An object with named parts, for example `{"design": {...}}` | HTTP status, and `{"error": "for the log", "reason": "for_the_page"}`. Some add `detail`, `field`, or `data`. |
-| Guest flow (`capture.php`, `applyEffects.php`, `print.php`, `deletePhoto.php`) | The result | **HTTP 200** with `{"error": "..."}`. Always check `error`, too. A refused token is 403 here as well, except in `api/print.php`: it answers a wrong token and too many prints with 200, `status: error`, and no `reason`. |
+| Guest flow (`capture.php`, `applyEffects.php`, `print.php`, `deletePhoto.php`) | The result | **HTTP 200** with `{"error": "..."}`. Always check `error`, too. `capture.php` and `applyEffects.php` add `reason: disk_full` if they fail while less than 20 MB are free. A refused token is 403 here as well, except in `api/print.php`: it answers a wrong token and too many prints with 200, `status: error`, and no `reason`. |
 | Older admin calls (`admin.php`, `themes.php`) | `{"status": "success"}` | `{"status": "error"}` with `message`, some with HTTP 422 or 500. Settings that changed at the same time: 409 with `{"status": "conflict"}`. |
 
 Pages show their own text for a `reason`, from `resources/lang/en.json`. `error` is English for the log and never shown to guests. The names of hosts, keys, PINs, and secret links never go into a log.

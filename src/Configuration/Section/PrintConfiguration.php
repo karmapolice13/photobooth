@@ -126,7 +126,7 @@ final class PrintConfiguration
                         ->end()
                     ->end()
                 ->scalarNode('locking_msg')->defaultValue('Printing... Print limit reached, print will be locked.')->end()
-                ->scalarNode('limit_msg')->defaultValue('Print locked.')->end()
+                ->scalarNode('limit_msg')->defaultValue('No more prints right now. Please ask our staff.')->end()
                 ->stringNode('unlock_notice')
                     ->defaultValue('')
                     ->beforeNormalization()

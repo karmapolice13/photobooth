@@ -87,6 +87,17 @@
             try {
                 photoBooth.cheese.destroy = () => {};
                 photoBooth.renderPic = show('result');
+                const errorPic = photoBooth.errorPic;
+                for (const [reason, message] of [
+                    ['disk_full', 'error_disk_full'],
+                    [undefined, 'error']
+                ]) {
+                    errorPic({ error: 'Failed', reason });
+                    await wait(700);
+                    if (document.querySelector('.stage-message p').textContent !== message) {
+                        throw new Error('Wrong message for ' + reason + ': ' + text());
+                    }
+                }
                 photoBooth.errorPic = show('error');
 
                 outboxRequests = 0;

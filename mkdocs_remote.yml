@@ -21,6 +21,7 @@ extra_css:
 exclude_docs: |
   *.md
   !/index.md
+  !/hardware-day.md
   !/instructions.md
   !/changelog.md
   !/faq/index.md
@@ -42,4 +43,5 @@ nav:
     - Webcam recovery: faq/webcam.md
   - Install and update:
     - Set up the booth: install/windows-kiosk-setup.md
+    - "Test day: Mini PC, Canon, HiTi": hardware-day.md
     - What is new: changelog.md

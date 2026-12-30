@@ -27,7 +27,6 @@ final class IconsConfiguration
                 ->scalarNode('slideshow')->defaultValue('fa fa-play')->end()
                 ->scalarNode('faq')->defaultValue('fa fa-question-circle')->end()
                 ->scalarNode('manual')->defaultValue('fa fa-info-circle')->end()
-                ->scalarNode('telegram')->defaultValue('fa-brands fa-telegram')->end()
                 ->scalarNode('cups')->defaultValue('fa fa-print')->end()
                 ->scalarNode('take_picture')->defaultValue('fa fa-camera')->end()
                 ->scalarNode('take_collage')->defaultValue('fa fa-th-large')->end()

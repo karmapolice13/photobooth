@@ -3479,13 +3479,6 @@ return [
             'placeholder' => htmlentities($defaultConfig['icons']['manual'] ?? ''),
             'value' => htmlentities($config['icons']['manual'] ?? ''),
         ],
-        'icons_telegram' => [
-            'view' => 'expert',
-            'type' => 'icon',
-            'name' => 'icons[telegram]',
-            'placeholder' => htmlentities($defaultConfig['icons']['telegram'] ?? ''),
-            'value' => htmlentities($config['icons']['telegram'] ?? ''),
-        ],
         'icons_cups' => [
             'view' => 'expert',
             'type' => 'icon',

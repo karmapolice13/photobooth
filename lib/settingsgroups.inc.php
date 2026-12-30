@@ -274,7 +274,6 @@ return [
             'icons_update_git',
             'icons_faq',
             'icons_manual',
-            'icons_telegram',
             'icons_password_visibility',
             'icons_password_toggle',
         ],

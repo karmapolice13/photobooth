@@ -32,6 +32,13 @@ final class DiskSpaceTest extends TestCase
         ];
     }
 
+    public function testOnlyAFullDiskChangesTheAnswerForGuests(): void
+    {
+        self::assertSame(['error' => 'x', 'reason' => 'disk_full'], DiskSpace::describeError('x', ['state' => 'very_low', 'free' => DiskSpace::FULL - 1]));
+        self::assertSame(['error' => 'x'], DiskSpace::describeError('x', ['state' => 'very_low', 'free' => DiskSpace::FULL]));
+        self::assertSame(['error' => 'x'], DiskSpace::describeError('x', null));
+    }
+
     public function testAsksTheDriveAndShowsNothingWithoutAnAnswer(): void
     {
         $status = DiskSpace::getStatus(sys_get_temp_dir());
