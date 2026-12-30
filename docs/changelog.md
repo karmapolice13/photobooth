@@ -2,6 +2,13 @@
 
 **Update Booth** installs the newest version. How it works is in the [user manual](instructions.md#update-the-booth).
 
+## 1.10.0 (not released yet)
+
+**Features**
+
+- **Automatic Backup:** the booth copies itself to a USB drive every day, while the drive stays plugged in. Choose the drive and the time on the new page **Automatic Backup** in the admin panel. It is off until you turn it on. The drive keeps 3 backups, and **Restore Booth** finds them. The settings page and the staff panel warn you if there was no backup for more than 3 days. See [Automatic backup](faq/windows-booth.md#automatic-backup).
+- While it is on, the **Privacy notice** tells guests that a copy goes to the backup drive.
+
 ## 1.9.1 (31.12.2026)
 
 **Changes**

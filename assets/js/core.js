@@ -2166,7 +2166,9 @@ const photoBooth = (function () {
                 const { more = false, deleted = [] } = data?.cleanup ?? {};
                 removeOldPhotos(deleted);
                 clearTimeout(outboxTimer);
-                outboxTimer = setTimeout(api.sendOutbox, data?.pending === 0 && !more ? 5 * 60 * 1000 : 30 * 1000);
+                const seconds = data?.pending === 0 && !more ? 300 : 30;
+                // A backup goes on right away while no guest is here.
+                outboxTimer = setTimeout(api.sendOutbox, (data?.backup ? 1 : seconds) * 1000);
             });
     };
 

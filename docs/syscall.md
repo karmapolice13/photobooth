@@ -135,6 +135,7 @@ Pages show their own text for a `reason`, from `resources/lang/en.json`. `error`
 | `var/downloads` | Random folder and time of each online strip | `DownloadService` | Moved | No |
 | `var/strips` | Copy of the design that a strip was taken with | `StripDesignService` | Moved | No |
 | `var/cleanup`, `var/usb-copy` | State of the photo cleanup and the USB copy | `PhotoCleanupService`, `UsbCopyService` | Moved | No |
+| `var/backup` | Drive, time, and state of the automatic backup | `BackupService` | Moved | No |
 | `var/run/` | Unfinished strip, prints of each guest, PIN attempts, locks | Several | Moved | No |
 | `var/log/` | Logs | `LoggerService` | Moved | No |
 | `var/paper.json` | The paper in use, `strips` or `full` | `resources/windows/switch-paper.ps1` only | Moved | No |
@@ -308,7 +309,7 @@ Without a valid design, the booth uses the layout in `collage.layout`. The setup
 | --- | --- |
 | `OutboxService` in `src/Service/OutboxService.php` | One file for each item in `var/outbox`. Types: `online_upload`, `online_gif`, `online_delete`, and `upload` and `delete` for FTP. |
 | `DownloadService::register()` | Gives a finished strip its link and queues the upload. Never throws, so a strip never fails because of it. |
-| `api/outbox.php` with `waiting` | Sends what is due. With `waiting=1`, it first runs the photo cleanup. It also removes months of the activity log that are too old. Answer: `pending`, `cleanup`. |
+| `api/outbox.php` with `waiting` | Sends what is due. With `waiting=1`, it first runs the photo cleanup, and in the end a step of the automatic backup. It also removes months of the activity log that are too old. Answer: `pending`, `cleanup`, and `backup` while a backup goes on, so the page calls again after a second. |
 | `api/staff.php` with `retry` | Makes everything due now. The page then calls `api/outbox.php`, which sends it. |
 | `api/downloadStatus.php` with `file` | `state` (`off`, `queued`, `uploading`, `delayed`, `synced`, `canceled`) and `ends`. Never contacts the internet. |
 
@@ -462,9 +463,13 @@ Reasons of `EventException`: `invalid`, `too_long`, `unknown`, `mixed_paper`, `s
 | `api/paper.php` | `sheets`, `warning`, `off` as `action`, with the number in the field of the same name | `state` (`off`, `ok`, `low`, `empty`), `sheets` (null while it is off), `warning`, `damaged`. Reasons: `number` (400), `locked` (403), `damaged` (409). |
 | `api/cleanup.php` GET | `preview` with `days` | How many photos would go |
 | `api/cleanup.php` | `on` with `days` and `asked`, `off`, `run` with `first` | `status`, or `run` with `state` (`done`, `more`, `busy`), `deleted`, and `left` |
+| `api/backup.php` GET | | `status` with `state` (`off`, `ready`, `running`, `problem`), `time`, `drive`, `last`, `due`, `old`, `problem`, and `progress` |
+| `api/backup.php` | `drives`; `on` with `time` and `drive` (a letter, or empty to keep it); `off`; `run` | `drives` and `reason`, or `status`. `run` works for some seconds and also answers with `run`: `more` and `waiting` (`visit`, `busy`). The page repeats it. |
 | `api/activity.php` GET | `month` (this month if left out), `format=csv` | `month`, `months`, `entries` (`at`, `kind`, `by`, `text`), and `broken` (lines that cannot be read), or a CSV file. Reasons: `login` (401), `method` (405), `month` (400), `server` (500). |
 
 Reasons of `PhotoCleanupException`: `days`, `question`, `more`, `changed`. `asked` is the number that the owner has seen. Without it, `on` is refused with `question`, unless the owner agreed before and `days` does not get smaller. `more` means that more photos are due than `asked`.
+
+Reasons of `BackupException`: `time` (400), `drive`, `drives_failed`, `read_only`, `off` (409). `problem` has `at` and a `reason`: `gone`, `full` (with `needed` and `free`), `read_only`, `write_failed`, `read_failed` (with `file`), `drives_failed`, `platform`, or `failed`.
 
 `DailySummaryService`, `EventCountService`, and `PaperCounterService` count on the server when a strip is made or a sheet is printed. A page never sends a count.
 
@@ -480,7 +485,7 @@ Reasons of `PhotoCleanupException`: `days`, `question`, `more`, `changed`. `aske
 
 Each allows 10 attempts in 5 minutes. For `unlockPrint`, all browsers share them.
 
-- `api/staff.php`: `unlock`, `status`, `retry`, `lock`. It answers with `event`, `event_problem`, `paper`, `outbox`, `disk`, and `photos`. `disk` has `state` (`ok`, `low` below 5 GB, `very_low` below 1 GB) and `free` in bytes for the drive with `data/images`, or it is null if the drive does not answer. The limits are in `DiskSpace`. `lock` only answers with `success`. The panel stays open for 10 minutes after the last request. It never opens the admin pages.
+- `api/staff.php`: `unlock`, `status`, `retry`, `lock`. It answers with `event`, `event_problem`, `paper`, `outbox`, `disk`, `backup_old`, and `photos`. `backup_old` is true if the automatic backup is on and the last one is more than 3 days old. `disk` has `state` (`ok`, `low` below 5 GB, `very_low` below 1 GB) and `free` in bytes for the drive with `data/images`, or it is null if the drive does not answer. The limits are in `DiskSpace`. `lock` only answers with `success`. The panel stays open for 10 minutes after the last request. It never opens the admin pages.
 - **Print lock:** set by the server at `print.limit`. `unlockPrint` ends it, with a PIN in `api/printDB.php` if a staff or rental PIN is set, or with the login in `api/admin.php`.
 - `api/shellCommand.php` with `mode`: `pre-command` and `post-command` around a photo, `reboot` and `shutdown` for the PC. `post-command` also needs `filename`. The last two need `sudo`, which is for Linux. A refusal is HTTP 200 with `success` as the **text** `"false"`, so compare it with `=== true`.
 
@@ -551,6 +556,7 @@ Use the same check for a new script. `api/csrf.php` needs no login and changes n
 
 - The updater runs from the **new** version for the task `Launchers`. Do not rename a task or a file in `resources/windows/`.
 - A new file in the main folder must be in the list of `scripts/pack-build.js`, or it is missing in the ZIP. A new launcher must be in `Install-Launchers`.
+- The automatic backup of `BackupService` makes folders of the same form. Its unfinished ones have another name.
 - `backup-booth.cmd` writes `booth-version.json` last. A backup without it is not complete.
 
 `api/checkVersion.php` only tells the admin panel if there is a newer version: `updateAvailable`, `currentVersion`, `availableVersion`, `checked`, `canUpdate`. No page can start an update.
@@ -601,6 +607,7 @@ The owner of the file does this in the same change:
 | `api/admin.php` | POST | Admin | Yes | `config`, `reset`, `resetPrintCount`, `unlockPrint` | 5 |
 | `api/applyEffects.php` | POST | Open | Yes | | 4 |
 | `api/applyVideoEffects.php` | POST | Open | Yes | | 4 |
+| `api/backup.php` | GET, POST | Admin, always | Yes | `drives`, `on`, `off`, `run` | 5 |
 | `api/capture.php` | POST | Open | Yes | `photo`, `collage`, `custom`, `video` | 4 |
 | `api/checkVersion.php` | GET | Admin | No | | 6 |
 | `api/cleanup.php` | GET, POST | Admin, always | Yes | `preview`, `on`, `off`, `run` | 5 |

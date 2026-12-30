@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Automatic backup check</title>
+    <link rel="stylesheet" href="../../resources/css/tailwind.admin.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-download.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-cleanup.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-backup.css" />
+    <style>
+        :root {
+            --brand-1: #3d4a00;
+            --brand-2: #efe8d3;
+        }
+        .qr-setup {
+            position: static;
+        }
+    </style>
+    <pre id="result">Running…</pre>
+    <!-- The page of admin/backup/index.php -->
+    <div class="qr-setup cleanup backup" id="backup">
+        <main class="qr-setup__main">
+            <section class="qr-card qr-status" id="backup-status" data-state="loading">
+                <div class="qr-status__head">
+                    <span class="qr-status__icon"><i class="fa" aria-hidden="true"></i></span>
+                    <div role="status">
+                        <h2 id="backup-status-title">state_loading</h2>
+                        <p id="backup-status-text"></p>
+                    </div>
+                    <button
+                        type="button"
+                        class="qr-switch"
+                        id="backup-enabled"
+                        role="switch"
+                        aria-checked="false"
+                        disabled
+                    >
+                        <span class="qr-switch__label">enabled</span>
+                        <span class="qr-switch__track" aria-hidden="true"></span>
+                        <span class="qr-switch__value" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <form class="cleanup__days" id="backup-form" novalidate>
+                    <div class="qr-field backup__drive">
+                        <label for="backup-drive">drive</label>
+                        <div class="backup__row">
+                            <select id="backup-drive" disabled></select>
+                            <button
+                                type="button"
+                                class="qr-button qr-button--plain qr-button--round"
+                                id="backup-search"
+                                disabled
+                            ></button>
+                        </div>
+                        <p class="qr-field__error" id="backup-drive-error" role="alert" hidden></p>
+                    </div>
+                    <div class="qr-field">
+                        <label for="backup-time">time</label>
+                        <input type="time" id="backup-time" value="19:00" required disabled />
+                        <p class="qr-field__error" id="backup-time-error" role="alert" hidden>time_error</p>
+                    </div>
+                    <button type="submit" class="qr-button" id="backup-save" hidden>save</button>
+                </form>
+            </section>
+            <section class="qr-card" id="backup-result" hidden>
+                <p class="qr-note qr-note--error" id="backup-problem" hidden></p>
+                <dl class="qr-facts">
+                    <div><dd id="backup-last"></dd></div>
+                    <div><dd id="backup-count"></dd></div>
+                </dl>
+                <progress class="backup__bar" id="backup-bar" max="1" aria-labelledby="backup-progress" hidden></progress>
+                <div class="cleanup__now">
+                    <button type="button" class="qr-button" id="backup-now">now</button>
+                    <p id="backup-progress" role="status"></p>
+                </div>
+            </section>
+        </main>
+        <dialog class="qr-dialog" id="backup-dialog" aria-labelledby="backup-dialog-title"></dialog>
+    </div>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const environment = { publicFolders: { api: 'api' } };
+        const csrf = { key: 'csrf', token: 'old' };
+        const toasts = [];
+        const openToast = (message) => toasts.push(message);
+        const photoboothTools = {
+            console: { log() {} },
+            refreshCsrfToken: async () => {
+                csrf.token = 'new';
+
+                return true;
+            }
+        };
+        const at = Date.parse('2026-12-30T12:05:00Z') / 1000;
+        let status = {
+            state: 'off',
+            time: '19:00',
+            drive: null,
+            last: null,
+            due: false,
+            old: false,
+            problem: null,
+            progress: null
+        };
+        let drives = [];
+        let answers = [];
+        const runs = [];
+        const calls = [];
+        // Behaves like api/backup.php
+        window.fetch = async (url, { body }) => {
+            const sent = Object.fromEntries(body ?? []);
+            calls.push(sent);
+            const reason = answers.shift();
+            if (reason) {
+                return new Response(JSON.stringify({ reason, error: '' }), { status: 409 });
+            }
+            if (sent.action === 'drives') {
+                return new Response(JSON.stringify({ drives, reason: drives.length > 0 ? null : 'none' }));
+            }
+            if (sent.action === 'on') {
+                const drive = drives.find(({ letter }) => letter === sent.drive) ?? status.drive;
+                status = { ...status, state: 'ready', time: sent.time, drive, due: status.last === null };
+            }
+            if (sent.action === 'off') {
+                status = { ...status, state: 'off' };
+            }
+            if (sent.action === 'run') {
+                const { change, ...run } = runs.shift();
+                status = { ...status, ...change };
+
+                return new Response(JSON.stringify({ run, status }));
+            }
+
+            return new Response(JSON.stringify({ status }));
+        };
+    </script>
+    <script>
+        (async function () {
+            const result = document.getElementById('result');
+            const byId = (id) => document.getElementById('backup-' + id);
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message + ' ' + JSON.stringify(calls.slice(-3)));
+                }
+            };
+            const wait = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
+            const press = async (button) => {
+                button.click();
+                await wait();
+            };
+            const title = () => byId('status-title').textContent;
+            const options = () => [...byId('drive').options].map(({ text }) => text);
+
+            try {
+                const { default: texts } = await import('../../resources/lang/en.json', { with: { type: 'json' } });
+                document.getElementById('backup').dataset.settings = JSON.stringify({
+                    loginUrl: 'login',
+                    timeZone: 'Asia/Manila',
+                    texts
+                });
+                const script = document.createElement('script');
+                script.src = '../../assets/js/admin/backup.js';
+                document.body.append(script);
+                await new Promise((resolve) => (script.onload = resolve));
+                await wait();
+
+                // Without a drive
+                check(title() === 'Automatic backup is off' && byId('result').hidden && byId('save').hidden, 'Off');
+                check(options().join() === 'No USB drive found', 'No drive: ' + options());
+                await press(byId('enabled'));
+                check(!byId('drive-error').hidden && !calls.some(({ action }) => action === 'on'), 'It needs a drive');
+
+                // Two drives: the owner has to choose
+                drives = [
+                    { letter: 'E', label: 'BACKUP', free: 57e9, total: 64e9, readOnly: false, chosen: false },
+                    { letter: 'F', label: '<b>', free: 5e8, total: 8e9, readOnly: true, chosen: false }
+                ];
+                await press(byId('search'));
+                check(options()[0] === 'Choose a drive' && options()[1] === 'BACKUP (E:), 57.0 GB of 64.0 GB free', options());
+                check(byId('drive').options[2].disabled && byId('drive-error').hidden, 'Write-protected');
+                await press(byId('enabled'));
+                check(!byId('drive-error').hidden, 'It never chooses by itself');
+                byId('drive').value = 'E';
+                byId('time').value = '';
+                await press(byId('enabled'));
+                check(!byId('time-error').hidden && !calls.some(({ action }) => action === 'on'), 'It needs a time');
+                byId('time').value = '20:30';
+                answers = ['csrf'];
+                await press(byId('enabled'));
+                const on = calls.filter(({ action }) => action === 'on').at(-1);
+                check(on.drive === 'E' && on.time === '20:30' && on.csrf === 'new', 'On');
+                check(title() === 'The next backup is due' && toasts.at(-1) === 'Saved', title());
+                check(byId('count').textContent === 'None yet' && !byId('result').hidden, 'Nothing there yet');
+
+                // Back up now, with a guest in between
+                const job = { state: 'running', progress: { round: 1, bytes: 2e9, bytesDone: 5e8 } };
+                const last = { at, files: 1234, bytes: 2.5e9, count: 1 };
+                runs.push(
+                    { more: true, waiting: null, change: job },
+                    { more: true, waiting: 'visit', change: {} },
+                    { more: false, waiting: null, change: { state: 'ready', progress: null, due: false, last } }
+                );
+                await press(byId('now'));
+                check(byId('progress').textContent.includes('A guest is at the booth'), 'Guests come first');
+                check(byId('bar').value === 0.25 && !byId('bar').hidden && title() === 'A backup is running', 'The bar');
+                await wait(5100);
+                check(byId('progress').textContent === 'The backup is finished.' && byId('bar').hidden, 'Done');
+                check(title() === 'The backup is up to date', title());
+                check(byId('status-text').textContent.includes('after 20:30'), byId('status-text').textContent);
+                check(/Wednesday.*8:05.*: 1,234 files, 2\.5 GB/.test(byId('last').textContent), byId('last').textContent);
+                check(byId('count').textContent.startsWith('1 of 3 backups'), 'How many');
+
+                // The drive is gone
+                drives = [];
+                await press(byId('search'));
+                check(options().join() === 'BACKUP (E:), not plugged in' && byId('drive').value === '', 'Not there');
+                runs.push({
+                    more: false,
+                    waiting: null,
+                    change: { state: 'problem', problem: { reason: 'full', needed: 9e9, free: 1e9, at } }
+                });
+                await press(byId('now'));
+                check(byId('status').dataset.state === 'asks' && byId('progress').textContent === '', 'A problem');
+                check(byId('problem').textContent.includes('needs 9.0 GB, but only 1.0 GB'), byId('problem').textContent);
+                status = { ...status, problem: { reason: 'read_failed', file: '<b>a</b>', at }, old: true };
+                await press(byId('save'));
+                check(calls.at(-1).drive === '' && title() === 'The last backup is too old', 'The same drive stays');
+                check(byId('problem').textContent.includes('could not read <b>a</b>'), 'As text');
+
+                answers = ['login'];
+                await press(byId('enabled'));
+                check(byId('dialog').querySelector('a')?.getAttribute('href') === 'login', 'A link to the login');
+                await press(byId('dialog').querySelector('button'));
+                await press(byId('enabled'));
+                check(title() === 'Automatic backup is off' && byId('result').hidden, 'Off again');
+
+                for (const button of document.querySelectorAll('#backup button:not([hidden]), #backup-drive')) {
+                    const { height } = button.getBoundingClientRect();
+                    check(height === 0 || height >= 44, 'Large enough for fingers: ' + button.id + ' ' + height);
+                }
+                result.textContent = 'PASS automatic backup';
+            } catch (error) {
+                result.textContent = 'FAIL ' + error.message;
+            }
+        })();
+    </script>
+</html>

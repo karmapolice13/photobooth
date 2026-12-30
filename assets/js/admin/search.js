@@ -86,6 +86,7 @@ const ADMIN_SEARCH_WORDS = [
         'delete remove clean cleanup old photos days privacy storage space',
         ['page/cleanup', 'delete', 'reset:reset_remove_media']
     ],
+    ['backup back up copy usb stick drive restore safe save lost broken disk', ['page/backup', 'synctodrive']],
     ['retake again repeat redo', ['collage:collage_review', 'collage:collage_review_time']],
     [
         'camera webcam mirror live dslr',

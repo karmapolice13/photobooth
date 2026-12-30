@@ -29,7 +29,7 @@ use Symfony\Component\Filesystem\Filesystem;
  */
 final class PrivacyNoticeUtilityTest extends TestCase
 {
-    private const FACTS = ['prints' => true, 'days' => null, 'onlineDays' => null, 'ftp' => false, 'hosts' => ''];
+    private const FACTS = ['prints' => true, 'days' => null, 'backup' => false, 'onlineDays' => null, 'ftp' => false, 'hosts' => ''];
     private const SERVICES = [
         ConfigurationService::class, DatabaseManagerService::class, DownloadService::class, DownloadSettingsService::class,
         EventService::class, LoggerService::class, OutboxService::class, RemoteStorageService::class,
@@ -124,6 +124,7 @@ final class PrivacyNoticeUtilityTest extends TestCase
             'cleanup' => [['days' => 30], [$use, 'They stay on this booth for about 30 days. Then the booth deletes them by itself.']],
             'cleanup after a day' => [['days' => 1], [$use, 'They stay on this booth for about one day. Then the booth deletes them by itself.']],
             'QR download' => [['onlineDays' => 3], [$use, $staff, 'A copy of your finished pictures goes online for your QR code. Its link is random and private, and it works for 3 days.']],
+            'backup' => [['backup' => true], [$use, $staff, 'A copy also goes to the backup drive of this booth. After your photos are deleted here, they are gone from it some days later.']],
             'FTP' => [['ftp' => true], [$use, $staff, 'A copy of your pictures also goes to our own web server.']],
             'event' => [['hosts' => 'The hosts receive a copy of all photos'], [$use, $staff, 'The hosts receive a copy of all photos']],
         ];

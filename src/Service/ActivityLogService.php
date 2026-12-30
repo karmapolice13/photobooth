@@ -39,6 +39,9 @@ final class ActivityLogService
     public const CLEANUP_OFF = 'cleanup_off';
     public const CLEANUP_DAYS = 'cleanup_days';
     public const USB_COPIED = 'usb_copied';
+    public const BACKUP_ON = 'backup_on';
+    public const BACKUP_OFF = 'backup_off';
+    public const BACKUP_DONE = 'backup_done';
     public const EVENT_CREATED = 'event_created';
     public const EVENT_CHANGED = 'event_changed';
     public const EVENT_STARTED = 'event_started';
@@ -74,6 +77,9 @@ final class ActivityLogService
         self::CLEANUP_OFF => 'photos',
         self::CLEANUP_DAYS => 'photos',
         self::USB_COPIED => 'photos',
+        self::BACKUP_ON => 'photos',
+        self::BACKUP_OFF => 'photos',
+        self::BACKUP_DONE => 'photos',
         self::EVENT_CREATED => 'events',
         self::EVENT_CHANGED => 'events',
         self::EVENT_STARTED => 'events',
@@ -426,7 +432,7 @@ final class ActivityLogService
                 'login' => 'tries',
                 'designs' => $entry['action'] === self::FOLDERS_SAVED ? 'folders' : 'designs',
                 'settings' => $entry['action'] === self::SUMMARY_DELETED ? 'days' : 'photos',
-                default => 'photos',
+                default => $entry['action'] === self::BACKUP_DONE ? 'files' : 'photos',
             });
         }
         if (isset($entry['event'])) {

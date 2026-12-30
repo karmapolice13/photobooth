@@ -74,6 +74,7 @@ If the cut or the edges are not right, use [Print Alignment](faq/windows-booth.m
 - [ ] Open the staff panel with a wrong PIN, then with the right one.
 - [ ] Open **Daily Summary**. The strips and sheets are what you counted.
 - [ ] Run **Backup Booth** with the empty USB drive.
+- [ ] Open **Automatic Backup**, choose the same drive, turn on the switch, and tap **Back up now**. The page says that the backup is finished, and the drive has one more folder `booth-backup-…`.
 - [ ] Close the booth. In **Printing preferences**, set the HiTi as you wrote it down in part 1.
 - [ ] Open the old program. It still takes and prints a strip.
 - [ ] **If the shop opens with the old program tomorrow:** press **Win+R**, type `shell:startup`, press Enter, and move **Photo Booth** from there to the desktop. Otherwise the new booth opens over the old program and takes the camera. Restart Windows once to check. Move it back later when you switch.
