@@ -238,6 +238,7 @@ final class EventServiceTest extends TestCase
         yield 'nothing to start' => [['start_page' => ['strip' => false, 'photo' => false] + $start], EventException::START_EMPTY, 'start_page'];
         yield 'start page as text' => [['start_page' => ['strip' => 'on'] + $start], EventException::INVALID, 'start_page'];
         yield 'download without a test' => [['download' => true], EventException::DOWNLOAD, 'download'];
+        yield 'texts of the shop as text' => [['shop_texts' => 'on'], EventException::INVALID, 'shop_texts'];
         yield 'newer version' => [['version' => 2], EventException::INVALID, 'version'];
     }
 
@@ -285,6 +286,21 @@ final class EventServiceTest extends TestCase
 
         $this->end();
         self::assertSame($shop, ConfigurationService::getInstance()->getConfiguration());
+    }
+
+    public function testGuestsOnlySeeTheTextsOfTheEvent(): void
+    {
+        $texts = ['title_visible' => true, 'subtitle_visible' => true, 'qr_visible' => true];
+        $this->configure(['start_screen' => $texts, 'event' => ['enabled' => true]]);
+        foreach ([[], ['shop_texts' => false], ['shop_texts' => true]] as $changes) {
+            $this->createRunning($changes);
+            $isShown = $changes['shop_texts'] ?? false;
+            $config = ConfigurationService::getInstance()->getConfiguration();
+            self::assertSame(array_fill_keys(array_keys($texts), $isShown), array_intersect_key($config['start_screen'], $texts));
+            self::assertSame($isShown, $config['event']['enabled']);
+            $this->end();
+            self::assertTrue(ConfigurationService::getInstance()->getConfiguration()['start_screen']['title_visible']);
+        }
     }
 
     public function testStripsOfAnEventWorkWhenTheShopHasThemOff(): void

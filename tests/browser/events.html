@@ -52,6 +52,7 @@
             guest_limit: 2,
             start_page: { strip: true, photo: false, gallery: true, lock: true },
             download: false,
+            shop_texts: false,
             host_line: ''
         };
         const NO_PHOTOS = { strips: 0, photos: 0 };
@@ -304,6 +305,7 @@
                     minContrast: 4.5,
                     startLabel: 'Tap to start',
                     galleryLabel: 'Gallery',
+                    shopTexts: ['Open every day'],
                     motionValues: Object.fromEntries(Object.entries(motion).map(([key, value]) => [key, [value, 'none']])),
                     motionSets: { calm: motion, simple: { ...motion, scene: 'none', button: 'none' } },
                     shapes: '',
@@ -352,12 +354,16 @@
                 check(!toggle('strip').disabled && view().textContent.includes('Single photo'), 'Two buttons');
                 await press(toggle('gallery'));
                 check(!view().textContent.includes('Gallery'), 'Without the gallery');
+                check(toggle('shop_texts').getAttribute('aria-checked') === 'false', 'Guests only see the event');
+                check(!view().textContent.includes('Open every day'), 'Without the texts of the shop');
+                await press(toggle('shop_texts'));
+                check(view().textContent.includes('Open every day'), 'With the texts of the shop');
                 await type('host_line', '');
                 await save();
                 check(isError('host_line') && sent('save').length === 0, 'The line needs words');
                 await press(toggle('host'));
                 check(byId('host_line').closest('.qr-field').hidden, 'Or it is off');
-                check(!view().querySelector('.screens-view__host-line'), 'And not on the page');
+                check(view().querySelectorAll('.screens-view__host-line').length === 1, 'And only the texts of the shop are on the page');
                 await press(toggle('animations'));
                 await press([...form.querySelectorAll('.motion-choice')].find((item) => item.textContent.startsWith('Simple')));
 
@@ -382,6 +388,7 @@
                 check(data.designs.join() === 'gold,plain' && data.screen === 'own:party', 'Designs and screen');
                 check(data.print_limit === 100 && data.guest_limit === 2 && data.version === 1, 'Limits');
                 check(data.start_page.photo && !data.start_page.gallery && data.host_line === '', 'Start page');
+                check(data.shop_texts === true, 'The texts of the shop');
                 check(data.animations.scene === 'none' && data.animations.start === 'fade', 'Animations');
                 check(form.hidden && card('e0').textContent.includes('Party'), 'It is in the list');
 

@@ -577,7 +577,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 - **When:** after the review of the photos, or after the last photo if the review is off. Also after a single photo. Not for videos.
 - **Choices:** the original and the looks that are on. `ImageFilterEnum::forGuests()` is the only place that decides it, also for the menu on the last page. **Dreamy blur** is off at first, because it can blur people at the edge of a group photo.
 - **One look for the whole strip.** A photo with its own filter in the design keeps it. The frame, the logo, and the texts of the design never change.
-- **True preview:** the server makes the previews with the same code as the print, in a small size (`api/looks.php`, `StripGifService::createLooks()`). It starts while guests check their photos. It stores nothing.
+- **True preview:** the server makes the previews with the same code as the print, in a small size (`api/looks.php`, `StripGifService::createLooks()`). It cuts each photo once for all looks, and starts while guests check their photos. It stores nothing.
 - **Never in the way:** without the previews, guests see their photos and choose by name. Without a touch, the booth goes on after `collage.review_time`.
 - Each guest starts with `filters.defaults`.
 - **Switches:** `filters.page` for the page, `filters.looks` for each look, and `filters.enabled` for the button on the last page. The older filters stay in the app for strip designs that use them.
@@ -616,6 +616,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 | `print_limit`, `guest_limit` | 0 to 9999 sheets, 0 has no limit |
 | `start_page` | The first four [start page switches](#contract-start-page-switches). Strip or single photo stays on |
 | `download` | QR download on or off. On needs a working connection test in the shop setup |
+| `shop_texts` | Built for 1.10.0. Off, also for older events: the start page hides the title, the subtitle, the names, and the QR code of the shop. The logo stays |
 | `host_line` | Text on the start page, up to 120 characters. Empty shows nothing |
 
 `private/events/running.json` holds the ID of the running event and when it began. It survives a restart and an update. If this file or the event is missing or damaged, the booth runs with the shop setup, and the admin panel says so.

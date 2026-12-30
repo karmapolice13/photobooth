@@ -2213,7 +2213,10 @@ const photoBooth = (function () {
         initRemoteBuzzerFromDOM();
         rotaryController.focusSet(startPage);
 
-        initPhotoSwipeFromDOM('#galimages');
+        // Not loaded while the gallery is off
+        if (typeof initPhotoSwipeFromDOM === 'function') {
+            initPhotoSwipeFromDOM('#galimages');
+        }
 
         api.screensaver.resetTimer();
         api.unfinishedStrip.ask();

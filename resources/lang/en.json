@@ -646,6 +646,8 @@
   "events_screen_text": "The look of all pages that guests see.",
   "events_screens_seasonal": "Seasonal screens",
   "events_sheets_of": "%s of %s",
+  "events_shop_texts": "Texts of the shop",
+  "events_shop_texts_text": "Title, subtitle, and QR code from the start page of the shop. Off means that guests only see the event.",
   "events_stale_text": "Someone saved this event while you had it open. Your changes are not saved. Go back to the list and open it again.",
   "events_stale_title": "The event was changed somewhere else",
   "events_start": "Start event",

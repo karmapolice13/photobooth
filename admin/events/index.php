@@ -73,6 +73,11 @@ $settings = [
     'cameraRotation' => $collageConfig->pictureRotation,
     'looks' => $looks,
     'starts' => $starts,
+    // Only for the preview, so without HTML
+    'shopTexts' => array_values(array_filter(array_map(
+        static fn (string $name): string => $config['start_screen'][$name . '_visible'] ? trim(strip_tags((string) $config['start_screen'][$name])) : '',
+        ['title', 'subtitle']
+    ), static fn (string $words): bool => $words !== '')),
     'isCameraBehind' => SeasonLookService::isCameraBehind($config),
     'logos' => array_map(static fn (?string $file): ?string => $file === null ? null : $assetService->getUrl('resources/img/brand/' . $file), ScreenDesignService::LOGOS),
     'minContrast' => ScreenDesignService::MIN_CONTRAST,

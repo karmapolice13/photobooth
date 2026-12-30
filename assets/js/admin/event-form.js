@@ -24,6 +24,7 @@ function createEventForm(page) {
         'screen',
         'start_page',
         'download',
+        'shop_texts',
         'host_line',
         'print_limit',
         'guest_limit',
@@ -335,6 +336,9 @@ function createEventForm(page) {
         const downloadError = createError('download');
         download.row.firstElementChild.append(link, downloadError);
 
+        const shopTexts = createSwitch('shop_texts', text('shop_texts'), text('shop_texts_text'), (isOn) =>
+            setData('shop_texts', isOn)
+        );
         let hostText = data.host_line || text('host_line_example');
         const host = createSwitch('host', text('host_line'), text('host_line_text'), (isOn) => {
             setData('host_line', isOn ? hostText : '');
@@ -360,6 +364,7 @@ function createEventForm(page) {
             const canTurnOn = settings.canDownload || data.download;
             download.show(data.download, canTurnOn ? '' : text('download_not_ready'), !canTurnOn);
             link.hidden = settings.canDownload;
+            shopTexts.show(data.shop_texts);
             host.show(parts.hasHostLine);
             hostField.hidden = !parts.hasHostLine;
         };
@@ -369,6 +374,7 @@ function createEventForm(page) {
             startError,
             ...switches.map(([, { row }]) => row),
             download.row,
+            shopTexts.row,
             host.row,
             hostField
         );
