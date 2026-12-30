@@ -44,7 +44,8 @@ jobs:
             if git diff --cached --quiet -- faq; then
               exit 0
             fi
-            git commit -m "chore: build FAQ site [skip ci]"
+            # No [skip ci]: a release tag on this commit would not build. A push with GITHUB_TOKEN starts no workflow anyway.
+            git commit -m "chore: build FAQ site"
             if git push origin HEAD:dev; then
               exit 0
             fi
