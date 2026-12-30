@@ -54,6 +54,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#make-a-design-from-blank">Make a design from blank</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#folders-for-guests">Folders for guests</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#download-change-and-upload">Download, change, and upload</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#date-on-the-strip">Date on the strip</a>
@@ -126,7 +128,7 @@
 <p>If the server stops, the login ends, or the browser is closed, your unsaved work stays in this browser. The page offers it the next time you open it.</p>
 <p>A deleted design stays in <code>private/strips/.deleted</code> for 30 days. To bring it back, move its folder to <code>private/strips/</code> and remove the numbers and letters before its ID from the name. The old version of a design that you replaced with a design file or with <strong>Replace picture</strong> is there, too. To bring that back, delete the new one first.</p>
 <h2 id="make-a-design-from-blank">Make a design from blank</h2>
-<p>The <strong>Template Editor</strong> makes a design in the booth, without Canva and without the internet. On the <strong>Strip Designs</strong> page, tap <strong>Create from blank</strong>.</p>
+<p>The <strong>Template Editor</strong> makes a design in the booth, without Canva and without the internet. Open <strong>Template Editor</strong> in the menu of the admin panel. <strong>Create from blank</strong> on the <strong>Strip Designs</strong> page opens it, too. Designs that you made here are listed first. Tap one to change it.</p>
 <ol>
 <li>Choose the paper and the number of photos. A <strong>strip</strong> is printed twice on each sheet. With <strong>two different strips</strong>, you design the whole sheet, and the printer cuts it in the middle. A <strong>whole 4 x 6 print</strong>, upright or sideways, is not cut. It needs <a href="../windows-booth/#whole-4x6-prints-without-a-cut">a second printer in Windows</a>.</li>
 <li>Add items on the left: photo boxes, pictures, the logo, text, the date, rectangles, circles, and QR codes. The QR code always opens the link that you type. It is not the code for the download.</li>
@@ -143,6 +145,24 @@
 <li>For a whole 4x6 print from Canva, start with <strong>Empty</strong> under <strong>Whole 4 x 6 print</strong>, add your picture (1200 x 1800 or 1800 x 1200 px), put it at the bottom, and add the photo boxes. The older versions of the booth before 1.8.0 cannot use whole prints.</li>
 <li>Only designs from this editor can be opened in it. <strong>Edit</strong> opens the right editor for each design.</li>
 </ul>
+<h2 id="folders-for-guests">Folders for guests</h2>
+<p>With many designs, let guests choose a folder first, for example <strong>Plain</strong>, <strong>Summer</strong>, or <strong>Christmas</strong>, and then a strip in it. On <strong>Strip Designs</strong>, the folders are above the designs.</p>
+<ol>
+<li>Tap <strong>Make folders for me</strong>. It makes <strong>Plain</strong> with your own designs, and one folder for each season of the app. You can change all of them. Or tap <strong>New folder</strong> and type a name.</li>
+<li>Choose the <strong>Folder</strong> on the card of each design. A design can be in one folder. The versions of a seasonal design with 3 and 4 photos move together.</li>
+<li>Sort the folders with the arrows. Guests see them in this order.</li>
+<li>
+<p>Reload the booth.</p>
+</li>
+<li>
+<p>A folder is hidden while guests can choose none of its designs today, for example outside of its dates. So <strong>Christmas</strong> comes and goes with its dates.</p>
+</li>
+<li>Designs without a folder are under <strong>More strips</strong>. A new design and a copy have no folder at first.</li>
+<li>Guests only see folders if there are at least two to choose from. <strong>More strips</strong> counts, too. Otherwise, they see the designs at once, as before. The line below the folders says what guests see today.</li>
+<li><strong>Delete</strong> only removes the folder. Its designs stay.</li>
+<li>During an event, guests see the folders of the designs that you chose for the event.</li>
+</ol>
+<p>The folders are in <code>private/strips/folders.json</code>. <strong>Update Booth</strong> keeps this file, and <strong>Backup Booth</strong> copies it. If it is damaged, guests see all designs together.</p>
 <h2 id="download-change-and-upload">Download, change, and upload</h2>
 <p><strong>Download</strong> on each design offers two files. For the seasonal designs, it offers both for the versions with 3 and 4 photos.</p>
 <table>
