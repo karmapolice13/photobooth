@@ -86,6 +86,10 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#photo-cleanup">Photo cleanup</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#warning-when-the-disk-is-almost-full">Warning when the disk is almost full</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#activity-log">Activity log</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#qr-download-with-mobile-data">QR download with mobile data</a>
         <ul>
     <li class="toctree-l3"><a class="reference internal" href="#moving-picture">Moving picture</a>
@@ -111,6 +115,8 @@
     <li class="toctree-l2"><a class="reference internal" href="#booth-screens">Booth screens</a>
         <ul>
     <li class="toctree-l3"><a class="reference internal" href="#start-page">Start page</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#privacy-notice">Privacy notice</a>
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#your-own-screens">Your own screens</a>
     </li>
@@ -257,7 +263,7 @@
 <tbody>
 <tr>
 <td>USB cable unplugged</td>
-<td>Shows a message, frees the camera, and continues by itself once it is back</td>
+<td>Shows a message, frees the camera, and continues by itself once it is back. If the PC has another webcam, that one takes the photos until the next photo after the chosen camera is back. <strong>Check</strong> this with EOS Webcam Utility: its driver may stay and send a still picture, which counts as asleep.</td>
 </tr>
 <tr>
 <td>Another program uses the camera</td>
@@ -470,6 +476,19 @@
 <li>On another computer, or if a backup or another change brings a different number of days, nothing is deleted until you turn it on again on this page. On the same computer with the same number of days, the cleanup goes on after a backup is copied back. Photos that come back while it is on get the full number of days again.</li>
 <li>The booth knows photos of guests by their names, for example <code>20261228_153000.jpg</code>. Do not keep your own pictures with such names in <code>data/images</code>.</li>
 </ol>
+<h2 id="warning-when-the-disk-is-almost-full">Warning when the disk is almost full</h2>
+<p>The staff panel and the settings page warn when the drive with the photos has less than 5 GB free. Below 1 GB, the warning is stronger, because the booth soon cannot save new photos. Guests never see it.</p>
+<p>Turn on <strong>Photo Cleanup</strong>, or copy old photos to another drive and then delete them on the booth.</p>
+<h2 id="activity-log">Activity log</h2>
+<p><strong>Activity Log</strong> at the top of the menu in the admin panel shows who changed what on the booth, and when photos of guests were deleted or copied. It helps you to answer questions about the data of your guests, for example under the Data Privacy Act (RA 10173). It is not a legal certificate.</p>
+<ul>
+<li>Choose a month, and under <strong>Show</strong> the kind of entries. <strong>Save for Excel</strong> downloads the month as a CSV file.</li>
+<li>It says <strong>Admin</strong>, <strong>Staff</strong>, <strong>The booth itself</strong> for automatic work, or <strong>Not logged in</strong>, for example for a guest who deletes a photo. It cannot tell which person used the admin login or the staff PIN. It goes by the login of the browser, so log out and lock the staff panel before guests use the booth. If the admin login is off, your own changes count as <strong>Not logged in</strong>, too.</li>
+<li>For saved settings, it shows only their names, never the values. PINs, keys, names of guests, and photos are never in it. Strip designs and booth screens appear with their ID, which comes from their name. So a name of the hosts in the name of a design is also in the log.</li>
+<li>The booth keeps entries for at least 24 months. If you must keep records longer, save each month as a CSV file.</li>
+<li>Nobody can change or delete entries in the admin panel, and a reset of the booth keeps them. A person who can use the files on this PC still can.</li>
+<li>Updates keep the log, and <strong>Backup Booth</strong> includes it.</li>
+</ul>
 <h2 id="qr-download-with-mobile-data">QR download with mobile data</h2>
 <p>Guests scan one code on the result page and open their strip with their own mobile data. They do not join your Wi-Fi. The booth uploads each finished strip to a private storage, a Cloudflare R2 bucket in your own account. Photos and prints never wait for it.</p>
 <ol>
@@ -509,7 +528,7 @@
 <li><strong>Clock:</strong> the links need the right date and time. Turn on <strong>Set time automatically</strong> in Windows. If the clock was ahead when a strip was made, its code starts to work only at that time. Until then, the page says that the photos will be online later.</li>
 <li><strong>To stop:</strong> use the switch on the setup page. <strong>Forget keys</strong> deletes them from the booth. Delete the token in Cloudflare too.</li>
 </ul>
-<p>Names of buttons at Cloudflare can change. The code was not tested with real phones or a real Cloudflare account yet.</p>
+<p>Names of buttons at Cloudflare can change. The download works with a real Cloudflare account and a phone. The moving picture was not tried on real phones yet.</p>
 <h3 id="moving-picture">Moving picture</h3>
 <p>The page that the QR code opens also has a small moving picture (GIF) of the strip photos, one after the other. It is on from the start and needs nothing else than the QR download.</p>
 <ul>
@@ -605,7 +624,7 @@ New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -
 <p>After a crash, a power cut, or a reload, the start page asks: "Continue your strip? 2 of 4 photos are taken."</p>
 <ul>
 <li><strong>Continue</strong> takes the next photo, or shows all photos if none is missing.</li>
-<li><strong>Start again</strong> throws the strip away. The same happens if nobody answers within 30 seconds. Its photos are moved to <code>data/tmp/deleted</code>, like other deleted photos. They are deleted at once only if <strong>Keep original images in tmp folder</strong> is off. It is on from the start, and visible in <em>Expert View</em>.</li>
+<li><strong>Start again</strong> throws the strip away. The same happens if nobody answers within 30 seconds. Its photos are moved to <code>data/tmp/deleted</code>, where <strong>Photo Cleanup</strong> deletes them later. They are deleted at once only if <strong>Keep original images in tmp folder</strong> is off. It is on from the start, and visible in <em>Expert View</em>.</li>
 <li>The question ends 5 minutes after the last photo. Change this under <strong>Strips and collages</strong>, <strong>Continue a strip or collage after a crash for</strong>. 0 turns it off.</li>
 <li>There is no question if the design was changed or turned off, or if the clock of the computer went back.</li>
 <li>The lock for staff works while the question is open. <strong>Reload</strong> in the staff panel keeps the question.</li>
@@ -645,6 +664,16 @@ New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -
 <li><strong>Camera picture behind the start page:</strong> it is off. If you turn it on, the camera runs all day. The Canon can get hot or go to sleep, so use the power adapter and look at the booth from time to time.</li>
 </ul>
 <p>Video has no switch here, because it needs another program.</p>
+<h3 id="privacy-notice">Privacy notice</h3>
+<p>A small button <strong>Privacy</strong> on the start page can tell guests what happens with their photos. It is off until you turn it on in the admin panel under <strong>Frontpage</strong>, <strong>Privacy notice</strong>.</p>
+<ul>
+<li><strong>The booth writes the facts by itself</strong> from your settings: that photos are made and printed, how long they stay, if a copy goes online for the QR code, and the line of the hosts during an event. If you change <strong>Photo Cleanup</strong> or <strong>QR Download</strong>, the notice changes, too.</li>
+<li><strong>Your own text</strong> is added below, up to 300 characters. Write what the booth cannot know, for example that you keep backups with photos, or that you ask before you post a photo.</li>
+<li><strong>Contact for questions</strong> is an e-mail address or a phone number. Everybody at the booth can read it.</li>
+<li>The notice says that guests can ask your staff to delete their photos. So your staff need to know how: with <strong>Delete</strong> on the last page or in the gallery. It deletes the picture with its single photos and printed sheets, and an online copy as soon as the booth has internet. Copies on a USB stick or in a backup stay.</li>
+<li>It closes by itself after 60 seconds.</li>
+</ul>
+<p>Read the notice on the start page after you turn it on. It informs guests, but it does not replace advice about the Data Privacy Act.</p>
 <h3 id="your-own-screens">Your own screens</h3>
 <p>On <strong>Booth Screens</strong>, make a screen from your own pictures, for example for a fiesta or a wedding:</p>
 <ol>
@@ -696,17 +725,19 @@ New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -
 <h2 id="updates">Updates</h2>
 <p>Open the folder <strong>Sulyap Talâ Booth</strong> on the desktop and double-click <strong>Update Booth</strong>. It shows the installed and the new version and asks before it installs anything. Photos and settings stay, and the old version comes back if the new one does not work. The booth never updates by itself, and it needs the internet only for this step.</p>
 <p><code>C:\photobooth\previous-booth.cmd</code> goes back to the version before the last update. The <a href="https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md#update">setup README</a> has all steps.</p>
-<p>The setup and one strip work on a Windows laptop with its own webcam. The Mini PC, the Canon, the HiTi, and the updater are not tested on Windows yet.</p>
+<p>The setup, strips with a webcam, <strong>Update Booth</strong>, <strong>Backup Booth</strong>, <strong>Restore Booth</strong>, the USB copy, and the QR download work on a Windows laptop. The Mini PC, the Canon, and the HiTi are not tested yet.</p>
 <h2 id="test-plan">Test plan</h2>
 <p>Run it on the real booth with the internet unplugged.</p>
 <h3 id="camera_1">Camera</h3>
+<p>Pending hardware verification: every point needs the real Canon. A missing, busy, blocked, or sleeping camera was only tested with a simulated webcam.</p>
 <ul>
 <li>[ ] The preview test page shows the Canon and no camera information in the picture</li>
 <li>[ ] Unplug USB during a countdown, then plug it back in. The booth continues.</li>
 <li>[ ] Unplug USB after the second photo of a strip. The first two photos are kept.</li>
+<li>[ ] Unplug USB on the get ready page, on the page with all photos, and while one photo is taken again. Plug it back in each time. The booth continues, and no photo is black.</li>
 <li>[ ] Switch the camera off during a countdown. The booth says that it is asleep and takes no photo.</li>
 <li>[ ] Switch it on again. The booth continues, or it does after <strong>Try again</strong>.</li>
-<li>[ ] Open the Windows Camera app first, then the booth. The booth says that the camera is in use.</li>
+<li>[ ] Open the Windows Camera app first, then the booth. The booth says that the camera is in use. Close the app. The booth continues.</li>
 <li>[ ] Leave the booth alone for 45 minutes, then take a photo</li>
 <li>[ ] The get ready page shows the guests without a delay, and its seconds can be read from where guests stand. The picture stays when the countdown begins.</li>
 <li>[ ] Take 50 photos in a dark room and in bright light. The booth never pauses without a reason.</li>
