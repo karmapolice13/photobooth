@@ -16,6 +16,7 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 | 2h | Whole 4x6 prints without a cut, with two saved printers (1.8.0) | Released on 2026-12-29. Pending hardware verification on the HiTi |
 | 2i | Thank-you page after the print (1.8.0) | Released on 2026-12-29 |
 | 2j | Numbered boxes in the editors, [Activity Log, privacy notice, disk warning](#phase-2j-records-privacy-and-speed-181), and a faster start page (1.8.1) | Built, not released. Waits for tests on the laptop |
+| 2k | [Pay with cash](#phase-2k-pay-with-cash-planned): bills and coins start the booth | Planned, nothing is built. Waits for the test day and the price |
 | 2, later | Local event gallery, screen customizer, printer state | Deferred, see [Phase 2: later](#phase-2-later) |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
 
@@ -281,6 +282,68 @@ Owners in brackets. The [workflow](workflow.md) has the rules of each part.
 - **Numbered boxes** (`admin-customizer`): in place of the sample photos in both editors.
 - **Checks without the devices** (`camera-recovery`, `print-imaging-hw`): camera failures with a simulated camera, and the exact pixels of every kind of sheet.
 
+## Phase 2k: pay with cash (planned)
+
+Nothing of this is built. Guests put in bills or coins, and the booth starts when the price is paid. It works without the internet and without a payment provider.
+
+### Decided by the owner
+
+- Bills and coins.
+- Extra money becomes extra prints.
+
+### For guests
+
+1. The start page shows the price, what it includes, and "This machine gives no change". **Tap to start** is locked.
+2. Each bill or coin counts up at once, for example "₱100 of ₱150".
+3. When the price is paid, **Tap to start** opens. More money adds prints, and the page says what is missing for the next one.
+4. The result page shows how many prints are paid. Guests can put in more money there for more prints.
+5. After the visit, the booth locks again.
+
+| Example with a price of ₱150 and ₱50 for each extra sheet | Result |
+| --- | --- |
+| ₱150 | 1 sheet with 2 strips |
+| ₱200 | 2 sheets |
+| ₱220 | 2 sheets, and "₱30 more for another print" |
+
+These prices only explain the rule. The owner sets the real ones.
+
+### Rules
+
+- **The server counts, never the page.** Each payment is stored before the screen shows it, so it survives a reload, a crash, and a power cut. Each one has a number, so none counts twice.
+- **Paid prints use the print limit of the guest** that exists today (`print.session_limit`, `PrintManagerService`), with the paid sheets in place of the fixed number. A failed print gives the sheet back, as today.
+- **No money when the booth cannot deliver:** the machine refuses bills and coins while the camera is missing, printing is locked, the paper counter is at zero, the disk is full, an update runs, or the booth is off. It also refuses them during the photos, and when the highest number of prints is paid. A running test has to show that it refuses in each case.
+- **Money without a visit stays** until someone starts or staff clear it.
+- **Staff panel:** a free visit, credit for a guest, and clearing credit. Each is in the Activity Log.
+- **Cash report:** the amount and the number of bills and coins for each day, and the amount since the box was last emptied, for comparing with the box.
+- **Events:** each event can be free or paid. New events are free.
+- **Off by default.** Without it, the booth works as today.
+
+### Hardware
+
+| Part | Needs |
+| --- | --- |
+| Bill acceptor | Accepts Philippine pesos, also the polymer bills, and can be told to refuse |
+| Coin acceptor | Accepts the current peso coins, and can be told to refuse |
+| USB board | Counts the signals of both and sends them to the Mini PC. It keeps its count until the PC confirms it |
+| Power, case, and locked cash box | Built and wired by someone with experience |
+
+The models are not chosen. The signals, voltages, and accepted bills must come from the data sheet of the model before anyone buys it.
+
+A small program on the Mini PC reads the board and sends each payment to the booth on the same PC. So money also counts while the page loads again.
+
+### Steps
+
+1. Payments, credit, prices, start page, staff panel, and cash report, tested with a pretend machine on the settings page. This needs no hardware. (`queue-resilience`, `ui-theme-screens`, `admin-customizer`)
+2. Choose the models from their data sheets. (owner, `print-imaging-hw`)
+3. Program for the board and for Windows. (`print-imaging-hw`)
+4. Test with real money: each bill and coin, a jam, a pulled cable, a power cut while a bill goes in, and a day of visits compared with the box.
+
+### Open
+
+- The price of a visit, what it includes, and the price of an extra sheet.
+- The highest number of prints for one visit. Today **Copies per print** (`print.max_multi`) is the limit for one tap on **Print**.
+- What the tax office needs for a machine that takes cash. The owner asks an accountant.
+
 ## Phase 2: later
 
 | Item | Why it waits |
@@ -290,7 +353,6 @@ Owners in brackets. The [workflow](workflow.md) has the rules of each part.
 | Local event gallery in the booth's Wi-Fi | Only when an event needs it. Off by default, password checked by the server, and guests cannot delete, print, or open the booth page. Without HTTPS the password is not encrypted on the way. |
 | Screen customizer | Own [booth screens as files](#designs-and-screens-as-files) and the theme settings are enough today. It must keep a button that restores the Sulyap Talâ design. |
 | GIF or boomerang mode | Little use for a strip shop, and more work for the Mini PC. The GIF from the strip photos exists. |
-| Automatic backup to a USB drive | Photos of guests would stay on a drive that can get lost. **Backup Booth** by hand is enough. |
 | Removing the older FTP upload | After the QR download has worked in the shop for some weeks |
 
 ## Phase 3: deferred
