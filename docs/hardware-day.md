@@ -1,6 +1,6 @@
 # Test day: Mini PC, Canon, and HiTi
 
-One page for the day when the shop's devices are ready. Print it and tick the boxes. **About 3 hours**, best on a Monday, when the shop is closed.
+A checklist for the day when the shop's devices are ready. Print it and tick the boxes. **About 3 hours**, best on a Monday, when the shop is closed.
 
 **Stop at any time.** The shop's old photo booth program stays installed. If something does not work, start the old program and open the shop as always.
 
