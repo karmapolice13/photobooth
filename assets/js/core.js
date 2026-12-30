@@ -3199,7 +3199,9 @@ const photoBooth = (function () {
                 }
                 loaderMessage.addClass('stage-message--error');
                 loaderMessage.append(
-                    $('<p>').text(photoboothTools.getTranslation(data.reason === 'disk_full' ? 'error_disk_full' : 'error'))
+                    $('<p>').text(
+                        photoboothTools.getTranslation(data.reason === 'disk_full' ? 'error_disk_full' : 'error')
+                    )
                 );
                 photoboothTools.console.log('An error occurred:', data.error);
                 if (config.dev.loglevel > 1) {
