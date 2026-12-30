@@ -217,9 +217,12 @@
                     const count = requests.filter(({ action }) => action === 'save').length;
                     find('[data-action="save"]').click();
                     await until(() => requests.filter(({ action }) => action === 'save').length > count, 'It is saved');
+                    await until(() => !find('[data-page="list"]').hidden, 'Saving goes back to the list');
                     await until(() => !root.classList.contains('is-busy'), 'Saving ends');
+                    const data = JSON.parse(requests.findLast(({ action }) => action === 'save').data);
+                    await open(data.id);
 
-                    return JSON.parse(requests.findLast(({ action }) => action === 'save').data);
+                    return data;
                 };
                 const open = async (id) => {
                     await until(() => find(`.strips-card[data-id="${id}"]`), 'The list: ' + id);
@@ -358,6 +361,8 @@
                 same((await save()).dates.map(({ x, format }) => [x, format]), [[600, 'long']], 'Only the right strip has a date');
                 dateSwitch.click();
                 same((await save()).dates.map(({ x, format }) => [x, format]), [[600, 'long'], [0, 'long']], 'It begins like the other one');
+                // It opened again with two equal dates.
+                find('#strips-date-twin').click();
                 find('[data-date-half="1"]').click();
                 find('[data-date-value="format:short"]').click();
                 find('#strips-date-twin').click();

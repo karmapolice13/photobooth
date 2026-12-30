@@ -91,6 +91,8 @@ Values in brackets are the defaults.
 **Built**
 
 - **Tap to start** opens cards. Each has a preview, a name, and the number of photos.
+- **Folders:** if the owner made folders, guests first choose a theme, for example Plain or Summer. Each card shows the name, up to 3 strips, and how many strips the folder has. Designs without a folder are in **More strips**. With only one entry, this step is left out. A folder with one strip opens the next step at once.
+- **Back** goes one step up. On the get ready page, it returns to the folder of the chosen strip.
 - Designs with the same `group` share one card. After the tap, guests choose the number of photos, for example 3 or 4. If all designs are in one group, this question comes first.
 - **Only one design is on:** this state is skipped, and the [get ready page](#contract-get-ready-page) opens. If that page is off, capture starts at once.
 - **No design is on, or none is valid:** the booth uses `collage.layout`, today `1x4-02` with 4 photos. A broken design is left out and logged. It never stops the booth.
@@ -245,7 +247,7 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 - **Each photo:** fit, zoom, pan, rotation, flip, and filter. The boxes show their number in a plain color, as in the Template Editor. **Sample photos** or **Move photo** shows photos in them.
 - **Cut out photo areas:** an optional helper for a template without holes. It makes the boxes, or a plain-colored area inside them, see-through and saves the result as a new file. The imported picture stays as it is.
 - **Preview:** drawn by the real renderer with sample photos, plus a test print.
-- **Save:** checked by the same server code that reads the file. The admin login and CSRF token are required.
+- **Save:** checked by the same server code that reads the file. The admin login and CSRF token are required. Then the page goes back to the list and shows the design there.
 - **Manage:** turn on or off, rename, duplicate, and delete after a question. A deleted design stays in `private/strips/.deleted` for 30 days. The built-in strip stays as the fallback and cannot be deleted.
 - **Seasonal designs:** turn a season or a single design on or off, change its dates, or copy it to change it.
 - **Date:** place the date of the visit on the strip.
@@ -254,7 +256,7 @@ Each design has its own folder, `private/strips/<id>/`, with `strip.json` and it
 
 ## Contract: Template Editor
 
-**Built.** A page (`admin/templates`) to make a strip design from blank. The result is a normal strip design. The booth, events, and prints do not know that it came from here.
+**Built.** A page (`admin/templates`) to make a strip design from blank. It has its own entry in the menu, and its first page lists the designs that were made there. The result is a normal strip design. The booth, events, and prints do not know that it came from here.
 
 - `strip.json` has version 4 with `artwork`: `background` (a color) and `items`, from the back to the front. Up to 60 items with the types `photo`, `picture`, `text`, `rect`, `ellipse`, `qr`, and `date`. The fields and limits are in `src/Utility/StripArtwork.php`. Every field is required, and unknown ones are refused. A design without `artwork` keeps version 2 or 3.
 - **Who draws:** the browser draws the template with see-through places for the photos (`assets/js/admin/templateDraw.js`) and sends it as an imported picture. `renderLayer` is `overlay`. The booth uses only `templateImage`, `slots`, and `dates`. It never reads `artwork`, so it is not part of the version of a design.
@@ -334,6 +336,18 @@ A failure never stops the strip, the print, or the next guest. Waiting uploads s
     - The server decides, so a reload, another page, or a phone in the network does not change it. If that fails, guests see the chosen screen.
     - The chosen screen stays saved for when the box is turned off. An event shows its one screen, never a random one.
 - **Animations:** `ui.animations` is on by default. It turns all movement of the guest screens and the flash after a photo on or off. Nothing waits for an animation, and nothing moves around the QR code while it is shown.
+
+## Contract: folders of strips
+
+**Built for 1.9.0.** Guests first choose a folder, for example Plain or Christmas, then a strip in it. The owner makes, names, sorts, and fills the folders on **Strip Designs**.
+
+- **File:** `private/strips/folders.json` with `{"folders": [{"id": "0a1b2c3d", "name": "Summer", "designs": ["summer-a", "summer-a-3"]}]}`. The server makes the ID. A name has 1 to 40 characters of plain text. There are at most 20 folders. Only `StripFolderService` reads and writes it. `strip.json` knows nothing of folders.
+- **Designs:** own and seasonal designs can be in a folder, each in one at most. Designs that are gone are ignored and dropped at the next save. A new design or a copy has no folder, also if it gets the ID of a deleted one. On the page, the versions of a seasonal design with 3 and 4 photos move together.
+- **Guests** get the folders that have a design in the menu of today or of the event, in the order of the owner, so folders follow dates and events by themselves. After them comes one card **More strips** for designs without a folder. With fewer than two entries, this step is left out.
+- **Never in the way:** without the file nothing changes. A broken file means no folders and is logged. The page never makes folders before the owner taps.
+- **Saving** replaces all folders. A page with old folders is refused with `stale` and loads them again.
+- The [activity log](#contract-activity-log) gets one entry with the number of folders, never their names.
+- `private` moves with **Update Booth** and is part of **Backup Booth**, so the folders are, too.
 
 ## Contract: date on the strip
 
@@ -436,7 +450,7 @@ The menu is on the **Booth Screens** page, under the switch **Animations**. Each
 
 **Built for 1.8.1.** The owner can check later who changed what on the booth, and when photos of guests were deleted or copied. It supports the duty to account for personal data under the Philippine Data Privacy Act (RA 10173). It is a help for the owner, not a legal certificate.
 
-- **Entries:** logins and wrong logins, the staff panel, wrong PINs, and unlocked printing; saved settings; resets; photos deleted by hand, by an event, or by the cleanup; the switch and the days of the cleanup; copies on USB; events created, changed, started, ended, or deleted; strip designs and booth screens saved or deleted; the print counter set back; days of the Daily Summary deleted; the switch and the keys of the QR download.
+- **Entries:** logins and wrong logins, the staff panel, wrong PINs, and unlocked printing; saved settings; resets; photos deleted by hand, by an event, or by the cleanup; the switch and the days of the cleanup; copies on USB; events created, changed, started, ended, or deleted; strip designs and booth screens saved or deleted; the folders of strip designs changed; the print counter set back; days of the Daily Summary deleted; the switch and the keys of the QR download.
 - **What an entry has:** time, action, who, and small facts: numbers, names of settings, and the ID of an event or a design. The ID of a design or a screen comes from its name, so it can have the names of the hosts.
 - **Never in it:** values of settings, PINs, passwords, keys, names of guests, names of photo files, and network addresses.
 - **Who:** `admin`, `staff`, `booth` for automatic work, and `unknown` for somebody without a login, for example a guest who deletes a photo. The booth has one admin login, so the log cannot tell which person used it.
@@ -561,7 +575,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 - **Groups:** settings that belong together stand together under a small heading, for example the title of the start page with its switch, the subtitle with its switch, and the details in the log files with the button of the Debug Panel. A setting without a group stays visible at the end of its section, so nothing can get lost.
 - **Help:** a short gray text below the name instead of the round **?** button. The switch **Show descriptions** at the top turns all of them on or off and is remembered on this computer. Long texts show their first sentence and **More**. A screen reader gets the text with the control, also when it is hidden.
 - **THEME** stays as a small, quiet mark beside the name.
-- **Menu:** two parts with headings, **Booth tools** (Strip Designs, Print Alignment, Booth Screens, QR Download, Daily Summary, Photo Cleanup, Activity Log, and later pages of the owner) and **Settings** (all sections). Since 1.5.0, a tap on a heading folds its part, and the computer remembers it. Each entry has a vector icon in front. Only one entry is marked as active, and it follows while the page scrolls. The search works as before and finds old names, too.
+- **Menu:** two parts with headings, **Booth tools** (Template Editor, Strip Designs, Print Alignment, Booth Screens, QR Download, Daily Summary, Photo Cleanup, Activity Log, and later pages of the owner) and **Settings** (all sections). Since 1.5.0, a tap on a heading folds its part, and the computer remembers it. Each entry has a vector icon in front. Only one entry is marked as active, and it follows while the page scrolls. The search works as before and finds old names, too.
 - **Footer:** **Discard changes** and **Save** stay at the bottom. It says how many settings are changed and not saved yet. Leaving the page with changes asks first.
 - **Unchanged:** the names of the settings in the files, saved values, `api/admin.php`, saving, resetting, themes, the views (Basic, Advanced, Expert), and the logo.
 - Touch targets have at least 44 x 44 px, everything can be reached with the keyboard, and texts keep their contrast.

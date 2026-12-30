@@ -26,7 +26,7 @@ A deleted design stays in `private/strips/.deleted` for 30 days. To bring it bac
 
 ## Make a design from blank
 
-The **Template Editor** makes a design in the booth, without Canva and without the internet. On the **Strip Designs** page, tap **Create from blank**.
+The **Template Editor** makes a design in the booth, without Canva and without the internet. Open **Template Editor** in the menu of the admin panel. **Create from blank** on the **Strip Designs** page opens it, too. Designs that you made here are listed first. Tap one to change it.
 
 1. Choose the paper and the number of photos. A **strip** is printed twice on each sheet. With **two different strips**, you design the whole sheet, and the printer cuts it in the middle. A **whole 4 x 6 print**, upright or sideways, is not cut. It needs [a second printer in Windows](windows-booth.md#whole-4x6-prints-without-a-cut).
 2. Add items on the left: photo boxes, pictures, the logo, text, the date, rectangles, circles, and QR codes. The QR code always opens the link that you type. It is not the code for the download.
@@ -42,6 +42,23 @@ The **Template Editor** makes a design in the booth, without Canva and without t
 - Your own fonts need a license that allows prints for customers. They are kept in `private/fonts`. On another booth, add the font there too before you change the text.
 - For a whole 4x6 print from Canva, start with **Empty** under **Whole 4 x 6 print**, add your picture (1200 x 1800 or 1800 x 1200 px), put it at the bottom, and add the photo boxes. The older versions of the booth before 1.8.0 cannot use whole prints.
 - Only designs from this editor can be opened in it. **Edit** opens the right editor for each design.
+
+## Folders for guests
+
+With many designs, let guests choose a folder first, for example **Plain**, **Summer**, or **Christmas**, and then a strip in it. On **Strip Designs**, the folders are above the designs.
+
+1. Tap **Make folders for me**. It makes **Plain** with your own designs, and one folder for each season of the app. You can change all of them. Or tap **New folder** and type a name.
+2. Choose the **Folder** on the card of each design. A design can be in one folder. The versions of a seasonal design with 3 and 4 photos move together.
+3. Sort the folders with the arrows. Guests see them in this order.
+4. Reload the booth.
+
+- A folder is hidden while guests can choose none of its designs today, for example outside of its dates. So **Christmas** comes and goes with its dates.
+- Designs without a folder are under **More strips**. A new design and a copy have no folder at first.
+- Guests only see folders if there are at least two to choose from. **More strips** counts, too. Otherwise, they see the designs at once, as before. The line below the folders says what guests see today.
+- **Delete** only removes the folder. Its designs stay.
+- During an event, guests see the folders of the designs that you chose for the event.
+
+The folders are in `private/strips/folders.json`. **Update Booth** keeps this file, and **Backup Booth** copies it. If it is damaged, guests see all designs together.
 
 ## Download, change, and upload
 

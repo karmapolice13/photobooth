@@ -436,6 +436,8 @@ $(function () {
     // ---------------------------------------------------------------- all designs
 
     let designs = [];
+    let folders = [];
+    let foldersToken = '';
     let editor = null;
 
     const getName = (id) => designs.find((design) => design.id === id)?.name ?? id;
@@ -695,6 +697,221 @@ $(function () {
         });
     };
 
+    // ---------------------------------------------------------------- folders for guests
+
+    const MAX_FOLDERS = 20;
+
+    const saveFolders = (next) =>
+        change(async () => {
+            try {
+                await request('folders', { folders: next, token: foldersToken });
+            } catch (error) {
+                throw ['stale', 'invalid'].includes(error.reason)
+                    ? new RequestError('folders_' + error.reason, error.message)
+                    : error;
+            }
+        }, 'folders_saved');
+
+    /** @returns {Promise<string|null>} The new name, or null if nothing is to change */
+    const askFolderName = async (title, old = '') => {
+        const input = create('input');
+        input.type = 'text';
+        input.maxLength = 40;
+        input.autocomplete = 'off';
+        input.value = old;
+        input.id = 'strips-folder-name';
+        const label = create('label', '', text('folder_name'));
+        label.htmlFor = input.id;
+        const field = create('div', 'strips-row');
+        field.append(label, input);
+        const note = create('p', 'strips-found__warning', text('folder_name_used'));
+        note.setAttribute('role', 'alert');
+        const answer = ask({
+            title,
+            content: [field, note],
+            buttons: [
+                ['', text('cancel'), false],
+                ['save', text('save'), true]
+            ]
+        });
+        const button = dialog.querySelector('[data-answer="save"]');
+        const read = () => input.value.trim();
+        const update = () => {
+            const isUsed = folders.some(({ name }) => name !== old && name.toLowerCase() === read().toLowerCase());
+            note.hidden = !isUsed;
+            button.disabled = isUsed || read() === '';
+        };
+        input.addEventListener('input', update);
+        input.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && !event.isComposing) {
+                event.preventDefault();
+                button.click();
+            }
+        });
+        update();
+        input.focus();
+        input.select();
+
+        return (await answer) === 'save' && read() !== old ? read() : null;
+    };
+
+    const addFolder = async () => {
+        const name = await askFolderName(text('folder_new'));
+        if (name) {
+            saveFolders([...folders, { name, designs: [] }]);
+        }
+    };
+
+    /** Folders to start with. Staff see their names on the button. */
+    const getStartFolders = () => [
+        { name: text('folder_plain'), designs: designs.filter(({ isSeasonal }) => !isSeasonal).map(({ id }) => id) },
+        ...getSeasons().map(([season, entries]) => ({
+            name: text('season_' + season),
+            designs: entries.map(({ id }) => id)
+        }))
+    ];
+
+    /** The versions of a seasonal design are in one folder. */
+    const createFolderChoice = (name, ids) => {
+        const field = create('label', 'strips-folder-choice');
+        const select = create('select');
+        select.setAttribute('aria-label', text('folder_choice', name));
+        select.dataset.focus = 'folder-of:' + ids[0];
+        select.append(
+            new Option(text('folder_no'), ''),
+            ...folders.map((folder) => new Option(folder.name, folder.id))
+        );
+        select.value = folders.find((folder) => ids.some((id) => folder.designs.includes(id)))?.id ?? '';
+        select.addEventListener('change', () =>
+            saveFolders(
+                folders.map((folder) => ({
+                    ...folder,
+                    designs: [
+                        ...folder.designs.filter((id) => !ids.includes(id)),
+                        ...(folder.id === select.value ? ids : [])
+                    ]
+                }))
+            )
+        );
+        field.append(createIcon('fa-folder'), create('span', '', text('folder')), select);
+        field.hidden = folders.length === 0;
+
+        return field;
+    };
+
+    const createFolder = (folder, position) => {
+        const { id, name } = folder;
+        // As on the cards: the versions of a seasonal design count as one.
+        const looks = new Map(
+            folder.designs
+                .map((design) => designs.find((entry) => entry.id === design))
+                .filter(Boolean)
+                .map((entry) => [entry.isSeasonal && entry.data?.group ? 'group:' + entry.data.group : entry.id, entry])
+        );
+        const isShown = folder.designs.some((design) => designs.find((entry) => entry.id === design)?.used);
+        const row = create('li', 'strips-folder');
+        row.dataset.id = id;
+
+        const pictures = create('div', 'strips-folder__pictures');
+        pictures.setAttribute('aria-hidden', 'true');
+        const drawn = [...looks.values()].filter(({ data }) => data);
+        pictures.append(...drawn.slice(0, 4).map((entry) => createPreview(entry, 66)));
+        if (!drawn.length) {
+            pictures.append(createIcon('fa-folder-open'));
+        }
+
+        const words = create('div', 'strips-folder__words');
+        const count = looks.size;
+        words.append(create('h3', '', name));
+        if (count) {
+            const state = create('p', 'strips-folder__state' + (isShown ? ' is-used' : ''));
+            state.append(
+                createIcon(isShown ? 'fa-circle-check' : 'fa-circle-minus'),
+                create('span', '', text(isShown ? 'folder_today' : 'folder_hidden'))
+            );
+            words.append(
+                create('p', '', count === 1 ? text('folder_designs_one') : text('folder_designs_some', String(count))),
+                state
+            );
+        } else {
+            words.append(create('p', '', text('folder_empty')));
+        }
+
+        const createArrow = (direction, step) => {
+            const button = createButton('', 'fa-arrow-' + direction, () => {
+                const next = [...folders];
+                next.splice(position + step, 0, ...next.splice(position, 1));
+                saveFolders(next);
+            });
+            button.title = text('folder_' + direction, name);
+            button.setAttribute('aria-label', button.title);
+            button.dataset.focus = `${direction}:${id}`;
+            button.disabled = !folders[position + step];
+
+            return button;
+        };
+        const rename = createButton(text('folder_rename'), 'fa-pen', async () => {
+            const next = await askFolderName(text('folder_rename_title', name), name);
+            if (next) {
+                saveFolders(folders.map((entry) => (entry.id === id ? { ...entry, name: next } : entry)));
+            }
+        });
+        rename.dataset.focus = 'rename:' + id;
+        const remove = createButton(text('delete'), 'fa-trash', async () => {
+            const answer = await ask({
+                title: text('folder_delete_title', name),
+                content: text('folder_delete_text'),
+                buttons: [
+                    ['', text('cancel'), false],
+                    ['delete', text('delete'), true]
+                ]
+            });
+            if (answer === 'delete') {
+                saveFolders(folders.filter((entry) => entry.id !== id));
+            }
+        });
+        const buttons = create('div', 'strips-folder__buttons');
+        buttons.append(createArrow('up', -1), createArrow('down', 1), rename, remove);
+        [rename, remove].forEach((button) =>
+            button.setAttribute('aria-label', button.textContent.trim() + ': ' + name)
+        );
+        row.append(pictures, words, buttons);
+
+        return row;
+    };
+
+    const drawFolders = () => {
+        const isEmpty = folders.length === 0;
+        find('#strips-folders').hidden = designs.length === 0;
+        const start = find('[data-action="start-folders"]');
+        start.hidden = !isEmpty;
+        start.querySelector('span').textContent = text(
+            'folders_start',
+            getStartFolders()
+                .map(({ name }) => name)
+                .join(', ')
+        );
+        const isFull = folders.length >= MAX_FOLDERS;
+        const add = find('[data-action="new-folder"]');
+        add.disabled = isFull;
+        find('#strips-folders-text').textContent =
+            text(isEmpty ? 'folders_none' : 'folders_text') +
+            (isFull ? ' ' + text('folders_full', String(MAX_FOLDERS)) : '');
+        find('#strips-folders-list').replaceChildren(...folders.map(createFolder));
+
+        // As in the menu for guests
+        const used = designs.filter((design) => design.used).map(({ id }) => id);
+        const shown = folders
+            .filter((folder) => folder.designs.some((id) => used.includes(id)))
+            .map(({ name }) => name);
+        if (used.some((id) => !folders.some((folder) => folder.designs.includes(id)))) {
+            shown.push(text('folder_more'));
+        }
+        const state = find('#strips-folders-state');
+        state.hidden = isEmpty;
+        state.textContent = shown.length > 1 ? text('folders_today', shown.join(', ')) : text('folders_too_few');
+    };
+
     // ---------------------------------------------------------------- seasonal designs
 
     const changeSeasonal = (entries, changes, message) =>
@@ -749,7 +966,14 @@ $(function () {
             )
         );
         actions.lastChild.disabled = entries.every(({ data }) => !data);
-        body.append(switches, actions);
+        body.append(
+            switches,
+            createFolderChoice(
+                name,
+                entries.map(({ id }) => id)
+            ),
+            actions
+        );
         card.append(preview, body);
 
         return card;
@@ -798,14 +1022,17 @@ $(function () {
         return section;
     };
 
+    /** Seasons with their designs, without empty ones */
+    const getSeasons = () =>
+        SEASONS.map((season) => [
+            season,
+            designs.filter(({ id, isSeasonal }) => isSeasonal && id.split('-')[0] === season)
+        ]).filter(([, entries]) => entries.length);
+
     const drawSeasonal = () => {
-        const seasonal = designs.filter(({ isSeasonal }) => isSeasonal);
-        const getSeason = ({ id }) => id.split('-')[0];
-        find('#strips-seasonal').hidden = seasonal.length === 0;
+        find('#strips-seasonal').hidden = !designs.some(({ isSeasonal }) => isSeasonal);
         find('#strips-seasons').replaceChildren(
-            ...SEASONS.map((season) => [season, seasonal.filter((entry) => getSeason(entry) === season)])
-                .filter(([, entries]) => entries.length)
-                .map(([season, entries]) => createSeason(season, entries))
+            ...getSeasons().map(([season, entries]) => createSeason(season, entries))
         );
     };
 
@@ -841,7 +1068,7 @@ $(function () {
         if (data) {
             body.append(createDates(season));
         }
-        body.append(createState([design]));
+        body.append(createState([design]), createFolderChoice(name, [id]));
 
         const { element: toggle, input } = createSwitch(text(enabled ? 'on' : 'off'), enabled, (isOn) =>
             change(() => request('enable', { id, token, enabled: isOn ? '1' : '0' }), isOn ? 'turned_on' : 'turned_off')
@@ -897,6 +1124,7 @@ $(function () {
     };
 
     const drawList = () => {
+        const focused = document.activeElement?.dataset?.focus;
         const used = designs.filter((design) => design.used);
         let state = text('booth_menu', String(used.length));
         if (used.length === 0) {
@@ -908,7 +1136,16 @@ $(function () {
         find('#strips-state').textContent = state;
         find('#strips-cards').replaceChildren(...own.map(createCard));
         root.classList.toggle('is-empty', own.length === 0);
+        drawFolders();
         drawSeasonal();
+        if (focused) {
+            // The buttons are new. At the end of the list, an arrow is off.
+            const next = focused.replace(/^(up|down):/, (match, direction) => (direction === 'up' ? 'down:' : 'up:'));
+            [focused, next, 'new-folder']
+                .map((name) => find(`[data-focus="${CSS.escape(name)}"]:enabled`))
+                .find(Boolean)
+                ?.focus();
+        }
         const draft = readDraft();
         find('#strips-draft').hidden = !draft;
         if (draft) {
@@ -917,7 +1154,7 @@ $(function () {
     };
 
     const loadList = async () => {
-        ({ designs } = await request('list'));
+        ({ designs, folders = [], foldersToken = '' } = await request('list'));
     };
 
     const showList = async () => {
@@ -2433,6 +2670,7 @@ $(function () {
         }
     };
 
+    /** @returns {Promise<false|{design: object, isNew: boolean}>} */
     const save = async () => {
         if (editor.name.trim() === '') {
             await ask({ title: text('not_saved'), content: text('error_name') });
@@ -2486,10 +2724,15 @@ $(function () {
         const { design } = answer;
         const isNew = editor.id === null;
         Object.assign(editor, { id: design.id, token: design.token, saved: content });
-        // Its pictures have moved to the folder of the design. The old addresses end after some days.
-        await run(loadList);
-        history.replaceState(null, '', '#' + design.id);
-        refresh();
+
+        return { design, isNew };
+    };
+
+    /** Back to all designs, which show the new one. So nobody edits on with the old addresses of its pictures. */
+    const showSaved = async ({ design, isNew }) => {
+        writeDraft(null);
+        await showList();
+        find(`[data-id="${CSS.escape(design.id)}"]`)?.scrollIntoView({ block: 'nearest' });
         const used = designs.filter((entry) => entry.used).length;
         if (design.enabled && !design.isToday) {
             toast(text('saved_waiting', getDayText(design.season.from)), 'isSuccess', 5000);
@@ -2506,8 +2749,13 @@ $(function () {
         } else {
             toast(text('saved_reload'), 'isSuccess', 5000);
         }
+    };
 
-        return true;
+    const saveAndClose = async () => {
+        const saved = await save();
+        if (saved) {
+            await showSaved(saved);
+        }
     };
 
     const solveConflict = async (reason) => {
@@ -2575,7 +2823,10 @@ $(function () {
                     ['save', text('save'), true]
                 ]
             });
-            if (answer === '' || (answer === 'save' && !(await save()))) {
+            if (answer === 'save') {
+                await saveAndClose();
+            }
+            if (answer !== 'leave') {
                 return;
             }
         }
@@ -2768,9 +3019,14 @@ $(function () {
             }
         },
         import: () => chooseFile(useFile, true),
+        'new-folder': addFolder,
+        'start-folders': async () => {
+            await saveFolders(getStartFolders());
+            find('[data-action="new-folder"]').focus();
+        },
         replace: () => chooseFile(usePicture),
         close,
-        save,
+        save: saveAndClose,
         print,
         cut,
         'cut-frames': cutFrames,

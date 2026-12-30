@@ -131,7 +131,7 @@ final class StripDesignServiceTest extends TestCase
         $menu = $this->service()->getMenu();
 
         self::assertSame(['test-3', 'test-4'], array_column($menu, 'id'));
-        self::assertSame(['id', 'name', 'group', 'shotCount', 'sheetMode', 'renderLayer', 'canvas', 'slots', 'templateUrl'], array_keys($menu[0]));
+        self::assertSame(['id', 'name', 'group', 'shotCount', 'sheetMode', 'renderLayer', 'canvas', 'slots', 'templateUrl', 'folder'], array_keys($menu[0]));
         self::assertSame([1, 2, 3], array_column($menu[0]['slots'], 'index'));
         self::assertSame(['width' => 600, 'height' => 1800], $menu[0]['canvas']);
         self::assertSame(['single-strip', 'overlay'], [$menu[0]['sheetMode'], $menu[0]['renderLayer']]);

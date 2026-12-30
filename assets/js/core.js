@@ -114,6 +114,8 @@ const photoBooth = (function () {
     api.collageLimit = config.collage.limit;
     // Strip designs from the server. The ID goes with every photo, and the server decides what it means.
     api.stripDesigns = config.strip_designs ?? [];
+    // Only those with a design of today, in the order of the owner
+    api.stripFolders = config.strip_folders ?? [];
     api.stripDesign = '';
     // True from the choice in the menu until the photos of this strip are complete
     api.isStripDesignChosen = false;
@@ -901,6 +903,8 @@ const photoBooth = (function () {
 
     // Space between the two strips of a sheet, in pixels of the template
     const SHEET_GAP = 40;
+    // Width of the preview of a folder in strips, see .strip-card__fan
+    const FAN_UNITS = 2.2;
 
     const createSvg = (name, attributes) => {
         const element = document.createElementNS('http://www.w3.org/2000/svg', name);
@@ -1141,11 +1145,12 @@ const photoBooth = (function () {
 
     /*
      * The menu of the strip designs, shown before the first photo when there is more than one.
-     * Designs of the same group share a card, which then asks for the number of photos.
+     * Designs of the same group share a card, which then asks for the number of photos. If the owner made folders,
+     * guests choose one of them first.
      */
     api.stripMenu = {
         isOpen: false,
-        // Goes back to the cards while guests choose the number of photos
+        // Goes one step up, null in the first step
         back: null,
         shownAt: 0,
         sizeObserver: null,
@@ -1182,11 +1187,12 @@ const photoBooth = (function () {
 
                     return response.json();
                 })
-                .then(({ designs, seconds, season = null, animations, motion }) => {
+                .then(({ designs, folders = [], seconds, season = null, animations, motion }) => {
                     this.validUntil = Date.now() + seconds * 1000;
                     api.motion.use(animations, motion);
                     api.season.use(season);
                     api.stripDesigns = designs;
+                    api.stripFolders = folders;
                     api.selectStripDesign();
                     this.preload();
                     photoboothTools.console.log('Strip designs of today: ' + designs.length);
@@ -1244,12 +1250,19 @@ const photoBooth = (function () {
 
             return true;
         },
-        open: function () {
+        // With the design that guests had chosen, they come back to its folder.
+        open: function (lastDesign = '') {
             leaveOtherPages();
             api.selectStripDesign();
             this.isOpen = true;
             designsPage.addClass('stage--active');
-            this.showDesigns();
+            const folders = this.getFolders();
+            const lastFolder = folders.find(({ designs }) => designs.some(({ id }) => id === lastDesign));
+            if (folders.length === 0 || lastFolder?.designs.length > 1) {
+                this.showDesigns(lastFolder);
+            } else {
+                this.showFolders(lastFolder);
+            }
             api.collageIdle.start();
         },
         close: function () {
@@ -1275,10 +1288,27 @@ const photoBooth = (function () {
             api.selectStripDesign(id);
             api.thrill(PhotoStyle.COLLAGE);
         },
+        // The folders with their designs, and one more for all other designs. Empty if there is nothing to choose.
+        getFolders: () => {
+            const isIn = (id) => (design) => design.folder === id;
+            const folders = api.stripFolders.map(({ id, name }) => ({
+                id,
+                name,
+                designs: api.stripDesigns.filter(isIn(id))
+            }));
+            folders.push({
+                id: '',
+                name: photoboothTools.getTranslation('strip_folder_more'),
+                designs: api.stripDesigns.filter((design) => !api.stripFolders.some(({ id }) => isIn(id)(design)))
+            });
+            const filled = folders.filter(({ designs }) => designs.length > 0);
+
+            return filled.length > 1 ? filled : [];
+        },
         // One entry per card: a list of designs with different numbers of photos
-        getCards: () => {
+        getCards: (stripDesigns) => {
             const groups = new Map();
-            api.stripDesigns.forEach((design) => {
+            stripDesigns.forEach((design) => {
                 const key = design.group ?? design;
                 groups.set(key, [...(groups.get(key) ?? []), design]);
             });
@@ -1298,12 +1328,42 @@ const photoBooth = (function () {
                 .getTranslation('strip_design_photos')
                 .replace('%s', counts.length ? counts.join(', ') + or + last : last);
         },
-        showDesigns: function () {
-            const cards = this.getCards();
-            this.back = null;
+        showFolders: function (lastFolder = null) {
+            this.show(
+                'strip_folder_title',
+                this.getFolders().map((folder) => {
+                    const cards = this.getCards(folder.designs);
+                    const count =
+                        cards.length === 1
+                            ? photoboothTools.getTranslation('strip_folder_strip')
+                            : photoboothTools.getTranslation('strip_folder_strips').replace('%s', cards.length);
+
+                    return this.createButton(this.createFan(cards), FAN_UNITS, folder.name, count, () => {
+                        if (folder.designs.length === 1) {
+                            this.choose(folder.designs[0].id);
+                        } else if (!this.isTooEarly()) {
+                            this.showDesigns(folder);
+                        }
+                    })
+                        .attr('data-folder', folder.id)
+                        .addClass('strip-card--folder');
+                })
+            );
+            if (lastFolder) {
+                this.view
+                    .find('.strip-card')
+                    .filter((_, card) => card.dataset.folder === lastFolder.id)
+                    .get(0)
+                    ?.scrollIntoView({ block: 'nearest', inline: 'center' });
+            }
+        },
+        // All designs, or those of a folder
+        showDesigns: function (folder = null) {
+            const cards = this.getCards(folder?.designs ?? api.stripDesigns);
+            const back = folder ? () => this.showFolders(folder) : null;
             if (cards.length === 1) {
                 // Only the number of photos is open.
-                this.showCounts(cards[0], false);
+                this.showCounts(cards[0], back);
 
                 return;
             }
@@ -1314,13 +1374,15 @@ const photoBooth = (function () {
                         if (designs.length === 1) {
                             this.choose(designs[0].id);
                         } else if (!this.isTooEarly()) {
-                            this.showCounts(designs);
+                            this.showCounts(designs, () => this.showDesigns(folder));
                         }
                     })
-                )
+                ),
+                back,
+                folder?.name
             );
         },
-        showCounts: function (designs, hasBack = true) {
+        showCounts: function (designs, back) {
             const hasOneName = designs.every(({ name }) => name === designs[0].name);
             this.show(
                 'strip_design_count_title',
@@ -1328,18 +1390,11 @@ const photoBooth = (function () {
                     this.createCard(design, hasOneName ? '' : design.name, this.getCountText([design]), () =>
                         this.choose(design.id)
                     ).addClass('strip-card--count')
-                )
+                ),
+                back
             );
-            if (!hasBack) {
-                return;
-            }
-            this.back = () => this.showDesigns();
-            const backButton = photoboothTools.button.create('back', 'fa fa-arrow-left');
-            backButton.className = 'button button--secondary strip-menu__back rotaryfocus';
-            backButton.addEventListener('click', () => this.back?.());
-            this.view.append(backButton);
         },
-        show: function (title, cards) {
+        show: function (title, cards, back = null, folderName = '') {
             const scroller = $('<div class="strip-menu__cards">').append(cards);
             const buttons = [-1, 1].map((direction) =>
                 // Keys and the rotary encoder move from card to card instead.
@@ -1367,7 +1422,20 @@ const photoBooth = (function () {
                 '--strip-menu-tall-units': tall.units
             });
             this.title.text(photoboothTools.getTranslation(title));
+            if (folderName) {
+                this.title
+                    .wrapInner('<span class="strip-menu__step">')
+                    .append(' ', $('<span class="strip-menu__folder">').text(folderName));
+            }
             this.view.empty().append($('<div class="strip-menu__row">').append(scroller, buttons));
+            this.back = back;
+            if (back) {
+                const backButton = photoboothTools.button.create('back', 'fa fa-arrow-left');
+                backButton.className = 'button button--secondary strip-menu__back rotaryfocus';
+                // The second tap of a double tap on a card or on Back must not go back, too.
+                backButton.addEventListener('click', () => !this.isTooEarly() && back());
+                this.view.append(backButton);
+            }
             this.shownAt = performance.now();
             // Not on a card, because a key that is still held down would choose it.
             this.title.trigger('focus');
@@ -1403,6 +1471,12 @@ const photoBooth = (function () {
             return { columns: widths.length * visible, units: units * visible };
         },
         createCard: function (design, name, count, onClick) {
+            return this.createButton(this.createPreview(design), this.getUnits(design), name, count, onClick).attr(
+                'data-design',
+                design.id
+            );
+        },
+        createButton: function (preview, units, name, count, onClick) {
             const text = $('<span class="strip-card__text">');
             if (name) {
                 text.append($('<span class="strip-card__name">').text(name), ' ');
@@ -1410,9 +1484,8 @@ const photoBooth = (function () {
             text.append($('<span class="strip-card__count">').text(count));
 
             return $('<button type="button" class="strip-card rotaryfocus">')
-                .attr('data-design', design.id)
-                .css('--strip-card-units', this.getUnits(design))
-                .append(this.createPreview(design), text)
+                .css('--strip-card-units', units)
+                .append(preview, text)
                 .on('focus', ({ currentTarget }) => {
                     // Keys and the rotary encoder show the whole card. It must not move under a finger.
                     if (currentTarget.matches(':focus-visible, .focused')) {
@@ -1421,13 +1494,18 @@ const photoBooth = (function () {
                 })
                 .on('click', onClick);
         },
+        // The first strips of a folder, like prints in a hand. The first one is in front.
+        createFan: function (cards) {
+            return $('<span class="strip-card__fan" aria-hidden="true">').append(
+                cards.slice(0, 3).map(([design]) => this.createPreview(design, 1))
+            );
+        },
         /*
          * Sample areas in the places of the photos, and the unchanged artwork above or below them.
          * A sheet shows its halves with a gap, because guests get two strips.
          */
-        createPreview: function (design) {
-            const { width, height } = this.getPreviewSize(design);
-            const strips = this.getStrips(design);
+        createPreview: function (design, strips = this.getStrips(design)) {
+            const { width, height } = this.getPreviewSize(design, strips);
             const svg = createSvg('svg', {
                 class: 'strip-card__preview',
                 viewBox: `0 0 ${width} ${height}`,
@@ -1435,7 +1513,7 @@ const photoBooth = (function () {
                 'aria-hidden': 'true'
             });
             for (let index = 0; index < strips; index++) {
-                const stripWidth = design.canvas.width / strips;
+                const stripWidth = design.canvas.width / this.getStrips(design);
                 const strip = createSvg('svg', {
                     class: 'strip-card__strip',
                     x: index * (stripWidth + SHEET_GAP),
@@ -1450,10 +1528,10 @@ const photoBooth = (function () {
             return svg;
         },
         getStrips: ({ sheetMode }) => (sheetMode === 'two-up-sheet' ? 2 : 1),
-        getPreviewSize: function (design) {
+        getPreviewSize: function (design, strips = this.getStrips(design)) {
             const { width, height } = design.canvas;
 
-            return { width: width + (this.getStrips(design) - 1) * SHEET_GAP, height };
+            return { width: (width / this.getStrips(design)) * strips + (strips - 1) * SHEET_GAP, height };
         },
         drawDesign: (strip, { canvas, slots, renderLayer, templateUrl }) => {
             const { width, height } = canvas;
@@ -1680,9 +1758,10 @@ const photoBooth = (function () {
                 return;
             }
             if (api.stripDesigns.length > 1 && designsPage.length) {
+                const lastDesign = api.stripDesign;
                 this.close();
                 this.closeCamera();
-                api.stripMenu.open();
+                api.stripMenu.open(lastDesign);
             } else {
                 this.leave();
             }

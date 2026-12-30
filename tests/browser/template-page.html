@@ -31,6 +31,9 @@
             }
             const fields = Object.fromEntries(options?.body ?? new URL(url, location).searchParams);
             requests.push(fields);
+            if (['get', 'list'].includes(fields.action) !== !options?.body) {
+                return new Response('{"reason":"action"}', { status: 400 });
+            }
             if (refusal) {
                 const [status, reason] = refusal;
                 refusal = null;
@@ -38,6 +41,13 @@
                 return new Response(JSON.stringify({ error: reason, reason }), { status });
             }
             const answers = {
+                list: () => ({
+                    designs: [
+                        { id: 'made-here', name: 'Made here', enabled: true, templateUrl: null, data: { artwork: {} } },
+                        { id: 'from-canva', name: 'From Canva', enabled: true, templateUrl: null, data: {} },
+                        { id: 'broken', name: 'Broken', enabled: false, templateUrl: null, data: null }
+                    ]
+                }),
                 qr: () => ({ rows: ['10', '01'] }),
                 import: () => ({ picture: { name: 'template-1.png' } }),
                 save: () => {
@@ -157,6 +167,9 @@
                 await until(() => root.classList.contains('is-ready'), 'Not ready');
                 check($$('#template-draft').hidden, 'Nothing to continue yet');
                 check(root.querySelectorAll('[data-start]').length === 10, 'All starts');
+                await until(() => !$$('#template-own').hidden, 'Own designs');
+                const own = [...document.querySelectorAll('.template-own a')];
+                check(own.length === 1 && own[0].getAttribute('href') === '?id=made-here', 'Only designs of this editor');
                 $$('[data-start="single-strip"][data-photos="3"]').click();
                 await until(() => !$$('[data-page="editor"]').hidden, 'The editor opens');
                 check(getLayers().length === 3, 'Three photos');

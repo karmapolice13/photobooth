@@ -324,12 +324,14 @@ class StripDesignService
     }
 
     /**
-     * What the page needs to show the designs, without server paths.
+     * What the page needs to show the designs, without server paths. "folder" is an ID of StripFolderService.
      *
-     * @return list<array{id: string, name: string, group: ?string, shotCount: int, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, slots: list<array<string, mixed>>, templateUrl: ?string}>
+     * @return list<array{id: string, name: string, group: ?string, shotCount: int, sheetMode: string, renderLayer: string, canvas: array{width: int, height: int}, slots: list<array<string, mixed>>, templateUrl: ?string, folder: ?string}>
      */
     public function getMenu(): array
     {
+        $folderIds = StripFolderService::getInstance()->getFolderIds();
+
         return array_map(fn (array $design): array => [
             'id' => $design['id'],
             'name' => $design['name'],
@@ -343,6 +345,7 @@ class StripDesignService
                 (dirname($design['template'], 2) === $this->seasonalDirectory ? self::SEASONAL_DIRECTORY : self::DIRECTORY)
                 . '/' . $design['id'] . '/' . rawurlencode(basename($design['template']))
             ) . '?v=' . substr((string) $design['templateHash'], 0, 12),
+            'folder' => $folderIds[$design['id']] ?? null,
         ], array_values($this->getDesigns()));
     }
 

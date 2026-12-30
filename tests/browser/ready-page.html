@@ -294,6 +294,29 @@
                 await wait(450);
                 all('.strip-card')[0].click();
                 check(ready.isOpen && Number(number()) === 15, 'Every visit has all seconds');
+
+                // Back to the folder of the strip, or to the folders if it has only this one
+                for (const [folder, id, expected] of [
+                    [0, 'b', 'a,b'],
+                    [1, 'c', ',']
+                ]) {
+                    load(['a', 'b', 'c'].map((name) => ({ ...design(name, 3), folder: name === 'c' ? 'f2' : 'f1' })));
+                    photoBooth.stripFolders = ['f1', 'f2'].map((name) => ({ id: name, name }));
+                    start.click();
+                    await wait(450);
+                    all('.strip-card')[folder].click();
+                    if (folder === 0) {
+                        await wait(450);
+                        all('.strip-card')[1].click();
+                    }
+                    check(ready.isOpen && photoBooth.stripDesign === id, 'The strip of a folder: ' + id);
+                    settle();
+                    byId('btnReadyBack').click();
+                    document.querySelector('.strip-menu__back')?.click();
+                    const shown = all('.strip-card').map((card) => card.dataset.design ?? '');
+                    check(shown.join() === expected && photoBooth.stripDesign === '', 'Back to: ' + shown);
+                }
+                photoBooth.stripFolders = [];
                 open();
                 settle();
                 pass(5);

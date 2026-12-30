@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en" data-animations="on">
+    <meta charset="utf-8" />
+    <title>Strip folders check</title>
+    <link rel="stylesheet" href="../../node_modules/normalize.css/normalize.css" />
+    <link rel="stylesheet" href="../../resources/css/framework.css" />
+    <style>
+        :root {
+            --primary-color: #4c371c;
+            --button-font-color: #faf6ec;
+            --secondary-font-color: #4c371c;
+            --box-color: #faf6ec;
+            --background-countdown-color: #efe8d3;
+        }
+        #result {
+            position: fixed;
+            bottom: 0;
+        }
+    </style>
+    <div class="stage" data-stage="start">
+        <button type="button" class="takeCollage">Start</button>
+        <button type="button" class="takePic">Photo</button>
+        <div id="screensaver-overlay"></div>
+    </div>
+    <div class="stage stage--designs rotarygroup" data-stage="designs">
+        <div class="stage-inner strip-menu">
+            <h2 class="strip-menu__title" id="stripMenuTitle" tabindex="-1"></h2>
+            <div class="strip-menu__view"></div>
+            <div class="strip-menu__message"></div>
+            <button type="button" class="capture-cancel rotaryfocus" id="btnStripMenuCancel">X</button>
+        </div>
+    </div>
+    <div class="stage" data-stage="loader">
+        <div class="stage-message"></div>
+        <div class="buttonbar"></div>
+    </div>
+    <div class="stage" data-stage="result"><button type="button" class="newcollage">Retake</button></div>
+    <div id="collageSelectorModal" class="hidden"></div>
+    <div id="filternav" class="sidenav"></div>
+    <canvas id="video--sensor"></canvas>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script>
+        const overlay = '../fixtures/strips/test-3/overlay.png';
+        const design = (id, shotCount, group = null, templateUrl = overlay) => ({
+            id,
+            name: 'Design ' + id,
+            group,
+            shotCount,
+            canvas: { width: 600, height: 1800 },
+            slots: Array.from({ length: shotCount }, (item, index) => ({
+                index: index + 1,
+                x: 40,
+                y: 40 + index * 290,
+                w: 520,
+                h: 250,
+                fit: 'cover'
+            })),
+            templateUrl
+        });
+        // Both halves show the same photos, and optional fields are missing.
+        const sheet = (id, shotCount, renderLayer) => ({
+            ...design(id, shotCount),
+            name: 'A long name of a sheet in two lines ' + id,
+            sheetMode: 'two-up-sheet',
+            renderLayer,
+            canvas: { width: 1200, height: 1800 },
+            slots: [40, 640].flatMap((x) => design(id, shotCount).slots.map((slot) => ({ ...slot, x })))
+        });
+        const config = {
+            strip_designs: [],
+            preview: { mode: 'none' },
+            commands: {},
+            picture: { enabled: false, key: 65, time_to_live: 1, retry_on_error: 0, cntdwn_time: 1 },
+            collage: {
+                enabled: true,
+                key: 66,
+                allow_selection: true,
+                limit: 4,
+                layout: '1x4-02',
+                cntdwn_time: 60,
+                continuous: true,
+                continuous_time: 0,
+                review: true,
+                review_time: 60,
+                idle_timeout: 0
+            },
+            custom: {},
+            video: {},
+            ui: {},
+            login: {},
+            screensaver: { enabled: true, timeout_minutes: 0.01, mode: 'image', image_source: 'x.png' },
+            filters: { defaults: 'plain' },
+            get_request: {},
+            icons: {},
+            print: {},
+            qr: {},
+            gallery: {},
+            sound: {},
+            dev: {},
+            reload: {},
+            remotebuzzer: { usebuttons: true, userotary: true }
+        };
+        const environment = { publicFolders: { api: '/unreachable/api', tmp: '../../resources/img/demo' } };
+        const csrf = { key: 'csrf', token: 'test' };
+        const photoboothPreview = {
+            startVideo() {},
+            stopVideo() {},
+            stopPreview() {},
+            pausePreview() {},
+            initializeMedia() {},
+            hasPicture: () => true
+        };
+        function initPhotoSwipeFromDOM() {}
+    </script>
+    <script src="../../assets/js/tools.js"></script>
+    <script src="../../assets/js/remotebuzzer-client.js"></script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const all = (selector) => [...document.querySelectorAll(selector)];
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const isActive = (stage) =>
+                document.querySelector(`[data-stage="${stage}"]`).classList.contains('stage--active');
+            const texts = () => all('.strip-card__text').map(({ textContent }) => textContent);
+            const start = document.querySelector('.takeCollage');
+            const press = (key, target = document) =>
+                target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+            const release = (keyCode) => {
+                const event = new KeyboardEvent('keyup', { bubbles: true });
+                Object.defineProperty(event, 'keyCode', { value: keyCode });
+                document.dispatchEvent(event);
+            };
+            const left = [];
+            const sent = [];
+            const strips = () => sent.filter((command) => command === 'collage').length;
+
+            // As after loading the page
+            const load = (designs, folders = []) => {
+                photoBooth.shot.stop();
+                photoBooth.countdown.destroy();
+                photoBooth.stripMenu.close();
+                photoBooth.shot.leaving = false;
+                photoBooth.takingPic = false;
+                photoBooth.nextCollageNumber = 0;
+                photoBooth.stripDesigns.splice(0, Infinity, ...designs);
+                photoBooth.stripFolders = folders;
+                photoBooth.selectStripDesign();
+                photoBooth.reset();
+                document.querySelector('[data-stage="start"]').classList.add('stage--active');
+                left.length = 0;
+                sent.length = 0;
+            };
+            const checkCapture = (id, count, message) => {
+                check(isActive('loader') && !isActive('designs') && !photoBooth.stripMenu.isOpen, message);
+                check(photoBooth.stripDesign === id, message + ': design ' + photoBooth.stripDesign);
+                check(all('.filmstrip__slot').length === count, message + ': places');
+                check(strips() === 1, message + ': one strip, not ' + strips());
+            };
+            const folder = (id, name) => ({ id, name });
+            const inFolder = (id, ...designs) => designs.map((item) => ({ ...item, folder: id }));
+            const cards = () => all('.strip-card');
+            const card = (id) => document.querySelector(`[data-design="${id}"], [data-folder="${id}"]`);
+            const title = () => document.getElementById('stripMenuTitle').textContent;
+            const back = () => document.querySelector('.strip-menu__back');
+            const later = () => (photoBooth.stripMenu.shownAt -= 1000);
+            const tap = (element) => {
+                later();
+                element.click();
+            };
+            // Plain with three cards, Summer with one, Sheets with a group only, and two others
+            const folders = [folder('p', 'Plain'), folder('s', 'Summer'), folder('g', 'Sheets')];
+            const designs = [
+                design('x', 3),
+                ...inFolder('p', design('p1', 3), design('g4', 4, 'pg'), design('p2', 4), design('g3', 3, 'pg')),
+                ...inFolder('s', design('s1', 4)),
+                ...inFolder('g', sheet('w4', 4, 'underlay'), sheet('w3', 3, 'underlay')).map((item) => ({
+                    ...item,
+                    name: 'Wide',
+                    group: 'w'
+                })),
+                { ...design('y', 4), folder: 'unknown' }
+            ];
+            const isFolders = () => texts().join('|') === 'Plain 3 strips|Summer 1 strip|Sheets 1 strip|More 2 strips';
+
+            try {
+                // Not the reload because the translations are missing here
+                photoboothTools.navigate = (url, options) => options?.endPrintSession && left.push(options);
+                photoboothTools.getTranslation = (key) =>
+                    ({
+                        strip_design_photos: '%s photos',
+                        strip_design_or: 'or',
+                        strip_design_title: 'Choose',
+                        strip_folder_strip: '1 strip',
+                        strip_folder_strips: '%s strips',
+                        strip_folder_more: 'More'
+                    })[key] ?? key;
+                remoteBuzzerClient.inProgress = (action) => sent.push(action);
+                photoBooth.cheese.destroy = () => {};
+
+                // The folders
+                load(designs, folders);
+                start.click();
+                check(photoBooth.stripMenu.isOpen && isFolders(), texts().join('|'));
+                check(title() === 'strip_folder_title' && !back(), 'The first step: ' + title());
+                check(document.activeElement.id === 'stripMenuTitle', 'No folder has the focus');
+                check(
+                    all('.strip-card__fan')
+                        .map((fan) => fan.children.length)
+                        .join() === '3,1,1,2',
+                    'One preview for each strip, up to three'
+                );
+                check(all('.strip-card__fan .strip-card__strip').length === 7, 'A sheet shows one of its strips');
+                for (const fan of all('.strip-card__fan')) {
+                    const area = fan.closest('.strip-card').getBoundingClientRect();
+                    for (const preview of fan.children) {
+                        const { left, right, top, bottom } = preview.getBoundingClientRect();
+                        check(
+                            left >= area.left && right <= area.right && top >= area.top && bottom <= area.bottom,
+                            'The previews stay on their card'
+                        );
+                        check(getComputedStyle(preview).filter === 'none', 'The previews are light');
+                    }
+                }
+                check(getComputedStyle(cards()[0]).animationName !== 'none', 'The cards have their animation');
+                document.documentElement.dataset.motionCards = 'none';
+                check(getComputedStyle(cards()[0]).animationName === 'none', 'Staff can switch it off');
+                delete document.documentElement.dataset.motionCards;
+
+                // Into a folder and up again. The second tap of a double tap does nothing.
+                card('p').click();
+                check(isFolders(), 'The second tap of a double tap opens no folder');
+                tap(card('p'));
+                const isPlain = () =>
+                    title() === 'Choose Plain' &&
+                    texts().join('|') === 'Design p1 3 photos|Design g3 3 or 4 photos|Design p2 4 photos';
+                check(isPlain(), title() + ': ' + texts().join('|'));
+                cards()[0].click();
+                back().click();
+                check(isPlain() && strips() === 0, 'A double tap on a folder does nothing in it');
+                tap(card('g3'));
+                check(
+                    title() === 'strip_design_count_title' &&
+                        texts().join('|') === 'Design g3 3 photos|Design g4 4 photos',
+                    texts()
+                );
+                tap(back());
+                back().click();
+                check(isPlain(), 'Back goes one step up, also with a double tap');
+                tap(card('g3'));
+                press('Escape');
+                check(isPlain(), 'Escape goes one step up');
+                press('Escape');
+                check(isFolders() && !back() && left.length === 0, 'Escape goes to the folders');
+                press('Escape');
+                check(left.length === 1, 'Escape leaves the first step');
+
+                // Each way to a strip
+                for (const [ids, count] of [
+                    [['p', 'p2'], 4],
+                    [['p', 'g3', 'g4'], 4],
+                    [['s', 's1'], 4],
+                    [['g', 'w3'], 3],
+                    [['', 'y'], 4]
+                ]) {
+                    load(designs, folders);
+                    start.click();
+                    const path = ids[0] === 's' ? ['s'] : ids;
+                    for (const id of path) {
+                        check(strips() === 0, 'Nothing starts before the last choice: ' + ids);
+                        const target = card(id);
+                        later();
+                        target.click();
+                        target.click();
+                    }
+                    checkCapture(ids.at(-1), count, 'The way ' + ids);
+                }
+                load(designs, folders);
+                start.click();
+                tap(card('g'));
+                check(title() === 'strip_design_count_title', 'A folder with one group asks for the photos');
+                tap(back());
+                check(isFolders(), 'Back leaves it, and does not open it again');
+
+                // The step is left out if there is nothing to choose.
+                const old = 'Design a 3 photos|Design b 4 photos';
+                const two = [design('a', 3), design('b', 4)];
+                for (const [list, some, message] of [
+                    [two, [], 'no folders'],
+                    [inFolder('p', ...two), folders, 'all in one folder'],
+                    [inFolder('gone', ...two), folders, 'only empty folders']
+                ]) {
+                    load(list, some);
+                    start.click();
+                    check(texts().join('|') === old && title() === 'Choose' && !back(), message + ': ' + title());
+                }
+                load([design('a', 3), ...inFolder('p', design('b', 4))], folders);
+                start.click();
+                check(texts().join('|') === 'Plain 1 strip|More 1 strip', 'One folder and one more');
+                load(inFolder('p', design('one', 3)), folders);
+                start.click();
+                checkCapture('one', 3, 'One design starts at once');
+
+                // The rotary encoder, the Enter key, and the remote buttons
+                load(designs, folders);
+                photoBooth.thrill('collage');
+                await photoBooth.thrill('collage');
+                release(66);
+                check(isFolders() && strips() === 0, 'Buttons open the menu and choose nothing');
+                later();
+                check(document.querySelector('.focused').dataset.folder === 'p', 'The encoder starts on a folder');
+                rotaryController.click();
+                check(isPlain() && document.querySelector('.focused').dataset.design === 'p1', 'Then on a strip');
+                rotaryController.focusPrev();
+                rotaryController.focusPrev();
+                check(document.activeElement === back(), 'The encoder reaches Back');
+                later();
+                rotaryController.click();
+                check(isFolders(), 'The encoder goes back');
+                rotaryController.focusNext();
+                later();
+                rotaryController.click();
+                checkCapture('s1', 4, 'The encoder chooses');
+
+                // Many folders and long names
+                const many = Array.from({ length: 20 }, (item, index) =>
+                    folder('f' + index, index % 2 ? 'W'.repeat(40) : 'Folder ' + index)
+                );
+                load(
+                    many.flatMap(({ id }) => inFolder(id, design(id + 'a', 3), design(id + 'b', 4))),
+                    many
+                );
+                start.click();
+                await wait(100);
+                const list = document.querySelector('.strip-menu__cards');
+                check(cards().length === 20 && list.scrollWidth > list.clientWidth, 'Many folders scroll');
+                check(document.querySelector('.strip-menu__scroll--next').offsetWidth >= 44, 'The hint shows more');
+                for (const item of cards()) {
+                    const { width, height, bottom } = item.getBoundingClientRect();
+                    check(width >= 44 && height >= 44 && bottom <= innerHeight, 'Folders fit on the screen');
+                    check(item.scrollWidth <= item.clientWidth, 'Long names stay on the card');
+                }
+                tap(card('f17'));
+                await wait(100);
+                const heading = document.getElementById('stripMenuTitle').getBoundingClientRect();
+                const cross = document.getElementById('btnStripMenuCancel').getBoundingClientRect();
+                check(heading.right <= innerWidth && heading.bottom <= innerHeight / 3, 'A long title fits');
+                check(cross.width >= 44 && back().offsetHeight >= 44, 'X and Back are large');
+                check(back().getBoundingClientRect().bottom <= innerHeight, 'Back is on the screen');
+                tap(back());
+                const { left: from, right: to } = card('f17').getBoundingClientRect();
+                check(from >= 0 && to <= innerWidth, 'Back shows the folder again');
+                check(scrollY === 0 && document.querySelector('.stage--designs').scrollTop === 0, 'The page stays');
+
+                // Leaving
+                document.getElementById('btnStripMenuCancel').click();
+                check(left.length === 1 && left[0].endPrintSession, 'X goes back to the start');
+                config.collage.idle_timeout = 1;
+                load(designs, folders);
+                start.click();
+                await wait(600);
+                document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+                tap(card('p'));
+                await wait(1700);
+                check(left.length === 1 && left[0].endPrintSession, 'Nobody chooses in a folder: back to the start');
+                config.collage.idle_timeout = 0;
+
+                // After midnight, folders and designs change together.
+                const realFetch = window.fetch;
+                window.fetch = async () =>
+                    new Response(
+                        JSON.stringify({
+                            designs: [
+                                ...inFolder('n', design('n1', 3)),
+                                ...inFolder('p', design('p1', 3), design('p2', 4))
+                            ],
+                            folders: [folder('n', 'New year'), folder('p', 'Plain')],
+                            seconds: 3600
+                        })
+                    );
+                load(designs, folders);
+                photoBooth.stripMenu.validUntil = Date.now() - 1;
+                start.click();
+                await wait(200);
+                check(texts().join('|') === 'New year 1 strip|Plain 2 strips', 'Today: ' + texts().join('|'));
+                // Guests who choose right now keep what they see.
+                photoBooth.stripMenu.validUntil = Date.now() - 1;
+                tap(card('p'));
+                tap(back());
+                check(texts().length === 2, 'The menu stays while guests choose');
+                window.fetch = realFetch;
+                result.textContent = 'PASS: Guests choose a folder and then a strip';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

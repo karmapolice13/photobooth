@@ -47,6 +47,7 @@ final class ActivityLogService
     public const EVENT_PHOTOS_DELETED = 'event_photos_deleted';
     public const DESIGN_SAVED = 'design_saved';
     public const DESIGN_DELETED = 'design_deleted';
+    public const FOLDERS_SAVED = 'folders_saved';
     public const SCREEN_SAVED = 'screen_saved';
     public const SCREEN_DELETED = 'screen_deleted';
     public const SUMMARY_DELETED = 'summary_deleted';
@@ -81,6 +82,7 @@ final class ActivityLogService
         self::EVENT_PHOTOS_DELETED => 'photos',
         self::DESIGN_SAVED => 'designs',
         self::DESIGN_DELETED => 'designs',
+        self::FOLDERS_SAVED => 'designs',
         self::SCREEN_SAVED => 'designs',
         self::SCREEN_DELETED => 'designs',
         self::SUMMARY_DELETED => 'settings',
@@ -422,7 +424,7 @@ final class ActivityLogService
         if (isset($entry['count']) && !isset($entry['settings'])) {
             $parts[] = $amount(match (self::ACTIONS[$entry['action']]) {
                 'login' => 'tries',
-                'designs' => 'designs',
+                'designs' => $entry['action'] === self::FOLDERS_SAVED ? 'folders' : 'designs',
                 'settings' => $entry['action'] === self::SUMMARY_DELETED ? 'days' : 'photos',
                 default => 'photos',
             });

@@ -653,8 +653,8 @@
       overflow: hidden auto;
     }
 
-    // A telephone on its side, and very low windows
-    @media (max-height: 640px) {
+    // Both lists scroll together. Otherwise the settings would have no space below the pages.
+    @media (max-height: 900px) {
       display: block;
       overflow-y: auto;
 

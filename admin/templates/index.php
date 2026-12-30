@@ -62,7 +62,12 @@ $tool = static fn (string $action, string $icon): string => '<button type="butto
 
     <!-- Start of a new design -->
     <div class="strips-page" data-page="start" hidden>
-        <?= getAdminBar($languageService->translate('template:title'), PathUtility::getPublicPath('admin/strips'), $languageService->translate('strips:title')) ?>
+        <?= getAdminBar(
+            $languageService->translate('template:title'),
+            PathUtility::getPublicPath('admin'),
+            $languageService->translate('strips:back_to_settings'),
+            '<a class="qr-button qr-button--plain" href="' . PathUtility::getPublicPath('admin/strips') . '"><i class="fa fa-table-columns" aria-hidden="true"></i> ' . htmlspecialchars($languageService->translate('strips:title'), ENT_QUOTES) . '</a>'
+        ) ?>
         <main class="template-start">
             <div class="strips-note strips-note--warning" id="template-draft" hidden>
                 <i class="fa fa-triangle-exclamation" aria-hidden="true"></i>
@@ -70,6 +75,11 @@ $tool = static fn (string $action, string $icon): string => '<button type="butto
                 <button type="button" class="strips-button" data-action="continue-draft"><?= $t('draft_continue') ?></button>
                 <button type="button" class="strips-button strips-button--plain" data-action="discard-draft"><?= $t('draft_discard') ?></button>
             </div>
+            <section id="template-own" hidden>
+                <h2><?= $t('own_title') ?></h2>
+                <p><?= $t('own_text') ?></p>
+                <div class="template-own"></div>
+            </section>
             <h2><?= $t('start_title') ?></h2>
             <p><?= $t('start_text') ?></p>
             <?php foreach (['single-strip' => 'strip', 'two-up-sheet' => 'sheet', 'full-sheet' => 'full', 'full-sheet-wide' => 'full_wide'] as $sheetMode => $kind): ?>

@@ -204,7 +204,7 @@ final class StripDesignsEndpointTest extends TestCase
 
         $this->cookie = '';
         $this->configure(false);
-        self::assertSame([200, ['designs' => []]], array_slice($this->send('strips.php?action=list'), 0, 2), 'The admin panel is open without a login, too');
+        self::assertSame([200, ['designs' => [], 'folders' => [], 'foldersToken' => 'none']], array_slice($this->send('strips.php?action=list'), 0, 2), 'The admin panel is open without a login, too');
     }
 
     public function testOnlyRealPicturesAreImported(): void
@@ -345,6 +345,45 @@ final class StripDesignsEndpointTest extends TestCase
         self::assertSame(['from' => '02-29', 'to' => '03-01'], $dated['season']);
         self::assertRefused(409, 'stale', $this->post('season', ['id' => $copy['id'], 'season' => '', 'token' => $copy['token']]));
         self::assertNull($this->post('season', ['id' => $copy['id'], 'season' => '', 'token' => $dated['token']])[1]['design']['season']);
+    }
+
+    public function testFoldersForGuests(): void
+    {
+        $repository = dirname(__DIR__, 3);
+        foreach (['christmas-a', 'christmas-a-3', 'summer-a'] as $id) {
+            (new Filesystem())->mirror($repository . '/resources/strips/' . $id, $this->root . '/resources/strips/' . $id);
+        }
+        self::assertRefused(401, 'login', $this->post('folders', ['folders' => [], 'token' => 'none']));
+        self::assertSame([], $this->send('stripMenu.php')[1]['folders']);
+        $this->send('test-login');
+        self::assertRefused(403, 'csrf', $this->send('strips.php', ['action' => 'folders', 'folders' => [], 'token' => 'none']));
+        self::assertRefused(400, 'request', $this->post('folders', ['folders' => 'x', 'token' => 'none']));
+        $this->post('seasonal', ['ids' => ['christmas-a', 'christmas-a-3'], 'season' => '']);
+        $this->post('seasonal', ['ids' => ['christmas-a', 'christmas-a-3'], 'enabled' => '1']);
+
+        $list = $this->send('strips.php?action=list')[1];
+        self::assertSame([], $list['folders']);
+        $folders = [
+            ['name' => 'Pasko </script>', 'designs' => ['christmas-a', 'christmas-a-3']],
+            ['name' => 'Summer', 'designs' => ['summer-a']],
+        ];
+        [$status, $saved] = $this->post('folders', ['folders' => $folders, 'token' => $list['foldersToken']]);
+        self::assertSame(200, $status);
+        self::assertSame(['folders', 'foldersToken'], array_keys($saved));
+        self::assertRefused(409, 'stale', $this->post('folders', ['folders' => [], 'token' => $list['foldersToken']]));
+        self::assertRefused(422, 'invalid', $this->post('folders', ['folders' => [['name' => '', 'designs' => []]], 'token' => $saved['foldersToken']]));
+        self::assertSame($saved, array_intersect_key($this->send('strips.php?action=list')[1], $saved));
+        self::assertSame($saved, $this->post('folders', ['folders' => $saved['folders'], 'token' => $saved['foldersToken']])[1]);
+
+        $forGuests = [['id' => $saved['folders'][0]['id'], 'name' => 'Pasko </script>']];
+        $menu = $this->send('stripMenu.php')[1];
+        self::assertSame($forGuests, $menu['folders'], 'Summer is off');
+        self::assertSame([$forGuests[0]['id'], $forGuests[0]['id']], array_column($menu['designs'], 'folder'));
+        self::assertStringContainsString('"strip_folders":' . json_encode($forGuests), $this->send('settings.php')[2]);
+
+        $log = implode('', array_map(file_get_contents(...), glob($this->root . '/data/activity/*.php') ?: []));
+        self::assertSame(1, substr_count($log, '"action":"folders_saved","by":"admin","count":2'), 'Saving the same again is no change. ' . $log);
+        self::assertStringNotContainsString('Pasko', $log);
     }
 
     public function testTemplateEditor(): void
