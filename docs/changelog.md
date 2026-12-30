@@ -2,7 +2,7 @@
 
 **Update Booth** installs the newest version. How it works is in the [user manual](instructions.md#update-the-booth).
 
-## 1.9.1 (not released yet)
+## 1.9.1 (31.12.2026)
 
 **Changes**
 
