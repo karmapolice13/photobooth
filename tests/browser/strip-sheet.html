@@ -7,6 +7,7 @@
     <pre id="result">Running…</pre>
     <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
     <script src="../../assets/js/admin/stripsMath.js"></script>
+    <script src="../../assets/js/admin/photoBoxes.js"></script>
     <script>
         // The server finds three frames on each strip. The right strip is 590 px from the left one, not 600.
         const environment = { publicFolders: { api: '/mock' } };
@@ -242,6 +243,23 @@
                 check(JSON.stringify(data.slots.map(({ x }) => x)) === '[63,63,63,653,653,653]', 'Places');
                 check(data.slots[0].linkedSlotId === 'right-1' && data.slots[3].linkedSlotId === 'left-1', 'Links');
                 check(find('#strips-found').hidden, 'Done');
+
+                const photos = find('[data-action="photos"]');
+                const isShown = () => photos.getAttribute('aria-pressed') === 'true';
+                const getLook = () => JSON.parse(localStorage.getItem(photoBoxes.KEY));
+                const getColor = () => find('.strips-picture__photo').style.background;
+                check(!isShown() && find('.strips-stage.has-numbers') && getColor() === 'rgb(255, 255, 255)', 'White');
+                check(find('.strips-box__number').textContent === '1', 'With a number');
+                tap('#strips-look-colors button');
+                check(getLook().color === photoBoxes.COLORS[0] && getColor() === 'rgb(76, 55, 28)', 'Another color');
+                tap('[data-mode="photo"]');
+                check(isShown() && getColor() === '' && !find('.has-numbers'), 'Photos while they are moved');
+                photos.click();
+                check(!isShown() && find('#strips-stage').dataset.mode === 'box', 'Off again');
+                photos.click();
+                check(isShown() && getLook().photos && find('#strips-photo-hint').hidden, 'Sample photos');
+                photos.click();
+                localStorage.removeItem(photoBoxes.KEY);
 
                 // Both strips change, but each keeps its place from the left
                 all('.strips-box')[0].focus();

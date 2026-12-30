@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Camera unplugged during a strip check</title>
+    <div class="stage" data-stage="start"></div>
+    <div class="stage" data-stage="loader">
+        <div class="stage-message"></div>
+        <div class="buttonbar"></div>
+    </div>
+    <div class="stage" data-stage="result"></div>
+    <div id="filternav" class="sidenav"></div>
+    <video id="preview--video" autoplay muted playsinline style="width: 160px; height: 120px"></video>
+    <div id="preview--ipcam"></div>
+    <canvas id="video--sensor" style="display: none"></canvas>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script src="camera-setup.js"></script>
+    <script src="../../assets/js/preview.js"></script>
+    <script src="../../assets/js/core.js"></script>
+    <script src="camera-helpers.js"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+
+            try {
+                localStorage.removeItem('photobooth.camera');
+                main.style.display = 'none';
+
+                // Two cameras, and staff chose the Canon.
+                const plugged = new Set(['canon', 'webcam']);
+                const cameraOf = (stream) => stream.getVideoTracks()[0].getSettings().deviceId;
+                devices.enumerateDevices = async () =>
+                    [...plugged].map((deviceId) => ({ kind: 'videoinput', deviceId, label: deviceId }));
+                devices.getUserMedia = async ({ video }) => {
+                    requests.push(video);
+                    await wait(openingTime);
+                    const deviceId = video.deviceId?.exact ?? [...plugged].at(-1);
+                    if (!plugged.has(deviceId)) {
+                        throw new DOMException('test', plugged.size ? 'OverconstrainedError' : 'NotFoundError');
+                    }
+                    const stream = createStream();
+                    const [track] = stream.getVideoTracks();
+                    track.getSettings = () => ({ deviceId });
+                    Object.defineProperty(track, 'label', { value: deviceId });
+                    return stream;
+                };
+                const plug = (deviceId) => {
+                    plugged.add(deviceId);
+                    devices.dispatchEvent(new Event('devicechange'));
+                };
+                const unplug = (deviceId) => {
+                    plugged.delete(deviceId);
+                    const stream = photoboothPreview.stream;
+                    if (stream && cameraOf(stream) === deviceId) {
+                        const [track] = stream.getVideoTracks();
+                        track.stop();
+                        track.dispatchEvent(new Event('ended'));
+                    }
+                    devices.dispatchEvent(new Event('devicechange'));
+                };
+                photoboothPreview.selectCamera('canon', 'canon');
+
+                await shoot('collage');
+                check(cameraOf(photoboothPreview.stream) === 'canon', 'The chosen camera takes the photo');
+
+                // Between two photos, on the review page, or while guests choose a look: the camera is open and hidden.
+                unplug('canon');
+                await until(() => photoboothPreview.state.status === 'live', 'The other camera should take over');
+                check(cameraOf(photoboothPreview.stream) === 'webcam' && !isShown(), 'It stays hidden');
+                await shoot('collage');
+                check(cameraOf(photoboothPreview.stream) === 'webcam', 'The other camera takes the photo');
+                const before = opened.length;
+                plug('usb-stick');
+                await shoot('collage');
+                check(opened.length === before, 'Another new device does not restart the camera');
+
+                plug('canon');
+                await wait(100);
+                check(
+                    cameraOf(photoboothPreview.stream) === 'webcam',
+                    'The picture does not change before the next shot'
+                );
+                await shoot('collage');
+                check(cameraOf(photoboothPreview.stream) === 'canon', 'The next shot uses the chosen camera again');
+                check(live() === 1 && opened.length === before + 1, 'Only the chosen camera is open');
+                await shoot('collage');
+                check(opened.length === before + 1, 'It then stays open');
+
+                // Without another camera, the hidden camera also comes back by itself.
+                plugged.clear();
+                unplug('canon');
+                check(live() === 0 && photoboothPreview.state.error === 'missing', 'No camera is left');
+                check(limits.size === 1, 'The time limit still runs');
+                await wait(700);
+                plug('canon');
+                await until(() => photoboothPreview.state.status === 'live', 'The camera should come back');
+                check(live() === 1 && !isShown(), 'It comes back hidden');
+                await shoot('collage');
+                check(!waits.length && numbers.join() === '2,1', 'The next countdown is a normal one');
+
+                // Guests go home while it is unplugged. The retries end with the time limit.
+                plugged.clear();
+                unplug('canon');
+                runLimit();
+                const asked = requests.length;
+                plug('canon');
+                await wait(1300);
+                check(requests.length === asked && live() === 0, 'A closed camera is not opened again');
+
+                result.textContent =
+                    'PASS: Another camera helps out, and the chosen one is used again after it is back';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+            } finally {
+                localStorage.removeItem('photobooth.camera');
+            }
+        });
+    </script>
+</html>

@@ -2,6 +2,7 @@
 
 require_once '../lib/boot.php';
 
+use Photobooth\Service\ActivityLogService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\PhotoCleanupService;
 
@@ -18,6 +19,7 @@ set_time_limit(0);
 
 // First, while "waiting" is still true: the start page waits for the next guest.
 $cleanup = (new PhotoCleanupService())->run(($_POST['waiting'] ?? '') === '1');
+ActivityLogService::removeOld();
 
 $outbox = OutboxService::getInstance();
 $outbox->process();

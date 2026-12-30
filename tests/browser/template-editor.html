@@ -4,6 +4,7 @@
     <title>Template Editor check</title>
     <pre id="result">Running…</pre>
     <script src="../../assets/js/admin/stripsMath.js"></script>
+    <script src="../../assets/js/admin/photoBoxes.js"></script>
     <script src="../../assets/js/admin/templateItems.js"></script>
     <script src="../../assets/js/admin/templateDraw.js"></script>
     <script>
@@ -183,6 +184,34 @@
             const text = templateDraw.fitText(create('text', { text: 'Wide\nwords', x: 100, y: 100, align: 'left' }));
             const wider = templateDraw.fitText({ ...text, text: 'Much wider\nwords' });
             same([wider.w > text.w, wider.h, Math.round(wider.x)], [true, text.h, Math.round(text.x)], 'A text grows');
+
+            // The view of the editor: white boxes with a number, or sample photos
+            const viewed = document.createElement('canvas');
+            const white = { background: '#ffffff', items: [items[0]] };
+            const look = (samples, boxColor = '#ffffff') => {
+                templateDraw.drawAll(viewed, white, STRIP, { ...assets, dates: {}, samples, boxColor }, 1);
+                const view = viewed.getContext('2d');
+
+                return (x, y, w = 1, h = 1) => [...view.getImageData(x, y, w, h).data];
+            };
+            const boxes = look([]);
+            same(boxes(80, 80), [255, 255, 255, 255], 'A white box');
+            same(
+                boxes(250, 180, 100, 120).some((value) => value < 160),
+                true,
+                'The number is in the middle'
+            );
+            same([boxes(61, 200)[0] < 230, boxes(57, 200)[0]], [true, 255], 'A line inside the box shows where it is');
+            const dark = look([], '#102030');
+            same(dark(80, 80), [16, 32, 48, 255], 'A box with another color');
+            same(dark(250, 180, 100, 120).some((value, at) => at % 4 === 0 && value > 180), true, 'A light number');
+            const sample = document.createElement('canvas');
+            [sample.width, sample.height] = [30, 20];
+            const paint = sample.getContext('2d');
+            paint.fillStyle = '#0000ff';
+            paint.fillRect(0, 0, 30, 20);
+            Object.assign(sample, { naturalWidth: 30, naturalHeight: 20 });
+            same(look([sample])(300, 240), [0, 0, 255, 255], 'With a sample photo');
 
             result.textContent = 'PASS';
         } catch (error) {

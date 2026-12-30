@@ -62,6 +62,7 @@ $isHero = $config['logo']['enabled'] && $config['logo']['position'] === 'center'
         </div>
     </div>
     <?php include PathUtility::getAbsolutePath('template/components/start.stafflock.php'); ?>
+    <?php include PathUtility::getAbsolutePath('template/components/start.privacy.php'); ?>
     <?php
     $screensaverMode = $config['screensaver']['mode'] ?? 'image';
 $screensaverImageSource = $config['screensaver']['image_source'] ?? '';

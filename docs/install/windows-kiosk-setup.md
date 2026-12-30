@@ -398,6 +398,75 @@ To bring a backup back, here or on another PC, double-click **Restore Booth**. S
 
 If you installed the booth without the setup script, or before **Update Booth** existed, follow [Once only: get the updater](https://github.com/karmapolice13/photobooth/blob/dev/resources/windows/README.md#once-only-get-the-updater-on-a-booth-that-was-set-up-before).
 
+## 8. Lock Windows for guests
+
+Do this last, when the booth, the camera, and the printer work. It keeps guests in the booth, and Windows quiet. All steps are for Windows 10 and 11, Home and Pro, unless a step says **Pro**.
+
+**Not tested on the Mini PC yet.** The names of the menus can differ a little between versions of Windows. Points marked **check** need a try on your booth.
+
+### 8.1 A booth account without administrator rights
+
+The account that you used for the setup knows the camera, the printer, and the shortcuts, so it stays the account of the booth. You make a second account for yourself, then take the administrator rights away from the first one.
+
+1. In **Settings → Accounts → Other users** (Windows 10: **Family & other users**), click **Add account** or **Add someone else to this PC**.
+2. Choose **I don't have this person's sign-in information**, then **Add a user without a Microsoft account**. Enter a name, for example `Owner`, a strong password, and the answers to the three questions. Write them down and keep them at home. Without them, nobody can change this PC any more.
+3. Click the new account, then **Change account type**, choose **Administrator**, and click **OK**.
+4. Sign out, sign in as `Owner`, and open **Terminal (Admin)**. **Continue only if this works.**
+5. Still as `Owner`, go back to the list of accounts. Click the account of the booth, then **Change account type**, choose **Standard User**, and click **OK**.
+6. Restart Windows and sign in with the booth account. Open **Photo Booth**, take a strip, and print it.
+
+From now on, Windows asks for the password of `Owner` when you start **Update Booth**, **Restore Booth**, or the setup. Start them in the booth account, not as `Owner`, so that the shortcuts stay in the right place. **Photo Booth**, **Booth Setup**, and **Backup Booth** do not ask. **Switch Printer Paper** asks only the first time. The gray blocks for **Terminal (Admin)** in parts 1 and 2 would now use the folders of `Owner`, so use the setup script instead.
+
+The normal account protects Windows, but not the files of the booth. Anybody who reaches the desktop can still open and delete photos.
+
+**To undo it:** sign in as `Owner` and make the account of the booth **Administrator** again.
+
+Sign out of `Owner` before guests come. If the booth account has a password, only staff should know it.
+
+### 8.2 No keyboard and no mouse
+
+This is the most important step. With a keyboard, guests can leave the full screen, also in a normal account.
+
+- Unplug the keyboard and the mouse and lock them away. Do not leave a wireless keyboard near the booth.
+- Put the Mini PC where guests cannot reach its USB ports and its power button.
+- In **Settings → Accessibility → Keyboard** (Windows 10: **Ease of Access → Keyboard**), open **Sticky keys**, **Filter keys**, and **Toggle keys**. Turn off all three and their **keyboard shortcut**. Otherwise a question appears over the booth after five taps on Shift.
+
+### 8.3 No messages, no sleep, no surprise restart
+
+Do this in the booth account. The steps for power and active hours are in [2.2 Keep Windows awake](#22-keep-windows-awake).
+
+- **System → Notifications:** turn off **Notifications**. Under **Additional settings** (Windows 10: on the same page), untick everything about welcome pages, tips, and suggestions.
+- **Personalization → Lock screen → Screen saver:** choose **None**.
+- **Windows Update:** turn off **Get the latest updates as soon as they're available**, and under **Advanced options** also **Get me up to date**, if you see them.
+- Do not turn off updates, because they protect the PC. On your closed day, look for updates, restart Windows, and take a test strip. Before a large event, use **Pause updates** for one week.
+
+### 8.4 Swipes on a touchscreen
+
+A swipe from the edge of the screen can open a part of Windows over the booth.
+
+1. Windows 11, in the booth account: open **Settings → Bluetooth & devices → Touch**. Turn off **Three- and four-finger touch gestures**. If you see **Touch screen edge gestures**, turn off the left and the right edge, too. Older versions do not have it.
+2. **Pro**, Windows 10 and 11: sign in as `Owner`, press **Win+R**, and enter `gpedit.msc`. Open **Computer Configuration → Administrative Templates → Windows Components → Edge UI**, open **Allow edge swipe**, choose **Disabled**, and restart Windows. Windows Home does not have this program.
+3. **Check:** open **Photo Booth** and swipe from all four edges, with one finger and with three. Some Windows versions still show the taskbar or a menu. A tap on the booth closes it. A frame over the edge of the screen helps, too.
+
+Do not use values for the registry from the internet for this. A wrong one can lock you out.
+
+### 8.5 How staff leave the booth
+
+1. Most tasks need no keyboard: use the [staff panel](#staff-panel).
+2. For anything else, plug in the keyboard and press **Alt+F4**. The desktop appears.
+3. When you are done, open **Photo Booth**, take the keyboard away, and check that the start page is in full screen.
+
+If the screen does not react, press **Ctrl+Alt+Del** and choose the power button in the corner, then **Restart**. The booth opens by itself after the sign-in.
+
+The kiosk mode of Windows (**Assigned Access**) is not needed. Windows Home does not have it, and it opens one program without waiting for the web server, so the booth does not use it.
+
+### 8.6 Check it
+
+- [ ] Restart Windows. The booth opens in the normal account.
+- [ ] Without a keyboard, nobody in your team can reach the desktop.
+- [ ] Print a strip, and make a backup with **Backup Booth**.
+- [ ] Start **Update Booth**. Windows asks for the password of `Owner`.
+
 ## Troubleshooting
 
 | Problem | Try this |

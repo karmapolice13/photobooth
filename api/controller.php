@@ -4,6 +4,7 @@
 
 require_once '../lib/boot.php';
 
+use Photobooth\Service\ActivityLogService;
 use Photobooth\Utility\AdminKeypad;
 use Photobooth\Utility\PathUtility;
 
@@ -35,9 +36,13 @@ if (isset($_POST['controller']) and $_POST['controller'] == 'keypadLogin') {
     if (!$blocked) {
         $state = AdminKeypad::login($_POST['pin'] ?? '', $config['login']);
         if ($state === true) {
+            // The rental PIN only opens the menu.
+            $isAdmin = ($_SESSION['auth'] ?? false) === true;
+            ActivityLogService::add($isAdmin ? ActivityLogService::ADMIN_LOGIN : ActivityLogService::RENTAL_LOGIN, [], $isAdmin ? null : ActivityLogService::STAFF);
             $ipAttempts = ['count' => 0, 'window' => $now];
         } else {
             $ipAttempts['count']++;
+            ActivityLogService::add(ActivityLogService::WRONG_LOGIN, ['count' => 1]);
             usleep(300000); // 0.3s delay
             if ($ipAttempts['count'] >= $maxAttempts) {
                 $blocked = true;

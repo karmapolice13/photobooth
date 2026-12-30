@@ -1,5 +1,5 @@
 /* eslint n/no-unsupported-features/node-builtins: "off" */
-/* globals photoboothTools csrf openToast stripsMath templateItems templateDraw */
+/* globals photoboothTools csrf openToast stripsMath photoBoxes templateItems templateDraw */
 /*
  * The Template Editor (admin/templates). templateItems.js has the items, and templateDraw.js draws them.
  *
@@ -16,7 +16,7 @@ $(function () {
     const API = environment.publicFolders.api + '/strips.php';
     const DRAFT = 'photobooth-template-draft';
     const SAFE_ZONE = 24;
-    const COLORS = ['#4c371c', '#3c4806', '#df7b3a', '#d9b36a', '#efe8d3', '#ffffff', '#000000', '#b3202a'];
+    const { COLORS } = photoBoxes;
     const ICONS = {
         photo: 'fa-camera',
         picture: 'fa-image',
@@ -225,7 +225,7 @@ $(function () {
             image.src = url;
         });
     const samples = [];
-    const assets = { pictures, codes, samples, dates: settings.dates };
+    const assets = { pictures, codes, dates: settings.dates };
     let { ownFonts } = settings;
     const updateFonts = () =>
         templateDraw.setFonts({
@@ -287,6 +287,7 @@ $(function () {
             // Without storage, only the open page has the work.
         }
     };
+    const boxes = photoBoxes.load();
     const readDraft = () => {
         try {
             const draft = JSON.parse(localStorage.getItem(DRAFT));
@@ -350,7 +351,7 @@ $(function () {
                     canvas,
                     editor.state,
                     editor.sheetMode,
-                    assets,
+                    { ...assets, samples: boxes.photos ? samples : [], boxColor: boxes.color },
                     Math.min(1, scale * window.devicePixelRatio)
                 );
             }
@@ -779,6 +780,7 @@ $(function () {
             ),
             createGroup(
                 text('photo_inside'),
+                ...(boxes.photos ? [] : [create('p', 'strips-hint', text('photo_inside_text'))]),
                 createSlider(text('photo_zoom'), 'zoom', 1, 4, 0.05),
                 createSlider(text('photo_x'), 'panX', -100, 100),
                 createSlider(text('photo_y'), 'panY', -100, 100),
@@ -968,6 +970,9 @@ $(function () {
             editor.enabled = enabled.checked;
             refresh();
         });
+        const photos = create('input');
+        photos.type = 'checkbox';
+        photos.addEventListener('change', () => setBoxes({ photos: photos.checked }));
         const content = [
             create('h2', '', text('design')),
             create('p', '', text('design_text')),
@@ -980,6 +985,16 @@ $(function () {
                     'background'
                 ),
                 create('p', 'strips-hint', text('background_text'))
+            ),
+            createGroup(
+                text('boxes'),
+                createColor(
+                    text('color'),
+                    () => boxes.color,
+                    (color) => setBoxes({ color, photos: false })
+                ),
+                addField(text('photos'), photos, () => boxes.photos, 'template-field--check'),
+                create('p', 'strips-hint', text('boxes_text'))
             )
         ];
         if (editor.sheetMode === items.SHEET) {
@@ -1035,6 +1050,18 @@ $(function () {
             }
         });
     };
+
+    const showBoxes = () => {
+        find('[data-action="photos"]').setAttribute('aria-pressed', String(boxes.photos));
+        draw();
+    };
+    const setBoxes = (changes) => {
+        Object.assign(boxes, changes);
+        photoBoxes.save(boxes);
+        showBoxes();
+        drawPanel();
+    };
+    showBoxes();
 
     // ---------------------------------------------------------------- new items
 
@@ -1496,6 +1523,7 @@ $(function () {
             currentTarget.setAttribute('aria-pressed', String(areGuidesOn));
             drawGuides();
         },
+        photos: () => setBoxes({ photos: !boxes.photos }),
         save,
         preview,
         close

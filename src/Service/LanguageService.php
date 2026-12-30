@@ -14,6 +14,14 @@ class LanguageService
     /** Texts for guests that speak of a strip. "whole_print:" in front gives the text for prints without a cut. */
     public const STRIP_TEXTS = ['looks_done', 'newCollage', 'print_help_strip', 'strip_design_title', 'strip_resume_title', 'takeCollage'];
 
+    /** Groups of texts that no script of a guest page reads. LanguageServiceTest finds a text that is missing there. */
+    private const ADMIN_GROUPS = [
+        'activity', 'authentication', 'cleanup', 'collage', 'commands', 'custom', 'debugpanel', 'events', 'file_upload', 'fonts', 'frontpage', 'ftp',
+        'gallery', 'general', 'get_request', 'jpeg_quality', 'manual', 'outbox', 'pictures', 'power', 'preview', 'print_alignment', 'qr',
+        'remotebuzzer', 'reset', 'screens', 'settings_check', 'settings_group', 'slideshow', 'sound', 'strips', 'summary', 'synctodrive',
+        'template', 'userinterface', 'version', 'video',
+    ];
+
     private bool $isForWholePrints = false;
     private string $locale;
     private Translator $translator;
@@ -87,6 +95,23 @@ class LanguageService
         }
 
         return $texts;
+    }
+
+    /**
+     * The texts for the scripts of the pages that guests see. They load at every start page, so the texts of the admin panel are left out.
+     *
+     * @return array<string,string>
+     */
+    public function forGuests(): array
+    {
+        // Of the QR download, the staff panel only shows why an upload waits.
+        return array_filter(
+            $this->all(),
+            static fn (string $id): bool => str_starts_with($id, 'qr_download:')
+                ? str_starts_with($id, 'qr_download:reason_')
+                : !in_array(strstr($id, ':', true), self::ADMIN_GROUPS, true),
+            ARRAY_FILTER_USE_KEY
+        );
     }
 
     public static function getInstance(): self

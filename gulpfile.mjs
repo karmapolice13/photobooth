@@ -17,6 +17,16 @@ import crypto from 'crypto';
 
 const writeFile = promisify(fs.writeFile);
 
+// READABLE=1 keeps line breaks and comments, for debugging in the browser. Names never change.
+const isReadable = Boolean(process.env.READABLE);
+const isLicense = (comment) => /^!|@license|@preserve|copyright/i.test(comment);
+const babelOptions = {
+  presets: ['@babel/env'],
+  // Node.js runs these two, so nobody downloads them.
+  ignore: ['assets/js/sync-to-drive.js', 'assets/js/remotebuzzer-server.js'],
+  ...(isReadable ? {} : { minified: true, shouldPrintComment: isLicense })
+};
+
 gulp.task('sass', async function () {
   try {
     const scssDir = './assets/sass';
@@ -45,6 +55,7 @@ gulp.task('sass', async function () {
 
       const result = await compileAsync(inputPath, {
         loadPaths: [scssDir],
+        style: isReadable ? 'expanded' : 'compressed',
       });
 
       await writeFile(outputPath, result.css);
@@ -82,10 +93,7 @@ gulp.task('tailwind-admin', async function () {
 gulp.task('js', function () {
   return gulp
     .src('./assets/js/**/*.js')
-    .pipe(babel({
-      presets: ['@babel/env'],
-      ignore: ['assets/js/sync-to-drive.js', 'assets/js/remotebuzzer-server.js']
-    }))
+    .pipe(babel(babelOptions))
     .pipe(gulp.dest('./resources/js'));
 });
 
@@ -105,10 +113,7 @@ gulp.task('js-admin', function () {
       './assets/js/admin/toast.js',
     ])
     .pipe(concat('main.admin.js'))
-    .pipe(babel({
-      presets: ['@babel/env'],
-      ignore: ['assets/js/sync-to-drive.js', 'assets/js/remotebuzzer-server.js']
-    }))
+    .pipe(babel(babelOptions))
     .pipe(gulp.dest('./resources/js'));
 });
 

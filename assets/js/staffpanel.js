@@ -172,8 +172,38 @@ const staffPanel = (function () {
         elements.eventProblem.textContent = notes.join(' ');
     };
 
+    // The server knows the limits. Without a value, there is no warning.
+    const showDisk = (disk) => {
+        const isLow = ['low', 'very_low'].includes(disk?.state);
+        elements.disk.hidden = !isLow;
+        if (isLow) {
+            const megabytes = Math.floor(disk.free / 1024 ** 2);
+            const free =
+                megabytes < 1024 ? megabytes + ' MB' : (Math.floor((megabytes * 10) / 1024) / 10).toFixed(1) + ' GB';
+            elements.disk.dataset.state = disk.state;
+            elements.diskTitle.textContent = translate('disk_' + disk.state);
+            elements.diskNote.textContent = translate('disk_free').replace('%s', free) + ' ' + translate('disk_help');
+        }
+    };
+
+    const buildDisk = () => {
+        elements.disk = create('section', 'staff-panel__disk');
+        elements.disk.setAttribute('role', 'alert');
+        elements.disk.hidden = true;
+        const icon = create('i', 'fa fa-triangle-exclamation');
+        icon.setAttribute('aria-hidden', 'true');
+        elements.diskTitle = create('span');
+        elements.diskNote = create('p');
+        const title = create('h3');
+        title.append(icon, ' ', elements.diskTitle);
+        elements.disk.append(title, elements.diskNote);
+
+        return elements.disk;
+    };
+
     const update = (data) => {
         if (panel) {
+            showDisk(data.disk);
             showEvent(data);
             showOutbox(data.outbox);
             showPhotos(data.photos);
@@ -517,7 +547,7 @@ const staffPanel = (function () {
 
         const photos = create('section', 'staff-panel__prints');
         elements.photos = create('div', 'staff-panel__photos');
-        photos.append(buildPaper(), create('h3', '', translate('staff_photos')), elements.photos);
+        photos.append(buildDisk(), buildPaper(), create('h3', '', translate('staff_photos')), elements.photos);
 
         elements.outbox = create('section', 'staff-panel__outbox');
         const outboxText = create('div');

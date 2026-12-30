@@ -67,6 +67,7 @@ Press **Alt+F4** to leave the full screen, then open **Booth Setup**. To go back
 | Let guests download their strip with mobile data | **QR Download** | [QR download](faq/windows-booth.md#qr-download-with-mobile-data) |
 | See how many strips and sheets you made | **Daily Summary** | [Daily summary](faq/windows-booth.md#daily-summary) |
 | Delete old photos by itself | **Photo Cleanup** | [Photo cleanup](faq/windows-booth.md#photo-cleanup) |
+| See who changed what, and when photos were deleted | **Activity Log** | [Activity log](faq/windows-booth.md#activity-log) |
 | Change a password or the staff PIN | **Login** | [Protect the booth](install/windows-kiosk-setup.md#5-protect-the-booth-and-connect-phones) |
 
 You do not have to know where a setting is: type a word into **Search settings** at the top of the menu. In the long list of settings, nothing changes until you tap **Save**.
@@ -150,7 +151,7 @@ Without these steps, the new PC starts with the normal settings and no photos.
 4. In **Booth Setup**, choose the camera, enter the keys under **QR Download** again, and turn on **Photo Cleanup** again if you use it.
 5. Set up the printer in Windows and take a test strip.
 
-**Restore Booth** was not tested on Windows yet. Keep the old PC until the new one works.
+**Restore Booth** works on a Windows laptop. A move to another PC was not tried yet. Keep the old PC until the new one works.
 
 More: [Step-by-step setup](install/windows-kiosk-setup.md)
 

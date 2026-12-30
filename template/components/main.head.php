@@ -48,8 +48,10 @@ include PathUtility::getAbsolutePath('template/components/main.defaults.php');
 
     <link rel="stylesheet" href="<?=$assetService->getUrl('node_modules/normalize.css/normalize.css')?>" />
     <link rel="stylesheet" href="<?=$assetService->getUrl('node_modules/@fortawesome/fontawesome-free/css/all.min.css')?>" />
-    <link rel="stylesheet" href="<?=$assetService->getUrl('node_modules/material-icons/iconfont/material-icons.css')?>">
-    <link rel="stylesheet" href="<?=$assetService->getUrl('node_modules/material-icons/css/material-icons.css')?>">
+    <?php if (ThemeUtility::usesMaterialIcons($config)): ?>
+        <link rel="stylesheet" href="<?=$assetService->getUrl('node_modules/material-icons/iconfont/material-icons.css')?>">
+        <link rel="stylesheet" href="<?=$assetService->getUrl('node_modules/material-icons/css/material-icons.css')?>">
+    <?php endif; ?>
     <?= $photoswipe ? '<link rel="stylesheet" href="' . $assetService->getUrl('node_modules/photoswipe/dist/photoswipe.css') . '" />' : ''?>
     <link rel="stylesheet" href="<?=$assetService->getUrl('resources/css/fonts.css')?>" />
     <link rel="stylesheet" href="<?=$assetService->getUrl('resources/css/framework.css')?>" />

@@ -6,6 +6,7 @@ require_once '../lib/boot.php';
 
 use Photobooth\Enum\FolderEnum;
 use Photobooth\FileDelete;
+use Photobooth\Service\ActivityLogService;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\DownloadService;
 use Photobooth\Service\ImageMetadataCacheService;
@@ -91,8 +92,10 @@ $logData = [
 ImageMetadataCacheService::getInstance()->remove(FolderEnum::IMAGES->absolute() . DIRECTORY_SEPARATOR . $file);
 ImageMetadataCacheService::getInstance()->remove(FolderEnum::THUMBS->absolute() . DIRECTORY_SEPARATOR . $file);
 
+$isThere = is_file($imagesDir . DIRECTORY_SEPARATOR . $file);
 foreach ($filesToDelete as $fileName) {
-    $delete = new FileDelete($fileName, $paths, (bool) $config['picture']['keep_original']);
+    // Guests and staff expect that the photo is gone. So no copy is kept, also with "keep_original".
+    $delete = new FileDelete($fileName, $paths);
     $delete->deleteFiles();
     $singleLogData = $delete->getLogData();
     $logData['files'][$fileName] = $singleLogData;
@@ -114,8 +117,23 @@ foreach ($filesToDelete as $fileName) {
     }
 }
 
+// Its printed sheets, its QR code, and what was kept of it, for example after a retake
+foreach ([FolderEnum::PRINT->absolute(), FolderEnum::QR->absolute(), FolderEnum::TEMP->absolute() . DIRECTORY_SEPARATOR . 'deleted'] as $path) {
+    $copies = [...(glob($path . DIRECTORY_SEPARATOR . $fileBaseName . '.*') ?: []), ...(glob($path . DIRECTORY_SEPARATOR . $fileBaseName . '-*.*') ?: [])];
+    foreach ($copies as $copy) {
+        if (is_file($copy) && !@unlink($copy) && is_file($copy)) {
+            $logData['success'] = false;
+            $logData['failed'][] = basename($copy);
+        }
+    }
+}
+
 if (!$logData['success'] || $config['dev']['loglevel'] > 1) {
     $logger->debug('data', $logData);
+}
+
+if ($isThere && in_array($file, $logData['deletedImages'], true)) {
+    ActivityLogService::add(ActivityLogService::PHOTO_DELETED, ['count' => 1]);
 }
 
 $logString = json_encode($logData);

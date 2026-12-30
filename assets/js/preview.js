@@ -59,6 +59,7 @@ const photoboothPreview = (function () {
     let watchTimer = null;
     let keepTimer = null;
     let openedSize = null;
+    let isChosenCameraBack = false;
 
     // What the checks have seen since the camera picture was last shown.
     let watched = null;
@@ -381,6 +382,7 @@ const photoboothPreview = (function () {
         const id = requestId;
         const isCurrent = () => id === requestId;
         openedSize = getSize();
+        isChosenCameraBack = false;
         if (!api.state.error) {
             setState('starting');
         }
@@ -444,7 +446,7 @@ const photoboothPreview = (function () {
         }
         stopKeeping();
         const { width, height } = getSize();
-        if (openedSize.width !== width || openedSize.height !== height) {
+        if (openedSize.width !== width || openedSize.height !== height || isChosenCameraBack) {
             // Also discards a reconnecting camera that would get the old size.
             requestId += 1;
             opening = false;
@@ -632,13 +634,33 @@ const photoboothPreview = (function () {
         }
     };
 
+    // Another camera took over while the chosen one was unplugged. The next shot opens the chosen one again.
+    const findChosenCamera = async () => {
+        const { stream } = api;
+        const { id, label } = api.getPreferredCamera();
+        if (!id || !isLive()) {
+            return;
+        }
+        const cameras = await api.listCameras();
+        const chosen =
+            cameras.find(({ deviceId }) => deviceId === id) ??
+            cameras.find((camera) => label && camera.label === label);
+        if (api.stream === stream && isLive()) {
+            isChosenCameraBack =
+                chosen !== undefined && chosen.deviceId !== stream.getVideoTracks()[0].getSettings().deviceId;
+        }
+    };
+
     api.init = function () {
         api.setElements();
 
         if (config.preview.mode !== PreviewMode.DEVICE.valueOf()) {
             return;
         }
-        navigator.mediaDevices?.addEventListener?.('devicechange', recoverNow);
+        navigator.mediaDevices?.addEventListener?.('devicechange', () => {
+            recoverNow();
+            findChosenCamera();
+        });
         document.addEventListener('visibilitychange', () => {
             restartChecks();
             recoverNow();

@@ -9,6 +9,7 @@ require_once '../lib/boot.php';
 use Photobooth\Exception\DesignPackageException;
 use Photobooth\Exception\StripDesignException;
 use Photobooth\FileUploader;
+use Photobooth\Service\ActivityLogService;
 use Photobooth\Service\DailySummaryService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\PaperCounterService;
@@ -99,6 +100,11 @@ $json = static function (string $field) use ($text, $fail): array {
     }
 
     return $value;
+};
+
+$respondSaved = static function (array $design) use ($respond): never {
+    ActivityLogService::add(ActivityLogService::DESIGN_SAVED, ['design' => $design['id']]);
+    $respond(['design' => $design]);
 };
 
 $action = $text('action');
@@ -195,25 +201,27 @@ try {
             $respond(['counted' => (new DailySummaryService())->addSheets(1) !== null]);
             // no break
         case 'save':
-            $respond(['design' => $editor->save($json('data'), $text('token') === '' ? null : $text('token'), $text('keep') === '1')]);
+            $respondSaved($editor->save($json('data'), $text('token') === '' ? null : $text('token'), $text('keep') === '1'));
             // no break
         case 'duplicate':
-            $respond(['design' => $editor->duplicate($text('id'), $text('name'))]);
+            $respondSaved($editor->duplicate($text('id'), $text('name')));
             // no break
         case 'enable':
-            $respond(['design' => $editor->setEnabled($text('id'), $text('enabled') === '1', $text('token'))]);
+            $respondSaved($editor->setEnabled($text('id'), $text('enabled') === '1', $text('token')));
             // no break
         case 'season':
-            $respond(['design' => $editor->setSeason($text('id'), $text('season') === '' ? null : $json('season'), $text('token'))]);
+            $respondSaved($editor->setSeason($text('id'), $text('season') === '' ? null : $json('season'), $text('token')));
             // no break
         case 'seasonal':
             $editor->changeSeasonal($json('ids'), isset($input['season'])
                 ? ['season' => $text('season') === '' ? null : $json('season')]
                 : ['enabled' => $text('enabled') === '1']);
+            ActivityLogService::add(ActivityLogService::DESIGN_SAVED, ['count' => count($json('ids'))]);
             $respond(['changed' => true]);
             // no break
         case 'delete':
             $editor->delete($text('id'), $text('token'));
+            ActivityLogService::add(ActivityLogService::DESIGN_DELETED, ['design' => $text('id')]);
             $respond(['deleted' => true]);
     }
 } catch (DesignPackageException $e) {

@@ -9,7 +9,7 @@ Open the admin panel and choose **Strip Designs** in the menu, or **Open Strip D
 1. Download your design from Canva as PNG or JPG: 600 x 1800 px for one strip, or 1200 x 1800 px for a sheet with two strips. Larger pictures of the same shape work too. A poster or photo that only shows strips is refused.
 2. Choose **Upload picture or design**, or drag the file onto the page. If the picture has see-through areas or empty photo frames of Canva, the boxes for the photos are already there. For the frames, tap **Make them see-through**. Then you can save.
 3. If nothing was found, the page says why. Tap the number of photos. Drag the boxes to their places and pull the white dots to change the size. You can also type the numbers, or use the arrow keys.
-4. Tap a box to choose its photo number. If another box of the same strip has this number, the two swap. Below, set the zoom, position, rotation, and filter of the photo, or drag the photo itself after tapping **Move photo**.
+4. Tap a box to choose its photo number. If another box of the same strip has this number, the two swap. Below, set the zoom, position, rotation, and filter of the photo, or drag the photo itself after tapping **Move photo**. Boxes are white with a large number while you edit. Choose another color under **Photo boxes**, or tap **Sample photos** above the design to see photos in them.
 5. On a sheet, the boxes of the two strips are linked: size, height on the strip, photo number, and photo settings change on both. Only the distance from the left belongs to each box alone. Tap **Linked** to free one box, or turn off **Change both strips together** for all.
 6. **Finished picture** shows what the booth prints, with sample photos. **Test print** sends one sheet to the printer of this computer. It does not count as a print of a guest, but as one sheet in the paper counter and the daily summary. A canceled test print counts too, because the booth cannot see that. Then correct the number in the staff panel. The frame, text, and QR code from the print settings are not on it.
 7. **Save**, then reload the booth.
@@ -30,7 +30,7 @@ The **Template Editor** makes a design in the booth, without Canva and without t
 
 1. Choose the paper and the number of photos. A **strip** is printed twice on each sheet. With **two different strips**, you design the whole sheet, and the printer cuts it in the middle. A **whole 4 x 6 print**, upright or sideways, is not cut. It needs [a second printer in Windows](windows-booth.md#whole-4x6-prints-without-a-cut).
 2. Add items on the left: photo boxes, pictures, the logo, text, the date, rectangles, circles, and QR codes. The QR code always opens the link that you type. It is not the code for the download.
-3. Tap an item to move it, pull the squares to change its size, and pull the round handle to turn it. The settings of the item are on the right.
+3. Tap an item to move it, pull the squares to change its size, and pull the round handle to turn it. The settings of the item are on the right. Photo boxes are white with the number of their photo. Tap beside the design to choose another color for them under **Photo boxes**. It is only for you and never printed. To see the zoom or the filter of a photo, turn on **Sample photos** below the design.
 4. **Preview** shows what the booth prints. From there, you can send a **Test print**.
 5. Give the design a name, turn on **Guests can choose it**, tap **Save**, and reload the booth. To choose this setting, first tap beside the design, so no item is selected.
 

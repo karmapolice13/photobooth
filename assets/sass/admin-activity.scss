@@ -1,0 +1,61 @@
+/* The activity log in the admin panel (admin/activity), on top of admin-download.scss and admin-summary.scss */
+.activity {
+  &[aria-busy='true'] &__days {
+    opacity: 0.5;
+  }
+
+  &__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: end;
+
+    .qr-field {
+      flex: 0 1 16rem;
+    }
+
+    select {
+      min-height: 2.75rem;
+      margin-bottom: 0;
+    }
+  }
+
+  &__days {
+    display: grid;
+    gap: 1rem;
+    outline: 0;
+  }
+
+  &__list {
+    margin-top: 0.5rem;
+
+    li {
+      display: grid;
+      grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+      gap: 0.25rem 1rem;
+      padding: 0.5rem 0;
+      border-top: 1px solid var(--line);
+
+      @media (max-width: 599px) {
+        grid-template-columns: 3.5rem minmax(0, 1fr);
+      }
+    }
+  }
+
+  &__time {
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__text {
+    overflow-wrap: anywhere;
+  }
+
+  &__by {
+    color: var(--quiet);
+    font-size: 0.875rem;
+
+    @media (max-width: 599px) {
+      grid-column: 2;
+    }
+  }
+}

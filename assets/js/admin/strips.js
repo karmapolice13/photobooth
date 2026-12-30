@@ -1,5 +1,5 @@
 /* eslint n/no-unsupported-features/node-builtins: "off" */
-/* globals photoboothTools csrf openToast stripsMath */
+/* globals photoboothTools csrf openToast stripsMath photoBoxes */
 /*
  * The Strip Designs page (admin/strips). api/strips.php checks and saves everything, and draws the finished
  * picture. The view with the boxes is only close to it. stripsMath.js has the positions and photo numbers.
@@ -366,8 +366,11 @@ $(function () {
         shapes.slice(dates.length).forEach((shape) => shape.remove());
     };
 
-    /** Draws a design in its full size into an element. Elements are kept, so nothing flickers. */
-    const drawPicture = (picture, { canvas, slots, dates = [], renderLayer, url }) => {
+    /**
+     * Draws a design in its full size into an element. Elements are kept, so nothing flickers.
+     * With a "boxColor", the boxes have this color in place of the sample photos.
+     */
+    const drawPicture = (picture, { canvas, slots, dates = [], renderLayer, url, boxColor = null }) => {
         picture.classList.add('strips-picture');
         picture.style.width = canvas.width + 'px';
         picture.style.height = canvas.height + 'px';
@@ -395,8 +398,9 @@ $(function () {
                 picture.append(box);
             }
             const image = box.firstChild;
-            const sample = getSample(slot.index);
+            const sample = boxColor ? null : getSample(slot.index);
             Object.assign(box.style, {
+                background: boxColor ?? '',
                 left: slot.x + 'px',
                 top: slot.y + 'px',
                 width: slot.w + 'px',
@@ -1357,6 +1361,23 @@ $(function () {
     guideLayer.append(cutLine);
     sheet.append(picture, guideLayer, boxLayer, lineLayer);
 
+    const look = photoBoxes.load();
+    // Without its photo, nobody could see how it moves.
+    const arePhotosShown = () => look.photos || editor.mode === 'photo';
+    const drawLook = () => {
+        press(find('[data-action="photos"]'), arePhotosShown());
+        find('#strips-photo-hint').hidden = arePhotosShown();
+        find('#strips-look').hidden = editor.state.slots.length === 0;
+        find('#strips-look-color').value = look.color;
+        all('#strips-look-colors button').forEach((button) => press(button, button.dataset.color === look.color));
+    };
+    const setLook = (changes) => {
+        Object.assign(look, changes);
+        photoBoxes.save(look);
+        // Draws, too. Boxes without photos can only be moved themselves.
+        setMode(look.photos ? editor.mode : 'box');
+    };
+
     const isSheet = () => editor.state.sheetMode === SHEET;
     const getSlot = () => editor.state.slots[editor.selected] ?? null;
     const getPartner = () => math.findPartner(editor.state.slots, editor.selected);
@@ -1600,7 +1621,8 @@ $(function () {
             slots,
             dates: getDates(),
             renderLayer: cut ? OVERLAY : state.renderLayer,
-            url: (cut ?? state.picture)?.url
+            url: (cut ?? state.picture)?.url,
+            boxColor: arePhotosShown() ? null : look.color
         });
         picture.style.transform = `scale(${scale})`;
         drawGuides();
@@ -1608,7 +1630,12 @@ $(function () {
         boxLayer.hidden = cut !== null;
         stage.dataset.mode = mode;
         // The photos would hide what staff should compare the boxes with.
-        stage.classList.toggle('is-comparing', mode === 'box' && isFrameStepOpen());
+        const isComparing = mode === 'box' && isFrameStepOpen();
+        stage.classList.toggle('is-comparing', isComparing);
+        stage.classList.toggle('has-numbers', !arePhotosShown() && !isComparing);
+        stage.style.setProperty('--box', look.color);
+        stage.style.setProperty('--number', photoBoxes.getNumberColor(look.color));
+        drawLook();
 
         const isDate = editor.tab === 'date';
         const partner = getPartner();
@@ -1661,6 +1688,7 @@ $(function () {
                     text('box_label', String(slot.index)) + side + (isLinked ? ', ' + text('linked') : '')
                 );
                 box.firstChild.textContent = slot.index;
+                box.style.setProperty('--size', Math.min(slot.w, slot.h) * scale * 0.45 + 'px');
                 box.classList.toggle('is-linked', isLinked);
                 box.classList.toggle('is-partner', !isDate && slots[partner] === slot);
             }
@@ -2813,6 +2841,7 @@ $(function () {
             }
             draw();
         },
+        photos: () => setLook({ photos: !arePhotosShown() }),
         'show-sheet': () => preview.show('sheet'),
         'reset-print': () => commit({ printCalibration: PRINT_CALIBRATION }),
         snap: () => press(find('[data-action="snap"]'), !isSnapOn()),
@@ -2967,6 +2996,9 @@ $(function () {
             }
         })
     );
+    find('#strips-look-color').addEventListener('input', ({ target }) =>
+        setLook({ color: target.value, photos: false })
+    );
     find('#strips-filter').addEventListener('change', ({ target }) => changeSlot({ filter: target.value || null }));
     find('#strips-links').addEventListener('change', ({ target }) => setLinks(target.checked));
     find('#strips-date-twin').addEventListener('change', ({ target }) => setDateTwin(target.checked));
@@ -3062,6 +3094,17 @@ $(function () {
     } catch {
         // They are on.
     }
+    find('#strips-look-colors').append(
+        ...photoBoxes.COLORS.map((color) => {
+            const button = createButton('', '', () => setLook({ color, photos: false }), 'strips-swatch');
+            button.dataset.color = color;
+            button.style.setProperty('--color', color);
+            button.title = color;
+            button.setAttribute('aria-label', `${text('boxes_color')}: ${color}`);
+
+            return button;
+        })
+    );
     find('[data-action="pick-color"]').hidden = !('EyeDropper' in window);
     find('#strips-date-formats').append(
         ...Object.entries(settings.dates).map(([format, { text: example }]) => {

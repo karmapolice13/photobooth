@@ -7,6 +7,7 @@ require_once __DIR__ . '/../admin/admin_boot.php';
 
 use Photobooth\Collage;
 use Photobooth\Enum\FolderEnum;
+use Photobooth\Service\ActivityLogService;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\ImageMetadataCacheService;
@@ -53,7 +54,9 @@ $action = $data['type'] ?? null;
 
 if ($action === 'unlockPrint') {
     $printManager = PrintManagerService::getInstance();
-    $printManager->unlockPrint();
+    if ($printManager->unlockPrint()) {
+        ActivityLogService::add(ActivityLogService::PRINT_UNLOCKED);
+    }
     echo json_encode(['success' => !$printManager->isPrintLocked()]);
     exit();
 }
@@ -61,6 +64,9 @@ if ($action === 'unlockPrint') {
 if ($action === 'resetPrintCount') {
     $success = PrintManagerService::getInstance()->resetCounter();
     $logger->info($success ? 'Print counter reset.' : 'Print counter could not be reset.');
+    if ($success) {
+        ActivityLogService::add(ActivityLogService::PRINT_COUNT_RESET);
+    }
     echo json_encode(['success' => $success]);
     exit();
 }
@@ -95,6 +101,7 @@ if ($action === 'reset') {
         }
     };
     $isComplete = true;
+    $photos = 0;
 
     // Remove images, videos and database
     if ($resetOptions['remove_media']) {
@@ -124,6 +131,7 @@ if ($action === 'reset') {
             ->notName(EventList::FILE_PATTERN);
         foreach ($finder as $file) {
             $logger->info($file->getRealPath() . ' deleted.');
+            $photos += str_starts_with($file->getPathname(), FolderEnum::IMAGES->absolute()) ? 1 : 0;
             $filesystem->remove($file->getRealPath());
         }
         $filesystem->remove(glob(FolderEnum::TEST->absolute() . DIRECTORY_SEPARATOR . '*-text.png') ?: []);
@@ -157,6 +165,9 @@ if ($action === 'reset') {
             unlink(PathUtility::getAbsolutePath('config/my.config.inc.php'));
         }
     }
+
+    $what = array_keys(array_filter(['photos' => $resetOptions['remove_media'], 'prints' => $resetOptions['remove_print_db'], 'settings' => $resetOptions['remove_config']]));
+    ActivityLogService::add(ActivityLogService::BOOTH_RESET, ['what' => $what] + ($resetOptions['remove_media'] ? ['count' => $photos] : []));
 
     http_response_code($isComplete ? 200 : 500);
     echo json_encode($isComplete

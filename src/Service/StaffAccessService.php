@@ -11,7 +11,7 @@ use Photobooth\Utility\ProtectedJsonFile;
  */
 final class StaffAccessService
 {
-    private const SESSION_KEY = 'staff_until';
+    public const SESSION_KEY = 'staff_until';
     private const SESSION_SECONDS = 600;
     private const MAX_ATTEMPTS = 10;
     private const ATTEMPT_WINDOW = 300;

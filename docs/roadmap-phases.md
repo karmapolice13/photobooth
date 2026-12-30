@@ -13,9 +13,10 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 | 2e | User manual and **Restore Booth** (1.5.1) | Released on 2026-12-29. The owner tested backup and restore on the laptop. |
 | 2f | Looks for guests (1.7.0) | Released |
 | 2g | **Template Editor**: strip designs from blank (1.7.0) | Released |
-| 2h | Whole 4x6 prints without a cut, with two saved printers (1.8.0) | Built, needs a test on the HiTi |
-| 2i | Thank-you page after the print (1.8.0) | Built, waits for tests on the laptop |
-| 2, later | Screen customizer, local event gallery | Planned, needs approval before building |
+| 2h | Whole 4x6 prints without a cut, with two saved printers (1.8.0) | Released on 2026-12-29. Pending hardware verification on the HiTi |
+| 2i | Thank-you page after the print (1.8.0) | Released on 2026-12-29 |
+| 2j | Numbered boxes in the editors, [Activity Log, privacy notice, disk warning](#phase-2j-records-privacy-and-speed-181), and a faster start page (1.8.1) | Built, not released. Waits for tests on the laptop |
+| 2, later | Local event gallery, screen customizer, printer state | Deferred, see [Phase 2: later](#phase-2-later) |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
 
 ## Rules for every phase
@@ -225,10 +226,6 @@ Asked for by the owner on 2026-12-28. See the [contract](workflow.md#contract-se
 
 - **Owner:** `ui-theme-screens`, then `copy-schema-audit` for names and help texts.
 
-### Printer status (not approved)
-
-The staff panel shows when the printer is off or a print is stuck, if the HiTi driver reports it to Windows. To be checked on the real printer first.
-
 ## Phase 2d: events (1.5.0)
 
 Approved by the owner on 2026-12-28. The rules are in the [workflow](workflow.md#contract-event-mode). Where this plan is shorter or different, they count.
@@ -273,62 +270,28 @@ Approved by the owner on 2026-12-28. The rules are in the [workflow](workflow.md
 | How long do photos of an event stay on the booth? | Until staff delete them. A reminder after 30 days. |
 | Do guests know that the host gets all photos? | A short line on the start page of the event that can be turned off, for example "The hosts receive a copy of all photos" |
 
-## Phase 2: planned
+## Phase 2j: records, privacy, and speed (1.8.1)
 
-Each item is its own step and needs approval first, except the GIF from the strip photos and the start screen options.
+Owners in brackets. The [workflow](workflow.md) has the rules of each part.
 
-### Strip designs page
+- **Activity Log** (`admin-customizer`): who changed what, and when photos of guests were deleted or copied. It supports the owner's duties under the Data Privacy Act (RA 10173). It is no legal certificate. RA 9470 is about records of the government. A month can be saved as a CSV file for longer keeping.
+- **Privacy notice** (`ui-theme-screens`): a button on the start page, off until the owner turns it on. What it says about the photos comes from the settings, so it cannot promise something else.
+- **Disk warning** (`ui-theme-screens`): in the staff panel and on the settings page, below 5 GB and below 1 GB.
+- **Faster start page** (`queue-resilience`): fewer texts, smaller scripts and styles.
+- **Numbered boxes** (`admin-customizer`): in place of the sample photos in both editors.
+- **Checks without the devices** (`camera-recovery`, `print-imaging-hw`): camera failures with a simulated camera, and the exact pixels of every kind of sheet.
 
-- **Status:** released in 1.2.0.
-- **What:** import seasonal templates from Canva as PNG or JPG, for one strip or a whole 4x6 inch sheet. Place the photo boxes, set which photo goes where, and adjust each photo. The [workflow](workflow.md#strip-designs-page) has the details.
-- **Exists already:** the collage generator (`admin/generator`) edits one single layout. It cannot manage several designs or check a PNG.
-- **Until then:** a design can be added by hand as a folder in `private/strips/`.
-- **Order:** first in Phase 2. Renderer and saving (`print-imaging-hw`), previews for guests (`ui-theme-screens`), then the page.
-- **Owner:** `admin-customizer`.
+## Phase 2: later
 
-### GIF from the strip photos
-
-- **What:** make a small animated GIF from the photos of a finished strip. No extra shots.
-- **How:** in the browser, from the photos already taken, after the strip is ready. Printing must not wait for it. No outside service.
-- **Exists already:** the video mode can make GIFs with ffmpeg (`api/applyVideoEffects.php`). It needs a recorded video, so it does not fit here.
-- **To decide:** picture size, speed, and where guests get it. It needs the QR code or the gallery, because a GIF cannot be printed.
-- **Owner:** `ui-theme-screens`, and `queue-resilience` for saving it.
-
-### GIF or boomerang mode
-
-- **What:** its own button next to the strip button on the start page, taking several quick frames.
-- **How:** after "GIF from the strip photos", which provides the encoder.
-- **Owner:** `camera-recovery`, `ui-theme-screens`.
-
-### Start screen options
-
-- **What:** switches for Photo, GIF, Gallery, Lock, and live view on one page.
-- **Exists already:** photo, collage, video, and gallery can be switched off (`picture.enabled`, `collage.enabled`, `video.enabled`, `gallery.enabled`), and `preview.asBackground` shows the camera behind the page.
-- **Watch out:** live view on the start page keeps the camera open all day. Test heat, sleep, and battery with the Canon first.
-- **Owner:** `ui-theme-screens`.
-
-### Screen customizer
-
-- **What:** one simple page with a preview for background colour or image, main colour, title, subtitle, and an optional looping MP4 while the booth waits.
-- **Exists already:** colours, backgrounds, title and subtitle (`start_screen`), and an idle video (`screensaver.mode` set to `video`). They are spread over several admin pages.
-- **Not planned:** free placement of text and shapes. It is a large editor, and the shop has one brand design.
-- **Must have:** one button that restores the Sulyap Talâ design, and a check that text stays readable on the chosen colour.
-- **Owner:** `ui-theme-screens`.
-
-### Local event gallery
-
-- **Status:** not now. The owner may want it later for a private event, see [Events](#events).
-- **What:** guests on the booth's Wi-Fi open the photos of the event on their phone. Optional password, and an optional "Download all".
-- **Exists already:** a gallery on the booth, and single photos by QR code.
-- **Must have:** off by default. The password is checked on the server. Guests on the network cannot delete photos, print, or open the booth page.
-- **Watch out:** without HTTPS, the password travels unencrypted over the Wi-Fi. A shop should not show all guests' photos to everyone, so this fits private events.
-- **Owner:** `queue-resilience` for access and downloads, `ui-theme-screens` for the pages.
-
-### Suggested order
-
-1. Screen customizer
-2. GIF or boomerang mode
-3. Local event gallery, when an event needs it
+| Item | Why it waits |
+| --- | --- |
+| Tests with the Mini PC, the Canon EOS 2000D, and the HiTi P525L | Pending hardware verification. The [test plan](faq/windows-booth.md#test-plan) comes before the shop's PC gets an update. |
+| Printer state in the staff panel | First check on the HiTi what its driver reports to Windows |
+| Local event gallery in the booth's Wi-Fi | Only when an event needs it. Off by default, password checked by the server, and guests cannot delete, print, or open the booth page. Without HTTPS the password is not encrypted on the way. |
+| Screen customizer | Own [booth screens as files](#designs-and-screens-as-files) and the theme settings are enough today. It must keep a button that restores the Sulyap Talâ design. |
+| GIF or boomerang mode | Little use for a strip shop, and more work for the Mini PC. The GIF from the strip photos exists. |
+| Automatic backup to a USB drive | Photos of guests would stay on a drive that can get lost. **Backup Booth** by hand is enough. |
+| Removing the older FTP upload | After the QR download has worked in the shop for some weeks |
 
 ## Phase 3: deferred
 

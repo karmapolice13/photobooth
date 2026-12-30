@@ -1,6 +1,6 @@
 # System calls
 
-Every call between the parts of the **Sulyap Talâ** booth: pages, server, camera, printer, disk, and Windows. It is for the agents in `.claude/agents/`, and for anyone who looks after the booth PC. Written 2026-12-29 for 1.8.0.
+Every call between the parts of the **Sulyap Talâ** booth: pages, server, camera, printer, disk, and Windows. It is for the agents in `.claude/agents/`, and for anyone who looks after the booth PC. Written 2026-12-29 for 1.8.1.
 
 - **Look here before you add a call.** If something here already does the job, use it. Do not add a second route, setting, or file for it.
 - `tests/Unit/SyscallReferenceTest.php` compares this page with the code. It fails if an endpoint, action, error reason, launcher, setting, or file is missing here or does not exist.
@@ -128,6 +128,7 @@ Pages show their own text for a `reason`, from `resources/lang/en.json`. `error`
 | Text files in `data`, one for the shop and one for each event | Lists of the photos | `DatabaseManagerService` | Moved | Yes |
 | `data/printed.csv`, `data/print.count`, `data/print.lock` | Print list, counter, and lock of the shop. Those of an event are in `data/counts`. | `PrintManagerService` | Moved | Yes |
 | `data/counts` | Daily summary, paper counter, counts of events | `CountStore` | Moved | Yes |
+| `data/activity` | Activity log, one file for each month | `ActivityLogService` | Moved | Yes |
 | `var/outbox` | One file for each upload or deletion | `OutboxService` | Moved | No |
 | `var/captures` | Results for repeated requests, for a day | `CaptureResultService` | Moved | No |
 | `var/downloads` | Random folder and time of each online strip | `DownloadService` | Moved | No |
@@ -144,7 +145,7 @@ Rules:
 - What the owner makes goes to `private/`, settings to `config/`, photos and counts to `data/`, and what may be lost to `var/`. A file anywhere else can be gone after an update.
 - Write to a new file and rename it, so a power cut never leaves half a file. `ProtectedJsonFile` and `PrivateJsonFile` do that or lock the file. Do not write JSON with your own code.
 - `FileLock` protects what belongs together: `FileLock::acquireForPhoto()` for the files of a photo or strip, and named locks such as `print`, `camera`, `events`, and `downloads`. While you hold another lock, only try the lock of a photo with `FileLock::tryAcquireForPhoto()`. Waiting for it could stop both requests.
-- `localStorage` holds only small choices of one browser: the camera, open menus, and drafts of the editors. Never photos.
+- `localStorage` holds only small choices of one browser: the camera, open menus, the look of the photo boxes in the Strip Designs and Template Editor pages, and drafts of the editors. Never photos.
 
 ## 2. Camera and media calls
 
@@ -155,15 +156,15 @@ Owner: `camera-recovery`. The Canon EOS 2000D is a normal webcam for the browser
 | Call | What it does |
 | --- | --- |
 | `photoboothPreview.prepare()` | Opens the camera early, without showing it. Returns `false` if no picture can be expected. |
-| `photoboothPreview.startVideo()` | Shows the camera for one of `CameraDisplayMode`: start page, countdown, or test |
+| `photoboothPreview.startVideo()` | Shows the camera for one of `CameraDisplayMode`: start page, countdown, or test. `INIT` shows nothing and only runs `commands.preview`. |
 | `photoboothPreview.initializeMedia()` | The only place that asks for a camera. Calls at the same time share one request. |
-| `photoboothPreview.pausePreview()` | After a shot: hides the picture and keeps the camera open for 3 minutes. Closes at once if a camera command is set or `preview.camTakesPic` is off. |
+| `photoboothPreview.pausePreview()` | After a shot: hides the picture and keeps the camera open for 3 minutes, or longer while the staff panel is open. Closes at once if a camera command is set or `preview.camTakesPic` is off. |
 | `photoboothPreview.stopVideo()` | Closes: stops every track, cancels waiting retries, and also discards a camera that is still starting |
 | `photoboothPreview.stopPreview()` | As `stopVideo()`, and runs `commands.preview_kill` if it is set |
 | `photoboothPreview.hasPicture()` | True only if a photo taken now would show what is in front of the camera. **Ask it right before each shot.** |
 | `photoboothPreview.retry()` | Starts again at once, for **Try again** |
 
-`initializeMedia()` tries in this order: the chosen camera, the direction in `preview.camera_mode`, then any camera. The size is `preview.videoWidth` by `preview.videoHeight`, for strips `preview.videoWidth_collage` by `preview.videoHeight_collage` if set.
+`initializeMedia()` tries in this order: the chosen camera, the direction in `preview.camera_mode`, then any camera. If the chosen camera is `busy`, no other one is tried. The size is `preview.videoWidth` by `preview.videoHeight`, for strips `preview.videoWidth_collage` by `preview.videoHeight_collage` if set.
 
 ### Camera state
 
@@ -179,9 +180,9 @@ Owner: `camera-recovery`. The Canon EOS 2000D is a normal webcam for the browser
 | `error` | Cause | What the booth does |
 | --- | --- | --- |
 | `insecure` | No `localhost` and no HTTPS | Stops. Only another address helps. |
-| `denied` | Permission refused | Stops, so the question is not repeated. Goes on by itself when the permission is given. |
+| `denied` | Permission refused | Stops, so the question is not repeated. Goes on by itself when the permission is given in the browser. If not, **Try again** asks once more. |
 | `busy` | Another program uses the camera | Tries again |
-| `missing` | Unplugged, or no camera | Tries again, also when Windows reports a new device |
+| `missing` | Unplugged, or no camera | Tries again, also when Windows reports a new device. If the PC has another camera, that one takes over. |
 | `frozen` | No new picture for 6 s | Closes and tries again |
 | `asleep` | The same picture for 2 s: the Canon sleeps, or HDMI has no signal | **Stays open.** It goes on by itself when the camera wakes up. Needs `preview.detect_sleep`. |
 | `unknown` | Anything else | Tries again |
@@ -191,6 +192,7 @@ A sleeping Canon looks like a working camera to the browser. So `readyState` of 
 ### Choosing a camera
 
 - `photoboothPreview.listCameras()` lists the cameras. `photoboothPreview.selectCamera()` stores the choice as `photobooth.camera` in `localStorage`, with ID and name, because browsers can give a new ID. `photoboothPreview.getPreferredCamera()` reads it.
+- If another camera took over while the chosen one was unplugged, the next shot opens the chosen one again. It never replaces a working picture during a countdown.
 - The choice belongs to this browser. It is not a setting and not in a backup. Staff choose in the staff panel or on `/test/preview.php`.
 
 ### From the picture to the server
@@ -278,7 +280,7 @@ Owner: `queue-resilience` for capture, making the strip, and the queue. `print-i
 | Make the strip | `api/applyEffects.php` | `file`, `filter`, `style`, `collageLayout`, `stripDesign` | `file`, `images` |
 | Make a video | `api/applyVideoEffects.php` | `file` | `file`, `images` |
 | Continue after a crash | `api/unfinishedStrip.php` | `action` (`status`, `continue`, `discard`, `end`), `file` | `strip`, or null |
-| Delete | `api/deletePhoto.php` | `file` | `success`, `deletedImages`. Also cancels the upload. |
+| Delete | `api/deletePhoto.php` | `file` | `success`, `deletedImages`. Also cancels the upload, and deletes the single photos, printed sheets, and kept copies in `data/tmp/deleted`. |
 
 - `collageNumber` starts at 0. The first photo decides on the design, and its copy in `var/strips` counts until the strip is made. A later change of the design does not matter.
 - The server decides how many photos a design needs. `collageLimit` from the page only counts without a design.
@@ -304,7 +306,7 @@ Without a valid design, the booth uses the layout in `collage.layout`. The setup
 | --- | --- |
 | `OutboxService` in `src/Service/OutboxService.php` | One file for each item in `var/outbox`. Types: `online_upload`, `online_gif`, `online_delete`, and `upload` and `delete` for FTP. |
 | `DownloadService::register()` | Gives a finished strip its link and queues the upload. Never throws, so a strip never fails because of it. |
-| `api/outbox.php` with `waiting` | Sends what is due. With `waiting=1`, it first runs the photo cleanup. Answer: `pending`, `cleanup`. |
+| `api/outbox.php` with `waiting` | Sends what is due. With `waiting=1`, it first runs the photo cleanup. It also removes months of the activity log that are too old. Answer: `pending`, `cleanup`. |
 | `api/staff.php` with `retry` | Makes everything due now. The page then calls `api/outbox.php`, which sends it. |
 | `api/downloadStatus.php` with `file` | `state` (`off`, `queued`, `uploading`, `delayed`, `synced`, `canceled`) and `ends`. Never contacts the internet. |
 
@@ -458,10 +460,13 @@ Reasons of `EventException`: `invalid`, `too_long`, `unknown`, `mixed_paper`, `s
 | `api/paper.php` | `sheets`, `warning`, `off` as `action`, with the number in the field of the same name | `state` (`off`, `ok`, `low`, `empty`), `sheets` (null while it is off), `warning`, `damaged`. Reasons: `number` (400), `locked` (403), `damaged` (409). |
 | `api/cleanup.php` GET | `preview` with `days` | How many photos would go |
 | `api/cleanup.php` | `on` with `days` and `asked`, `off`, `run` with `first` | `status`, or `run` with `state` (`done`, `more`, `busy`), `deleted`, and `left` |
+| `api/activity.php` GET | `month` (this month if left out), `format=csv` | `month`, `months`, `entries` (`at`, `kind`, `by`, `text`), and `broken` (lines that cannot be read), or a CSV file. Reasons: `login` (401), `method` (405), `month` (400), `server` (500). |
 
 Reasons of `PhotoCleanupException`: `days`, `question`, `more`, `changed`. `asked` is the number that the owner has seen. Without it, `on` is refused with `question`, unless the owner agreed before and `days` does not get smaller. `more` means that more photos are due than `asked`.
 
 `DailySummaryService`, `EventCountService`, and `PaperCounterService` count on the server when a strip is made or a sheet is printed. A page never sends a count.
+
+`ActivityLogService::add()` writes one entry into the activity log. It never throws. For a new entry, add a constant for the action with its kind, a text `activity:<action>` in `en.json`, and one call after the work is done. Only numbers, IDs, and names of settings get in. `by` is `admin` or `staff` by the login of the request, `booth` for automatic work, and otherwise `unknown`. `ConfigurationService` logs the names of changed settings for every page that saves them.
 
 ### PINs and locks
 
@@ -473,7 +478,7 @@ Reasons of `PhotoCleanupException`: `days`, `question`, `more`, `changed`. `aske
 
 Each allows 10 attempts in 5 minutes. For `unlockPrint`, all browsers share them.
 
-- `api/staff.php`: `unlock`, `status`, `retry`, `lock`. It answers with `event`, `event_problem`, `paper`, `outbox`, and `photos`. `lock` only answers with `success`. The panel stays open for 10 minutes after the last request. It never opens the admin pages.
+- `api/staff.php`: `unlock`, `status`, `retry`, `lock`. It answers with `event`, `event_problem`, `paper`, `outbox`, `disk`, and `photos`. `disk` has `state` (`ok`, `low` below 5 GB, `very_low` below 1 GB) and `free` in bytes for the drive with `data/images`, or it is null if the drive does not answer. The limits are in `DiskSpace`. `lock` only answers with `success`. The panel stays open for 10 minutes after the last request. It never opens the admin pages.
 - **Print lock:** set by the server at `print.limit`. `unlockPrint` ends it, with a PIN in `api/printDB.php` if a staff or rental PIN is set, or with the login in `api/admin.php`.
 - `api/shellCommand.php` with `mode`: `pre-command` and `post-command` around a photo, `reboot` and `shutdown` for the PC. `post-command` also needs `filename`. The last two need `sudo`, which is for Linux. A refusal is HTTP 200 with `success` as the **text** `"false"`, so compare it with `=== true`.
 
@@ -497,13 +502,15 @@ Owner: `print-imaging-hw` for the files, `release-ci` for the packages. The file
 
 Exit code 0 is success or nothing to do, and 1 is an error with a message in the window.
 
+A script that needs an administrator asks Windows for the permission. If another account gives it, `-Downloads`, `-Desktop`, and `-Startup` still name the folders of the user who is signed in. So the booth can run in a [normal account](install/windows-kiosk-setup.md#8-lock-windows-for-guests).
+
 ### Server
 
 | Need | How |
 | --- | --- |
 | Start and stop | Service `Apache2.4`: `Start-Service Apache2.4`, `Stop-Service Apache2.4`. It starts with Windows. There is no script of its own for it. |
 | Is it healthy | `Get-BoothProblem` in `setup-sulyaptala.ps1`: `api/csrf.php` answers 200 with `"token":`, and the start page is complete. An empty result means yes. |
-| Is it safe | `http://localhost/config/my.config.inc.php` must answer 403 |
+| Is it safe | `http://localhost/config/my.config.inc.php` must answer 403. The setup only warns if it does not. |
 
 Use the same check for a new script. `api/csrf.php` needs no login and changes nothing.
 
@@ -517,10 +524,17 @@ Use the same check for a new script. `api/csrf.php` needs no login and changes n
 ### Update
 
 1. Downloads a newer version from GitHub and compares its checksum, or takes a ZIP from **Downloads**. That one has no checksum.
-2. Copies `config` and `private` to `C:\photobooth\backup`, and into the new version in `htdocs-new`.
-3. Stops Apache, renames `htdocs` to `htdocs-old` and `htdocs-new` to `htdocs`, and moves `data` and `var` over.
+2. Unpacks the new version into `htdocs-new`. Copies `config` and `private` to `C:\photobooth\backup` and into the new version, and also files that the owner added between the program files. The new version must load the settings before anything stops.
+3. Stops Apache, renames `htdocs` to `htdocs-old` and `htdocs-new` to `htdocs`, and moves `data` and `var` over with everything inside, also new folders such as `data/activity`. A `php.ini` that the owner did not change is renewed.
 4. Checks the booth. If it does not answer, the old version comes back.
-5. The old version stays as `htdocs-previous` for the task `Back`.
+5. The old version stays as `htdocs-previous` for the task `Back`. Its `config` and `private` stay in it as they were.
+6. Renews the files in `C:\photobooth` with the task `Launchers` of the new version.
+
+### Restore
+
+1. Copies `config`, `private`, and if wanted `data` from the backup to `htdocs-restore`, and compares names and sizes. A backup of a newer version is refused.
+2. Stops Apache, moves the folders from before to `C:\photobooth\backup`, and puts the copies in their place. `var` stays.
+3. Checks the booth. If it does not answer, the folders from before come back.
 
 **Never touch these from another script or page.** The updater needs them to repair itself after a power cut:
 
@@ -528,6 +542,8 @@ Use the same check for a new script. `api/csrf.php` needs no login and changes n
 | --- | --- |
 | `C:\photobooth\update\state.txt` | `swap`, `done`, `restore`, or `restored`, and a folder |
 | `C:\photobooth\update\lock` | Only one setup, update, or restore at a time |
+| `C:\photobooth\update\php.ini.new`, `.before`, `.previous` | The next `php.ini`, the one from before the switch, and the one for the task `Back` |
+| `C:\photobooth\update\repair.ps1` | Copy of the updater for the task below |
 | `htdocs-new`, `htdocs-old`, `htdocs-previous`, `htdocs-restore` | Next to `htdocs`. Only folders with `made-by-booth-updater.txt` may be deleted. |
 | Task "Photo booth update repair" | Runs the task `Repair` after an interruption |
 
@@ -539,7 +555,7 @@ Use the same check for a new script. `api/csrf.php` needs no login and changes n
 
 ### Paper
 
-`switch-paper.ps1` changes the default printer and writes `var/paper.json`, and undoes both if one fails. `PrinterPaper` in `src/Utility/PrinterPaper.php` only reads the file. Not tested on a HiTi yet.
+`switch-paper.ps1` changes the default printer of the user who is signed in and writes `var/paper.json`. If the second step fails, the printer from before comes back. It also stops Windows from choosing the default printer, sets the Chrome policy `PrintPreviewUseSystemDefaultPrinter` once, and clears the paper that Chrome remembers. `PrinterPaper` in `src/Utility/PrinterPaper.php` only reads the file. Not tested on a HiTi yet.
 
 ## 7. Audit and drift rules
 
@@ -579,6 +595,7 @@ The owner of the file does this in the same change:
 
 | Endpoint | Method | Access | Token | Actions or modes | Section |
 | --- | --- | --- | --- | --- | --- |
+| `api/activity.php` | GET | Admin | No | | 5 |
 | `api/admin.php` | POST | Admin | Yes | `config`, `reset`, `resetPrintCount`, `unlockPrint` | 5 |
 | `api/applyEffects.php` | POST | Open | Yes | | 4 |
 | `api/applyVideoEffects.php` | POST | Open | Yes | | 4 |
@@ -619,7 +636,7 @@ The owner of the file does this in the same change:
 | `api/summary.php` | GET, POST | Admin | Yes | `delete` | 5 |
 | `api/testFtpConnection.php` | POST | Admin | Yes | Test of the older FTP upload | 4 |
 | `api/themes.php` | GET, POST | Admin | Yes | `list`, `get`, `export`, `import`, `save`, `delete` for saved sets of settings | 5 |
-| `api/translations.php` | GET | Open | No | Texts, with "print" for "strip" while whole prints are in use | 5 |
+| `api/translations.php` | GET | Open | No | All texts, or with `for=guests` only those of the pages for guests, with "print" for "strip" while whole prints are in use | 5 |
 | `api/unfinishedStrip.php` | POST | Booth page | Yes | `status`, `continue`, `discard`, `end` | 4 |
 | `api/usbCopy.php` | POST | Admin, always | Yes | `drives`, `start`, `step`, `status`, `cancel` | 5 |
 

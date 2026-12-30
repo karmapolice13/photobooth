@@ -288,6 +288,9 @@ final class StripDesignsEndpointTest extends TestCase
         self::assertRefused(404, 'not_found', $this->send('strips.php?action=get&id=' . $copy['id']));
         self::assertRefused(404, 'not_found', $this->post('delete', ['id' => '../strips/' . $design['id'], 'token' => $first['token']]));
         self::assertCount(1, $this->send('strips.php?action=list')[1]['designs']);
+        $log = (string) file_get_contents($this->root . '/data/activity/' . date('Y-m') . '.php');
+        self::assertSame(1, substr_count($log, '"action":"design_deleted","by":"admin","design":"' . $copy['id'] . '"'), $log);
+        self::assertGreaterThanOrEqual(4, substr_count($log, 'design_saved'));
     }
 
     public function testAPrintedTestSheetCountsAsPaperOnly(): void

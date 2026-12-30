@@ -6,6 +6,7 @@ How to run and build the booth on a PC for development. For the booth itself, se
 
 - PHP 8.4 or newer, Node.js 20.15 or newer, and npm 10.7 or newer
 - For the setup on your own PC: `npm install` and `php bin/composer install`, then `npm run build:gulp`
+- The build makes the scripts and styles small, except the one of Tailwind for the admin panel. For files that are easy to read in the browser, set `READABLE=1`: `READABLE=1 npm run build:gulp`, or in the Command Prompt of Windows `set READABLE=1` first. Without it, the next build is small again.
 
 ## Docker
 

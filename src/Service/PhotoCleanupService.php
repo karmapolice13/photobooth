@@ -40,6 +40,7 @@ use Photobooth\Utility\VisitCheck;
  *     later: array<string, int>,
  *     queue: array<string, list<string>>,
  *     left: int,
+ *     unlogged: int,
  *     scanned: int|null,
  *     clean: int|null,
  *     last: array{at: int, photos: int}|null,
@@ -70,7 +71,7 @@ class PhotoCleanupService
     /** With so many waiting deletions on the FTP server, no new ones are added. */
     private const MAX_FTP_JOBS = 50;
     private const NEW_STATE = [
-        'days' => null, 'clock' => null, 'unsure' => [], 'later' => [], 'queue' => [], 'left' => 0,
+        'days' => null, 'clock' => null, 'unsure' => [], 'later' => [], 'queue' => [], 'left' => 0, 'unlogged' => 0,
         'scanned' => null, 'clean' => null, 'last' => null, 'problem' => null,
     ];
 
@@ -126,6 +127,15 @@ class PhotoCleanupService
     }
 
     /**
+     * After how many days photos of the shop are deleted now, or null while nothing is deleted: the cleanup is off, or
+     * the owner did not agree yet. Fast, because it does not look at the photos.
+     */
+    public function getActiveDays(): ?int
+    {
+        return $this->settings['enabled'] && $this->isConfirmed($this->readState()) ? $this->settings['days'] : null;
+    }
+
+    /**
      * What turnOn() with this number of days would delete now.
      *
      * @return array{days: int, now: int, count: int, from: int|null, to: int|null, unsure: int, waiting: int, ftp: bool}
@@ -173,10 +183,14 @@ class PhotoCleanupService
             }
             $state['unsure'] = $scan['unsure'];
         }
+        $wasOn = $this->settings;
         // The answer last: settings without an answer delete nothing.
         $this->saveSettings(['enabled' => true, 'days' => $days]);
         $this->writeState($state);
         $this->logger->info('Photo cleanup is on.', ['days' => $days]);
+        if (!$wasOn['enabled'] || $wasOn['days'] !== $days) {
+            ActivityLogService::add($wasOn['enabled'] ? ActivityLogService::CLEANUP_DAYS : ActivityLogService::CLEANUP_ON);
+        }
         $lock->release();
     }
 
@@ -188,6 +202,7 @@ class PhotoCleanupService
         $this->forgetAnswer($this->readState());
         $this->saveSettings(['enabled' => false, 'days' => $this->settings['days']]);
         $this->logger->info('Photo cleanup is off.');
+        ActivityLogService::add(ActivityLogService::CLEANUP_OFF);
         $lock->release();
     }
 
@@ -210,7 +225,7 @@ class PhotoCleanupService
                     // Also if the settings were changed without the page. Turning it on again needs a new answer.
                     $this->forgetAnswer($state);
                 } elseif ($this->isConfirmed($state)) {
-                    $result = $this->work($state, $isWaiting);
+                    $result = $this->work($state, $isWaiting, ActivityLogService::BOOTH);
 
                     return ['more' => $result['left'] > 0, 'deleted' => $result['deleted']];
                 }
@@ -252,9 +267,10 @@ class PhotoCleanupService
      * The caller holds the lock.
      *
      * @param State $state
+     * @param string|null $by As in ActivityLogService::add()
      * @return array{left: int, photos: int, deleted: list<string>}
      */
-    private function work(array $state, bool $isWaiting): array
+    private function work(array $state, bool $isWaiting, ?string $by = null): array
     {
         $saved = $state;
         $savedAt = $state['clock']['now'] ?? 0;
@@ -275,6 +291,9 @@ class PhotoCleanupService
                 [$state, $result['photos'], $result['deleted']] = $this->deleteSome($state, $clock);
             }
             $result['left'] = count($state['queue']) + $state['left'];
+            if ($result['left'] === 0) {
+                $state = self::logDeleted($state, $by);
+            }
         }
 
         if (abs($now - $savedAt) >= self::SAVE_SECONDS || array_diff_key($state, ['clock' => 1]) !== array_diff_key($saved, ['clock' => 1])) {
@@ -364,6 +383,7 @@ class PhotoCleanupService
             // All of one day together
             $before = $state['last'] !== null && date('Y-m-d', $state['last']['at']) === date('Y-m-d', $now) ? $state['last']['photos'] : 0;
             $state['last'] = ['at' => $now, 'photos' => $before + $deleted];
+            $state['unlogged'] += $deleted;
             $this->logger->info('Photo cleanup deleted old photos.', ['photos' => $deleted]);
         }
         $names = array_map(GuestPhotos::getName(...), $gone);
@@ -613,6 +633,7 @@ class PhotoCleanupService
             'days' => $days,
             'clock' => $clock->toArray(),
             'unsure' => array_map(static fn (int $time): int => $time + $moved, $state['unsure']),
+            'unlogged' => $state['unlogged'],
             'last' => $state['last'],
         ] + self::NEW_STATE;
     }
@@ -623,8 +644,25 @@ class PhotoCleanupService
     private function forgetAnswer(array $state): void
     {
         if ($state['days'] !== null) {
+            $state = self::logDeleted($state, ActivityLogService::BOOTH);
             $this->writeState(['days' => null, 'queue' => [], 'left' => 0, 'problem' => null] + $state);
         }
+    }
+
+    /**
+     * One entry in the activity log for all photos of a run, not one for each request.
+     *
+     * @param State $state
+     * @return State
+     */
+    private static function logDeleted(array $state, ?string $by): array
+    {
+        if ($state['unlogged'] > 0) {
+            ActivityLogService::add(ActivityLogService::CLEANUP_DELETED, ['count' => $state['unlogged']], $by);
+            $state['unlogged'] = 0;
+        }
+
+        return $state;
     }
 
     /**

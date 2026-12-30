@@ -3,6 +3,8 @@
 const photoboothTools = (function () {
     // vars
     const notificationTimeout = config.ui.notification_timeout * 1000,
+        // The pages of the admin panel need more texts and have this file in main.admin.js, without the attribute.
+        textsFor = document.currentScript?.dataset.texts ?? '',
         api = {};
 
     api.translations = null;
@@ -292,14 +294,21 @@ const photoboothTools = (function () {
 
     api.initialize = async function () {
         try {
-            const resultTranslations = await fetch(addCsrfToUrl(environment.publicFolders.api + '/translations.php'), {
-                cache: 'no-store'
-            });
-            this.translations = await resultTranslations.json();
-            const resultSounds = await fetch(addCsrfToUrl(environment.publicFolders.api + '/sounds.php'), {
-                cache: 'no-store'
-            });
-            this.sounds = await resultSounds.json();
+            const load = async (file) => {
+                const response = await fetch(addCsrfToUrl(environment.publicFolders.api + file), { cache: 'no-store' });
+                return response.json();
+            };
+            // One of them is still used if the other one fails.
+            const results = await Promise.allSettled([
+                load('/translations.php' + (textsFor ? '?for=' + textsFor : '')),
+                load('/sounds.php')
+            ]);
+            this.translations = results[0].value ?? this.translations;
+            this.sounds = results[1].value ?? this.sounds;
+            const failed = results.find((result) => result.status === 'rejected');
+            if (failed) {
+                throw failed.reason;
+            }
         } catch (error) {
             this.console.log('ERROR: Loading translations or sounds failed.', String(error));
             // Reload once the server is back. If it is reachable, a reload would only fail again.

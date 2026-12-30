@@ -96,7 +96,8 @@
 
 .staff-lock {
   position: absolute;
-  z-index: 1;
+  // Above the row of the start buttons, which is as wide as the page
+  z-index: 3;
   display: grid;
   place-items: center;
   width: 3.5rem;

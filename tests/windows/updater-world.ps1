@@ -84,6 +84,7 @@ switch ($Action) {
         Write-Text "$Root/Apache24/htdocs/config/my.config.inc.php" 'my settings'
         Write-Text "$Root/Apache24/htdocs/private/logo.png" 'my logo'
         Write-Text "$Root/Apache24/htdocs/data/images/photo.jpg" 'guest photo'
+        Write-Text "$Root/Apache24/htdocs/data/activity/2026-12.log" 'activity list'
         Write-Text "$Root/Apache24/htdocs/var/outbox/mail.json" 'unsent mail'
         Write-Text "$Root/Apache24/htdocs/resources/img/own-frame.png" 'own frame'
         Write-Text "$Root/php/php.ini" "; settings $Version"
@@ -117,6 +118,7 @@ switch ($Action) {
             isCopy   = Test-Path -LiteralPath "$live-restore"
             isOld    = Test-Path -LiteralPath "$live-old"
             photo    = & $read "$live/data/images/photo.jpg"
+            activity = & $read "$live/data/activity/2026-12.log"
             mail     = & $read "$live/var/outbox/mail.json"
             config   = & $read "$live/config/my.config.inc.php"
             logo     = & $read "$live/private/logo.png"

@@ -9,6 +9,7 @@ require_once '../lib/boot.php';
 use Photobooth\Collage;
 use Photobooth\Exception\DesignPackageException;
 use Photobooth\Exception\ScreenDesignException;
+use Photobooth\Service\ActivityLogService;
 use Photobooth\Service\ConfigurationService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\ProcessService;
@@ -194,8 +195,12 @@ try {
     } elseif ($action === 'delete') {
         $screens->delete($text('id'), $text('token'));
         $releaseScreen($text('id'), true, null);
+        ActivityLogService::add(ActivityLogService::SCREEN_DELETED, ['design' => $text('id')]);
     } else {
         $fail(400, 'value', 'Unknown action.');
+    }
+    if ($saved !== []) {
+        ActivityLogService::add(ActivityLogService::SCREEN_SAVED, ['design' => $saved['saved']]);
     }
     echo json_encode(SeasonLookService::getInstance()->getOverview($config) + $saved, JSON_THROW_ON_ERROR);
 } catch (DesignPackageException $e) {

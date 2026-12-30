@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Texts and sounds load at the same time regression check</title>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const config = {
+            ui: { notification_timeout: 1 },
+            icons: {},
+            reload: { key: '' },
+            remotebuzzer: {},
+            dev: { loglevel: 0 }
+        };
+        const environment = { publicFolders: { api: 'api' } };
+        const csrf = { key: 'csrf', token: 'test' };
+        const requests = [];
+        window.fetch = (url) =>
+            new Promise((resolve, reject) => requests.push({ url: new URL(url, location.href), resolve, reject }));
+    </script>
+    <script src="../../assets/js/tools.js" data-texts="guests"></script>
+    <script>
+        $(async function () {
+            const result = document.getElementById('result');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const take = (file) => {
+                const index = requests.findIndex(({ url }) => url.pathname.endsWith(file));
+                check(index !== -1, file + ' was not requested');
+                return requests.splice(index, 1)[0];
+            };
+            try {
+                await new Promise((resolve) => setTimeout(resolve));
+                const texts = take('/translations.php');
+                const sounds = take('/sounds.php');
+                check(texts.url.searchParams.get('for') === 'guests', 'Guest pages only need their own texts');
+                check(texts.url.searchParams.get('csrf') === 'test', 'The other parameters must stay');
+                sounds.resolve(Response.json({ beep: 'beep.mp3' }));
+                texts.resolve(Response.json({ abort: 'Stop' }));
+                await photoboothTools.ready;
+                check(photoboothTools.getTranslation('abort') === 'Stop', 'The texts should be there');
+                check(photoboothTools.sounds.beep === 'beep.mp3', 'The sounds should be there');
+
+                photoboothTools.translations = null;
+                const again = photoboothTools.initialize();
+                take('/sounds.php').reject(new TypeError('Failed to fetch'));
+                await new Promise((resolve) => setTimeout(resolve, 50));
+                take('/translations.php').resolve(Response.json({ abort: 'Stop' }));
+                await new Promise((resolve) => setTimeout(resolve, 50));
+                // The page asks whether the server is still there.
+                take('/csrf.php').resolve(new Response('{"token":"test"}'));
+                await again;
+                check(photoboothTools.getTranslation('abort') === 'Stop', 'Texts must work without the sounds');
+                result.textContent = 'PASS: Texts and sounds load at the same time';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

@@ -14,6 +14,7 @@
     <pre id="result">Running…</pre>
     <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
     <script src="../../assets/js/admin/stripsMath.js"></script>
+    <script src="../../assets/js/admin/photoBoxes.js"></script>
     <script src="../../assets/js/admin/templateItems.js"></script>
     <script src="../../assets/js/admin/templateDraw.js"></script>
     <script>
@@ -160,6 +161,17 @@
                 await until(() => !$$('[data-page="editor"]').hidden, 'The editor opens');
                 check(getLayers().length === 3, 'Three photos');
                 check($$('#template-saved').textContent === words['template:saved'], 'Nothing to save yet');
+
+                const photos = $$('[data-action="photos"]');
+                check(photos.getAttribute('aria-pressed') === 'false', 'White boxes at first');
+                photos.click();
+                check(photos.getAttribute('aria-pressed') === 'true', 'Sample photos');
+                const getBoxes = () => JSON.parse(localStorage.getItem('photobooth-photo-boxes'));
+                check(getBoxes().photos === true, 'Remembered');
+                root.querySelectorAll('.template-color')[1].querySelector('button').click();
+                check(photos.getAttribute('aria-pressed') === 'false', 'A color replaces the photos');
+                check(getBoxes().color !== '#ffffff' && !getBoxes().photos, 'The color is remembered');
+                check($$('#template-saved').textContent === words['template:saved'], 'The design is the same');
 
                 // A code with a link, moved with the keys
                 $$('[data-add="qr"]').click();

@@ -356,6 +356,7 @@ final class EventRequestsTest extends TestCase
         self::assertSame([1, 2, 1, ['strips' => 1, 'photos' => 3]], [$summary['strips'], $summary['sheets'], $summary['retakes'], $summary['photos']]);
         self::assertSame([$file], $this->act('photos', ['id' => $id])[1]['photos']['strips']);
         $staff = $this->send('api/staff.php', ['action' => 'unlock', 'pin' => '2468'])[1];
+        self::assertSame(['state', 'free'], array_keys($staff['disk'] ?? []));
         self::assertSame([[$file], self::NAME, null], [array_column($staff['photos'], 'name'), $staff['event']['name'], $staff['event_problem']]);
         self::assertSame(1, $this->send('api/summary.php')[1]['totals']['strips'], 'The daily summary goes on');
 
@@ -369,7 +370,7 @@ final class EventRequestsTest extends TestCase
         self::assertSame([$single], json_decode((string) file_get_contents($this->root . '/data/db.txt'), true));
         self::assertSame(1, $this->act('summary', ['id' => $id])[1]['summary']['strips'], 'The counts stay');
 
-        foreach ([...(glob($this->root . '/var/log/*') ?: []), ...(glob($this->root . '/data/counts/*.php') ?: [])] as $log) {
+        foreach ([...(glob($this->root . '/var/log/*') ?: []), ...(glob($this->root . '/data/counts/*.php') ?: []), ...(glob($this->root . '/data/activity/*.php') ?: [])] as $log) {
             self::assertStringNotContainsString('Annabell', (string) file_get_contents($log), $log);
         }
     }
@@ -398,6 +399,7 @@ final class EventRequestsTest extends TestCase
         $locked = $this->send('api/staff.php', ['action' => 'status']);
         self::assertSame(403, $locked[0]);
         self::assertStringNotContainsString('Annabell', $locked[2]);
+        self::assertArrayNotHasKey('disk', $locked[1]);
     }
 
     public function testResetOfTheShopLeavesTheEvent(): void
@@ -442,6 +444,10 @@ final class EventRequestsTest extends TestCase
         self::assertCount(2, $this->send('api/events.php')[1]['events']);
         self::assertSame(200, $this->act('delete', ['id' => $copy])[0]);
         self::assertCount(1, $this->send('api/events.php')[1]['events']);
+        $this->act('start', ['id' => $id, 'confirmed' => '1']);
+        $this->act('end');
+        $actions = array_map(static fn (string $line): string => (string) (json_decode($line, true)['action'] ?? ''), array_slice(file($this->root . '/data/activity/' . date('Y-m') . '.php') ?: [], 1));
+        self::assertSame(['event_created', 'event_created', 'event_deleted', 'event_started', 'event_ended'], $actions, 'Refused requests are not in the log');
     }
 
     public function testOnlyTheAdminGetsIn(): void

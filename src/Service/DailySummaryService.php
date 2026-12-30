@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Photobooth\Service;
 
 use Photobooth\Utility\CountStore;
+use Photobooth\Utility\CsvFile;
 
 /**
  * Counts strips, printed sheets, retakes, and designs for each day in the time zone of the booth.
@@ -148,7 +149,7 @@ final class DailySummaryService
     }
 
     /**
-     * One row for each day and one column for each design. Excel needs the byte order mark for names like "Talâ".
+     * One row for each day and one column for each design.
      *
      * @param Summary $summary
      */
@@ -158,7 +159,7 @@ final class DailySummaryService
         $names = array_count_values(array_column($designs, 'name'));
         $columns = [];
         foreach ($designs as $design) {
-            $columns[] = self::toCell($names[$design['name']] > 1 ? $design['name'] . ' (' . $design['id'] . ')' : $design['name']);
+            $columns[] = CsvFile::toCell($names[$design['name']] > 1 ? $design['name'] . ' (' . $design['id'] . ')' : $design['name']);
         }
         $rows = [['Day', 'Strips', 'Printed sheets', 'Photos taken again', ...$columns, 'Strips without a design']];
         foreach ($summary['days'] as $day) {
@@ -173,29 +174,7 @@ final class DailySummaryService
             ];
         }
 
-        $handle = fopen('php://temp', 'w+b');
-        if ($handle === false) {
-            throw new \RuntimeException('Failed to write the CSV.');
-        }
-        fwrite($handle, "\u{FEFF}");
-        foreach ($rows as $row) {
-            fputcsv($handle, $row, ',', '"', '', "\r\n");
-        }
-        rewind($handle);
-        $csv = (string) stream_get_contents($handle);
-        fclose($handle);
-
-        return $csv;
-    }
-
-    /**
-     * Excel runs text that starts like a formula, also after spaces and with the wide signs of Asian keyboards.
-     */
-    private static function toCell(string $text): string
-    {
-        $text = (string) preg_replace('/\p{Cc}+/u', ' ', $text);
-
-        return preg_match('/^[\s\p{Z}\p{Cf}]*[=+\-@\x{FF1D}\x{FF0B}\x{FF0D}\x{FF20}]/u', $text) === 1 ? "'" . $text : $text;
+        return CsvFile::create($rows);
     }
 
     /**

@@ -30,7 +30,7 @@
     "composer:update": "php bin/composer update -w",
     "composer:self-update": "php bin/composer self-update",
     "test:browser": "node tests/browser/run.cjs",
-    "test:js": "node --test tests/js/remotebuzzer-server.test.cjs tests/js/windows-scripts.test.cjs tests/js/windows-updater.test.cjs",
+    "test:js": "node --test tests/js/remotebuzzer-server.test.cjs tests/js/windows-paper.test.cjs tests/js/windows-scripts.test.cjs tests/js/windows-updater.test.cjs",
     "tw:admin": "gulp tailwind-admin",
     "watch:gulp": "gulp watch",
     "watch:lint": "npm-run-all --parallel watch:gulp eslint -- --watch"
@@ -39,11 +39,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/PhotoboothProject/photobooth.git"
+    "url": "git+https://github.com/karmapolice13/photobooth.git"
   },
-  "homepage": "https://photoboothproject.github.io",
+  "homepage": "https://github.com/karmapolice13/photobooth",
   "bugs": {
-    "url": "https://github.com/PhotoboothProject/photobooth/issues"
+    "url": "https://github.com/karmapolice13/photobooth/issues"
   },
   "keywords": [
     "photobooth",

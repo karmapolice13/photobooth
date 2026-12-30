@@ -322,7 +322,7 @@ final class BoothRequestsTest extends TestCase
         }
         $strip = imagecreatefromjpeg($this->root . '/data/images/' . $file);
         self::assertNotFalse($strip);
-        self::assertSame([600, 1800], [imagesx($strip), imagesy($strip)]);
+        self::assertSame([600, 1800, [300, 300]], [imagesx($strip), imagesy($strip), imageresolution($strip)]);
         self::assertEqualsWithDelta(0x73, imagecolorat($strip, 10, 1000) & 0xFF, 3, 'The artwork of test-3');
         self::assertEqualsWithDelta(0xCC, imagecolorat($strip, 300, 1290) & 0xFF, 3, 'The photo');
         self::assertSame([600, 400], array_slice((array) getimagesize($this->root . '/data/images/' . $base . '-0.jpg'), 0, 2));
@@ -372,6 +372,23 @@ final class BoothRequestsTest extends TestCase
                 }
             }
         }
+
+        // The correction of the design is added to that of the printer, and only the print changes.
+        $before = md5_file($this->root . '/data/images/' . $file);
+        $design = $this->root . '/private/strips/sheet-4/strip.json';
+        file_put_contents($design, json_encode(
+            ['schemaVersion' => 3, 'printCalibration' => ['offsetX' => -8, 'offsetY' => 10, 'bleedScale' => 100]] + json_decode((string) file_get_contents($design), true),
+            JSON_THROW_ON_ERROR
+        ));
+        $this->configure(['print' => ['method' => 'browser', 'offset_x' => 28, 'offset_y' => 5]]);
+        $print = $this->printOnce(['filename' => $file]);
+        $moved = imagecreatefromjpeg($this->root . '/data/print/' . basename($print['sheet']['url'] ?? ''));
+        self::assertNotFalse($moved);
+        self::assertSame([1200, 1800, [300, 300]], [imagesx($moved), imagesy($moved), imageresolution($moved)]);
+        foreach ([[615, 900], [625, 900], [320, 215], [920, 215]] as [$x, $y]) {
+            self::assertEqualsWithDelta(imagecolorat($sheet, $x - 20, $y - 15) >> 16 & 0xFF, imagecolorat($moved, $x, $y) >> 16 & 0xFF, 4, $x . ' x ' . $y);
+        }
+        self::assertSame($before, md5_file($this->root . '/data/images/' . $file));
 
         // Saved on its own printer entry, because the driver of this entry cuts.
         $log = $this->root . '/printed.txt';
@@ -457,9 +474,21 @@ final class BoothRequestsTest extends TestCase
         self::assertSame(401, $this->send([['deletePhoto.php', ['file' => 'photo.jpg']]])[0]['status']);
         self::assertFileExists($photo);
 
-        $this->configure();
+        $copies = ['tmp/photo.jpg', 'tmp/photo-1.jpg', 'tmp/deleted/photo-1.jpg', 'tmp/deleted/photo-1-68b1f0c2a3d4e.jpg', 'print/photo-0123456789abcdef0123456789abcdef.jpg', 'qrcodes/photo.png'];
+        $others = ['tmp/photo2-1.jpg', 'print/photo2-0123456789abcdef0123456789abcdef.jpg', 'tmp/deleted/other-photo-1.jpg'];
+        foreach ([...$copies, ...$others] as $file) {
+            @mkdir(dirname($this->root . '/data/' . $file), 0775, true);
+            file_put_contents($this->root . '/data/' . $file, 'x');
+        }
+        $this->configure(['picture' => ['keep_original' => true]]);
         self::assertTrue($this->send([['deletePhoto.php', ['file' => 'photo.jpg']]])[0]['data']['success']);
         self::assertFileDoesNotExist($photo);
+        foreach ($copies as $file) {
+            self::assertFileDoesNotExist($this->root . '/data/' . $file);
+        }
+        foreach ($others as $file) {
+            self::assertFileExists($this->root . '/data/' . $file);
+        }
     }
 
     public function testSelfiesNeedTheSelfieMode(): void
@@ -723,6 +752,7 @@ final class BoothRequestsTest extends TestCase
         self::assertSame(3, $this->read('summary.php')[1]['totals']['sheets']);
         self::assertSame(['deletedDays' => 1], $this->send([['summary.php', $delete]])[0]['data']);
         self::assertSame([], $this->read('summary.php')[1]['days']);
+        self::assertStringContainsString('"summary_deleted","by":"staff","count":1', (string) file_get_contents($this->root . '/data/activity/' . date('Y-m') . '.php'));
     }
 
     public function testParallelPrintsNeverPassALimit(): void

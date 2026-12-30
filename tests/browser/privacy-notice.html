@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Privacy notice check</title>
+    <link rel="stylesheet" href="../../node_modules/normalize.css/normalize.css" />
+    <link rel="stylesheet" href="../../resources/css/framework.css" />
+    <style>
+        :root {
+            --primary-color: #4c371c;
+            --button-font-color: #faf6ec;
+            --secondary-font-color: #4c371c;
+            --box-color: #faf6ec;
+            --background-countdown-color: #efe8d3;
+        }
+        #result {
+            position: fixed;
+            bottom: 0;
+        }
+    </style>
+    <div class="stage stage--start stage--hero stage--active rotarygroup" data-stage="start">
+        <div class="stage-inner">
+            <div class="stage-start__actions"></div>
+        </div>
+        <button type="button" class="privacy-button privacy-button--bottom-left rotaryfocus" id="btnPrivacy">
+            Privacy
+        </button>
+        <template id="privacyNotice">
+            <div class="dialog-message">
+                <h2 id="privacyTitle">Your photos</h2>
+                <ul>
+                    <li>They stay for 30 days.</li>
+                </ul>
+            </div>
+        </template>
+    </div>
+    <div class="stage stage--loader rotarygroup" data-stage="loader"></div>
+    <div class="stage stage--result rotarygroup" data-stage="result"></div>
+    <div class="gallery" id="gallery"></div>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        document.body.dataset.startPage = 'strip privacy-1';
+        const config = {
+            strip_designs: [],
+            preview: { mode: 'none' },
+            commands: {},
+            picture: { enabled: true, key: 65, time_to_live: 1, retry_on_error: 0, cntdwn_time: 1 },
+            collage: {
+                enabled: true,
+                key: 32,
+                allow_selection: true,
+                limit: 4,
+                layout: '1x4-02',
+                cntdwn_time: 60,
+                continuous: true,
+                continuous_time: 0,
+                review: true,
+                review_time: 60,
+                idle_timeout: 0
+            },
+            custom: {},
+            video: {},
+            ui: {},
+            login: {},
+            screensaver: { enabled: false },
+            filters: { defaults: 'plain' },
+            get_request: {},
+            icons: {},
+            print: {},
+            qr: {},
+            gallery: {},
+            sound: {},
+            dev: {},
+            reload: {},
+            remotebuzzer: { usebuttons: true, userotary: true }
+        };
+        const environment = { publicFolders: { api: '/unreachable/api', tmp: '../../resources/img/demo' } };
+        const csrf = { key: 'csrf', token: 'test' };
+        const photoboothPreview = {
+            startVideo() {},
+            stopVideo() {},
+            stopPreview() {},
+            pausePreview() {},
+            initializeMedia() {},
+            hasPicture: () => true
+        };
+        function initPhotoSwipeFromDOM() {}
+        // core.js empties the pages when it starts.
+        const pages = [...document.querySelectorAll('.stage')].map((stage) => [stage, stage.innerHTML]);
+    </script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script src="../../assets/js/tools.js"></script>
+    <script>
+        // The page loads its texts again when they are missing, which is not what is counted here.
+        photoboothTools.initialize = async () => {};
+    </script>
+    <script src="../../assets/js/remotebuzzer-client.js"></script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        $(async function () {
+            pages.forEach(([stage, html]) => (stage.innerHTML = html));
+            const result = document.getElementById('result');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message);
+                }
+            };
+            const show = (name) =>
+                document
+                    .querySelectorAll('.stage')
+                    .forEach((stage) => stage.classList.toggle('stage--active', stage.dataset.stage === name));
+            const wait = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
+            const dialog = () => document.querySelector('.privacy-dialog');
+            const button = document.getElementById('btnPrivacy');
+            const closeButton = () => dialog().querySelector('button');
+            const starts = [];
+            // The first thing that every start of a photo asks after the notice is closed
+            photoBooth.stripMenu.intercept = (style) => starts.push(style);
+            const press = async (key, keyCode) => {
+                const send = (name) =>
+                    (document.activeElement ?? document.body).dispatchEvent(
+                        new KeyboardEvent(name, { key, keyCode, bubbles: true, cancelable: true })
+                    );
+                const click = () => document.activeElement.matches('button') && document.activeElement.click();
+                // Like a browser: enter presses a button at once, and space when it is released.
+                send('keydown');
+                if (key === 'Enter') {
+                    click();
+                }
+                send('keyup');
+                if (key === ' ') {
+                    click();
+                }
+                await wait();
+            };
+            let reloads = 0;
+            photoboothTools.reloadPage = () => reloads++;
+
+            try {
+                show('start');
+                const { width, height } = button.getBoundingClientRect();
+                check(width >= 44 && height >= 44, 'A touch needs 44 px: ' + width + ' x ' + height);
+
+                button.click();
+                check(dialog().open && dialog().textContent.includes('30 days'), 'A tap opens the notice');
+                check(dialog().querySelector('#' + dialog().getAttribute('aria-labelledby')), 'It has a name');
+                check(closeButton().getBoundingClientRect().height >= 44, 'A large button closes it');
+                check(!photoBooth.startPage.follow('strip privacy-2') && reloads === 0, 'It stays while guests read');
+                button.click();
+                check(document.querySelectorAll('.privacy-dialog').length === 1, 'Only one');
+                closeButton().click();
+                await wait();
+                check(!dialog() && document.activeElement !== button, 'The button closes it');
+                check(photoBooth.startPage.follow('strip privacy-2') && reloads === 1, 'Then the new text can come');
+
+                button.click();
+                dialog().click();
+                check(dialog().open, 'The second tap of a double tap does not close it');
+                await wait(450);
+                dialog().querySelector('li').click();
+                check(dialog().open, 'A tap on the text does not close it');
+                dialog().click();
+                await wait();
+                check(!dialog(), 'A tap beside it closes it');
+
+                photoBooth.privacy.SECONDS = 0.2;
+                button.click();
+                await wait(100);
+                check(dialog().open, 'It stays for its time');
+                await wait(200);
+                check(!dialog(), 'It closes by itself');
+                photoBooth.privacy.SECONDS = 60;
+
+                // Enter and space press the button with the focus. Here, both keys start photos, too.
+                for (const [key, keyCode] of [
+                    ['Enter', 13],
+                    [' ', 32],
+                    ['a', 65]
+                ]) {
+                    config.collage.key = keyCode === 65 ? 66 : keyCode;
+                    if (keyCode === 65) {
+                        button.click();
+                    } else {
+                        button.focus();
+                        await press(key, keyCode);
+                    }
+                    check(dialog()?.open, 'It opens before "' + key + '"');
+                    await press(key, keyCode);
+                    check(!dialog() && starts.length === 0, 'It closes, and no photo starts with "' + key + '"');
+                    await press(key, keyCode);
+                    check(starts.splice(0).length === 1 && !dialog(), 'The next press starts one');
+                }
+
+                button.click();
+                photoBooth.thrill('photo');
+                await wait();
+                check(starts.length === 1 && !dialog(), 'A remote button closes it and starts a photo');
+
+                show('loader');
+                button.click();
+                check(!dialog(), 'It only opens on the start page');
+
+                show('start');
+                document.querySelector('.stage-start__actions').innerHTML =
+                    '<section class="unfinished-strip"></section>';
+                check(getComputedStyle(button).display === 'none', 'The question after a crash has a time limit');
+
+                result.textContent = 'PASS: The privacy notice opens and closes, and never starts a photo';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

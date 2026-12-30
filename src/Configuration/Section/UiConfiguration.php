@@ -5,6 +5,7 @@ namespace Photobooth\Configuration\Section;
 use Photobooth\Enum\TimezoneEnum;
 use Photobooth\Service\SeasonLookService;
 use Photobooth\Utility\MotionUtility;
+use Photobooth\Utility\PrivacyNoticeUtility;
 use Symfony\Component\Config\Definition\Builder\NodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 
@@ -44,6 +45,10 @@ final class UiConfiguration
                 ->booleanNode('skip_welcome')->defaultValue(false)->end()
                 ->booleanNode('admin_shortcut')->defaultValue(true)->end()
                 ->booleanNode('start_lock')->defaultValue(true)->end()
+                // The button "Privacy" on the start page. The notice says what the booth does with the photos.
+                ->booleanNode('privacy_notice')->defaultValue(false)->end()
+                ->append(self::getPrivacyText('privacy_text'))
+                ->append(self::getPrivacyText('privacy_contact'))
                 ->enumNode('admin_shortcut_position')
                     ->values(['top-left', 'top-right', 'bottom-left', 'bottom-right'])
                     ->defaultValue('bottom-right')
@@ -110,6 +115,15 @@ final class UiConfiguration
         }
 
         return $root;
+    }
+
+    private static function getPrivacyText(string $setting): NodeDefinition
+    {
+        return (new TreeBuilder($setting, 'scalar'))->getRootNode()
+            ->defaultValue('')
+            ->beforeNormalization()
+                ->always(static fn (mixed $value): string => PrivacyNoticeUtility::normalize($setting, is_scalar($value) ? (string) $value : ''))
+                ->end();
     }
 
     /**
