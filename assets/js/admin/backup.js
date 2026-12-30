@@ -39,6 +39,9 @@ $(function () {
             minute: '2-digit',
             timeZone: settings.timeZone
         });
+    /** "19:00" as the field below shows it, for example "7:00 PM" */
+    const formatClock = (time) =>
+        new Date('2000-01-01T' + time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     /** For example "820 MB" or "12.4 GB" */
     const formatSize = (bytes) =>
         bytes < 1e9 ? Math.ceil(bytes / 1e6).toLocaleString() + ' MB' : (bytes / 1e9).toFixed(1) + ' GB';
@@ -180,7 +183,7 @@ $(function () {
                 problem: () => text('state_problem_text'),
                 running: () => text('state_running_text'),
                 due: () => text('state_due_text'),
-                ready: () => text('state_ready_text', status.time)
+                ready: () => text('state_ready_text', formatClock(status.time))
             }[title]()
         );
 

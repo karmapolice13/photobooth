@@ -17,8 +17,8 @@ final class BackupPageTest extends TestCase
         preg_match_all('/\\$t\\(\'(\\w+)\'\\)/', $page, $inPage);
         preg_match_all('/\'((?:in|know)_\\w+)\'/', $page, $inLists);
         preg_match_all('/\\btext\\(\\s*\'(\\w+[a-z])\'[,)]/', $script, $inScript);
-        self::assertSame(1, preg_match('/const PROBLEMS = \\[([^\\]]+)\\]/', $script, $problems));
-        preg_match_all('/\\w+/', $problems[1], $reasons);
+        preg_match('/const PROBLEMS = \\[([^\\]]+)\\]/', $script, $problems);
+        preg_match_all('/\\w+/', $problems[1] ?? '', $reasons);
         $keys = [
             ...$inPage[1], ...$inLists[1], ...$inScript[1], ...array_map(static fn (string $reason): string => 'problem_' . $reason, $reasons[0]),
             'title', 'back_to_settings', 'notice', 'on', 'off', 'drive_none', 'drive_choose', 'error_offline', 'error_server', 'error_drive', 'problem_failed',

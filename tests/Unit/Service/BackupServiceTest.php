@@ -27,11 +27,11 @@ final class BackupServiceTest extends TestCase
     private string $drive;
     private ?string $serial = 'AAAA1111';
     private string $letter = 'E';
-    private ?string $volume = '1';
+    private string $volume = '1';
     private bool $isReadOnly = false;
     private bool $isVisit = false;
     private ?string $listReason = null;
-    private ?int $free = 1_000_000_000;
+    private int $free = 1_000_000_000;
     private int $now;
 
     protected function setUp(): void
@@ -80,7 +80,7 @@ final class BackupServiceTest extends TestCase
             ]], 'reason' => null],
             fn (): bool => $this->isVisit,
             fn (string $path): ?string => file_exists($path) ? $this->volume : null,
-            fn (): ?int => $this->free,
+            fn (): int => $this->free,
             fn (): int => $this->now,
             $seconds
         );
@@ -164,8 +164,7 @@ final class BackupServiceTest extends TestCase
         ], $files);
         self::assertSame($this->at('2026-12-01 12:00'), filemtime($folder . '/data/images/a.jpg'));
         $status = $service->getStatus();
-        self::assertSame('ready', $status['state']);
-        self::assertFalse($status['due']);
+        self::assertSame(['ready', false], [$status['state'], $status['due']]);
         self::assertSame(['at' => $this->now, 'files' => 4, 'bytes' => 24, 'folder' => 'booth-backup-2026-12-30_200000', 'count' => 1], $status['last']);
         self::assertStringContainsString('"backup_done","by":"booth","count":4}', (string) file_get_contents($this->booth . '/data/activity/' . date('Y-m') . '.php'));
     }

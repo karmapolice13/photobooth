@@ -205,7 +205,7 @@
                 await wait(5100);
                 check(byId('progress').textContent === 'The backup is finished.' && byId('bar').hidden, 'Done');
                 check(title() === 'The backup is up to date', title());
-                check(byId('status-text').textContent.includes('after 20:30'), byId('status-text').textContent);
+                check(/after 8:30\sPM/.test(byId('status-text').textContent), byId('status-text').textContent);
                 check(/Wednesday.*8:05.*: 1,234 files, 2\.5 GB/.test(byId('last').textContent), byId('last').textContent);
                 check(byId('count').textContent.startsWith('1 of 3 backups'), 'How many');
 
