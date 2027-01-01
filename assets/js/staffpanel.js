@@ -186,24 +186,34 @@ const staffPanel = (function () {
         }
     };
 
-    const buildDisk = () => {
-        elements.disk = create('section', 'staff-panel__disk');
-        elements.disk.setAttribute('role', 'alert');
-        elements.disk.hidden = true;
+    const showBackup = (isOld) => {
+        elements.backup.hidden = !isOld;
+        if (isOld) {
+            elements.backupTitle.textContent = translate('staff_backup_title');
+            elements.backupNote.textContent = translate('staff_backup_note');
+        }
+    };
+
+    const buildWarning = (name) => {
+        const section = create('section', 'staff-panel__disk');
+        section.setAttribute('role', 'alert');
+        section.hidden = true;
         const icon = create('i', 'fa fa-triangle-exclamation');
         icon.setAttribute('aria-hidden', 'true');
-        elements.diskTitle = create('span');
-        elements.diskNote = create('p');
+        elements[name + 'Title'] = create('span');
+        elements[name + 'Note'] = create('p');
         const title = create('h3');
-        title.append(icon, ' ', elements.diskTitle);
-        elements.disk.append(title, elements.diskNote);
+        title.append(icon, ' ', elements[name + 'Title']);
+        section.append(title, elements[name + 'Note']);
+        elements[name] = section;
 
-        return elements.disk;
+        return section;
     };
 
     const update = (data) => {
         if (panel) {
             showDisk(data.disk);
+            showBackup(data.backup_old);
             showEvent(data);
             showOutbox(data.outbox);
             showPhotos(data.photos);
@@ -547,7 +557,13 @@ const staffPanel = (function () {
 
         const photos = create('section', 'staff-panel__prints');
         elements.photos = create('div', 'staff-panel__photos');
-        photos.append(buildDisk(), buildPaper(), create('h3', '', translate('staff_photos')), elements.photos);
+        photos.append(
+            buildWarning('disk'),
+            buildWarning('backup'),
+            buildPaper(),
+            create('h3', '', translate('staff_photos')),
+            elements.photos
+        );
 
         elements.outbox = create('section', 'staff-panel__outbox');
         const outboxText = create('div');

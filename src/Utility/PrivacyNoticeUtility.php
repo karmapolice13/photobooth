@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Photobooth\Utility;
 
+use Photobooth\Service\BackupService;
 use Photobooth\Service\DownloadService;
 use Photobooth\Service\EventService;
 use Photobooth\Service\LanguageService;
@@ -15,7 +16,7 @@ use Photobooth\Service\PhotoCleanupService;
  *
  * What it says about the photos comes from what the booth really does now, so staff cannot make it wrong.
  *
- * @phpstan-type Facts array{prints: bool, days: int|null, onlineDays: int|null, ftp: bool, hosts: string}
+ * @phpstan-type Facts array{prints: bool, days: int|null, backup: bool, onlineDays: int|null, ftp: bool, hosts: string}
  */
 final class PrivacyNoticeUtility
 {
@@ -53,6 +54,7 @@ final class PrivacyNoticeUtility
             'prints' => !empty($config['print']['from_result']) || !empty($config['print']['from_gallery']) || !empty($config['print']['auto']),
             // The cleanup leaves the photos of events alone.
             'days' => $isEvent ? null : (new PhotoCleanupService())->getActiveDays(),
+            'backup' => (new BackupService())->isOn(),
             'onlineDays' => DownloadService::getInstance()->getDaysOfNewLinks(),
             'ftp' => !empty($config['ftp']['enabled']),
             'hosts' => trim((string) ($config[EventService::SECTION]['host_line'] ?? '')),
@@ -73,6 +75,7 @@ final class PrivacyNoticeUtility
             'facts' => array_values(array_filter([
                 $translate($facts['prints'] ? 'privacy_use_print' : 'privacy_use'),
                 $facts['days'] === null ? $translate('privacy_keep_staff') : $count('privacy_keep_days', $facts['days']),
+                $facts['backup'] ? $translate('privacy_backup') : '',
                 $facts['onlineDays'] === null ? '' : $count('privacy_online', $facts['onlineDays']),
                 $facts['ftp'] ? $translate('privacy_ftp') : '',
                 // The words that the hosts already have on the start page

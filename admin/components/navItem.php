@@ -12,6 +12,7 @@ const NAV_ICONS = [
     'download' => 'fa-qrcode',
     'summary' => 'fa-chart-column',
     'cleanup' => 'fa-broom',
+    'backup' => 'fa-hard-drive',
     'activity' => 'fa-clipboard-list',
     'general' => 'fa-sliders',
     'frontpage' => 'fa-house',

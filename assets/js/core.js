@@ -2166,7 +2166,9 @@ const photoBooth = (function () {
                 const { more = false, deleted = [] } = data?.cleanup ?? {};
                 removeOldPhotos(deleted);
                 clearTimeout(outboxTimer);
-                outboxTimer = setTimeout(api.sendOutbox, data?.pending === 0 && !more ? 5 * 60 * 1000 : 30 * 1000);
+                const seconds = data?.pending === 0 && !more ? 300 : 30;
+                // A backup goes on right away while no guest is here.
+                outboxTimer = setTimeout(api.sendOutbox, (data?.backup ? 1 : seconds) * 1000);
             });
     };
 
@@ -2211,7 +2213,10 @@ const photoBooth = (function () {
         initRemoteBuzzerFromDOM();
         rotaryController.focusSet(startPage);
 
-        initPhotoSwipeFromDOM('#galimages');
+        // Not loaded while the gallery is off
+        if (typeof initPhotoSwipeFromDOM === 'function') {
+            initPhotoSwipeFromDOM('#galimages');
+        }
 
         api.screensaver.resetTimer();
         api.unfinishedStrip.ask();

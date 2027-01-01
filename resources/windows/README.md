@@ -123,6 +123,8 @@ Photos and settings stay. The folder on the desktop now has **Update Booth**, an
 
 Double-click **Backup Booth** in the folder on the desktop and enter the drive, for example `E:\`. It copies photos, settings, and private files.
 
+The page **Automatic Backup** in the admin panel does the same every day while a USB drive stays plugged in. Its folders have the same form.
+
 The keys of **QR Download** are not in the backup. Keep them in a safe place, or create a new token at Cloudflare after moving to another PC.
 
 ## Restore

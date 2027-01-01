@@ -45,7 +45,8 @@ if (
 ) {
     LanguageService::getInstance()->setForWholePrints(StripDesignService::getInstance()->hasWholePrints());
     $pageTitle = ApplicationService::getInstance()->getTitle();
-    $photoswipe = true;
+    // Only the gallery needs these files.
+    $photoswipe = (bool) $config['gallery']['enabled'];
     $randomImage = false;
     $remoteBuzzer = true;
 } else {

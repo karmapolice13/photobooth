@@ -738,6 +738,33 @@ class Image
      */
     public static function renderSlot(GdImage $photo, array $slot, string $cameraFlip = 'off', int $cameraRotation = 0, ?ImageFilterEnum $filter = null): GdImage
     {
+        return self::finishSlot(self::cutForSlot($photo, $slot, $cameraFlip, $cameraRotation), $slot, $filter);
+    }
+
+    /**
+     * The same as renderSlot() for each filter. The photo is cut only once, which takes most of the time.
+     *
+     * @param array{w: int, h: int, fit: string, zoom: int|float, panX: int|float, panY: int|float, rotation: int|float, flip: string, ...} $slot
+     * @param list<ImageFilterEnum> $filters
+     * @return \Generator<int, GdImage> One after the other, so only one is in the memory
+     */
+    public static function renderSlotFilters(GdImage $photo, array $slot, string $cameraFlip, int $cameraRotation, array $filters): \Generator
+    {
+        $cut = self::cutForSlot($photo, $slot, $cameraFlip, $cameraRotation);
+        foreach ($filters as $filter) {
+            $picture = self::createWhite(imagesx($cut), imagesy($cut));
+            imagecopy($picture, $cut, 0, 0, 0, 0, imagesx($cut), imagesy($cut));
+            yield self::finishSlot($picture, $slot, $filter);
+        }
+    }
+
+    /**
+     * The part of the photo that is seen, in its size, but not turned as in the slot yet.
+     *
+     * @param array{w: int, h: int, fit: string, zoom: int|float, panX: int|float, panY: int|float, rotation: int|float, flip: string, ...} $slot
+     */
+    private static function cutForSlot(GdImage $photo, array $slot, string $cameraFlip, int $cameraRotation): GdImage
+    {
         $slotWidth = max(1, $slot['w']);
         $slotHeight = max(1, $slot['h']);
         $isOnItsSide = abs($cameraRotation) === 90;
@@ -787,6 +814,18 @@ class Image
             $picture = self::rotate($picture, $cameraRotation);
         }
         self::flip($picture, $flipX, $flipY);
+
+        return $picture;
+    }
+
+    /**
+     * @param array{w: int, h: int, fit: string, zoom: int|float, panX: int|float, panY: int|float, rotation: int|float, flip: string, ...} $slot
+     */
+    private static function finishSlot(GdImage $picture, array $slot, ?ImageFilterEnum $filter): GdImage
+    {
+        $slotWidth = max(1, $slot['w']);
+        $slotHeight = max(1, $slot['h']);
+        $rotation = $slot['rotation'];
         if ($filter !== null && $filter !== ImageFilterEnum::PLAIN) {
             ImageUtility::applyFilter($filter, $picture);
         }

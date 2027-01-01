@@ -291,7 +291,7 @@ final class RandomScreenTest extends TestCase
         $config = (new Processor())->processConfiguration(new PhotoboothConfiguration(), [['ui' => $this->ui]]);
         self::assertTrue($config['ui']['season_random']);
         $event = [
-            'id' => '0a1b2c3d', 'name' => 'Ana', 'screen' => 'summer-a', 'animations' => [], 'print_limit' => 0, 'guest_limit' => 0, 'host_line' => '',
+            'id' => '0a1b2c3d', 'name' => 'Ana', 'screen' => 'summer-a', 'animations' => [], 'print_limit' => 0, 'guest_limit' => 0, 'shop_texts' => false, 'host_line' => '',
             'start_page' => array_fill_keys(EventService::START_PAGE, true),
         ];
         // @phpstan-ignore argument.type (only what is used here)

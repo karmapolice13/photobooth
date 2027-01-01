@@ -67,6 +67,7 @@ Press **Alt+F4** to leave the full screen, then open **Booth Setup**. To go back
 | Let guests download their strip with mobile data | **QR Download** | [QR download](faq/windows-booth.md#qr-download-with-mobile-data) |
 | See how many strips and sheets you made | **Daily Summary** | [Daily summary](faq/windows-booth.md#daily-summary) |
 | Delete old photos by itself | **Photo Cleanup** | [Photo cleanup](faq/windows-booth.md#photo-cleanup) |
+| Back up the booth every day by itself | **Automatic Backup** | [Automatic backup](faq/windows-booth.md#automatic-backup) |
 | See who changed what, and when photos were deleted | **Activity Log** | [Activity log](faq/windows-booth.md#activity-log) |
 | Change a password or the staff PIN | **Login** | [Protect the booth](install/windows-kiosk-setup.md#5-protect-the-booth-and-connect-phones) |
 
@@ -97,7 +98,7 @@ If the new version has a problem, double-click `C:\photobooth\previous-booth.cmd
 
 ## Back up the booth
 
-Do this every week, and before an event.
+The booth can do this [every day by itself](faq/windows-booth.md#automatic-backup), if a USB drive stays plugged in. Make a backup by hand every week and before an event, and keep that drive at another place.
 
 1. Plug in a USB drive.
 2. Double-click **Backup Booth** and enter the letter of the drive, for example `E:\`.

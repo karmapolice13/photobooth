@@ -2,6 +2,18 @@
 
 **Update Booth** installs the newest version. How it works is in the [user manual](instructions.md#update-the-booth).
 
+## 1.10.0 (31.12.2026)
+
+**Features**
+
+- **Automatic Backup:** the booth copies itself to a USB drive every day, while the drive stays plugged in. Choose the drive and the time on the new page **Automatic Backup** in the admin panel. It is off until you turn it on. The drive keeps 3 backups, and **Restore Booth** finds them. The settings page and the staff panel warn you if there was no backup for more than 3 days. See [Automatic backup](faq/windows-booth.md#automatic-backup).
+- While it is on, the **Privacy notice** tells guests that a copy goes to the backup drive.
+- **Events hide the texts of the shop:** during an event, the start page no longer shows the title, the subtitle, and the QR code of the shop. The logo stays. This is also so for events that you saved before. To show the texts, turn on **Texts of the shop** in the event. See [Events](faq/events.md).
+
+**Changes**
+
+- Less work for the booth PC: the small pictures of the looks need less computing, and the files of the gallery only load while the gallery is on.
+
 ## 1.9.1 (31.12.2026)
 
 **Changes**

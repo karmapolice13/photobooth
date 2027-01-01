@@ -155,11 +155,11 @@ function createEventPictures(page) {
     /**
      * The start page as guests see it during the event.
      *
-     * @param {object} event Its screen, start_page, and host_line
+     * @param {object} event Its screen, start_page, shop_texts, and host_line
      * @param {Array} own The own screens from api/screens.php
      * @returns {HTMLElement}
      */
-    const createStart = ({ screen, start_page: switches, host_line: hostLine }, own) => {
+    const createStart = ({ screen, start_page: switches, shop_texts: hasShopTexts, host_line: hostLine }, own) => {
         const look = own.find((item) => item.look === screen && item.data) ??
             settings.looks.find((item) => item.look === screen)?.view ?? { data: NORMAL, urls: {} };
         const view = createView(look.data, look.urls, 'start');
@@ -185,6 +185,9 @@ function createEventPictures(page) {
         bottom.append(...(row.children.length ? [row] : []));
         if (switches.gallery) {
             bottom.append(createBox('small-button', 'fa fa-image', settings.galleryLabel));
+        }
+        if (hasShopTexts) {
+            settings.shopTexts.forEach((words) => group.append(box('host-line', words)));
         }
         if (hostLine) {
             // As template/components/start.host.php: between the logo and the buttons

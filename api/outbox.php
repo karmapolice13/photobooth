@@ -3,6 +3,8 @@
 require_once '../lib/boot.php';
 
 use Photobooth\Service\ActivityLogService;
+use Photobooth\Service\BackupService;
+use Photobooth\Service\LoggerService;
 use Photobooth\Service\OutboxService;
 use Photobooth\Service\PhotoCleanupService;
 
@@ -18,7 +20,8 @@ ignore_user_abort(true);
 set_time_limit(0);
 
 // First, while "waiting" is still true: the start page waits for the next guest.
-$cleanup = (new PhotoCleanupService())->run(($_POST['waiting'] ?? '') === '1');
+$isWaiting = ($_POST['waiting'] ?? '') === '1';
+$cleanup = (new PhotoCleanupService())->run($isWaiting);
 ActivityLogService::removeOld();
 
 $outbox = OutboxService::getInstance();
@@ -27,6 +30,17 @@ $outbox->process();
 $answer = ['pending' => $outbox->countPending()];
 if ($cleanup['more'] || $cleanup['deleted'] !== []) {
     $answer['cleanup'] = $cleanup;
+}
+// Last, because the first backup can take hours. It looks for guests by itself.
+if ($isWaiting && !$cleanup['more']) {
+    try {
+        $backup = BackupService::getInstance()->step();
+        if ($backup['more'] && $backup['waiting'] === null) {
+            $answer['backup'] = true;
+        }
+    } catch (\Throwable $e) {
+        LoggerService::getInstance()->getLogger('main')->error('The automatic backup failed.', ['error' => $e::class, 'line' => $e->getLine()]);
+    }
 }
 echo json_encode($answer);
 exit();

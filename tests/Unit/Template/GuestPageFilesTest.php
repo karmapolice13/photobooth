@@ -64,6 +64,16 @@ final class GuestPageFilesTest extends TestCase
         }
     }
 
+    public function testGalleryFilesLoadOnlyWithTheGallery(): void
+    {
+        foreach (['main.head.php', 'main.footer.php'] as $template) {
+            self::assertStringNotContainsString('photoswipe', $this->render($template, []));
+            self::assertStringContainsString('photoswipe', $this->render($template, [], true));
+        }
+        $page = (string) file_get_contents(dirname(__DIR__, 3) . '/index.php');
+        self::assertStringContainsString("\$photoswipe = (bool) \$config['gallery']['enabled'];", $page);
+    }
+
     public function testLogoOfTheBoothHasAVersionInItsAddress(): void
     {
         $logo = static fn (string $path): array => ['logo' => ['enabled' => true, 'path' => $path]];
@@ -78,12 +88,11 @@ final class GuestPageFilesTest extends TestCase
     /**
      * @param array<string,mixed> $settings
      */
-    private function render(string $template, array $settings): string
+    private function render(string $template, array $settings, bool $photoswipe = false): string
     {
         $config = (new Processor())->processConfiguration(new PhotoboothConfiguration(), [$settings]);
         $pageTitle = 'Booth';
         $remoteBuzzer = true;
-        $photoswipe = false;
         ob_start();
         try {
             include dirname(__DIR__, 3) . '/template/components/' . $template;

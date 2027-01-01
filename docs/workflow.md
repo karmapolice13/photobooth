@@ -446,11 +446,27 @@ The menu is on the **Booth Screens** page, under the switch **Animations**. Each
 - A file that Windows holds open is tried again later. Only files inside the photo folders are deleted, and links to other places are never followed.
 - The page shows the last cleanup, how many photos it deleted, and the last problem. **Delete now** asks first.
 
+## Contract: automatic backup
+
+**Built for 1.10.0.** The booth copies itself to a USB drive every day. Off by default, and only the admin login can change it. Not tested on Windows with a real drive yet.
+
+- **What it has:** `data`, `config`, and `private`, in a folder `booth-backup-<time>` with `booth-version.json`, the same form as **Backup Booth**. So **Restore Booth** needs no change.
+- **The drive** is chosen by the owner and known by its serial number, never by its letter. Another drive is never used, also if it has the same letter. The drive of Windows and the disk of the booth are not offered (`UsbDrives`).
+- **When:** once a day after the chosen time, 19:00 by default, but only while the start page waits, never during a visit or a print. If the PC is off then, it starts the next day. The first one starts at once. Each step works for about 3 seconds and looks for guests five times a second.
+- **Three backups stay.** The next one takes the oldest folder and changes only what is different, so it needs little time and a photo that was deleted on the booth leaves the drive, too. If the drive is too small for three, two stay. One complete backup is never touched while another one is made. If that is not possible, the backup stops with "too small".
+- **Unfinished** folders have the name `booth-unfinished-<id>`. **Restore Booth** does not offer them. After a power cut or a pulled drive, the next backup goes on there. The new name comes last.
+- **Only its own folders** are changed or deleted. They have the file `booth-auto-backup.json` with the random ID of this booth. Backups of **Backup Booth**, of another booth, and all other files stay. Links on the drive are not followed.
+- **Each file** gets a temporary name, is flushed, read back, and compared. Then it gets its name. Files that change in the meantime are copied again. A folder of the booth that cannot be read stops the backup, so it is never taken for empty.
+- **Warning:** the settings page and the staff panel say it if the last complete backup is more than 3 days old. The closed Monday is normal. After a problem, the booth tries again every 15 minutes.
+- **Never in the way:** a backup that fails changes nothing on the booth, and photos, prints, and uploads go on.
+- **Privacy:** the drive has photos of guests, so the page says to plug it in where guests cannot reach it. The privacy notice names the copy. The activity log has an entry when it is turned on or off and for each backup.
+- The settings are in `var/backup`, which is not in a backup. After **Restore Booth** on another PC, it is off, and the new PC never changes the backups of the old one.
+
 ## Contract: activity log
 
 **Built for 1.8.1.** The owner can check later who changed what on the booth, and when photos of guests were deleted or copied. It supports the duty to account for personal data under the Philippine Data Privacy Act (RA 10173). It is a help for the owner, not a legal certificate.
 
-- **Entries:** logins and wrong logins, the staff panel, wrong PINs, and unlocked printing; saved settings; resets; photos deleted by hand, by an event, or by the cleanup; the switch and the days of the cleanup; copies on USB; events created, changed, started, ended, or deleted; strip designs and booth screens saved or deleted; the folders of strip designs changed; the print counter set back; days of the Daily Summary deleted; the switch and the keys of the QR download.
+- **Entries:** logins and wrong logins, the staff panel, wrong PINs, and unlocked printing; saved settings; resets; photos deleted by hand, by an event, or by the cleanup; the switch and the days of the cleanup; copies on USB; the automatic backup and its switch; events created, changed, started, ended, or deleted; strip designs and booth screens saved or deleted; the folders of strip designs changed; the print counter set back; days of the Daily Summary deleted; the switch and the keys of the QR download.
 - **What an entry has:** time, action, who, and small facts: numbers, names of settings, and the ID of an event or a design. The ID of a design or a screen comes from its name, so it can have the names of the hosts.
 - **Never in it:** values of settings, PINs, passwords, keys, names of guests, names of photo files, and network addresses.
 - **Who:** `admin`, `staff`, `booth` for automatic work, and `unknown` for somebody without a login, for example a guest who deletes a photo. The booth has one admin login, so the log cannot tell which person used it.
@@ -561,7 +577,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 - **When:** after the review of the photos, or after the last photo if the review is off. Also after a single photo. Not for videos.
 - **Choices:** the original and the looks that are on. `ImageFilterEnum::forGuests()` is the only place that decides it, also for the menu on the last page. **Dreamy blur** is off at first, because it can blur people at the edge of a group photo.
 - **One look for the whole strip.** A photo with its own filter in the design keeps it. The frame, the logo, and the texts of the design never change.
-- **True preview:** the server makes the previews with the same code as the print, in a small size (`api/looks.php`, `StripGifService::createLooks()`). It starts while guests check their photos. It stores nothing.
+- **True preview:** the server makes the previews with the same code as the print, in a small size (`api/looks.php`, `StripGifService::createLooks()`). It cuts each photo once for all looks, and starts while guests check their photos. It stores nothing.
 - **Never in the way:** without the previews, guests see their photos and choose by name. Without a touch, the booth goes on after `collage.review_time`.
 - Each guest starts with `filters.defaults`.
 - **Switches:** `filters.page` for the page, `filters.looks` for each look, and `filters.enabled` for the button on the last page. The older filters stay in the app for strip designs that use them.
@@ -600,6 +616,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 | `print_limit`, `guest_limit` | 0 to 9999 sheets, 0 has no limit |
 | `start_page` | The first four [start page switches](#contract-start-page-switches). Strip or single photo stays on |
 | `download` | QR download on or off. On needs a working connection test in the shop setup |
+| `shop_texts` | Built for 1.10.0. Off, also for older events: the start page hides the title, the subtitle, the names, and the QR code of the shop. The logo stays |
 | `host_line` | Text on the start page, up to 120 characters. Empty shows nothing |
 
 `private/events/running.json` holds the ID of the running event and when it began. It survives a restart and an update. If this file or the event is missing or damaged, the booth runs with the shop setup, and the admin panel says so.

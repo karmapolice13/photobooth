@@ -69,11 +69,13 @@ final class StripGifService
                 throw new \RuntimeException('A photo could not be made smaller.');
             }
             [$width, $height] = self::getSize($photo['slot']);
-            foreach ($looks as $look) {
-                $picture = self::renderPhoto(['filter' => $look->value] + $strip, $photo, $small, $width, $height);
+            // The filter of a place on the strip counts before the look, as in renderPhoto().
+            $own = $photo['slot']['filter'] === null ? null : ImageFilterEnum::tryFrom($photo['slot']['filter']) ?? ImageFilterEnum::PLAIN;
+            $filters = array_map(static fn (ImageFilterEnum $look): ImageFilterEnum => $own ?? $look, $looks);
+            foreach (Image::renderSlotFilters($small, ['w' => $width, 'h' => $height] + $photo['slot'], $strip['flip'], $strip['rotation'], $filters) as $number => $picture) {
                 ob_start();
                 imagejpeg($picture, null, 82);
-                $pictures[$look->value][] = (string) ob_get_clean();
+                $pictures[$looks[$number]->value][] = (string) ob_get_clean();
             }
         }
 

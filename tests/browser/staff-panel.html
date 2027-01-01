@@ -52,6 +52,7 @@
         let locked = false;
         let event = { event: null, event_problem: null };
         let disk = null;
+        let isBackupOld = false;
         let paper = { state: 'off', sheets: null, warning: 20, damaged: false };
         let paperAnswers = [];
         // Behaves like api/paper.php
@@ -98,6 +99,7 @@
                     success: true,
                     ...event,
                     disk,
+                    backup_old: isBackupOld,
                     outbox: { enabled: true, pending: waiting, ...problem },
                     photos: [{ name: 'new.jpg', thumb: 'data:,', time: 1767225600 }]
                 });
@@ -350,6 +352,16 @@
                     panel().dispatchEvent(new Event('cancel'));
                 }
                 disk = null;
+
+                // The last automatic backup is too old
+                const backup = () => panel().querySelectorAll('.staff-panel__disk')[1];
+                for (const isOld of [true, false]) {
+                    isBackupOld = isOld;
+                    await enterPin('2468');
+                    check((getComputedStyle(backup()).display !== 'none') === isOld, 'The backup: ' + isOld);
+                    check(!isOld || backup().textContent.includes('staff_backup_note'), 'What to do');
+                    panel().dispatchEvent(new Event('cancel'));
+                }
 
                 await enterPin('2468');
                 calls.length = 0;

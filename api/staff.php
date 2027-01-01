@@ -6,6 +6,7 @@ require_once '../lib/boot.php';
 
 use Photobooth\Enum\FolderEnum;
 use Photobooth\Service\ActivityLogService;
+use Photobooth\Service\BackupService;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\DownloadService;
 use Photobooth\Service\EventService;
@@ -66,6 +67,8 @@ try {
     ];
     // Free space for new photos, or null if the drive does not answer
     $result['disk'] = DiskSpace::getStatus();
+    // Only with the automatic backup, if the last one is too long ago
+    $result['backup_old'] = BackupService::getInstance()->isOld();
     $result['photos'] = array_map(static function (array $photo): array {
         $folder = is_file(FolderEnum::THUMBS->absolute() . DIRECTORY_SEPARATOR . $photo['name']) ? FolderEnum::THUMBS : FolderEnum::IMAGES;
 

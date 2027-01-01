@@ -16,7 +16,7 @@ class LanguageService
 
     /** Groups of texts that no script of a guest page reads. LanguageServiceTest finds a text that is missing there. */
     private const ADMIN_GROUPS = [
-        'activity', 'authentication', 'cleanup', 'collage', 'commands', 'custom', 'debugpanel', 'events', 'file_upload', 'fonts', 'frontpage', 'ftp',
+        'activity', 'authentication', 'backup', 'cleanup', 'collage', 'commands', 'custom', 'debugpanel', 'events', 'file_upload', 'fonts', 'frontpage', 'ftp',
         'gallery', 'general', 'get_request', 'jpeg_quality', 'manual', 'outbox', 'pictures', 'power', 'preview', 'print_alignment', 'qr',
         'remotebuzzer', 'reset', 'screens', 'settings_check', 'settings_group', 'slideshow', 'sound', 'strips', 'summary', 'synctodrive',
         'template', 'userinterface', 'version', 'video',
