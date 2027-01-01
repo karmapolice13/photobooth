@@ -86,6 +86,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#photo-cleanup">Photo cleanup</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#automatic-backup">Automatic backup</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#warning-when-the-disk-is-almost-full">Warning when the disk is almost full</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#activity-log">Activity log</a>
@@ -471,13 +473,33 @@
 <li>
 <p>Strips, photos, videos, and GIFs go with all copies and their places in the gallery. Designs, screens, your own pictures, settings, counts, and logs stay.</p>
 </li>
-<li>Backups stay and can hold photos of guests. Delete old backups yourself.</li>
+<li>Backups stay and can hold photos of guests. Delete those of <strong>Backup Booth</strong> yourself. In the <a href="#automatic-backup">automatic ones</a>, deleted photos are gone after 3 more backups.</li>
 <li>Strips online have their own number of days under <strong>QR Download</strong>. A strip that waits for its upload stays until it is sent or dropped. Copies on your own FTP server are deleted only if deleting is turned on in the FTP settings.</li>
 <li>Photos in use stay for now, for example if they were printed within the last day. A file that Windows holds open is tried again after an hour.</li>
 <li>If the booth was off for more than two days, or its date jumped, photos stay longer. The page then asks if the date is right. One tap on <strong>The date is right</strong> and the normal question end this.</li>
 <li>On another computer, or if a backup or another change brings a different number of days, nothing is deleted until you turn it on again on this page. On the same computer with the same number of days, the cleanup goes on after a backup is copied back. Photos that come back while it is on get the full number of days again.</li>
 <li>The booth knows photos of guests by their names, for example <code>20261228_153000.jpg</code>. Do not keep your own pictures with such names in <code>data/images</code>.</li>
 </ol>
+<h2 id="automatic-backup">Automatic backup</h2>
+<p><strong>Automatic Backup</strong> at the top of the menu in the admin panel copies the booth to a USB drive every day. If the disk of the PC breaks, <strong>Restore Booth</strong> brings everything back. It is off until you turn it on, and it needs the admin login.</p>
+<ol>
+<li>Plug in a USB drive that can stay in the PC, at a place that guests cannot reach. For a normal shop, 128 GB or more is a good size.</li>
+<li>Open <strong>Automatic Backup</strong>, choose the drive, and enter a time, for example when the shop closes.</li>
+<li>
+<p>Turn on the switch and tap <strong>Back up now</strong>. The first backup copies everything, so it takes a while. The next ones copy only what is new.</p>
+</li>
+<li>
+<p>The booth copies only while the start page waits, and stops as soon as a guest takes a photo. If the PC is off at that time, the backup runs the next day.</p>
+</li>
+<li>The drive keeps 3 backups. Then the next one takes the place of the oldest. Your own files and the backups of <strong>Backup Booth</strong> on it are never changed.</li>
+<li>In it: photos and strips, settings, strip designs, booth screens, events, counts, and the activity log. Not in it: the keys of <strong>QR Download</strong>. Keep them in a safe place.</li>
+<li>The booth knows the drive by its serial number, not by its letter. Another drive is not used. After you format the drive, choose it again.</li>
+<li>If there was no complete backup for more than 3 days, the settings page and the staff panel say so. The page names the problem, for example that the drive is not plugged in or too small.</li>
+<li>Photos that you delete on the booth are still in the older backups. They are gone from the drive after 3 more backups. The <strong>Privacy notice</strong> tells guests about the copy.</li>
+<li>After <strong>Restore Booth</strong> on another PC, turn on the automatic backup again. It then makes new folders, and those of the old PC stay until you delete them.</li>
+<li>Fire, water, or a thief take the PC and the drive together. So also use <strong>Backup Booth</strong> from time to time, and keep that drive at another place.</li>
+</ol>
+<p>This was only checked on Linux with a folder in place of the drive. Test it once on the booth: make a backup, then look for the folder <code>booth-backup-…</code> on the drive.</p>
 <h2 id="warning-when-the-disk-is-almost-full">Warning when the disk is almost full</h2>
 <p>The staff panel and the settings page warn when the drive with the photos has less than 5 GB free. Below 1 GB, the warning is stronger, because the booth soon cannot save new photos. Guests do not see these warnings. Only if the disk is full and a photo cannot be saved, they read "Please call our staff". The booth goes on by itself when there is space again.</p>
 <p>Turn on <strong>Photo Cleanup</strong>, or copy old photos to another drive and then delete them on the booth.</p>
@@ -669,7 +691,7 @@ New-NetFirewallRule -DisplayName "Photobooth" -Direction Inbound -Protocol TCP -
 <h3 id="privacy-notice">Privacy notice</h3>
 <p>A small button <strong>Privacy</strong> on the start page can tell guests what happens with their photos. It is off until you turn it on in the admin panel under <strong>Frontpage</strong>, <strong>Privacy notice</strong>.</p>
 <ul>
-<li><strong>The booth writes the facts by itself</strong> from your settings: that photos are made and printed, how long they stay, if a copy goes online for the QR code, and the line of the hosts during an event. If you change <strong>Photo Cleanup</strong> or <strong>QR Download</strong>, the notice changes, too.</li>
+<li><strong>The booth writes the facts by itself</strong> from your settings: that photos are made and printed, how long they stay, if a copy goes to the backup drive, if a copy goes online for the QR code, and the line of the hosts during an event. If you change <strong>Photo Cleanup</strong>, <strong>Automatic Backup</strong>, or <strong>QR Download</strong>, the notice changes, too.</li>
 <li><strong>Your own text</strong> is added below, up to 300 characters. Write what the booth cannot know, for example that you keep backups with photos, or that you ask before you post a photo.</li>
 <li><strong>Contact for questions</strong> is an e-mail address or a phone number. Everybody at the booth can read it.</li>
 <li>The notice says that guests can ask your staff to delete their photos. So your staff need to know how: with <strong>Delete</strong> on the last page or in the gallery. It deletes the picture with its single photos and printed sheets, and an online copy as soon as the booth has internet. Copies on a USB stick or in a backup stay.</li>
