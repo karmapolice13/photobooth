@@ -13,7 +13,8 @@ $sea: #4f7f76;
   @include start($sand, $brown);
 
   // On the green circle
-  .host-line {
+  .host-line,
+  .stage-start__text :is(.start-text, .event-text) {
     color: #ffffff;
   }
 

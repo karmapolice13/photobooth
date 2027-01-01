@@ -25,6 +25,7 @@ function createEventForm(page) {
         'start_page',
         'download',
         'shop_texts',
+        'paid',
         'host_line',
         'print_limit',
         'guest_limit',
@@ -339,6 +340,7 @@ function createEventForm(page) {
         const shopTexts = createSwitch('shop_texts', text('shop_texts'), text('shop_texts_text'), (isOn) =>
             setData('shop_texts', isOn)
         );
+        const paid = createSwitch('paid', text('paid'), text('paid_text'), (isOn) => setData('paid', isOn));
         let hostText = data.host_line || text('host_line_example');
         const host = createSwitch('host', text('host_line'), text('host_line_text'), (isOn) => {
             setData('host_line', isOn ? hostText : '');
@@ -365,6 +367,8 @@ function createEventForm(page) {
             download.show(data.download, canTurnOn ? '' : text('download_not_ready'), !canTurnOn);
             link.hidden = settings.canDownload;
             shopTexts.show(data.shop_texts);
+            paid.row.hidden = !settings.hasCash && !data.paid;
+            paid.show(data.paid, settings.hasCash ? '' : text('paid_off'));
             host.show(parts.hasHostLine);
             hostField.hidden = !parts.hasHostLine;
         };
@@ -375,6 +379,7 @@ function createEventForm(page) {
             ...switches.map(([, { row }]) => row),
             download.row,
             shopTexts.row,
+            paid.row,
             host.row,
             hostField
         );

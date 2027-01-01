@@ -97,14 +97,15 @@ class PrintManagerService
      *
      * @param array<string, mixed> $config  The print settings
      * @param string|null          $session Null for staff, who have no session limit
+     * @param int|null             $paid    The prints that guests paid, in place of the session limit
      * @return array{count: int, locked: bool, remaining: int|null, reason: string|null}
      */
-    public function getUsage(array $config, ?string $session): array
+    public function getUsage(array $config, ?string $session, ?int $paid = null): array
     {
         $count = $this->getPrintCountFromDB() ?? 0;
         $locked = $this->isPrintLocked();
         $limit = (int) ($config['limit'] ?? 0);
-        $sessionLimit = (int) ($config['session_limit'] ?? 0);
+        $sessionLimit = $paid ?? (int) ($config['session_limit'] ?? 0);
         $remaining = null;
         $reason = null;
         if ($locked) {
@@ -115,7 +116,7 @@ class PrintManagerService
             $remaining = $limit - $count % $limit;
             $reason = 'event_limit';
         }
-        if ($session !== null && $sessionLimit > 0) {
+        if ($session !== null && ($sessionLimit > 0 || $paid !== null)) {
             $sessionRemaining = max(0, $sessionLimit - $this->getSessionCount($session));
             if ($remaining === null || $sessionRemaining < $remaining) {
                 $remaining = $sessionRemaining;

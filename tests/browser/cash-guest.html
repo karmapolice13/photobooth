@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Cash payment for guests check</title>
+    <link rel="stylesheet" href="../../node_modules/normalize.css/normalize.css" />
+    <link rel="stylesheet" href="../../resources/css/framework.css" />
+    <style>
+        :root {
+            --primary-color: #4c371c;
+            --button-font-color: #faf6ec;
+            --secondary-font-color: #4c371c;
+            --box-color: #faf6ec;
+            --background-countdown-color: #efe8d3;
+        }
+        #result {
+            position: fixed;
+            bottom: 0;
+        }
+    </style>
+    <div class="stage stage--start stage--hero stage--active rotarygroup" data-stage="start">
+        <div class="stage-inner">
+            <section class="cash" id="cash" data-state="waiting">
+                <span class="cash__bar"><span></span></span>
+                <p class="cash__state" role="status"></p>
+            </section>
+            <div class="stage-start__actions">
+                <button type="button" class="button takeCollage">Tap to start</button>
+            </div>
+        </div>
+    </div>
+    <div class="stage stage--loader rotarygroup" data-stage="loader"></div>
+    <div class="stage stage--result rotarygroup" data-stage="result"><p class="cash-more" hidden></p></div>
+    <div class="gallery" id="gallery"></div>
+    <dialog id="dialog"></dialog>
+    <pre id="result">Running…</pre>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const config = {
+            strip_designs: [],
+            preview: { mode: 'none' },
+            commands: {},
+            picture: { enabled: false, key: 65, time_to_live: 1, retry_on_error: 0, cntdwn_time: 1 },
+            collage: {
+                enabled: true,
+                key: 66,
+                allow_selection: true,
+                limit: 4,
+                layout: '1x4-02',
+                cntdwn_time: 60,
+                continuous: true,
+                continuous_time: 0,
+                review: true,
+                review_time: 60,
+                idle_timeout: 0
+            },
+            custom: {},
+            video: {},
+            ui: {},
+            login: {},
+            screensaver: { enabled: false },
+            filters: { defaults: 'plain' },
+            get_request: {},
+            icons: {},
+            print: { max_multi: 1 },
+            cash: { enabled: true, max_copies: 3 },
+            qr: {},
+            gallery: {},
+            sound: {},
+            dev: {},
+            reload: {},
+            remotebuzzer: { usebuttons: true, userotary: true }
+        };
+        const environment = { publicFolders: { api: '/unreachable/api', tmp: '../../resources/img/demo' } };
+        const csrf = { key: 'csrf', token: 'test' };
+        const photoboothPreview = {
+            startVideo() {},
+            stopVideo() {},
+            stopPreview() {},
+            pausePreview() {},
+            initializeMedia() {},
+            hasPicture: () => true
+        };
+        function initPhotoSwipeFromDOM() {}
+        // core.js empties the pages when it starts.
+        const pages = [...document.querySelectorAll('.stage')].map((stage) => [stage, stage.innerHTML]);
+    </script>
+    <script src="../../assets/js/screensaver.js"></script>
+    <script src="../../assets/js/tools.js"></script>
+    <script>
+        photoboothTools.initialize = async () => {};
+        const sent = [];
+        const status = {
+            price: 150,
+            extra: 50,
+            credit: 0,
+            prints: 0,
+            missing: 150,
+            visit: false,
+            refused: null
+        };
+        let isOffline = false;
+        const answer = async ({ url, data }) => {
+            if (url.endsWith('/cash.php')) {
+                sent.push(data);
+                if (isOffline) {
+                    throw new Error('offline');
+                }
+
+                return { cash: { ...status } };
+            }
+
+            return { remaining: status.visit ? status.prints : 0, reason: 'session_limit' };
+        };
+        photoboothTools.ajaxWithCsrf = (request) => {
+            const deferred = $.Deferred();
+            answer(request).then(deferred.resolve, deferred.reject);
+
+            return deferred.promise();
+        };
+    </script>
+    <script>
+        // core.js empties the pages when it starts.
+        const keep = [...document.querySelectorAll('.stage')].map((stage) => [stage, [...stage.childNodes]]);
+    </script>
+    <script src="../../assets/js/cash.js"></script>
+    <script src="../../assets/js/remotebuzzer-client.js"></script>
+    <script src="../../assets/js/core.js"></script>
+    <script>
+        $(async function () {
+            keep.forEach(([stage, nodes]) => stage.replaceChildren(...nodes));
+            const result = document.getElementById('result');
+            const card = document.getElementById('cash');
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message + ': ' + state() + ' ' + JSON.stringify(sent.at(-1)));
+                }
+            };
+            const state = () => card.dataset.state + ', ' + card.querySelector('.cash__state').textContent;
+            const more = () => document.querySelector('.cash-more').textContent;
+            const until = async (condition, message) => {
+                for (let tries = 0; !condition(); tries++) {
+                    check(tries < 150, message);
+                    await new Promise((resolve) => setTimeout(resolve, 20));
+                }
+            };
+            const show = (name) =>
+                document
+                    .querySelectorAll('.stage')
+                    .forEach((stage) => stage.classList.toggle('stage--active', stage.dataset.stage === name));
+            try {
+                const { default: texts } = await import('../../resources/lang/en.json', { with: { type: 'json' } });
+                photoboothTools.getTranslation = (key) => texts[key] ?? key;
+                show('start');
+                await until(() => state() === 'waiting, Please insert cash to start', 'Nothing is paid');
+                check(sent.at(-1).page === 'start' && sent.at(-1).camera === 1, 'The server knows the page');
+
+                const start = async () => {
+                    let isStarted = false;
+                    photoBooth.stripMenu.intercept = () => (isStarted = true);
+                    await photoBooth.thrill('collage');
+
+                    return isStarted;
+                };
+                check(
+                    !(await start()) && card.classList.contains('cash--attention'),
+                    'Without money, only the card moves'
+                );
+
+                Object.assign(status, { credit: 100, missing: 50 });
+                await until(() => state() === 'waiting, ₱100 paid. ₱50 more to start', 'Some money');
+                check(card.querySelector('.cash__bar > span').style.width.startsWith('66.6'), 'The bar');
+                check(!(await start()), 'Not enough');
+
+                isOffline = true;
+                await new Promise((resolve) => setTimeout(resolve, 1300));
+                check(state().includes('₱100 paid'), 'A lost answer changes nothing');
+                isOffline = false;
+
+                status.refused = 'camera';
+                await until(() => state().startsWith('closed'), 'The camera is missing');
+                check(state().includes('ask our staff. Your ₱100 are safe.'), 'The money is safe');
+
+                Object.assign(status, { credit: 220, prints: 2, missing: 30, refused: null });
+                await until(
+                    () => state() === 'paid, Paid: 2 prints. Tap to start! ₱30 more for another print',
+                    'More than enough'
+                );
+                check(!document.querySelector('.stage--unpaid'), 'The button is not pale');
+                check(await start(), 'It starts');
+
+                // The result page
+                Object.assign(status, { visit: true, credit: 200, missing: 50 });
+                show('result');
+                await until(() => more() === 'Paid and ready: 2 prints. ₱50 more for another print', more());
+                check(sent.at(-1).page === 'result', 'The machine may take money');
+                boothCash.setRemaining(1);
+                check(more().startsWith('Paid and ready: 1 print.'), more());
+                boothCash.setRemaining(0);
+                check(more().startsWith('All paid prints are made. ₱50 more'), more());
+                let asked;
+                photoboothTools.getPrintUsage = async () => ({ remaining: 2 });
+                photoboothTools.askCopies = async (max, copies) => (asked = [max, copies]);
+                await photoboothTools.chooseCopies();
+                check(String(asked) === '2,2', 'All paid prints are chosen: ' + asked);
+
+                show('loader');
+                await until(() => sent.at(-1).page === 'photos', 'No money during the photos');
+                result.textContent = 'PASS: Guests see what they paid and start only after that';
+            } catch (error) {
+                result.textContent = 'FAIL: ' + error.message;
+                throw error;
+            }
+        });
+    </script>
+</html>

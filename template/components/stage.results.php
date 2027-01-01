@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Photobooth\Service\CashService;
 use Photobooth\Service\LanguageService;
 use Photobooth\Service\StripDesignService;
 use Photobooth\Utility\ComponentUtility;
@@ -33,7 +34,10 @@ $printButton = $config['print']['from_result']
 $printHelp = $config['print']['from_result'] || $config['print']['auto']
     ? '<p class="print-help">' . $esc($languageService->translate($isStrip && $hasOneMode ? 'print_help_strip' : 'print_help')) . '</p>'
     : '';
-if ($config['print']['session_limit'] > 0) {
+if (CashService::isOn($config)) {
+    // cash.js writes how many prints are paid, and what the next one costs.
+    $printHelp .= '<p class="cash-more" role="status" hidden></p>';
+} elseif ($config['print']['session_limit'] > 0) {
     $printHelp .= '<p class="print-limit" role="status" hidden>' . $esc($languageService->translate('print_session_limit')) . '</p>';
 }
 

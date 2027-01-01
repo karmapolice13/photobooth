@@ -54,8 +54,11 @@ final class ActivityLogService
     public const SCREEN_SAVED = 'screen_saved';
     public const SCREEN_DELETED = 'screen_deleted';
     public const SUMMARY_DELETED = 'summary_deleted';
+    public const CASH_GIVEN = 'cash_given';
+    public const CASH_CLEARED = 'cash_cleared';
+    public const CASH_EMPTIED = 'cash_emptied';
 
-    public const KINDS = ['login', 'settings', 'photos', 'events', 'designs', 'print'];
+    public const KINDS = ['login', 'settings', 'photos', 'events', 'designs', 'print', 'cash'];
 
     private const ACTIONS = [
         self::ADMIN_LOGIN => 'login',
@@ -92,6 +95,9 @@ final class ActivityLogService
         self::SCREEN_SAVED => 'designs',
         self::SCREEN_DELETED => 'designs',
         self::SUMMARY_DELETED => 'settings',
+        self::CASH_GIVEN => 'cash',
+        self::CASH_CLEARED => 'cash',
+        self::CASH_EMPTIED => 'cash',
     ];
     /** Several within a minute become one entry with a count. Everyone at the booth can cause them. */
     private const JOINED = [self::WRONG_LOGIN, self::WRONG_PIN, self::PHOTO_DELETED];
@@ -430,6 +436,7 @@ final class ActivityLogService
         if (isset($entry['count']) && !isset($entry['settings'])) {
             $parts[] = $amount(match (self::ACTIONS[$entry['action']]) {
                 'login' => 'tries',
+                'cash' => 'pesos',
                 'designs' => $entry['action'] === self::FOLDERS_SAVED ? 'folders' : 'designs',
                 'settings' => $entry['action'] === self::SUMMARY_DELETED ? 'days' : 'photos',
                 default => $entry['action'] === self::BACKUP_DONE ? 'files' : 'photos',

@@ -45,6 +45,7 @@ Tap the **small lock** in a corner of the start page and enter the staff PIN. If
 | A print failed, or a guest wants one more | The strip under **Print again** |
 | You loaded new paper | **New paper loaded** under **Paper** |
 | Strips wait for the internet | **Send now** |
+| A guest should not pay, or paid for nothing | **Free visit** or **Free print** under **Payment** |
 | The booth behaves strangely | **Reload booth** |
 
 The booth counts its prints but cannot see a paper jam or an empty ribbon. Look at the printer before you print again.
@@ -66,6 +67,7 @@ Press **Alt+F4** to leave the full screen, then open **Booth Setup**. To go back
 | Correct prints that are cut in the wrong place | **Print Alignment** | [Print alignment](faq/windows-booth.md#print-alignment) |
 | Let guests download their strip with mobile data | **QR Download** | [QR download](faq/windows-booth.md#qr-download-with-mobile-data) |
 | See how many strips and sheets you made | **Daily Summary** | [Daily summary](faq/windows-booth.md#daily-summary) |
+| Let guests pay with cash, and see the money | **Cash Payment** | [Cash payment](faq/windows-booth.md#cash-payment) |
 | Delete old photos by itself | **Photo Cleanup** | [Photo cleanup](faq/windows-booth.md#photo-cleanup) |
 | Back up the booth every day by itself | **Automatic Backup** | [Automatic backup](faq/windows-booth.md#automatic-backup) |
 | See who changed what, and when photos were deleted | **Activity Log** | [Activity log](faq/windows-booth.md#activity-log) |

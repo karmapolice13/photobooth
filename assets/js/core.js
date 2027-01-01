@@ -1,5 +1,5 @@
 /* eslint n/no-unsupported-features/node-builtins: "off" */
-/* globals initPhotoSwipeFromDOM initRemoteBuzzerFromDOM remoteBuzzerClient rotaryController globalGalleryHandle photoboothTools photoboothPreview csrf */
+/* globals boothCash initPhotoSwipeFromDOM initRemoteBuzzerFromDOM remoteBuzzerClient rotaryController globalGalleryHandle photoboothTools photoboothPreview csrf */
 
 /* global createScreensaver staffPanel */
 const photoBooth = (function () {
@@ -1846,8 +1846,10 @@ const photoBooth = (function () {
             this.printed = null;
         },
         // A print that failed or was refused is no reason to say goodbye.
-        onPrint: function ({ status }) {
-            if (['ok', 'locking', 'queued'].includes(status)) {
+        onPrint: function ({ status, remaining }) {
+            // Guests have paid more prints.
+            const isMore = api.cash.isOn() && remaining > 0;
+            if (['ok', 'locking', 'queued'].includes(status) && !isMore) {
                 this.printed = api.filename;
             }
         },
@@ -2220,6 +2222,7 @@ const photoBooth = (function () {
 
         api.screensaver.resetTimer();
         api.unfinishedStrip.ask();
+        api.cash.start();
 
         const params = new URLSearchParams(window.location.search);
         if (params.has('screensaverPreview')) {
@@ -2595,6 +2598,10 @@ const photoBooth = (function () {
 
         // The guest used a remote button instead of closing the notice.
         api.privacy.close();
+
+        if (api.cash.intercept(retry)) {
+            return;
+        }
 
         if (api.thanksPage.intercept(retry)) {
             return;
@@ -3205,7 +3212,9 @@ const photoBooth = (function () {
                 loaderMessage.addClass('stage-message--error');
                 loaderMessage.append(
                     $('<p>').text(
-                        photoboothTools.getTranslation(data.reason === 'disk_full' ? 'error_disk_full' : 'error')
+                        photoboothTools.getTranslation(
+                            { disk_full: 'error_disk_full', payment: 'cash_error' }[data.reason] ?? 'error'
+                        )
                     )
                 );
                 photoboothTools.console.log('An error occurred:', data.error);
@@ -3837,15 +3846,70 @@ const photoBooth = (function () {
         addWarning();
     };
 
+    // Guests pay before the first photo and can buy more prints on the result page, see cash.js.
+    api.cash = {
+        isUsedUp: false,
+        isOn: () => typeof boothCash !== 'undefined',
+        getPage: () => {
+            let page = 'photos';
+            if (api.unfinishedStrip.isOpen()) {
+                page = 'question';
+            } else if (resultPage.hasClass('stage--active') && !api.takingPic && !api.thanksPage.isOpen) {
+                page = 'result';
+            } else if (startPage.hasClass('stage--active') && api.stripMenu.isBeforeStrip()) {
+                page = 'start';
+            }
+
+            return { page, camera: !photoboothPreview.state?.error };
+        },
+        start: function () {
+            if (!this.isOn()) {
+                return;
+            }
+            boothCash.start(this.getPage, () => {
+                api.screensaver.hide();
+                api.screensaver.resetTimer();
+                if (resultPage.hasClass('stage--active')) {
+                    api.resetTimeOut();
+                    api.printLimit.update();
+                }
+            });
+        },
+        // Returns true if guests have to pay first. The server checks it again before the first photo.
+        intercept: function (retry) {
+            if (!this.isOn() || retry > 0 || currentCollageFile || api.nextCollageNumber) {
+                return false;
+            }
+            const isLeaving = resultPage.hasClass('stage--active') && this.isUsedUp;
+            if (!isLeaving && (!startPage.hasClass('stage--active') || boothCash.isPaid())) {
+                return false;
+            }
+            remoteBuzzerClient.inProgress(false);
+            if (isLeaving) {
+                photoboothTools.reloadPage(false, { endPrintSession: true });
+            } else {
+                api.screensaver.hide();
+                boothCash.attention();
+            }
+
+            return true;
+        }
+    };
+
     // Turns the print button off and says why once the guest has made all prints.
     api.printLimit = {
         show: ({ remaining, reason }) => {
             const isReached = reason === 'session_limit' && remaining === 0;
+            if (api.cash.isOn()) {
+                boothCash.setRemaining(remaining);
+                // For Retake, which needs a new payment then
+                api.cash.isUsedUp = isReached;
+            }
             buttonPrint.prop('disabled', isReached);
             resultPage.find('.print-limit').prop('hidden', !isReached);
         },
         update: async function () {
-            if (config.print.session_limit > 0) {
+            if (config.print.session_limit > 0 || api.cash.isOn()) {
                 const usage = await photoboothTools.getPrintUsage();
                 if (usage) {
                     this.show(usage);

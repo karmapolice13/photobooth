@@ -10,6 +10,7 @@ const NAV_ICONS = [
     'events' => 'fa-calendar-days',
     'print-page' => 'fa-ruler-combined',
     'download' => 'fa-qrcode',
+    'cash' => 'fa-coins',
     'summary' => 'fa-chart-column',
     'cleanup' => 'fa-broom',
     'backup' => 'fa-hard-drive',

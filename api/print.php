@@ -7,6 +7,7 @@ require_once '../lib/boot.php';
 use Photobooth\Enum\FolderEnum;
 use Photobooth\Image;
 use Photobooth\Processor\PrintProcessor;
+use Photobooth\Service\CashService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Service\StaffAccessService;
@@ -81,15 +82,23 @@ try {
         throw new \Exception('File ' . $vars['fileName'] . ' not found.');
     }
 
-    if ($vars['copies'] > $config['print']['max_multi']) {
+    // Guests get all prints that they paid with one tap. A print command may only know single prints.
+    $maxCopies = CashService::isOn($config) && $config['print']['method'] === 'browser' ? max($config['print']['max_multi'], $config['cash']['max_prints']) : $config['print']['max_multi'];
+    if ($vars['copies'] > $maxCopies) {
         $data['reason'] = 'copies';
-        throw new \Exception('Unable to print ' . $vars['copies'] . ' copies, the maximum is ' . $config['print']['max_multi']);
+        throw new \Exception('Unable to print ' . $vars['copies'] . ' copies, the maximum is ' . $maxCopies);
     }
 
     // The page says who prints, but only an open staff panel makes it a staff print.
     $isStaff = !empty($_GET['staff']) && (new StaffAccessService($config['login']))->isUnlocked();
     $printSession = PrintManagerService::getSessionKey();
-    $refuseOverLimit($printManager->getUsage($config['print'], $isStaff ? null : $printSession), $vars['copies']);
+    // Asked each time, because guests can put in more money at any moment.
+    $getUsage = static fn (): array => $printManager->getUsage(
+        $config['print'],
+        $isStaff ? null : $printSession,
+        CashService::isOn($config) ? (new CashService($config))->getPaidPrints($printSession) : null
+    );
+    $refuseOverLimit($getUsage(), $vars['copies']);
 
     // record successful validation for rate limiting
     $_SESSION['print']['count'] = ($_SESSION['print']['count'] ?? 0) + 1;
@@ -99,7 +108,7 @@ try {
 
     // One print at a time, from the check of the limits until it is counted.
     $printLock = FileLock::acquire(PrintManagerService::LOCK);
-    $refuseOverLimit($printManager->getUsage($config['print'], $isStaff ? null : $printSession), $vars['copies']);
+    $refuseOverLimit($getUsage(), $vars['copies']);
 } catch (\Exception $e) {
     // Handle the exception
     $data += [
@@ -260,7 +269,7 @@ $status = 'ok';
 
 if ($printInBrowser) {
     // The page that asked for the print sends it to the printer
-    $vars['copies'] = min($vars['copies'], $config['print']['max_multi']);
+    $vars['copies'] = min($vars['copies'], $maxCopies);
     $data['sheet'] = [
         'url' => FolderEnum::PRINT->public() . '/' . $vars['uniqueName'],
         'copies' => $vars['copies'],
@@ -345,7 +354,7 @@ if ($status === 'ok') {
     }
 }
 
-$usage = $printManager->getUsage($config['print'], $isStaff ? null : $printSession);
+$usage = $getUsage();
 $data['status'] = $status;
 $data['count'] = $usage['count'];
 $data['remaining'] = $usage['remaining'];

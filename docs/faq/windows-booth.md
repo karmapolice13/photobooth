@@ -205,6 +205,50 @@ The booth can count the sheets in the printer and warn staff before the paper ru
 - On another computer, or if a backup or another change brings a different number of days, nothing is deleted until you turn it on again on this page. On the same computer with the same number of days, the cleanup goes on after a backup is copied back. Photos that come back while it is on get the full number of days again.
 - The booth knows photos of guests by their names, for example `20261228_153000.jpg`. Do not keep your own pictures with such names in `data/images`.
 
+## Cash payment
+
+Guests can pay with bills and coins before they start. Open **Cash Payment** in the menu.
+
+!!! warning "There is no machine yet"
+    The booth cannot use a real machine for bills and coins yet. Until then, use the test money on the page. Do not buy a machine before its model is checked.
+
+### Set it up
+
+1. Enter the **Price of a visit**, for example 150. It has one print, and one print has two strips.
+2. Enter the **Price of each extra print**, for example 50. With 0, guests cannot buy more.
+3. Enter the **Most prints for one visit**.
+4. Tap **Save**, then turn on **Guests pay with cash**.
+
+### What guests see
+
+| Paid, with the prices above | The booth |
+| --- | --- |
+| ₱100 | Says that ₱50 more is needed. **Tap to start** does not work yet. |
+| ₱150 | Starts, with 1 print |
+| ₱220 | Starts, with 2 prints, and says that ₱30 more gives another print |
+
+- Guests can also pay for more prints on the last page, next to their strip.
+- The booth gives no change, and says so.
+- Money is saved at once, also if the power goes off. Guests who get no strip keep their credit for a new try.
+- If the camera is missing, the paper counter is at 0, printing is locked, or the disk is full, guests read "No payment at the moment. Please ask our staff."
+
+### Try it
+
+1. Open the booth in one window and **Cash Payment** in a second window on the same PC.
+2. Tap the bills and coins under **Test money** and watch the start page.
+
+Test money starts the booth, but it is never counted as money in the box.
+
+### Staff
+
+The staff panel shows what guests have paid. **Free visit** or **Free print** gives what is missing for the next print. **Clear credit** sets the credit to ₱0, for example if somebody left. The activity log notes both.
+
+### The box
+
+Count the money, compare it with **Money in the box**, and tap **I emptied the box**. Below, you see each day with its bills, coins, and visits.
+
+Ask your accountant what you need for a machine that takes cash, for example receipts.
+
 ## Automatic backup
 
 **Automatic Backup** at the top of the menu in the admin panel copies the booth to a USB drive every day. If the disk of the PC breaks, **Restore Booth** brings everything back. It is off until you turn it on, and it needs the admin login.

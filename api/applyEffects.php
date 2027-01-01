@@ -10,6 +10,7 @@ use Photobooth\Enum\FolderEnum;
 use Photobooth\Enum\ImageFilterEnum;
 use Photobooth\Processor\ImageProcessor;
 use Photobooth\Service\CaptureResultService;
+use Photobooth\Service\CashService;
 use Photobooth\Service\DailySummaryService;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\DownloadService;
@@ -392,6 +393,11 @@ if ($vars['isCollage']) {
             (new EventCountService())->addStrip($event, $stripDesign);
         }
     }
+}
+
+if (CashService::isOn($config)) {
+    // Guests have their picture, so their money is used.
+    (new CashService($config))->markMade();
 }
 
 $data = [

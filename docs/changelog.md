@@ -2,6 +2,22 @@
 
 **Update Booth** installs the newest version. How it works is in the [user manual](instructions.md#update-the-booth).
 
+## 1.11.0 (not released yet)
+
+**Features**
+
+- **Cash Payment:** the booth can wait until guests have paid. The start page shows the price and how much is still missing, and more money adds prints, also on the last page. Set the prices on the new page **Cash Payment** in the admin panel. It is off until you turn it on.
+- **It cannot use a real machine yet.** The page has buttons with test money, so you can try everything before you buy a machine for bills and coins.
+- **Money report:** the page shows the money in the box and each day with its bills, coins, and visits.
+- **Staff panel:** staff can give a free visit or print, and clear credit. The Activity Log notes both.
+- Events stay free for guests. To change that, turn on **Guests pay with cash** in the event.
+
+See [Cash payment](faq/windows-booth.md#cash-payment).
+
+**Changes**
+
+- The title and the opening hours of the shop are now easy to read on the Christmas screen with the sleigh and the beach screen with the surfboard.
+
 ## 1.10.0 (31.12.2026)
 
 **Features**

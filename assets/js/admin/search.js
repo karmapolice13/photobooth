@@ -81,6 +81,10 @@ const ADMIN_SEARCH_WORDS = [
             'preview:preview_asBackground'
         ]
     ],
+    [
+        'cash money pay payment price prices bill bills coin coins peso pesos machine slot credit paid free',
+        ['page/cash', 'page/summary']
+    ],
     ['sales report total money count statistics excel', ['page/summary', 'print:daily_summary', 'print:print_count']],
     [
         'delete remove clean cleanup old photos days privacy storage space',

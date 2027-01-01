@@ -20,6 +20,7 @@ Open **Events** in the menu of the admin panel. The page needs the admin login, 
 | **Lock for staff** | The small lock in a corner. It needs the staff panel and a PIN. |
 | **QR download** | Guests get their strip on the phone. It needs a working connection test on the page **QR Download**. |
 | **Texts of the shop** | The title, the subtitle, and the QR code from the start page of the shop. Off means that guests only see the event. The logo always stays. |
+| **Guests pay with cash** | Off means that the event is free, because the hosts pay. You only see it while [Cash payment](windows-booth.md#cash-payment) is on in the shop. |
 | **Line about the hosts** | Small words on the start page, so guests know that the hosts receive the photos. You can change the words or turn the line off. |
 | **Sheets for the whole event**, **Sheets for each guest** | One sheet has two strips or one whole print. 0 means no limit. |
 | **Own animations for this event** | Off means that the event uses the animations of the shop. |

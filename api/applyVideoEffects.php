@@ -9,6 +9,7 @@ use Photobooth\Enum\FolderEnum;
 use Photobooth\Factory\CollageConfigFactory;
 use Photobooth\Image;
 use Photobooth\Service\CaptureResultService;
+use Photobooth\Service\CashService;
 use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Utility\FileLock;
@@ -261,6 +262,11 @@ if (is_array($filenameOutputs)) {
     }
 } else {
     $images[] = basename((string)$filenameOutputs);
+}
+
+if (CashService::isOn($config)) {
+    // Guests have their video, so their money is used.
+    (new CashService($config))->markMade();
 }
 
 $data = [

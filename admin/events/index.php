@@ -78,6 +78,8 @@ $settings = [
         static fn (string $name): string => $config['start_screen'][$name . '_visible'] ? trim(strip_tags((string) $config['start_screen'][$name])) : '',
         ['title', 'subtitle']
     ), static fn (string $words): bool => $words !== '')),
+    // Guests pay in the shop, so an event can also be paid by guests.
+    'hasCash' => (bool) $config['cash']['enabled'],
     'isCameraBehind' => SeasonLookService::isCameraBehind($config),
     'logos' => array_map(static fn (?string $file): ?string => $file === null ? null : $assetService->getUrl('resources/img/brand/' . $file), ScreenDesignService::LOGOS),
     'minContrast' => ScreenDesignService::MIN_CONTRAST,

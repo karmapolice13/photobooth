@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Photobooth\Utility;
 
+use Photobooth\Service\CashService;
 use Photobooth\Service\EventService;
 use Photobooth\Service\LanguageService;
 use Photobooth\Service\SeasonLookService;
@@ -64,6 +65,9 @@ final class StartPageUtility
         $cheese = $config['picture']['cheese_text'] ?? '';
         if ($cheese !== '') {
             $version = trim($version . ' cheese-' . substr(hash('sha256', $cheese), 0, 8));
+        }
+        if (CashService::isOn($config)) {
+            $version = trim($version . ' cash-' . implode('-', $config['cash']));
         }
         $privacy = PrivacyNoticeUtility::getVersion($config);
         if ($privacy !== '') {

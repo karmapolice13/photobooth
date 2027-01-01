@@ -48,6 +48,7 @@ $isHero = $config['logo']['enabled'] && $config['logo']['position'] === 'center'
             </div>
         <?php endif; ?>
         <?php include PathUtility::getAbsolutePath('template/components/start.host.php'); ?>
+        <?php include PathUtility::getAbsolutePath('template/components/start.cash.php'); ?>
         <div class="stage-start__actions">
             <?php
             if ($config['ui']['selfie_mode']) {

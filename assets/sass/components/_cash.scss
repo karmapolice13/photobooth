@@ -1,0 +1,141 @@
+/**
+ * What a visit costs and how much is paid, on the start page while guests pay with cash. Its own paper card, so it is
+ * easy to read in front of every seasonal artwork.
+ */
+.cash {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6vmin;
+  align-items: center;
+  width: min(34rem, 84vw);
+  margin: 0 0 1.6vmin;
+  padding: 1.6vmin 2.4vmin;
+  border: 2px solid rgb(69 47 27 / 25%);
+  border-radius: 1rem;
+  background: #fffdf6;
+  color: #452f1b;
+  text-align: center;
+  pointer-events: none;
+
+  p {
+    margin: 0;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  &__price {
+    font-size: clamp(1.5rem, 4.4vmin, 2.75rem);
+    font-weight: 700;
+  }
+
+  &__includes,
+  &__note {
+    font-size: clamp(1rem, 2.3vmin, 1.375rem);
+  }
+
+  // Room for two lines, so the card does not move while guests pay.
+  &__state {
+    display: grid;
+    place-items: center;
+    min-height: 2.5em;
+    font-size: clamp(1.25rem, 3.2vmin, 2rem);
+    font-weight: 600;
+  }
+
+  &__bar {
+    display: block;
+    overflow: hidden;
+    width: 100%;
+    height: clamp(0.5rem, 1.6vmin, 1rem);
+    border-radius: 99px;
+    background: rgb(69 47 27 / 18%);
+
+    > span {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: #3d4f05;
+      transition: width 0.3s ease-out;
+    }
+  }
+
+  &[data-state='paid'] {
+    border-color: #3d4f05;
+  }
+
+  &[data-state='paid'] &__state {
+    color: #3d4f05;
+  }
+
+  &[data-state='closed'] &__bar,
+  &[data-state='closed'] &__note {
+    display: none;
+  }
+
+  &--attention {
+    animation: cash-attention 0.45s ease-in-out;
+  }
+
+  // The question after a crash needs the room.
+  .stage-inner:has(.unfinished-strip) > & {
+    display: none;
+  }
+}
+
+@keyframes cash-attention {
+  25%,
+  75% {
+    transform: translateX(-0.5rem);
+  }
+
+  50% {
+    transform: translateX(0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cash--attention {
+    outline: 4px solid #3d4f05;
+    animation: none;
+  }
+}
+
+// Makes room for the card. The logo is only smaller.
+.stage--start:has(.cash) .logo {
+  max-width: 24vw;
+}
+
+.stage--hero:has(.cash) .logo {
+  width: min(28vw, 50vmin);
+  max-width: none;
+}
+
+// Not paid yet. A tap still works, and points to the card.
+.stage--unpaid .stage-start__actions {
+  :is(.takeCollage, .takePic, .takeCustom, .takeVideo) {
+    opacity: 0.55;
+  }
+}
+
+.cash-more {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.staff-panel__cash {
+  margin-bottom: 1rem;
+
+  strong {
+    font-size: 1.5rem;
+  }
+
+  &-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+}

@@ -25,7 +25,8 @@ $red: #641b16;
   }
 
   // On the moon
-  .host-line {
+  .host-line,
+  .stage-start__text :is(.start-text, .event-text) {
     color: $brown;
   }
 

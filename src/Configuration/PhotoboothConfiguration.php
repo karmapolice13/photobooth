@@ -5,6 +5,7 @@ namespace Photobooth\Configuration;
 use Photobooth\Configuration\Section\AdminPanelConfiguration;
 use Photobooth\Configuration\Section\BackgroundConfiguration;
 use Photobooth\Configuration\Section\ButtonConfiguration;
+use Photobooth\Configuration\Section\CashConfiguration;
 use Photobooth\Configuration\Section\CleanupConfiguration;
 use Photobooth\Configuration\Section\CollageConfiguration;
 use Photobooth\Configuration\Section\ColorsConfiguration;
@@ -72,6 +73,7 @@ class PhotoboothConfiguration implements ConfigurationInterface
                 ->append(TextOnPictureConfiguration::getNode())
                 ->append(DatabaseConfiguration::getNode())
                 ->append(DeleteConfiguration::getNode())
+                ->append(CashConfiguration::getNode())
                 ->append(CleanupConfiguration::getNode())
                 ->append(EventConfiguration::getNode())
                 ->append(ButtonConfiguration::getNode())

@@ -446,6 +446,23 @@ The menu is on the **Booth Screens** page, under the switch **Animations**. Each
 - A file that Windows holds open is tried again later. Only files inside the photo folders are deleted, and links to other places are never followed.
 - The page shows the last cleanup, how many photos it deleted, and the last problem. **Delete now** asks first.
 
+## Contract: paying with cash
+
+**Built for 1.11.0, without a real machine.** Guests pay before the first photo. Off by default, and only the admin login can change it. The [plan](roadmap-phases.md#phase-2k-pay-with-cash) has the hardware.
+
+- **Prices:** `cash.price` for a visit with one print, `cash.extra_price` for each further print (0 sells none), and `cash.max_prints` for the most prints of a visit. Whole pesos. An open visit keeps its prices when they change.
+- **Start page:** a card with the price, a bar, what is missing, and "This machine gives no change". A tap, a key, or a remote button without enough money only moves the card. The server checks again before the first photo.
+- **Credit** is money that no visit uses yet. It is on the disk before the page shows it, so it survives a reload and a power cut. It stays until somebody starts or staff clear it.
+- **Visit:** it begins with the first photo and takes the whole credit. More money adds prints. It ends with the print session, or when the start page is open again. Without a finished strip, the money is credit again. The question after a crash keeps the visit.
+- **Prints:** the paid prints take the place of `print.session_limit`. The limit of an event still counts. In the question for copies, all paid prints are chosen. With the browser print, one tap can print them all, also above `print.max_multi`. The thank-you page comes after the last paid print.
+- **Retake** uses a paid print that is left. Without one, the guest has to pay again. Gallery prints need a visit. Prints from the staff panel do not.
+- **Refused:** the booth says that it takes no money while it could not deliver: camera missing, printing locked, paper counter at 0, disk almost full, booth page not open, during design choice and photos, and when the most prints are paid. The start page then sends guests to the staff.
+- **Staff panel:** the credit, **Free visit** or **Free print** (what is missing for the next print), and **Clear credit**. Both are in the activity log.
+- **Events** are free, unless **Guests pay with cash** is on in the event.
+- **Report:** money in the box since it was last emptied, and for each day the bills, coins, visits, what staff gave, and test money. Test money and free prints are never money in the box. Days are kept for about two years.
+- **Test money** on the page **Cash Payment** works like a machine and is refused like one. It is the only way to put in money until the machine exists.
+- Only the browser on the booth PC can use the money. A phone in the Wi-Fi cannot start a strip while guests pay.
+
 ## Contract: automatic backup
 
 **Built for 1.10.0.** The booth copies itself to a USB drive every day. Off by default, and only the admin login can change it. Not tested on Windows with a real drive yet.
@@ -466,7 +483,7 @@ The menu is on the **Booth Screens** page, under the switch **Animations**. Each
 
 **Built for 1.8.1.** The owner can check later who changed what on the booth, and when photos of guests were deleted or copied. It supports the duty to account for personal data under the Philippine Data Privacy Act (RA 10173). It is a help for the owner, not a legal certificate.
 
-- **Entries:** logins and wrong logins, the staff panel, wrong PINs, and unlocked printing; saved settings; resets; photos deleted by hand, by an event, or by the cleanup; the switch and the days of the cleanup; copies on USB; the automatic backup and its switch; events created, changed, started, ended, or deleted; strip designs and booth screens saved or deleted; the folders of strip designs changed; the print counter set back; days of the Daily Summary deleted; the switch and the keys of the QR download.
+- **Entries:** logins and wrong logins, the staff panel, wrong PINs, and unlocked printing; saved settings; resets; photos deleted by hand, by an event, or by the cleanup; the switch and the days of the cleanup; copies on USB; the automatic backup and its switch; events created, changed, started, ended, or deleted; strip designs and booth screens saved or deleted; the folders of strip designs changed; the print counter set back; days of the Daily Summary deleted; the switch and the keys of the QR download; free visits, cleared credit, and the emptied cash box.
 - **What an entry has:** time, action, who, and small facts: numbers, names of settings, and the ID of an event or a design. The ID of a design or a screen comes from its name, so it can have the names of the hosts.
 - **Never in it:** values of settings, PINs, passwords, keys, names of guests, names of photo files, and network addresses.
 - **Who:** `admin`, `staff`, `booth` for automatic work, and `unknown` for somebody without a login, for example a guest who deletes a photo. The booth has one admin login, so the log cannot tell which person used it.
@@ -617,6 +634,7 @@ The editor shows the cut, the safe zone, and with a print correction also the pa
 | `start_page` | The first four [start page switches](#contract-start-page-switches). Strip or single photo stays on |
 | `download` | QR download on or off. On needs a working connection test in the shop setup |
 | `shop_texts` | Built for 1.10.0. Off, also for older events: the start page hides the title, the subtitle, the names, and the QR code of the shop. The logo stays |
+| `paid` | Built for 1.11.0. Off, also for older events: the event is free. On: guests [pay with cash](#contract-paying-with-cash), if the shop has it on |
 | `host_line` | Text on the start page, up to 120 characters. Empty shows nothing |
 
 `private/events/running.json` holds the ID of the running event and when it began. It survives a restart and an update. If this file or the event is missing or damaged, the booth runs with the shop setup, and the admin panel says so.

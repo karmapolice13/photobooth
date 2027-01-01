@@ -238,6 +238,7 @@ final class EventServiceTest extends TestCase
         yield 'nothing to start' => [['start_page' => ['strip' => false, 'photo' => false] + $start], EventException::START_EMPTY, 'start_page'];
         yield 'start page as text' => [['start_page' => ['strip' => 'on'] + $start], EventException::INVALID, 'start_page'];
         yield 'download without a test' => [['download' => true], EventException::DOWNLOAD, 'download'];
+        yield 'payment as text' => [['paid' => 'on'], EventException::INVALID, 'paid'];
         yield 'texts of the shop as text' => [['shop_texts' => 'on'], EventException::INVALID, 'shop_texts'];
         yield 'newer version' => [['version' => 2], EventException::INVALID, 'version'];
     }
@@ -300,6 +301,17 @@ final class EventServiceTest extends TestCase
             self::assertSame($isShown, $config['event']['enabled']);
             $this->end();
             self::assertTrue(ConfigurationService::getInstance()->getConfiguration()['start_screen']['title_visible']);
+        }
+    }
+
+    public function testEventsAreFreeUnlessGuestsPay(): void
+    {
+        foreach ([[false, [], false], [true, [], false], [true, ['paid' => true], true], [false, ['paid' => true], false]] as [$shop, $changes, $isPaid]) {
+            $this->configure(['cash' => ['enabled' => $shop, 'price' => 200]]);
+            $this->createRunning($changes);
+            $config = ConfigurationService::getInstance()->getConfiguration();
+            self::assertSame([$isPaid, 200], [$config['cash']['enabled'], $config['cash']['price']]);
+            $this->end();
         }
     }
 

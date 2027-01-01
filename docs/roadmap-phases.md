@@ -16,7 +16,7 @@ What **Sulyap Talâ** takes over from LumaBooth (dslrBooth), and when. Written 2
 | 2h | Whole 4x6 prints without a cut, with two saved printers (1.8.0) | Released on 2026-12-29. Pending hardware verification on the HiTi |
 | 2i | Thank-you page after the print (1.8.0) | Released on 2026-12-29 |
 | 2j | Numbered boxes in the editors, [Activity Log, privacy notice, disk warning](#phase-2j-records-privacy-and-speed-181), and a faster start page (1.8.1) | Built, not released. Waits for tests on the laptop |
-| 2k | [Pay with cash](#phase-2k-pay-with-cash-planned): bills and coins start the booth | Planned, nothing is built. Waits for the test day and the price |
+| 2k | [Pay with cash](#phase-2k-pay-with-cash): bills and coins start the booth | The software is built for 1.11.0, with test money. The machine waits for its model and the test day |
 | 2, later | Local event gallery, screen customizer, printer state | Deferred, see [Phase 2: later](#phase-2-later) |
 | 3 | Video, sending by e-mail or SMS, LED, cloud templates, AI | Deferred |
 
@@ -282,9 +282,9 @@ Owners in brackets. The [workflow](workflow.md) has the rules of each part.
 - **Numbered boxes** (`admin-customizer`): in place of the sample photos in both editors.
 - **Checks without the devices** (`camera-recovery`, `print-imaging-hw`): camera failures with a simulated camera, and the exact pixels of every kind of sheet.
 
-## Phase 2k: pay with cash (planned)
+## Phase 2k: pay with cash
 
-Nothing of this is built. Guests put in bills or coins, and the booth starts when the price is paid. It works without the internet and without a payment provider.
+**Step 1 is built for 1.11.0,** see the [contract](workflow.md#contract-paying-with-cash). The machine is still planned. Guests put in bills or coins, and the booth starts when the price is paid. It works without the internet and without a payment provider.
 
 ### Decided by the owner
 
@@ -333,15 +333,14 @@ A small program on the Mini PC reads the board and sends each payment to the boo
 
 ### Steps
 
-1. Payments, credit, prices, start page, staff panel, and cash report, tested with a pretend machine on the settings page. This needs no hardware. (`queue-resilience`, `ui-theme-screens`, `admin-customizer`)
+1. **Built:** payments, credit, prices, start page, staff panel, and cash report, tested with a pretend machine on the settings page. This needs no hardware. (`queue-resilience`, `ui-theme-screens`, `admin-customizer`)
 2. Choose the models from their data sheets. (owner, `print-imaging-hw`)
 3. Program for the board and for Windows. (`print-imaging-hw`)
 4. Test with real money: each bill and coin, a jam, a pulled cable, a power cut while a bill goes in, and a day of visits compared with the box.
 
 ### Open
 
-- The price of a visit, what it includes, and the price of an extra sheet.
-- The highest number of prints for one visit. Today **Copies per print** (`print.max_multi`) is the limit for one tap on **Print**.
+- The real prices, and the highest number of prints for one visit. The defaults are ₱150, ₱50, and 5 prints.
 - What the tax office needs for a machine that takes cash. The owner asks an accountant.
 
 ## Phase 2: later

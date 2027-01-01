@@ -1,4 +1,4 @@
-/* globals photoBooth photoboothPreview photoboothTools remoteBuzzerClient rotaryController virtualKeyboard */
+/* globals boothCash photoBooth photoboothPreview photoboothTools remoteBuzzerClient rotaryController virtualKeyboard */
 /* exported staffPanel */
 
 // Opened with six taps in the hidden corner and the staff PIN, see adminshortcut.js.
@@ -194,6 +194,65 @@ const staffPanel = (function () {
         }
     };
 
+    // Only while guests pay with cash, see cash.js
+    const showCash = (cash) => {
+        if (!panel || !elements.cash || !cash) {
+            return;
+        }
+        const format = (pesos) => '₱' + Number(pesos).toLocaleString('en-US');
+        elements.cashCredit.textContent = format(cash.credit);
+        elements.cashGive.hidden = cash.missing === null;
+        elements.cashGive.querySelector('.dialog-button--label').textContent = translate(
+            cash.prints > 0 ? 'staff_cash_give_print' : 'staff_cash_give'
+        );
+        elements.cashClear.hidden = cash.visit || cash.credit === 0;
+    };
+
+    const onCash = ({ detail }) => showCash(detail);
+
+    const changeCash = async (action, question, label) => {
+        if (!(await photoboothTools.confirm(translate(question), label)) || !panel) {
+            return;
+        }
+        try {
+            const { cash } = await photoboothTools.ajaxWithCsrf({
+                method: 'POST',
+                url: environment.publicFolders.api + '/cash.php',
+                dataType: 'json',
+                timeout: 15000,
+                data: { action }
+            });
+            if (cash) {
+                boothCash.use(cash);
+            }
+        } catch (xhr) {
+            handleFailure(xhr);
+        }
+    };
+
+    const buildCash = () => {
+        if (typeof boothCash === 'undefined') {
+            return [];
+        }
+        elements.cash = create('section', 'staff-panel__cash');
+        elements.cashCredit = create('strong');
+        const credit = create('p', '', translate('staff_cash_credit') + ' ');
+        credit.setAttribute('role', 'status');
+        credit.append(elements.cashCredit);
+        elements.cashGive = createButton('staff_cash_give', 'fa fa-gift', () =>
+            changeCash('give', 'staff_cash_give_confirm', 'staff_cash_give_short')
+        );
+        elements.cashClear = createButton('staff_cash_clear', 'fa fa-eraser', () =>
+            changeCash('clear', 'staff_cash_clear_confirm', 'staff_cash_clear')
+        );
+        elements.cashClear.dataset.severity = 'secondary';
+        const buttons = create('div', 'staff-panel__cash-buttons');
+        buttons.append(elements.cashGive, elements.cashClear);
+        elements.cash.append(create('h3', '', translate('cash_title')), credit, buttons);
+
+        return [elements.cash];
+    };
+
     const buildWarning = (name) => {
         const section = create('section', 'staff-panel__disk');
         section.setAttribute('role', 'alert');
@@ -217,6 +276,9 @@ const staffPanel = (function () {
             showEvent(data);
             showOutbox(data.outbox);
             showPhotos(data.photos);
+            if (typeof boothCash !== 'undefined') {
+                showCash(boothCash.getStatus());
+            }
         }
     };
 
@@ -560,6 +622,7 @@ const staffPanel = (function () {
         photos.append(
             buildWarning('disk'),
             buildWarning('backup'),
+            ...buildCash(),
             buildPaper(),
             create('h3', '', translate('staff_photos')),
             elements.photos
@@ -603,6 +666,7 @@ const staffPanel = (function () {
             }
         });
         document.addEventListener('photobooth:camera', showCamera);
+        document.addEventListener('photobooth:cash', onCash);
     };
 
     api.isOpen = () => active;
@@ -649,6 +713,7 @@ const staffPanel = (function () {
             return;
         }
         document.removeEventListener('photobooth:camera', showCamera);
+        document.removeEventListener('photobooth:cash', onCash);
         if (elements.video) {
             elements.video.srcObject = null;
             // Leave the camera alone when guests are using it.

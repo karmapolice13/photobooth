@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Cash payment check</title>
+    <link rel="stylesheet" href="../../resources/css/tailwind.admin.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-download.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-cleanup.css" />
+    <link rel="stylesheet" href="../../resources/css/admin-cash.css" />
+    <style>
+        :root {
+            --brand-1: #3d4a00;
+            --brand-2: #efe8d3;
+        }
+        .qr-setup {
+            position: static;
+        }
+    </style>
+    <pre id="result">Running…</pre>
+    <!-- The page of admin/cash/index.php -->
+    <div class="qr-setup cleanup cash-page" id="cash">
+        <main class="qr-setup__main">
+            <section class="qr-card qr-status" id="cash-status" data-state="loading">
+                <div class="qr-status__head">
+                    <span class="qr-status__icon"><i class="fa" aria-hidden="true"></i></span>
+                    <div role="status">
+                        <h2 id="cash-status-title"></h2>
+                        <p id="cash-status-text"></p>
+                    </div>
+                    <button type="button" class="qr-switch" id="cash-enabled" role="switch" disabled>
+                        <span class="qr-switch__label">enabled</span>
+                        <span class="qr-switch__track" aria-hidden="true"></span>
+                        <span class="qr-switch__value" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <form class="cash-page__form" id="cash-form" novalidate>
+                    <div class="qr-field">
+                        <input type="text" id="cash-price" data-min="1" data-max="100000" disabled />
+                        <p class="qr-field__error" id="cash-price-error" hidden>error</p>
+                    </div>
+                    <div class="qr-field">
+                        <input type="text" id="cash-extra_price" data-min="0" data-max="100000" disabled />
+                        <p class="qr-field__error" id="cash-extra_price-error" hidden>error</p>
+                    </div>
+                    <div class="qr-field">
+                        <input type="text" id="cash-max_prints" data-min="1" data-max="20" disabled />
+                        <p class="qr-field__error" id="cash-max_prints-error" hidden>error</p>
+                    </div>
+                    <button type="submit" class="qr-button" id="cash-save">save</button>
+                </form>
+            </section>
+            <section class="qr-card">
+                <p class="cash-page__amount" id="cash-box"></p>
+                <p id="cash-box-since"></p>
+                <button type="button" class="qr-button" id="cash-empty" disabled>empty</button>
+                <p id="cash-none" hidden></p>
+                <table id="cash-days" hidden>
+                    <tbody></tbody>
+                </table>
+                <div id="cash-emptied" hidden><ul></ul></div>
+            </section>
+            <section class="qr-card">
+                <button type="button" class="qr-button qr-button--plain" data-test="100">₱100</button>
+                <p id="cash-credit" role="status"></p>
+                <button type="button" class="qr-button qr-button--plain" id="cash-clear" hidden>clear</button>
+            </section>
+        </main>
+        <dialog class="qr-dialog" id="cash-dialog" aria-labelledby="cash-dialog-title"></dialog>
+    </div>
+    <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+    <script>
+        const environment = { publicFolders: { api: 'api' } };
+        const csrf = { key: 'csrf', token: 'old' };
+        const toasts = [];
+        const openToast = (message) => toasts.push(message);
+        const photoboothTools = {
+            console: { log() {} },
+            refreshCsrfToken: async () => {
+                csrf.token = 'new';
+
+                return true;
+            }
+        };
+        const calls = [];
+        const answers = [];
+        const settings = { enabled: false, price: 150, extra_price: 50, max_prints: 5 };
+        const report = { days: [], box: { since: null, amount: 0 }, emptied: [], credit: 0 };
+        const cash = { credit: 0, visit: false, refused: 'off' };
+        // Behaves like api/cashBox.php
+        window.fetch = async (url, { body }) => {
+            const sent = Object.fromEntries(body ?? []);
+            calls.push(sent);
+            const error = body ? answers.shift() : null;
+            if (error) {
+                return new Response(JSON.stringify({ detail: '', error: '', ...error }), { status: 409 });
+            }
+            if (sent.action === 'save') {
+                const { price, extra_price, max_prints } = sent;
+                Object.assign(settings, { enabled: sent.enabled === '1', price, extra_price, max_prints });
+                cash.refused = settings.enabled ? null : 'off';
+            }
+            if (sent.action === 'test') {
+                cash.credit = report.credit += Number(sent.amount);
+            }
+            if (sent.action === 'clear') {
+                cash.credit = report.credit = 0;
+            }
+            if (sent.action === 'empty') {
+                report.box.amount -= sent.amount;
+            }
+
+            return new Response(JSON.stringify({ settings, report, cash }));
+        };
+    </script>
+    <script>
+        (async function () {
+            const result = document.getElementById('result');
+            const byId = (id) => document.getElementById('cash-' + id);
+            const check = (condition, message) => {
+                if (!condition) {
+                    throw new Error(message + ' ' + JSON.stringify(calls.slice(-2)));
+                }
+            };
+            const wait = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
+            const press = async (button) => {
+                button.click();
+                await wait();
+            };
+            const title = () => byId('status-title').textContent;
+            const answer = (yes) => press(byId('dialog').querySelectorAll('.qr-dialog__buttons button')[yes ? 0 : 1]);
+
+            try {
+                const { default: texts } = await import('../../resources/lang/en.json', { with: { type: 'json' } });
+                document.getElementById('cash').dataset.settings = JSON.stringify({
+                    loginUrl: 'login',
+                    timeZone: 'Asia/Manila',
+                    texts
+                });
+                const script = document.createElement('script');
+                script.src = '../../assets/js/admin/cash.js';
+                document.body.append(script);
+                await new Promise((resolve) => (script.onload = resolve));
+                await wait();
+                check(title() === 'Payment is off' && byId('price').value === '150' && !byId('none').hidden, title());
+                check(byId('empty').disabled && byId('clear').hidden, 'Nothing to empty');
+
+                byId('price').value = '12.5';
+                await press(byId('save'));
+                check(!byId('price-error').hidden && !calls.some(({ action }) => action), 'Whole numbers only');
+                byId('price').value = '200';
+                await press(byId('enabled'));
+                check(byId('dialog').open && !settings.enabled, 'It asks first');
+                await answer(false);
+                check(!settings.enabled, 'No');
+                await press(byId('enabled'));
+                answers.push({ reason: 'csrf' });
+                await answer(true);
+                check(settings.enabled && calls.at(-1).price === '200' && calls.at(-1).csrf === 'new', 'Yes');
+                check(title() === 'Guests pay' && byId('status-text').textContent === 'A visit costs ₱200.', title());
+
+                const money = document.querySelector('[data-test]');
+                await press(money);
+                await press(money);
+                const ids = calls.filter(({ action }) => action === 'test').map(({ id }) => id);
+                check(ids.length === 2 && ids[0] !== ids[1], 'Each tap is another bill');
+                check(byId('credit').textContent === 'Credit now: ₱200.' && !byId('clear').hidden, 'The credit');
+                answers.push({ reason: 'refused', detail: 'paper' });
+                await press(money);
+                check(toasts.at(-1).includes('paper counter is at 0'), toasts.at(-1));
+                await press(byId('clear'));
+                await answer(true);
+                check(report.credit === 0 && byId('clear').hidden, 'Cleared');
+
+                // The next look at the booth, while the owner types
+                byId('price').value = '999';
+                report.days.push({
+                    day: '2027-01-02',
+                    amount: 1260,
+                    bills: { 100: 2, 1000: 1 },
+                    coins: { 20: 3 },
+                    visits: 7,
+                    given: 150,
+                    test: 0
+                });
+                report.box = { since: Date.parse('2027-01-02T04:05:00Z') / 1000, amount: 1260 };
+                await wait(3200);
+                check(byId('price').value === '999', 'It keeps what the owner types');
+                const row = [...byId('days').querySelector('tbody tr').children].map(({ textContent }) => textContent);
+                check(
+                    row.slice(1).join('|') === '₱1,260|Bills: 1 × ₱1,000, 2 × ₱100 · Coins: 3 × ₱20|7|₱150|–',
+                    row.join('|')
+                );
+                check(/12:05/.test(byId('box-since').textContent), byId('box-since').textContent);
+                await press(byId('empty'));
+                check(byId('dialog').textContent.includes('₱1,260'), 'How much');
+                await answer(true);
+                check(calls.at(-1).amount === '1260' && byId('box').textContent === '₱0', 'The box is empty');
+
+                cash.refused = 'off';
+                await press(money);
+                check(title() === 'Free during this event', title());
+
+                for (const button of document.querySelectorAll('#cash button:not([hidden]), #cash input')) {
+                    const { height } = button.getBoundingClientRect();
+                    check(height === 0 || height >= 44, 'Large enough for fingers: ' + button.id + ' ' + height);
+                }
+                result.textContent = 'PASS cash payment';
+            } catch (error) {
+                result.textContent = 'FAIL ' + error.message;
+            }
+        })();
+    </script>
+</html>

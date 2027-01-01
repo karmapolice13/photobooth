@@ -580,7 +580,7 @@ const photoboothTools = (function () {
 
     // Tells the server that this guest is done, so the next one starts with a new print limit.
     api.endPrintSession = async function () {
-        if (!(config.print?.session_limit > 0)) {
+        if (!(config.print?.session_limit > 0) && !config.cash?.enabled) {
             return;
         }
         for (let attempt = 0; attempt < 3; attempt++) {
@@ -623,7 +623,7 @@ const photoboothTools = (function () {
 
     // What the print limits still allow, or null when that is unknown or nothing is limited.
     api.getPrintUsage = async function (staff = false) {
-        if (!(config.print.limit > 0) && !(config.print.session_limit > 0)) {
+        if (!(config.print.limit > 0) && !(config.print.session_limit > 0) && !config.cash?.enabled) {
             return null;
         }
         try {
@@ -647,10 +647,13 @@ const photoboothTools = (function () {
         }
         api.isChoosingCopies = true;
         try {
-            const usage = config.print.max_multi > 1 ? await api.getPrintUsage(staff) : null;
-            const max = Math.min(config.print.max_multi, usage?.remaining ?? Infinity);
+            const isPaid = Boolean(config.cash?.enabled) && !staff;
+            const limit = isPaid ? config.cash.max_copies : config.print.max_multi;
+            const usage = limit > 1 ? await api.getPrintUsage(staff) : null;
+            const max = Math.min(limit, usage?.remaining ?? (isPaid ? 1 : Infinity));
             if (max > 1) {
-                return await api.askCopies(max);
+                // Guests get all prints that they paid, unless they choose less.
+                return await api.askCopies(max, isPaid ? max : 1);
             }
 
             return staff ? Number(await api.confirm(api.getTranslation('staff_print_confirm'))) : 1;
@@ -659,7 +662,7 @@ const photoboothTools = (function () {
         }
     };
 
-    api.askCopies = async (max = config.print.max_multi) => {
+    api.askCopies = async (max = config.print.max_multi, copies = 1) => {
         return new Promise((resolve) => {
             const element = document.createElement('dialog');
             element.classList.add('dialog');
@@ -676,7 +679,7 @@ const photoboothTools = (function () {
             const plusButton = api.button.create('', 'fa fa-plus', 'default', '');
             const inputText = document.createElement('input');
             inputText.classList.add('form-input-copies');
-            inputText.value = '1';
+            inputText.value = String(copies);
             minusButton.addEventListener('click', () => {
                 const oldValue = parseInt(inputText.value, 10);
                 inputText.value = String(Math.max(1, oldValue - 1));

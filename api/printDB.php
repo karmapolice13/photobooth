@@ -5,6 +5,7 @@
 require_once '../lib/boot.php';
 
 use Photobooth\Service\ActivityLogService;
+use Photobooth\Service\CashService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Service\StaffAccessService;
 
@@ -39,6 +40,9 @@ if ($action !== 'getPrintCount') {
             $success = true;
             if ($action === 'endSession') {
                 PrintManagerService::getInstance()->endSession($printSession);
+                if (CashService::isOn($config)) {
+                    (new CashService($config))->endVisit($printSession);
+                }
             } else {
                 $id = $_POST['id'] ?? '';
                 $success = PrintManagerService::getInstance()->undoPrint(is_string($id) ? $id : '', $printSession);
@@ -101,7 +105,12 @@ $printManager = PrintManagerService::getInstance();
 
 try {
     $isStaff = !empty($_GET['staff']) && (new StaffAccessService($config['login']))->isUnlocked();
-    $LogData = $printManager->getUsage($config['print'], $isStaff ? null : PrintManagerService::getSessionKey());
+    $printSession = PrintManagerService::getSessionKey();
+    $LogData = $printManager->getUsage(
+        $config['print'],
+        $isStaff ? null : $printSession,
+        CashService::isOn($config) ? (new CashService($config))->getPaidPrints($printSession) : null
+    );
     $_SESSION['printdb']['count'] = ($_SESSION['printdb']['count'] ?? 0) + 1;
 } catch (\Exception $e) {
     $LogData = [

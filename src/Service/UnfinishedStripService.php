@@ -137,6 +137,10 @@ final class UnfinishedStripService
     {
         $this->withStrip($file, function (array $strip): null {
             $this->remove($strip);
+            if (CashService::isOn($this->config)) {
+                // Without a strip, the guest gets the credit back.
+                (new CashService($this->config))->endVisit($strip['session']);
+            }
 
             return null;
         });
@@ -190,6 +194,9 @@ final class UnfinishedStripService
             }
             if ($strip['session'] !== $session) {
                 PrintManagerService::getInstance()->moveSession($strip['session'], $session);
+                if (CashService::isOn($this->config)) {
+                    (new CashService($this->config))->moveVisit($strip['session'], $session);
+                }
                 $this->update(static fn (array $record): array => ['session' => $session] + $record);
             }
             $this->logger->info('An unfinished strip is continued.', ['photos' => count($photos), 'shots' => $strip['shots']]);

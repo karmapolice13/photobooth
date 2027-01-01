@@ -128,7 +128,7 @@ Pages show their own text for a `reason`, from `resources/lang/en.json`. `error`
 | `data/print` | Print sheets | `api/print.php` | Moved | Yes |
 | Text files in `data`, one for the shop and one for each event | Lists of the photos | `DatabaseManagerService` | Moved | Yes |
 | `data/printed.csv`, `data/print.count`, `data/print.lock` | Print list, counter, and lock of the shop. Those of an event are in `data/counts`. | `PrintManagerService` | Moved | Yes |
-| `data/counts` | Daily summary, paper counter, counts of events | `CountStore` | Moved | Yes |
+| `data/counts` | Daily summary, paper counter, counts of events, and `cash.php` with the credit, the visit, and the cash report | `CountStore` | Moved | Yes |
 | `data/activity` | Activity log, one file for each month | `ActivityLogService` | Moved | Yes |
 | `var/outbox` | One file for each upload or deletion | `OutboxService` | Moved | No |
 | `var/captures` | Results for repeated requests, for a day | `CaptureResultService` | Moved | No |
@@ -136,7 +136,7 @@ Pages show their own text for a `reason`, from `resources/lang/en.json`. `error`
 | `var/strips` | Copy of the design that a strip was taken with | `StripDesignService` | Moved | No |
 | `var/cleanup`, `var/usb-copy` | State of the photo cleanup and the USB copy | `PhotoCleanupService`, `UsbCopyService` | Moved | No |
 | `var/backup` | Drive, time, and state of the automatic backup | `BackupService` | Moved | No |
-| `var/run/` | Unfinished strip, prints of each guest, PIN attempts, locks | Several | Moved | No |
+| `var/run/` | Unfinished strip, what the booth page shows (`cash_page.php`), prints of each guest, PIN attempts, locks | Several | Moved | No |
 | `var/log/` | Logs | `LoggerService` | Moved | No |
 | `var/paper.json` | The paper in use, `strips` or `full` | `resources/windows/switch-paper.ps1` only | Moved | No |
 | `C:\Apache24\photobooth-private` | Keys of **QR Download**, outside the web folder | `DownloadSettingsService` | Not touched | No |
@@ -467,6 +467,8 @@ Reasons of `EventException`: `invalid`, `too_long`, `unknown`, `mixed_paper`, `s
 | `api/backup.php` | `drives`; `on` with `time` and `drive` (a letter, or empty to keep it); `off`; `run` | `drives` and `reason`, or `status`. `run` works for some seconds and also answers with `run`: `more` and `waiting` (`visit`, `busy`). The page repeats it. |
 | `api/activity.php` GET | `month` (this month if left out), `format=csv` | `month`, `months`, `entries` (`at`, `kind`, `by`, `text`), and `broken` (lines that cannot be read), or a CSV file. Reasons: `login` (401), `method` (405), `month` (400), `server` (500). |
 
+Reasons of `CashException`: `payment` (from `api/capture.php`, HTTP 200), `price`, `extra_price`, `max_prints`, `amount` (400), `refused`, `changed` (409).
+
 Reasons of `PhotoCleanupException`: `days`, `question`, `more`, `changed`. `asked` is the number that the owner has seen. Without it, `on` is refused with `question`, unless the owner agreed before and `days` does not get smaller. `more` means that more photos are due than `asked`.
 
 Reasons of `BackupException`: `time` (400), `drive`, `drives_failed`, `read_only`, `off` (409). `problem` has `at` and a `reason`: `gone`, `full` (with `needed` and `free`), `read_only`, `write_failed`, `read_failed` (with `file`), `drives_failed`, `platform`, or `failed`.
@@ -474,6 +476,23 @@ Reasons of `BackupException`: `time` (400), `drive`, `drives_failed`, `read_only
 `DailySummaryService`, `EventCountService`, and `PaperCounterService` count on the server when a strip is made or a sheet is printed. A page never sends a count.
 
 `ActivityLogService::add()` writes one entry into the activity log. It never throws. For a new entry, add a constant for the action with its kind, a text `activity:<action>` in `en.json`, and one call after the work is done. Only numbers, IDs, and names of settings get in. `by` is `admin` or `staff` by the login of the request, `booth` for automatic work, and otherwise `unknown`. `ConfigurationService` logs the names of changed settings for every page that saves them.
+
+### Paying with cash
+
+Only while `cash.enabled` is on. The rules are in [workflow.md](workflow.md#contract-paying-with-cash). All numbers are whole pesos.
+
+| Call | Fields | Answer |
+| --- | --- | --- |
+| `api/cash.php` with `status` | `page` (`start`, `question`, `photos`, `result`), `camera` | `cash`, or null while guests do not pay. The booth page sends it every second while guests can pay, and every 5 seconds during the photos. |
+| `api/cash.php` with `give` or `clear` | An open staff panel | `cash`, `amount` |
+| `api/cashBox.php` GET | | `settings`, `report`, `cash` |
+| `api/cashBox.php` | `save` with `enabled`, `price`, `extra_price`, `max_prints`; `empty` with the `amount` that the page showed; `test` with `amount` and `id`; `clear` | The same |
+
+- `cash` has `price`, `extra`, `credit`, `prints`, `missing` (null if no more can be paid), `visit`, and `refused`.
+- `refused` says why no money may go in now: `off`, `disk`, `locked`, `paper`, `page` (the booth page is not open), `busy`, `camera`, `enough`, or null. A program for a real machine must refuse bills and coins while it is not null.
+- `CashService::startVisit()` in `api/capture.php` uses the credit before the first photo. `CashService::markMade()` runs when the strip is ready. `PrintManagerService::getUsage()` gets the paid prints in place of `print.session_limit`.
+- `CashService::insert()` counts each `id` once, so a payment can be sent again after a lost answer.
+- `[PLANNED]` A call for the program of a real machine. Nothing calls `CashService::insert()` with `bill` or `coin` yet.
 
 ### PINs and locks
 
@@ -612,6 +631,8 @@ The owner of the file does this in the same change:
 | `api/checkVersion.php` | GET | Admin | No | | 6 |
 | `api/cleanup.php` | GET, POST | Admin, always | Yes | `preview`, `on`, `off`, `run` | 5 |
 | `api/controller.php` | POST | Open | Yes | `keypadLogin` | 5 |
+| `api/cash.php` | POST | Booth PC | Yes | `status`, `give`, `clear` | 5 |
+| `api/cashBox.php` | GET, POST | Admin, always | Yes | `save`, `empty`, `test`, `clear` | 5 |
 | `api/csrf.php` | GET | Open | No | | 1 |
 | `api/customCss.php` | GET | Open | No | Own styles, `ui.custom_css` | 5 |
 | `api/deletePhoto.php` | POST | Booth page | Yes | | 4 |

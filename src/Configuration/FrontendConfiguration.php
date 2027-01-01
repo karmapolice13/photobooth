@@ -15,6 +15,7 @@ final class FrontendConfiguration
     private const PUBLIC_SECTIONS = [
         'background',
         'button',
+        'cash',
         'collage',
         'colors',
         'custom',
@@ -86,6 +87,11 @@ final class FrontendConfiguration
 
         $public['qr']['local_only'] = QrLinkUtility::isLocalOnly(QrLinkUtility::forPhoto($config, 'photo.jpg'));
         $public['print']['unlock_requires_pin'] = StaffAccessService::getPrintPins($config['login'] ?? []) !== [];
+        if (!empty($config['cash']['enabled'])) {
+            // As in api/print.php
+            $maxCopies = (int) ($config['print']['max_multi'] ?? 1);
+            $public['cash']['max_copies'] = ($config['print']['method'] ?? '') === 'browser' ? max($maxCopies, $config['cash']['max_prints']) : $maxCopies;
+        }
         $public['staff_panel'] = StaffAccessService::isEnabled($config['login'] ?? []);
         foreach (self::COMMAND_FLAGS as $command) {
             $public['commands'][$command] = trim((string)($config['commands'][$command] ?? '')) !== '';

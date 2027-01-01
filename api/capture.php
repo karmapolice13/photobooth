@@ -6,9 +6,11 @@ require_once '../lib/boot.php';
 
 use Photobooth\Collage;
 use Photobooth\Enum\FolderEnum;
+use Photobooth\Exception\CashException;
 use Photobooth\Image;
 use Photobooth\PhotoboothCapture;
 use Photobooth\Service\CaptureResultService;
+use Photobooth\Service\CashService;
 use Photobooth\Service\DailySummaryService;
 use Photobooth\Service\EventCountService;
 use Photobooth\Service\LoggerService;
@@ -55,6 +57,13 @@ try {
         }
 
         if ($isNew) {
+            if (CashService::isOn($config)) {
+                CashService::checkBooth($_SERVER);
+                $prints = PrintManagerService::getInstance();
+                if ((new CashService($config))->startVisit($printSession, $prints->getSessionCount($printSession))) {
+                    $prints->endSession($printSession);
+                }
+            }
             // The next guests have begun, so nobody continues the last strip.
             $unfinishedStrip?->discard();
         }
@@ -179,7 +188,7 @@ try {
     echo json_encode($result);
     exit();
 } catch (\Exception $e) {
-    $data = DiskSpace::describeError($e->getMessage(), DiskSpace::getStatus());
+    $data = $e instanceof CashException ? ['error' => $e->getMessage(), 'reason' => $e->reason] : DiskSpace::describeError($e->getMessage(), DiskSpace::getStatus());
     $logger->error($e->getMessage(), $data);
     echo json_encode($data);
     exit();

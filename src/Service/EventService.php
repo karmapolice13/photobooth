@@ -32,8 +32,8 @@ use Symfony\Component\Filesystem\Filesystem;
  * The names of the hosts are for staff only. Never write them to a log, a file name, a link, or a page of the guests.
  *
  * @phpstan-import-type EventCounts from EventCountService
- * @phpstan-type EventData array{version: int, name: string, kind: string, date: string, designs: non-empty-list<string>, screen: string, animations: array<string, string>, print_limit: int, guest_limit: int, start_page: array{strip: bool, photo: bool, gallery: bool, lock: bool}, download: bool, shop_texts: bool, host_line: string}
- * @phpstan-type Event array{id: string, token: string, version: int, name: string, kind: string, date: string, designs: non-empty-list<string>, screen: string, animations: array<string, string>, print_limit: int, guest_limit: int, start_page: array{strip: bool, photo: bool, gallery: bool, lock: bool}, download: bool, shop_texts: bool, host_line: string, started_at: int|null, ended_at: int|null, since: int|null}
+ * @phpstan-type EventData array{version: int, name: string, kind: string, date: string, designs: non-empty-list<string>, screen: string, animations: array<string, string>, print_limit: int, guest_limit: int, start_page: array{strip: bool, photo: bool, gallery: bool, lock: bool}, download: bool, shop_texts: bool, paid: bool, host_line: string}
+ * @phpstan-type Event array{id: string, token: string, version: int, name: string, kind: string, date: string, designs: non-empty-list<string>, screen: string, animations: array<string, string>, print_limit: int, guest_limit: int, start_page: array{strip: bool, photo: bool, gallery: bool, lock: bool}, download: bool, shop_texts: bool, paid: bool, host_line: string, started_at: int|null, ended_at: int|null, since: int|null}
  * @phpstan-type Problem array{reason: string, field: string, detail: string}
  * @phpstan-type Photos array{strips: list<string>, photos: list<string>}
  * @phpstan-type Copied array{at: int, strips: int, photos: int, missing_strips: int, missing_photos: int}
@@ -159,6 +159,7 @@ final class EventService
             'start_page' => array_combine(self::START_PAGE, array_map(static fn (string $switch): bool => StartPageUtility::isOn($config, $switch), self::START_PAGE)),
             'download' => DownloadService::getInstance()->isReady(),
             'shop_texts' => false,
+            'paid' => false,
             'host_line' => '',
         ];
     }
@@ -573,6 +574,9 @@ final class EventService
             $config['collage']['limit'] = $limit['limit'];
             $config['collage']['placeholder'] = $limit['placeholderEnabled'];
         }
+        if (!$event['paid']) {
+            $config['cash']['enabled'] = false;
+        }
         if (!$event['shop_texts']) {
             // Title, subtitle, names, and QR code of the shop. Guests only see the event.
             $config['event']['enabled'] = false;
@@ -835,8 +839,11 @@ final class EventService
         // Events from before 1.10.0 do not have it.
         $data['shop_texts'] ??= false;
         $check(is_bool($data['shop_texts']), 'shop_texts');
+        // Before 1.11.0. The host pays for the event, so it is free for guests.
+        $data['paid'] ??= false;
+        $check(is_bool($data['paid']), 'paid');
 
-        $fields = ['version', 'name', 'kind', 'date', 'designs', 'screen', 'animations', 'print_limit', 'guest_limit', 'start_page', 'download', 'shop_texts', 'host_line'];
+        $fields = ['version', 'name', 'kind', 'date', 'designs', 'screen', 'animations', 'print_limit', 'guest_limit', 'start_page', 'download', 'shop_texts', 'paid', 'host_line'];
 
         /** @phpstan-ignore return.type */
         return array_replace(array_flip($fields), array_intersect_key($data, array_flip($fields)));
